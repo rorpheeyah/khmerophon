@@ -1,0 +1,242 @@
+/**
+ * Main view: the Sing input, the text, the live #1 and the top-5 list (AkkharaIME's text box and
+ * candidate bar). The rules live in composer.ts; this file maps browser events onto them and draws.
+ *
+ * Typed text is only ever put into the page with textContent (never as HTML) and never sent anywhere.
+ */
+import type { EngineSettings } from '../engine/settings';
+import { Composer, PUNCT } from './composer';
+import { $, copyText } from './dom';
+
+export interface TypingElements {
+  sing: HTMLTextAreaElement;
+  result: HTMLElement;
+  best: HTMLButtonElement;
+  bestMeta: HTMLElement;
+  top5: HTMLOListElement;
+  top5Meta: HTMLElement;
+  copy: HTMLButtonElement;
+  clear: HTMLButtonElement;
+  announce: HTMLElement;
+}
+
+export function typingElements(): TypingElements {
+  return {
+    sing: $('sing'), result: $('result'), best: $('best'), bestMeta: $('best-meta'), top5: $('top5'),
+    top5Meta: $('top5-meta'), copy: $('copy'), clear: $('clear'), announce: $('announce'),
+  };
+}
+
+const ms = (x: number): string => `${x < 10 ? x.toFixed(1) : x.toFixed(0)} ms`;
+
+export class TypingView {
+  private readonly el: TypingElements;
+  private readonly settings: () => EngineSettings;
+  composer!: Composer;
+  private composing = false;
+  private lastBest = '';
+  private announced = '';
+  private copyTimer: ReturnType<typeof setTimeout> | undefined;
+  private refocus = false;
+
+  constructor(el: TypingElements, settings: () => EngineSettings) {
+    this.el = el;
+    this.settings = settings;
+  }
+
+  attach(composer: Composer): void {
+    this.composer = composer;
+    const { sing } = this.el;
+    sing.addEventListener('compositionstart', () => { this.composing = true; });
+    sing.addEventListener('compositionend', () => { this.composing = false; this.fromInput(); });
+    sing.addEventListener('beforeinput', (e) => this.beforeInput(e));
+    sing.addEventListener('keydown', (e) => this.keyDown(e));
+    sing.addEventListener('input', () => {
+      if (this.composing) composer.input(sing.value); // a phone keyboard's word in progress: as is
+      else this.fromInput();
+    });
+
+    // tapping a suggestion keeps the focus (and a phone's keyboard) in the input
+    for (const target of [this.el.top5, this.el.best]) {
+      target.addEventListener('pointerdown', () => { this.refocus = document.activeElement === sing; });
+      target.addEventListener('mousedown', (e) => e.preventDefault());
+    }
+    this.el.top5.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (!b || b.disabled) return;
+      if (b.dataset['keep'] !== undefined) composer.keepLatin();
+      else composer.pick(Number(b.dataset['i']));
+      this.afterTap(e);
+    });
+    this.el.best.addEventListener('click', (e) => { composer.pick(0); this.afterTap(e); });
+    this.el.copy.addEventListener('click', () => void this.copy());
+    this.el.clear.addEventListener('click', () => { composer.clear(); sing.focus(); });
+  }
+
+  /** Back to the input after a tap, or after Enter / Space on a focused chip (detail 0: no pointer). */
+  private afterTap(e: MouseEvent): void {
+    if (this.refocus || e.detail === 0) this.el.sing.focus({ preventScroll: true });
+    this.refocus = false;
+  }
+
+  private beforeInput(e: InputEvent): void {
+    if (e.isComposing || this.composing) return;
+    const c = this.composer;
+    if (e.inputType === 'insertText' && e.data !== null) {
+      if (e.data.length === 1 && PUNCT.has(e.data)) { e.preventDefault(); c.commitBest(e.data); return; }
+      if (e.data === ' ' && c.buffer.length === 0) { e.preventDefault(); c.literal(' '); return; }
+    } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
+      e.preventDefault();
+      c.enter();
+    }
+  }
+
+  private keyDown(e: KeyboardEvent): void {
+    if (e.isComposing || this.composing || e.keyCode === 229) return;
+    const c = this.composer;
+    if (e.key === 'Enter') { e.preventDefault(); c.enter(); return; }
+    if (e.key === 'Backspace' && this.el.sing.value.length === 0) { e.preventDefault(); c.backspace(); return; }
+    if (e.altKey && !e.ctrlKey && !e.metaKey) {
+      const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+      if (m) { e.preventDefault(); c.pick(Number(m[1]) - 1); }
+    }
+  }
+
+  /** The input changed: marks, new lines or a leading space (paste, phone keyboards) go through the rules. */
+  private fromInput(): void {
+    const v = this.el.sing.value;
+    if (/[,.?"!\n\r]/.test(v) || (this.composer.buffer.length === 0 && v.startsWith(' '))) this.composer.typeText(v);
+    else this.composer.input(v);
+  }
+
+  private async copy(): Promise<void> {
+    const text = await this.composer.finish(); // the Latin still typed goes in as its #1 first
+    if (text.length === 0) return;
+    const ok = await copyText(text);
+    const b = this.el.copy;
+    b.textContent = ok ? 'Copied' : 'Copy failed';
+    b.dataset['state'] = ok ? 'done' : 'error';
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => { b.textContent = 'Copy'; delete b.dataset['state']; }, 1600);
+  }
+
+  // ---- drawing ------------------------------------------------------------------------------------
+  render(): void {
+    const c = this.composer;
+    const { sing } = this.el;
+    if (!this.composing && sing.value !== c.buffer) {
+      sing.value = c.buffer;
+      sing.setSelectionRange(c.buffer.length, c.buffer.length);
+    }
+    sing.style.height = 'auto';
+    sing.style.height = `${sing.scrollHeight + 4}px`;
+    this.renderResult();
+    this.renderBest();
+    this.renderTop5();
+  }
+
+  private renderResult(): void {
+    const c = this.composer;
+    const r = this.el.result;
+    const nodes: Node[] = [];
+    if (c.committed) nodes.push(document.createTextNode(c.committed));
+    for (const p of c.pending) {
+      const s = document.createElement('span');
+      s.className = p.latin ? 'pending latin' : 'pending';
+      s.textContent = p.text;
+      nodes.push(s);
+    }
+    if (c.buffer) {
+      const s = document.createElement('span');
+      s.className = 'composing';
+      s.textContent = c.buffer;
+      nodes.push(s);
+    }
+    if (nodes.length === 0) {
+      const s = document.createElement('span');
+      s.className = 'placeholder';
+      s.textContent = 'Your Khmer text appears here.';
+      nodes.push(s);
+    }
+    r.replaceChildren(...nodes);
+    r.dataset['text'] = c.committed; // what Copy copies (tests read it)
+    r.scrollTop = r.scrollHeight;
+    const empty = c.committed.length === 0 && c.buffer.length === 0 && c.pending.length === 0;
+    this.el.copy.disabled = empty;
+    this.el.clear.disabled = empty;
+  }
+
+  private renderBest(): void {
+    const c = this.composer;
+    const b = this.el.best;
+    const fresh = c.live !== null && c.live.forText === c.buffer && !c.busy;
+    let text = '';
+    let placeholder = '';
+    if (c.failed) placeholder = 'Basic mode: the model did not load, Latin goes in as typed';
+    else if (c.buffer.trim().length === 0) { placeholder = c.ready ? 'Type Sing Khmer below' : 'Loading model…'; this.lastBest = ''; }
+    else if (fresh) text = this.lastBest = c.live!.items[0] ?? '';
+    else if (!c.ready) placeholder = 'Loading model…';
+    else text = this.lastBest; // the previous #1, dimmed until the new one arrives
+    b.classList.toggle('placeholder', text.length === 0);
+    b.classList.toggle('stale', text.length > 0 && !fresh);
+    b.disabled = !fresh;
+    b.textContent = text || placeholder;
+    b.dataset['for'] = fresh ? c.live!.forText : '';
+    this.el.bestMeta.textContent = fresh ? `${c.live!.kind === 'top5' ? 'top-5 #1' : 'greedy'} · ${ms(c.live!.ms)}`
+      : c.buffer.trim() && c.ready ? 'computing…' : '';
+  }
+
+  private renderTop5(): void {
+    const c = this.composer;
+    const s = this.settings();
+    const list = c.top5;
+    const fresh = list !== null && list.forText === c.buffer && !c.busy;
+    const items: HTMLLIElement[] = [];
+    if (list && c.buffer.trim()) {
+      list.items.forEach((t, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = i === 0 ? 'chip km first' : 'chip km';
+        b.dataset['i'] = String(i);
+        b.disabled = !fresh;
+        const rank = document.createElement('span');
+        rank.className = 'rank';
+        rank.textContent = String(i + 1);
+        const txt = document.createElement('span');
+        txt.className = 'txt';
+        txt.textContent = t;
+        b.append(rank, txt);
+        const li = document.createElement('li');
+        li.append(b);
+        items.push(li);
+      });
+    }
+    if (c.buffer.length > 0 && !c.busy) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip keep';
+      b.dataset['keep'] = '';
+      const latin = document.createElement('span');
+      latin.className = 'txt';
+      latin.textContent = `“${c.buffer.trim()}”`;
+      const hint = document.createElement('span');
+      hint.className = 'rank';
+      hint.textContent = 'keep as typed';
+      b.append(latin, hint);
+      const li = document.createElement('li');
+      li.append(b);
+      items.push(li);
+    }
+    this.el.top5.replaceChildren(...items);
+    this.el.top5.classList.toggle('stale', !fresh);
+    this.el.top5.dataset['for'] = fresh ? list.forText : '';
+    this.el.top5Meta.textContent = s.greedyOnly ? 'off (greedy only)'
+      : fresh ? ms(list.ms)
+      : c.ready ? `after a ${s.top5DelayMs} ms pause in typing`
+      : '';
+    if (fresh && list.items[0] && list.items[0] !== this.announced) {
+      this.announced = list.items[0];
+      this.el.announce.textContent = list.items[0]; // screen readers: the settled #1, not every key
+    }
+  }
+}

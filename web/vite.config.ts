@@ -1,0 +1,165 @@
+/**
+ * Khmerophon web playground.
+ *
+ * base: "/khmerophon/" for the build and `vite preview` (GitHub Pages: rorpheeyah.github.io/khmerophon/),
+ * "/" for `vite` dev. Override with KHMEROPHON_BASE (for example "/" for a custom domain).
+ *
+ * Same-origin only:
+ *  - model files: web/public/models/akkhara-mini/ (gitignored, filled by `npm run model`), copied to dist/
+ *  - ONNX Runtime Web: the .wasm is emitted into dist/assets/ (see src/engine/ort.ts)
+ *  - eval files: docs/eval/*.tsv served at <base>eval/ and emitted into dist/eval/
+ *  - brand icons: the pages point at ../brand/icons/svg/ (one source); the build hashes them into
+ *    dist/assets/, the dev server serves that folder (the relative URL lands on /brand/icons/svg/)
+ *  - the built pages carry a Content-Security-Policy that only allows our own origin
+ *  - dist/sw.js (offline): precaches every file of dist/, cache versioned by a hash of the build
+ */
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, type Plugin } from 'vite';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, '..');
+const evalDir = resolve(repo, 'docs/eval');
+const brandDir = resolve(repo, 'brand/icons/svg');
+
+/**
+ * docs/eval/*.tsv at <base>eval/ (dev server) and in dist/eval/ (build, then preview / Pages).
+ * Dev server only: brand/icons/svg/*.svg at /brand/icons/svg/.
+ */
+function repoFiles(): Plugin {
+  const list = (dir: string, ext: string): string[] => readdirSync(dir).filter((f) => f.endsWith(ext)).sort();
+  let base = '/';
+  return {
+    name: 'khmerophon-repo-files',
+    configResolved(c) {
+      base = c.base;
+    },
+    configureServer(server) {
+      const routes = [
+        { prefix: () => `${base}eval/`, dir: evalDir, ext: '.tsv', type: 'text/tab-separated-values; charset=utf-8' },
+        { prefix: () => '/brand/icons/svg/', dir: brandDir, ext: '.svg', type: 'image/svg+xml' },
+      ];
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0]!;
+        for (const r of routes) {
+          const prefix = r.prefix();
+          const name = path.startsWith(prefix) ? decodeURIComponent(path.slice(prefix.length)) : '';
+          if (!name || !list(r.dir, r.ext).includes(name)) continue;
+          res.setHeader('Content-Type', r.type);
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(readFileSync(resolve(r.dir, name)));
+          return;
+        }
+        next();
+      });
+    },
+    generateBundle() {
+      for (const f of list(evalDir, '.tsv')) {
+        this.emitFile({ type: 'asset', fileName: `eval/${f}`, source: readFileSync(resolve(evalDir, f)) });
+      }
+    },
+  };
+}
+
+/**
+ * Build only: a Content-Security-Policy <meta> in every page. The browser itself then refuses any
+ * request to another origin (hard rule 1). 'wasm-unsafe-eval' lets ONNX Runtime compile its .wasm;
+ * inline <script> blocks are allowed by their SHA-256 only.
+ */
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'khmerophon-csp',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+          .map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`);
+        const csp = [
+          "default-src 'self'",
+          `script-src 'self' 'wasm-unsafe-eval' ${hashes.join(' ')}`.trim(),
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob:",
+          "font-src 'self'",
+          "connect-src 'self'",
+          "worker-src 'self'",
+          "manifest-src 'self'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'none'",
+        ].join('; ');
+        const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}" />`;
+        if (!/<meta charset="UTF-8" \/>/.test(html)) throw new Error('khmerophon-csp: page has no <meta charset="UTF-8" />');
+        return html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    ${meta}`);
+      },
+    },
+  };
+}
+
+/**
+ * Build only: dist/sw.js from src/sw.js (the offline service worker). After everything is written
+ * (bundle + public/ incl. the model files + eval files), every file in dist/ goes into the precache list
+ * with its size, and VERSION = hash of all paths and contents: any change = a new sw.js = a new cache,
+ * and the old caches are deleted when it activates. Registered by src/ui/offline.ts with scope = base.
+ */
+function serviceWorker(): Plugin {
+  const template = resolve(here, 'src/sw.js');
+  let outDir = '';
+  return {
+    name: 'khmerophon-sw',
+    apply: 'build',
+    configResolved(c) {
+      outDir = resolve(c.root, c.build.outDir);
+    },
+    closeBundle() {
+      const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        if (e.name.startsWith('.')) return [];
+        const p = resolve(dir, e.name);
+        return e.isDirectory() ? walk(p) : [relative(outDir, p).split(sep).join('/')];
+      });
+      const files = walk(outDir).filter((f) => f !== 'sw.js').sort();
+      if (!files.includes('index.html')) throw new Error(`khmerophon-sw: ${outDir} has no index.html`);
+      const all = createHash('sha256');
+      const precache = files.map((path) => {
+        const bytes = readFileSync(resolve(outDir, path));
+        all.update(`${path}\0${createHash('sha256').update(bytes).digest('hex')}\n`);
+        return { path, bytes: bytes.length };
+      });
+      const version = all.digest('hex').slice(0, 12);
+      const src = readFileSync(template, 'utf8');
+      const marks = [/\/\* @khmerophon:version \*\/ '[^']*'/, /\/\* @khmerophon:precache \*\/ \[\]/];
+      if (!marks.every((m) => m.test(src))) throw new Error('khmerophon-sw: markers missing in src/sw.js');
+      const out = src
+        .replace(marks[0]!, JSON.stringify(version))
+        .replace(marks[1]!, `[\n${precache.map((f) => `  ${JSON.stringify(f)},`).join('\n')}\n]`);
+      writeFileSync(resolve(outDir, 'sw.js'), out);
+      const mb = precache.reduce((s, f) => s + f.bytes, 0) / 1e6;
+      this.info?.(`sw.js: version ${version}, ${precache.length} files, ${mb.toFixed(1)} MB precached`);
+    },
+  };
+}
+
+export default defineConfig(({ command, isPreview }) => ({
+  base: process.env.KHMEROPHON_BASE ?? (command === 'build' || isPreview ? '/khmerophon/' : '/'),
+  plugins: [repoFiles(), contentSecurityPolicy(), serviceWorker()],
+  optimizeDeps: {
+    exclude: ['onnxruntime-web'],
+  },
+  worker: {
+    format: 'es',
+  },
+  build: {
+    target: 'es2022',
+    sourcemap: false,
+    // the ONNX Runtime .wasm is a separate 15 MB asset, not a JS chunk
+    chunkSizeWarningLimit: 600,
+    rolldownOptions: {
+      input: {
+        main: resolve(here, 'index.html'),
+        parity: resolve(here, 'parity.html'),
+      },
+    },
+  },
+}));

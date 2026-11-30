@@ -1,0 +1,191 @@
+/**
+ * Experiment panel (collapsible, secondary): beam size, chunk size, top-5 delay, greedy only (applied
+ * live: a new engine session, empty chunk cache), per-key latency of this session (#1 and top-5,
+ * p50/p95, samples, recent times as bars) and the model load time.
+ */
+import type { LoadedInfo } from '../engine/protocol';
+import { DEFAULT_SETTINGS, type EngineSettings } from '../engine/settings';
+import type { LatencyLog } from '../engine/stats';
+import { drawBars } from './chart';
+import { $, duration, megabytes } from './dom';
+import type { OfflineState } from './offline';
+
+const PANEL_KEY = 'khmerophon.panel';
+const fmt = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : '–');
+
+export function describe(s: EngineSettings): string {
+  return [`${s.beams} beam${s.beams === 1 ? '' : 's'}`, `${s.chunkWords}-word chunks`,
+    s.greedyOnly ? 'greedy only' : `top-${s.k} after ${s.top5DelayMs} ms`].join(' · ');
+}
+
+export class Panel {
+  settings: EngineSettings = { ...DEFAULT_SETTINGS };
+  private readonly latency: LatencyLog;
+  private readonly onApply: (s: EngineSettings) => void;
+  private readonly marks = { quick: [] as number[], top5: [] as number[] };
+  private applyTimer: ReturnType<typeof setTimeout> | undefined;
+  private drawQueued = false;
+  private readonly details = $<HTMLDetailsElement>('panel');
+
+  constructor(latency: LatencyLog, onApply: (s: EngineSettings) => void) {
+    this.latency = latency;
+    this.onApply = onApply;
+
+    // open on wide screens by default, closed on phones; the choice is remembered in this browser
+    let stored: string | null = null;
+    try { stored = localStorage.getItem(PANEL_KEY); } catch { /* storage blocked */ }
+    this.details.open = stored ? stored === 'open' : matchMedia('(min-width: 900px)').matches;
+    this.details.addEventListener('toggle', () => {
+      try { localStorage.setItem(PANEL_KEY, this.details.open ? 'open' : 'closed'); } catch { /* ignore */ }
+      if (this.details.open) this.drawLatency();
+    });
+
+    for (const st of document.querySelectorAll<HTMLElement>('.stepper')) {
+      const key = st.dataset['key'] as 'beams' | 'chunkWords';
+      const min = Number(st.dataset['min']);
+      const max = Number(st.dataset['max']);
+      st.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest('button');
+        if (!b || b.disabled) return;
+        const v = Math.min(max, Math.max(min, this.settings[key] + Number(b.dataset['step'])));
+        if (v !== this.settings[key]) this.change({ [key]: v }, 250);
+      });
+    }
+    const delay = $<HTMLInputElement>('delay');
+    delay.addEventListener('input', () => { $('delay-out').textContent = `${delay.value} ms`; });
+    delay.addEventListener('change', () => this.change({ top5DelayMs: Number(delay.value) }, 0));
+    const greedy = $<HTMLInputElement>('greedy');
+    greedy.addEventListener('change', () => this.change({ greedyOnly: greedy.checked }, 0));
+    $('defaults').addEventListener('click', () => this.change({ ...DEFAULT_SETTINGS }, 0));
+    $('lat-reset').addEventListener('click', () => {
+      this.latency.clear();
+      this.marks.quick.length = 0;
+      this.marks.top5.length = 0;
+      this.drawLatency();
+    });
+    this.renderSettings();
+    this.drawLatency();
+  }
+
+  private change(patch: Partial<EngineSettings>, debounceMs: number): void {
+    this.settings = { ...this.settings, ...patch };
+    this.renderSettings();
+    clearTimeout(this.applyTimer);
+    this.applyTimer = setTimeout(() => {
+      this.marks.quick.push(this.latency.quick.length);
+      this.marks.top5.push(this.latency.top5.length);
+      this.onApply({ ...this.settings });
+    }, debounceMs);
+  }
+
+  private renderSettings(): void {
+    const s = this.settings;
+    for (const st of document.querySelectorAll<HTMLElement>('.stepper')) {
+      const key = st.dataset['key'] as 'beams' | 'chunkWords';
+      const v = s[key];
+      st.querySelector('output')!.textContent = String(v);
+      const [minus, plus] = st.querySelectorAll('button');
+      minus!.disabled = v <= Number(st.dataset['min']) || (key === 'beams' && s.greedyOnly);
+      plus!.disabled = v >= Number(st.dataset['max']) || (key === 'beams' && s.greedyOnly);
+      st.classList.toggle('changed', v !== DEFAULT_SETTINGS[key]);
+    }
+    const delay = $<HTMLInputElement>('delay');
+    delay.value = String(s.top5DelayMs);
+    delay.disabled = s.greedyOnly;
+    $('delay-out').textContent = `${s.top5DelayMs} ms`;
+    $<HTMLInputElement>('greedy').checked = s.greedyOnly;
+    this.glance();
+  }
+
+  /** The worker confirmed the settings (new session). */
+  applied(s: EngineSettings): void {
+    const isDefault = (Object.keys(DEFAULT_SETTINGS) as (keyof EngineSettings)[]).every((k) => s[k] === DEFAULT_SETTINGS[k]);
+    const a = $('applied');
+    a.textContent = `In use: ${describe(s)}${isDefault ? ' (app defaults)' : ''}`;
+    a.classList.toggle('changed', !isDefault);
+  }
+
+  /** A new #1 or top-5 time arrived. */
+  sample(): void {
+    if (this.drawQueued) return;
+    this.drawQueued = true;
+    requestAnimationFrame(() => { this.drawQueued = false; this.drawLatency(); });
+  }
+
+  private drawLatency(): void {
+    const { quick, top5 } = this.latency.summary();
+    const row = (id: string, n: number, p50: number, p95: number, last: number | undefined): void => {
+      const cells = $(id).querySelectorAll('td');
+      cells[0]!.textContent = String(n);
+      cells[1]!.textContent = fmt(p50);
+      cells[2]!.textContent = fmt(p95);
+      cells[3]!.textContent = last === undefined ? '–' : fmt(last);
+    };
+    row('lat-quick', quick.n, quick.p50, quick.p95, this.latency.quick.at(-1));
+    row('lat-top5', top5.n, top5.p50, top5.p95, this.latency.top5.at(-1));
+    this.glance();
+    if (!this.details.open) return;
+    const qMax = drawBars($('chart-quick'), { samples: this.latency.quick, slots: 60, p50: quick.p50, p95: quick.p95,
+      marks: this.marks.quick, barClass: 'bar-quick', label: '#1 time per key' });
+    const tMax = drawBars($('chart-top5'), { samples: this.latency.top5, slots: 30, p50: top5.p50, p95: top5.p95,
+      marks: this.marks.top5, barClass: 'bar-top5', label: 'Top-5 time per pause' });
+    $('chart-quick-max').textContent = `axis ${qMax} ms`;
+    $('chart-top5-max').textContent = `axis ${tMax} ms`;
+  }
+
+  private glance(): void {
+    const { quick, top5 } = this.latency.summary();
+    const parts = [describe(this.settings)];
+    if (quick.n) parts.push(`#1 p50 ${fmt(quick.p50)} ms`);
+    if (top5.n) parts.push(`top-5 p50 ${fmt(top5.p50)} ms`);
+    $('panel-glance').textContent = parts.join(' · ');
+  }
+
+  /** Model load breakdown: a stacked bar and a table. */
+  loaded(info: LoadedInfo, readyAtMs: number, fromCache: boolean): void {
+    const t = info.loadTimes;
+    const steps: [string, number, string][] = [
+      ['Fetch model files', t.fetchMs, 'c1'],
+      ['Encoder session (incl. ONNX Runtime start)', t.encoderSessionMs, 'c2'],
+      ['Decoder session', t.decoderSessionMs, 'c3'],
+      ['Tokenizer + abbreviations', t.parseMs, 'c4'],
+      ['Warm-up (first run)', info.warmupMs, 'c5'],
+    ];
+    const total = t.totalMs + info.warmupMs;
+    $('load-total').textContent = duration(total);
+    const stack = $('load-stack');
+    stack.replaceChildren(...steps.map(([name, v, c]) => {
+      const s = document.createElement('span');
+      s.className = c;
+      s.style.flexGrow = String(Math.max(v, 0.001));
+      s.title = `${name}: ${duration(v)}`;
+      return s;
+    }));
+    const body = $('load-table').querySelector('tbody')!;
+    body.replaceChildren(...[...steps, ['Total in the model thread', total, ''] as const,
+      ['Ready after page open', readyAtMs, ''] as const].map(([name, v, c]) => {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      if (c) { const i = document.createElement('i'); i.className = `swatch ${c}`; th.append(i); }
+      th.append(name);
+      const td = document.createElement('td');
+      td.textContent = v.toFixed(0);
+      tr.append(th, td);
+      return tr;
+    }));
+    $('load-note').textContent = `ONNX Runtime Web ${info.ortVersion}, WebAssembly, 1 thread · ` +
+      `${megabytes(t.bytes)} model files from ${fromCache ? 'the offline copy' : 'the network'} · ` +
+      `${info.abbreviations} abbreviations`;
+  }
+
+  offline(s: OfflineState): void {
+    const d = $('offline-detail');
+    switch (s.kind) {
+      case 'unsupported': d.textContent = `Offline copy: off (${s.reason}).`; break;
+      case 'installing': d.textContent = 'Offline copy: saving the site and the model in this browser…'; break;
+      case 'ready': d.textContent = `Offline copy: ready · ${megabytes(s.bytes)} in ${s.files} files · version ${s.version}`; break;
+      case 'update': d.textContent = 'Offline copy: a new version is ready (Update button at the top).'; break;
+      case 'error': d.textContent = `Offline copy: failed (${s.message}).`; break;
+    }
+  }
+}

@@ -17,3 +17,4 @@ Add a row here before committing any new word list or data file.
 
 | File | Source | Licence | Date added |
 |---|---|---|---|
+| `web/parity/stress.tsv` | Written for this repo (40 Sing Khmer inputs to stress chunking, abbreviations and punctuation in the browser parity test; no expected Khmer) | Apache-2.0 | 2026-11-30 |

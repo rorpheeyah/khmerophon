@@ -11,3 +11,8 @@ tools/model/out/
 *.onnx
 *.onnx.data
 *.ort
+# web/ (W1): dependencies, build output, parity results, and the model folder filled by `npm run model`
+web/node_modules/
+web/dist/
+web/out/
+web/public/models/

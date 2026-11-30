@@ -9,8 +9,9 @@
 #
 # The model is pinned to one Hugging Face commit (never `main`), so every build, eval and CI run
 # uses exactly the same files. Every file is checked against its SHA-256 after download.
-# To move to a newer model: change HF_SHA, update the checksums below, re-run the baseline
-# (docs/BENCHMARKS.md), and update the actions/cache key in .github/workflows/eval.yml.
+# To move to a newer model: change HF_SHA, update the checksums below, and re-run the baseline
+# (docs/BENCHMARKS.md). The CI model cache key (.github/workflows/eval.yml and pages.yml) is read from
+# the HF_SHA line below, so keep it in the form HF_SHA="<40 hex>"; no workflow edit is needed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -1,0 +1,31 @@
+{
+  "name": "khmerophon-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Khmerophon browser playground: Sing Khmer to Khmer script with akkhara-mini in ONNX Runtime Web. Nothing typed leaves the page.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "model": "node scripts/fill-model.mjs",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "parity:refs": "bash parity/make_refs.sh",
+    "parity": "node scripts/parity.mjs",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "onnxruntime-web": "1.31.1",
+    "playwright": "1.64.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.0"
+  },
+  "allowScripts": {
+    "protobufjs": false
+  }
+}

@@ -1,0 +1,41 @@
+sing	expected	note
+nh jg tv sala rean	-	stress: app warm-up text
+knhom jong tov sala rean	-	stress: long spelling
+nh tv psar	-	stress: short
+NH TV PSAR	-	stress: upper case
+Sok Sabay Te	-	stress: title case
+nh  tv   psar	-	stress: several spaces between words
+nh jg tv sala rean jea muy mit pheak nh	-	stress: 8 words: two chunks
+thngai nis nh rovul nas min ban tv tver kar te	-	stress: 11 words: two chunks
+bong eng nham bay nov ponman haey bong srolanh oun nas	-	stress: 12 words: two full chunks
+kh nham bay nov phteah jea muy kruosar thngai nis haey nh sok chet nas	-	stress: 15 words: three chunks
+nh tv aba	-	stress: abbreviation at the end
+nh rean nov rupp	-	stress: abbreviation
+theanakear aba	-	stress: abbreviation after its own Khmer word (dropOverlap)
+mptc	-	stress: abbreviation alone
+nh tver kar nov mptc haey	-	stress: abbreviation in the middle
+ABA acleda	-	stress: two abbreviations, upper case
+nh tv cadt rean	-	stress: abbreviation then plain words
+sok sabay te?	-	stress: question mark at the end
+nh tv psar, bong tv na?	-	stress: comma and question mark
+"hello" nh	-	stress: quotes
+ot te!	-	stress: exclamation
+nh tv ?	-	stress: space before a mark
+..	-	stress: marks only
+a.b	-	stress: mark inside a word
+nh tv aba.	-	stress: abbreviation then full stop
+nh rean english	-	stress: English word
+ok bong	-	stress: English word first
+hello sok sabay te	-	stress: greeting
+nh mean 2 nak	-	stress: digit
+tlai 5000 riel	-	stress: number
+nh tv @ psar	-	stress: symbol
+nh sok sabay 😀	-	stress: emoji (non-BMP, unknown id)
+nh tv psar	-	stress: no-break space inside (not a word break in Kotlin)
+nh tv ផ្សារ	-	stress: Khmer letters in the input
+nh ot deng te	-	stress: short negative
+bong nham bay nov	-	stress: question without mark
+tos tv nham kafe	-	stress: loan word
+oun srolanh bong	-	stress: pronouns
+ng	-	stress: one ambiguous word
+mae ng ov tv psar ng tinh trey	-	stress: ambiguous word twice, two chunks

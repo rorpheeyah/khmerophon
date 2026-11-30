@@ -1,0 +1,256 @@
+# Web playground (web/): build with the pinned model, test in headless Chromium, deploy to GitHub Pages.
+# Pull requests and manual runs on other branches: build + parity + e2e, never deploy.
+# Push to main and manual runs on main: the same, then deploy to https://rorpheeyah.github.io/khmerophon/.
+# The model comes from Hugging Face at the commit pinned in scripts/get_model.sh (SHA-256 checked) and is
+# deployed with the site, served from our own origin; it is never committed (checked below). No secrets.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "brand/icons/**"
+      - "tools/model/**"
+      - "docs/eval/**"
+      - "scripts/get_model.sh"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "brand/icons/**"
+      - "tools/model/**"
+      - "docs/eval/**"
+      - "scripts/get_model.sh"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  # a newer pull request run replaces the old one; runs on main are never cancelled (they may be deploying)
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: read  # configure-pages reads the site's base path (deploy runs only)
+    env:
+      DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    outputs:
+      hf_sha: ${{ steps.hf.outputs.sha }}
+      wasm: ${{ steps.dist.outputs.wasm }}
+    defaults:
+      run:
+        shell: bash  # bash -eo pipefail: a failing test fails the step even through tee
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: No model binaries in git
+        run: |
+          bad="$(git ls-files -- '*.onnx' '*.onnx.data' '*.ort' models web/public/models web/dist web/node_modules)"
+          big="$(git ls-files -z | xargs -0 -r stat -c '%s %n' | awk '$1 > 5000000')"
+          if [ -n "$bad$big" ]; then
+            echo "::error::model files or build output are tracked in git (they come from Hugging Face in CI):"
+            printf '%s\n' "$bad" "$big" | sed '/^$/d'
+            exit 1
+          fi
+          echo "ok: no .onnx / .ort, no models/, web/public/models/ or web/dist/, no tracked file over 5 MB"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/model/requirements.txt
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Pinned Hugging Face commit
+        id: hf
+        run: |
+          sha="$(sed -n 's/^HF_SHA="\([0-9a-f]\{40\}\)"$/\1/p' scripts/get_model.sh)"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: models/akkhara-mini/onnx
+          key: akkhara-mini-onnx-${{ steps.hf.outputs.sha }}
+
+      - name: Model (pinned commit, SHA-256 checked, also on a cache hit)
+        run: bash scripts/get_model.sh
+
+      - name: Install pinned Python dependencies
+        run: python -m pip install --disable-pip-version-check -r tools/model/requirements.txt
+
+      - name: Install pinned npm dependencies
+        working-directory: web
+        run: npm ci --ignore-scripts
+
+      - name: Model files into the site (web/public/models/akkhara-mini)
+        working-directory: web
+        run: npm run model
+
+      - name: Pages base path
+        id: pages
+        if: env.DEPLOY == 'true'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
+
+      - name: Vite base
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          # deploy runs: the Pages site's path ("/khmerophon", or "" on a custom domain); otherwise the default
+          base="/khmerophon/"
+          if [ "$DEPLOY" = true ]; then base="${PAGES_BASE_PATH%/}/"; fi
+          echo "KHMEROPHON_BASE=$base" >> "$GITHUB_ENV"
+          echo "Vite base: $base"
+
+      - name: Build (type check + vite build)
+        id: build
+        working-directory: web
+        run: npm run build
+
+      - name: Check web/dist (model files, ONNX Runtime wasm, base path, CSP)
+        id: dist
+        working-directory: web/dist
+        run: |
+          set -u
+          fail=0
+          err() { echo "::error::web/dist: $*"; fail=1; }
+          sha256() { sha256sum "$1" | cut -d' ' -f1; }
+          for f in index.html parity.html eval/real_chat.tsv eval/context.tsv \
+                   models/akkhara-mini/model.json models/akkhara-mini/NOTICE.txt; do
+            [ -s "$f" ] || err "$f is missing"
+          done
+          # the four model files, byte-identical to the pins in scripts/get_model.sh
+          pins="$(awk 'NF == 2 && $1 ~ /\.(onnx|json|tsv)$/ && $2 ~ /^[0-9a-f]+$/ && length($2) == 64' ../../scripts/get_model.sh)"
+          [ "$(printf '%s\n' "$pins" | wc -l)" -eq 4 ] || err "could not read the 4 model pins from scripts/get_model.sh"
+          while read -r f want; do
+            p="models/akkhara-mini/$f"
+            if [ ! -f "$p" ]; then err "$p is missing"
+            elif [ "$(sha256 "$p")" != "$want" ]; then err "$p does not match its pinned SHA-256"
+            fi
+          done <<< "$pins"
+          # ONNX Runtime Web: the .wasm is a same-origin asset and the bundle points at it
+          shopt -s nullglob
+          wasm=(assets/ort-wasm*.wasm)
+          if [ "${#wasm[@]}" -ne 1 ]; then err "expected 1 ONNX Runtime .wasm in assets/, found ${#wasm[@]}"
+          else
+            grep -lqF "$(basename "${wasm[0]}")" assets/*.js || err "no script in assets/ refers to ${wasm[0]}"
+            echo "wasm=${wasm[0]}" >> "$GITHUB_OUTPUT"
+          fi
+          # base path and Content-Security-Policy in every page
+          for page in *.html; do
+            grep -qF "=\"${KHMEROPHON_BASE}assets/" "$page" || err "$page does not load its assets from ${KHMEROPHON_BASE}assets/"
+            grep -qF 'http-equiv="Content-Security-Policy"' "$page" || err "$page has no Content-Security-Policy"
+          done
+          {
+            echo "## web/dist (base \`$KHMEROPHON_BASE\`, $(du -sh . | cut -f1))"
+            echo
+            echo "| File | Bytes |"
+            echo "|---|---:|"
+            find . -type f | sort | while read -r f; do echo "| ${f#./} | $(wc -c < "$f" | tr -d ' ') |"; done
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$fail"
+
+      - name: Python references (eval.py and the fake-model logic references)
+        id: refs
+        env:
+          PYTHON: python
+        run: bash web/parity/make_refs.sh
+
+      - name: Headless Chromium (pinned Playwright)
+        id: browser
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: web
+        run: node_modules/.bin/playwright install --with-deps chromium  # the version pinned in package-lock.json
+
+      - name: Parity (browser vs tools/model/eval.py; exit 1 = mismatch or foreign request, 2 = setup)
+        working-directory: web
+        run: |
+          echo "# Parity: browser vs tools/model/eval.py" >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent parity -- --no-build | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: End-to-end (main view, offline via service worker, same-origin network log)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: web
+        run: |
+          if ! node -e 'process.exit(require("./package.json").scripts?.e2e ? 0 : 1)'; then
+            echo "::error file=web/package.json::web/package.json has no \"e2e\" script: the main view, offline and network checks did not run"
+            exit 1
+          fi
+          echo "# End-to-end" >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent e2e -- --no-build | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: web-results
+          path: |
+            tools/model/out/eval.json
+            web/out/*.json
+            web/out/e2e/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        if: env.DEPLOY == 'true'
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write     # deploy to Pages
+      id-token: write  # prove the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false  # never stop a deploy halfway
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+
+      - name: Smoke test (the live site serves the pages, the pinned model and the wasm)
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          HF_SHA: ${{ needs.build.outputs.hf_sha }}
+          WASM: ${{ needs.build.outputs.wasm }}
+        run: |
+          url="${PAGE_URL%/}/"
+          get() { curl -fsS --retry 3 --retry-delay 2 "$@"; }
+          for i in 1 2 3 4 5 6; do
+            got="$(get "${url}models/akkhara-mini/model.json" | jq -r .hf_sha)" || got=""
+            [ "$got" = "$HF_SHA" ] && break
+            if [ "$i" = 6 ]; then echo "::error::${url}models/akkhara-mini/model.json: hf_sha '$got', want $HF_SHA"; exit 1; fi
+            sleep 10
+          done
+          page="$(get "$url")"  # read in full first: grep -q closing the pipe early would fail curl under pipefail
+          grep -qF 'http-equiv="Content-Security-Policy"' <<< "$page" || { echo "::error::${url} has no Content-Security-Policy"; exit 1; }
+          get -I "${url}models/akkhara-mini/encoder.int8.onnx" >/dev/null
+          type="$(get -I "${url}${WASM}" | tr -d '\r' | awk -F': *' 'tolower($1) == "content-type" { print $2 }')"
+          echo "${url}${WASM}: $type"
+          [ "$type" = "application/wasm" ] || { echo "::error::${WASM} is served as '$type', not application/wasm"; exit 1; }
+          echo "Live: $url (model @ ${HF_SHA:0:7})" | tee -a "$GITHUB_STEP_SUMMARY"
