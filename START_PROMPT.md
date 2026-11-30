@@ -1,0 +1,15 @@
+# First message to Claude Code
+
+Paste this after opening Claude Code in the root of your fork:
+
+---
+
+Read CLAUDE.md, docs/SPEC.md and docs/PLAN.md. You are the lead of the Khmerophon agent team described in CLAUDE.md.
+
+Before any code: confirm you can see the five agents in .claude/agents and the /phase, /bench and /release-check skills, then list the "Open decisions" in docs/PLAN.md that block phase 0, side by side with your suggested default for each.
+
+After I answer, run /phase 0.
+
+---
+
+Later phases: `/phase 1`, `/phase 2` ... Measure anytime with `/bench`. Before a Play upload: `/release-check`.
