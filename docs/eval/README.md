@@ -7,6 +7,9 @@ The upstream test sets are not public, so these files are ours. Only a native sp
 
 Tab-separated, UTF-8, one header line. Replace the example rows. Never put private messages here.
 
+Punctuation works like the keyboard: the 5 marks `, . ? " !` commit the Khmer typed so far and go in as ASCII, exactly as typed; the model never converts them. So the expected column uses the same ASCII mark (`?` stays `?`, `.` stays `.`, never `។`), and a space typed just before one of these marks is dropped, as in the app (`nh tv ?` gives `ខ្ញុំទៅ?`).
+Any other punctuation (`'`, `:`, `។` ...) goes to the model like a letter.
+
 Run the eval (from the repo root; downloads the pinned model and sets up `tools/model/.venv` on first use):
 
 ```

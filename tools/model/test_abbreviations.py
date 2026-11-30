@@ -1,5 +1,6 @@
 """Port of android/app/src/test/java/com/akkhara/keyboard/AbbreviationTest.kt (no model needed),
-plus small checks that join / chunking / tokenizer / abbreviations.tsv parsing match the Kotlin.
+plus small checks that join / chunking / tokenizer / abbreviations.tsv parsing match the Kotlin,
+and the keyboard's punctuation commit rules (ime_sim.py, from AkkharaIME.kt) with a stub engine.
 
     python tools/model/test_abbreviations.py
 """
@@ -9,6 +10,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from ime_sim import segments, type_row  # noqa: E402
 from live_engine import LiveEngine, join, with_abbreviations  # noqa: E402
 
 T = {"mptc": "ក្រសួងប្រៃសណីយ៍និងទូរគមនាគមន៍", "aba": "ធនាគារអេប៊ីអេ",
@@ -109,6 +111,87 @@ class TokenizerAndFileTest(unittest.TestCase):
             self.skipTest("numpy/onnxruntime missing")
         text = "# comment\r\nabbreviation\tkhmer\r\n ABA \t ធនាគារ \r\n\r\nbad-line\nx\ty\textra\naba\tlater\n"
         self.assertEqual({"aba": "later", "x": "y"}, parse_abbreviations(text))
+
+
+class StubEngine:
+    """Stands in for LiveEngine: records calls; output shows which call made it."""
+
+    def __init__(self):
+        self.calls = []
+
+    def quick(self, s):
+        self.calls.append(("quick", s))
+        return "q<" + s + ">"
+
+    def candidates(self, s):
+        self.calls.append(("candidates", s))
+        return ["c%d<%s>" % (i, s) for i in range(3)]
+
+
+class PunctuationTest(unittest.TestCase):
+    """AkkharaIME.kt Sing mode: , . ? " ! commit the buffer and go in as typed (ASCII)."""
+
+    def test_mid_sentence_question_mark_then_space(self):
+        self.assertEqual([("model", "nh tv"), ("text", "? "), ("model", "ok tv")], segments("nh tv? ok tv"))
+        e = StubEngine()
+        r = type_row(e, "nh tv? ok tv")
+        self.assertEqual("c0<nh tv>? c0<ok tv>", r["top1"])
+        self.assertEqual("q<nh tv>? q<ok tv>", r["quick"])
+        # greedy pass first (it must not see beam results in the cache), then the beam pass
+        self.assertEqual([("quick", "nh tv"), ("quick", "ok tv"),
+                          ("candidates", "nh tv"), ("candidates", "ok tv")], e.calls)
+
+    def test_trailing_full_stop(self):
+        self.assertEqual([("model", "nh tv psar"), ("text", ".")], segments("nh tv psar."))
+        r = type_row(StubEngine(), "nh tv psar.")
+        self.assertEqual("c0<nh tv psar>.", r["top1"])
+        self.assertEqual("q<nh tv psar>.", r["quick"])
+
+    def test_leading_quote(self):
+        self.assertEqual([("text", '"'), ("model", "nh tv")], segments('"nh tv'))
+        self.assertEqual([("text", '"'), ("model", "nh tv"), ("text", '"')], segments('"nh tv"'))
+        self.assertEqual('"c0<nh tv>"', type_row(StubEngine(), '"nh tv"')["top1"])
+
+    def test_comma_without_space(self):
+        self.assertEqual([("model", "nh"), ("text", ","), ("model", "tv")], segments("nh,tv"))
+        self.assertEqual("c0<nh>,c0<tv>", type_row(StubEngine(), "nh,tv")["top1"])
+
+    def test_only_punctuation(self):
+        for text in ("?!", '"..."', ". , !"):
+            e = StubEngine()
+            r = type_row(e, text)
+            self.assertEqual([("text", text)], segments(text))
+            self.assertEqual(text, r["top1"])
+            self.assertEqual(text, r["quick"])
+            self.assertEqual([text], r["candidates"])
+            self.assertEqual([], e.calls)  # the model is never called
+
+    def test_top5_is_last_buffer_put_back_into_full_output(self):
+        r = type_row(StubEngine(), "a, b c!")
+        self.assertEqual(["c0<a>, c0<b c>!", "c0<a>, c1<b c>!", "c0<a>, c2<b c>!"], r["candidates"])
+        self.assertEqual(r["top1"], r["candidates"][0])
+        self.assertEqual([
+            {"kind": "model", "sing": "a", "quick": "q<a>", "top1": "c0<a>",
+             "candidates": ["c0<a>", "c1<a>", "c2<a>"]},
+            {"kind": "text", "text": ", "},
+            {"kind": "model", "sing": "b c", "quick": "q<b c>", "top1": "c0<b c>",
+             "candidates": ["c0<b c>", "c1<b c>", "c2<b c>"]},
+            {"kind": "text", "text": "!"}], r["segments"])
+
+    def test_spaces_and_other_punctuation(self):
+        # a space with an empty buffer goes in as typed; inside the buffer it stays in the buffer
+        self.assertEqual([("text", " "), ("model", "nh  tv")], segments(" nh  tv"))
+        self.assertEqual([("model", "nh"), ("text", ".  "), ("model", "tv")], segments("nh.  tv"))
+        # a space just before a mark stays in the buffer (the engine trims it: see below)
+        self.assertEqual([("model", "nh tv "), ("text", "?")], segments("nh tv ?"))
+        # any other punctuation goes to the model, as in the app
+        self.assertEqual([("model", "nh'tv: ok។")], segments("nh'tv: ok។"))
+
+    def test_space_before_mark_is_dropped_by_the_engine(self):
+        e = LiveEngine(FakeModel(), chunk_words=6)
+        r = type_row(e, "a b ?")
+        self.assertEqual("[B0:a b]?", r["top1"])
+        self.assertEqual("[G:a b]?", r["quick"])
 
 
 if __name__ == "__main__":

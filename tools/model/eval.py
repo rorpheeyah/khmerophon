@@ -3,13 +3,15 @@
 
     python tools/model/eval.py --model models/akkhara-mini/onnx [--json tools/model/out/eval.json]
 
-For every row a fresh LiveEngine (empty cache) runs, in the app's order:
-  quick(sing)       = greedy #1 for the last chunk (what the user sees while typing)
-  candidates(sing)  = top-k for the last chunk (beam search), finished chunks use their beam #1
+Every row is typed into one fresh LiveEngine with the keyboard's Sing-mode rules (ime_sim.py,
+from AkkharaIME.kt): the marks , . ? " ! commit the buffer and go in as typed (ASCII), a space
+with an empty buffer goes in as a literal space, everything else goes into the buffer.
+  greedy #1 = every commit takes quick(buffer)            (what the user sees while typing)
+  top-1     = every commit takes candidates(buffer)[0]    (the user paused, so top-5 was ready)
+  top-5     = candidates of the last buffer, each put back into the full output
 Metrics:
-  top-1  = candidates()[0] == expected       top-5 = expected in candidates()
-  #1 typing = quick() == expected            CER = edit distance / expected length (code points),
-                                                   summed over the file
+  top-1 = output == expected      top-5 = expected in the top-5 list      greedy = quick output
+  CER = edit distance / expected length (code points), summed over the file (top-1 and greedy)
 Strings are compared exactly (no Unicode normalisation); TSV cells are trimmed at the ends.
 stdout is Markdown and deterministic (no timings); timings go to stderr.
 Exit code: 0 whatever the accuracy, non-zero on errors (missing files, malformed TSV, crash).
@@ -26,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
 import onnxruntime as ort  # noqa: E402
 
+from ime_sim import PUNCT, type_row  # noqa: E402
 from live_engine import LiveEngine  # noqa: E402
 from mini_model import DECODER_FILE, ENCODER_FILE, MAX_IN, MAX_OUT, MiniModel  # noqa: E402
 
@@ -84,14 +87,14 @@ def run_rows(model: MiniModel, rows: list[dict], args) -> list[dict]:
     out = []
     for row in rows:
         engine = LiveEngine(model, chunk_words=args.chunk, k=args.k, beams=args.beams)
-        quick = engine.quick(row["sing"])
-        cands = engine.candidates(row["sing"])
-        top1 = cands[0] if cands else ""
+        typed = type_row(engine, row["sing"])
+        quick, cands, top1 = typed["quick"], typed["candidates"], typed["top1"]
         exp = row["expected"]
         r = {k: v for k, v in row.items()}
         r.update({
             "quick": quick,
             "candidates": cands,
+            "segments": typed["segments"],
             "top1": top1,
             "top1_ok": top1 == exp,
             "top5_ok": exp in cands,
@@ -171,7 +174,7 @@ def main(argv=None) -> int:
              if os.path.exists(os.path.join(args.model, f))}
     settings = {"beams": args.beams, "k": args.k, "chunk_words": args.chunk, "threads": args.threads,
                 "graph_optimization": "ALL", "provider": "CPUExecutionProvider",
-                "max_in": MAX_IN, "max_out": MAX_OUT}
+                "max_in": MAX_IN, "max_out": MAX_OUT, "punct": "".join(sorted(PUNCT))}
     threads = "default threads" if args.threads == 0 else f"{args.threads} thread(s)"
 
     o = []
@@ -180,7 +183,7 @@ def main(argv=None) -> int:
     o.append(f"Model: `{args.encoder}` {files.get(args.encoder, '?')[:12]}, `{args.decoder}` "
              f"{files.get(args.decoder, '?')[:12]} (sha256) · ORT {ort.__version__} CPU, {threads} · "
              f"{args.beams} beams, top-{args.k}, {args.chunk}-word chunks · "
-             f"{len(model.abbreviations)} abbreviations")
+             f"{len(model.abbreviations)} abbreviations · keyboard marks `, . ? \" !` go in as typed")
     o.append("")
     o.append("| File | Rows | Top-1 | Top-5 | #1 while typing (greedy) | CER top-1 | CER greedy |")
     o.append("|---|---|---|---|---|---|---|")
@@ -211,7 +214,7 @@ def main(argv=None) -> int:
 
     if args.json:
         def clean(rows):
-            keep = ("line", "sing", "expected", "note", "ambiguous", "quick", "candidates", "top1",
+            keep = ("line", "sing", "expected", "note", "ambiguous", "quick", "candidates", "segments", "top1",
                     "top1_ok", "top5_ok", "quick_ok", "top1_edits", "quick_edits")
             return [{k: r[k] for k in keep if k in r} for r in rows]
         doc = {

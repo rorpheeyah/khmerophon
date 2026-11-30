@@ -7,11 +7,22 @@
      median of --load-runs runs (the OS file cache is warm after the first run).
   2. Warm-up like the app: quick("nh jg tv sala rean").
   3. Typing: for each real_chat sentence, ONE LiveEngine (cache shared by that sentence's keys,
-     like the app); type it one character at a time and on every key time quick() (#1, greedy)
-     and then candidates() (top-5). Unlike the app, top-5 runs on every key (no 200 ms pause).
+     like the app), one character at a time with the keyboard's Sing-mode rules (ime_sim.py):
+       letter  = any key that leaves a non-blank buffer, except space: time quick() (#1, greedy),
+                 then candidates() (top-5). Unlike the app, top-5 runs on every key (no 200 ms
+                 pause). The main #1 / top-5 numbers are letter keys only.
+       space   = text in the buffer: same two calls, reported apart. Empty buffer: a literal
+                 space, no model call (counted only).
+       , . ? " ! = commitBest(): the top-5 for this buffer is ready, so its #1 is taken (timed as
+                 candidates(buffer), a cache hit); the buffer is cleared and the next keys start a
+                 fresh buffer on the same engine. Empty buffer: no model call (counted only).
+     In the app the top-5 runs only after a 200 ms pause and only top-5 results are cached
+     (greedy results are not), so a space or mark typed before that pause re-runs greedy
+     (quick() on the same text, on the UI thread for a mark): the ~0 ms space and mark times
+     here are a best case.
      The whole pass runs --repeat times with fresh engines; each keystroke counts once with its
-     median over the passes; p50/p95 (numpy linear) over all keystrokes.
-  4. Full sentence without cache (fresh engine): quick() and candidates() of the whole sentence.
+     median over the passes; p50/p95 (numpy linear) over the keystrokes of each kind.
+  4. Full sentence without cache (fresh engine): the eval's greedy pass and beam pass.
   5. Accuracy: same code as eval.py.
 """
 import argparse
@@ -30,6 +41,7 @@ import onnxruntime as ort  # noqa: E402
 
 import eval as evalmod  # noqa: E402  (tools/model/eval.py)
 import ktcompat as kt  # noqa: E402
+from ime_sim import PUNCT, segments  # noqa: E402
 from live_engine import LiveEngine  # noqa: E402
 from mini_model import DECODER_FILE, ENCODER_FILE, MiniModel  # noqa: E402
 
@@ -48,11 +60,15 @@ def device_name() -> str:
 
 
 def git_head() -> str:
+    """Short HEAD, plus '+dirty' when tools/model/ has changed or new (non-ignored) files vs HEAD."""
     try:
-        return subprocess.run(["git", "-C", REPO, "rev-parse", "--short", "HEAD"], capture_output=True,
+        head = subprocess.run(["git", "-C", REPO, "rev-parse", "--short", "HEAD"], capture_output=True,
                               text=True, check=True).stdout.strip()
     except Exception:
         return "?"
+    status = subprocess.run(["git", "-C", REPO, "status", "--porcelain", "--", "tools/model/"],
+                            capture_output=True, text=True).stdout.strip()
+    return head + ("+dirty" if status else "")
 
 
 def pinned_label(model_dir: str, enc: str, dec: str) -> str:
@@ -115,41 +131,71 @@ def main(argv=None) -> int:
     LiveEngine(model, args.chunk, args.k, args.beams).quick(WARMUP)  # 2. warm-up, not timed
     model.decoder_stats.clear()
 
-    # 3. typing, one character at a time
+    # 3. typing, one character at a time, with the keyboard's rules
     sentences = [r["sing"] for r in evalmod.read_tsv(args.real_chat, ["sing", "expected"])]
-    quick_runs, cand_runs = [], []  # [pass][keystroke]
+    kinds = ("letter", "space", "punct")
+    runs = {k: {"quick": [], "candidates": []} for k in kinds}  # [pass][keystroke] per kind
+    runs["punct"] = {"commit": []}
+    counts: dict[str, int] = {}
     for _ in range(args.repeat):
-        quick_runs.append([])
-        cand_runs.append([])
+        for series in runs.values():
+            for lst in series.values():
+                lst.append([])
+        counts = {"letter": 0, "space": 0, "punct": 0, "space_empty": 0, "punct_empty": 0, "other": 0}
         for s in sentences:
             engine = LiveEngine(model, args.chunk, args.k, args.beams)
-            for i in range(1, len(s) + 1):
-                text = s[:i]
-                if kt.is_blank(text):  # AkkharaIME.predict(): nothing to do
+            buf = ""
+            for ch in s:
+                if ch in PUNCT:  # onText(): commitBest(), then the mark as typed
+                    if buf and not kt.is_blank(buf):
+                        t = time.perf_counter()
+                        engine.candidates(buf)  # the ready top-5 (cache hit); commitBest takes [0]
+                        runs["punct"]["commit"][-1].append((time.perf_counter() - t) * 1000)
+                        counts["punct"] += 1
+                    else:
+                        counts["punct_empty"] += 1
+                    buf = ""
                     continue
+                if ch == " " and not buf:  # onSpace(): empty buffer -> literal space
+                    counts["space_empty"] += 1
+                    continue
+                buf += ch
+                if kt.is_blank(buf):  # AkkharaIME.predict(): nothing to do
+                    counts["other"] += 1
+                    continue
+                kind = "space" if ch == " " else "letter"
                 t = time.perf_counter()
-                engine.quick(text)
+                engine.quick(buf)
                 t1 = time.perf_counter()
-                engine.candidates(text)
+                engine.candidates(buf)
                 t2 = time.perf_counter()
-                quick_runs[-1].append((t1 - t) * 1000)
-                cand_runs[-1].append((t2 - t1) * 1000)
-    quick_ms = np.median(np.asarray(quick_runs), axis=0).tolist()  # one value per keystroke
-    cand_ms = np.median(np.asarray(cand_runs), axis=0).tolist()
+                runs[kind]["quick"][-1].append((t1 - t) * 1000)
+                runs[kind]["candidates"][-1].append((t2 - t1) * 1000)
+                counts[kind] += 1
+
+    def per_key(series):  # one value per keystroke: median over the passes
+        a = np.asarray(series, dtype=np.float64)
+        return np.median(a, axis=0).tolist() if a.size else []
+
+    med = {k: {c: per_key(v) for c, v in series.items()} for k, series in runs.items()}
+    quick_ms, cand_ms = med["letter"]["quick"], med["letter"]["candidates"]
     steps = {b: {"calls": c, "mean_ms": 1000 * sec / c} for b, (c, sec) in sorted(model.decoder_stats.items())}
 
-    # 4. full sentence, fresh engine (no cache)
+    # 4. full sentence, fresh engine (no cache): the eval's greedy pass and beam pass
     full_q_runs, full_c_runs = [], []  # [pass][sentence]
     for _ in range(args.repeat):
         full_q_runs.append([])
         full_c_runs.append([])
         for s in sentences:
+            pieces = [x for kind, x in segments(s) if kind == "model"]
             e = LiveEngine(model, args.chunk, args.k, args.beams)
             e2 = LiveEngine(model, args.chunk, args.k, args.beams)
             t = time.perf_counter()
-            e.quick(s)
+            for x in pieces:
+                e.quick(x)
             t1 = time.perf_counter()
-            e2.candidates(s)
+            for x in pieces:
+                e2.candidates(x)
             t2 = time.perf_counter()
             full_q_runs[-1].append((t1 - t) * 1000)
             full_c_runs[-1].append((t2 - t1) * 1000)
@@ -169,20 +215,32 @@ def main(argv=None) -> int:
              f"{args.chunk}-word chunks")
 
     def pp(xs):
-        return f"{pct(xs, 50):.1f} / {pct(xs, 95):.1f}"
+        return f"{pct(xs, 50):.1f} / {pct(xs, 95):.1f}" if xs else "n/a"
 
     def acc(a, n):
         return f"{a}/{n} ({100.0 * a / n:.0f}%)" if n else "0/0"
 
     print(f"## Desktop bench: {dev}")
     print()
-    print(f"{len(sentences)} sentences, {len(quick_ms)} keystrokes (each = median of {args.repeat} passes); "
+    print(f"{len(sentences)} sentences; each keystroke = median of {args.repeat} passes; "
           f"load = median of {len(loads)} fresh processes")
+    print()
+    print("| Measure | Keys | p50 / p95 ms |")
+    print("|---|---|---|")
+    print(f"| letter key #1 (quick, greedy) | {counts['letter']} | {pp(quick_ms)} |")
+    print(f"| letter key top-5 (candidates, beam) | {counts['letter']} | {pp(cand_ms)} |")
+    print(f"| space key, text in buffer: #1 | {counts['space']} | {pp(med['space']['quick'])} |")
+    print(f"| space key, text in buffer: top-5 | {counts['space']} | {pp(med['space']['candidates'])} |")
+    print(f"| space key, empty buffer (literal space, no model call) | {counts['space_empty']} | - |")
+    print(f"| mark {''.join(sorted(PUNCT))} commit (ready top-5 #1) | {counts['punct']} | "
+          f"{pp(med['punct']['commit'])} |")
+    print(f"| mark with empty buffer (no model call) | {counts['punct_empty']} | - |")
+    print()
+    print("Space and mark times are a best case: in the app top-5 runs only after a 200 ms pause and only")
+    print("top-5 results are cached, so a space or mark typed before that pause re-runs greedy.")
     print()
     print("| Measure | p50 / p95 ms |")
     print("|---|---|")
-    print(f"| per key #1 (quick, greedy) | {pp(quick_ms)} |")
-    print(f"| per key top-5 (candidates, beam) | {pp(cand_ms)} |")
     print(f"| full sentence #1, no cache | {pp(full_q)} |")
     print(f"| full sentence top-5, no cache | {pp(full_c)} |")
     for b, st in steps.items():
@@ -195,8 +253,12 @@ def main(argv=None) -> int:
           f"{acc(real['top5'], real['rows'])} | {acc(ctx['top1'], ctx['rows'])} | {args.notes} |")
 
     if args.json:
+        summary = {f"{k}_{c}": {"keys": len(v), "p50": pct(v, 50) if v else None,
+                                "p95": pct(v, 95) if v else None}
+                   for k, series in med.items() for c, v in series.items()}
         doc = {"device": dev, "label": label, "threads": args.threads, "repeat": args.repeat,
-               "quick_ms_per_pass": quick_runs, "candidates_ms_per_pass": cand_runs, "full_quick_ms": full_q,
+               "commit": git_head(), "counts": counts, "summary_ms": summary,
+               "per_pass_ms": runs, "full_quick_ms": full_q,
                "full_candidates_ms": full_c, "decoder_steps": steps, "loads": loads,
                "size_mb": size_mb, "real_chat": real, "context": ctx}
         os.makedirs(os.path.dirname(os.path.abspath(args.json)), exist_ok=True)
