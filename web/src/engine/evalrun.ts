@@ -97,10 +97,13 @@ export interface EvalSummary {
   cer_quick: number;
 }
 
+/** `onRow(i)` is called before row i (1-based) is typed: progress for the page, results do not depend on it. */
 export async function runRows(model: MiniModel, rows: readonly EvalInputRow[],
-                              settings: Partial<EngineSettings> = {}): Promise<EvalRowResult[]> {
+                              settings: Partial<EngineSettings> = {},
+                              onRow?: (i: number) => void): Promise<EvalRowResult[]> {
   const out: EvalRowResult[] = [];
   for (const row of rows) {
+    onRow?.(out.length + 1);
     const engine = new LiveEngine(model, settings);
     const sing = row.cells['sing']!;
     const exp = row.cells['expected']!;
@@ -169,13 +172,16 @@ export interface EvalDoc {
 /** eval.py main(): both files, summaries, by-ambiguous table; JSON in the shape of eval.json. */
 export async function runEval(model: MiniModel, files: { realChat: EvalFile; context: EvalFile },
                               opts: { settings?: Partial<EngineSettings>; modelDir: string;
-                                sha256: Record<string, string>; runtime: Record<string, string> }): Promise<EvalDoc> {
+                                sha256: Record<string, string>; runtime: Record<string, string>;
+                                /** progress only: row i of n (both files) is about to be typed */
+                                onRow?: (i: number, n: number) => void }): Promise<EvalDoc> {
   const s = { ...DEFAULT_SETTINGS, ...opts.settings };
   const real = readTsv(files.realChat.text, ['sing', 'expected'], files.realChat.file);
   const ctx = readTsv(files.context.text, ['sing', 'expected', 'ambiguous'], files.context.file);
   const t0 = performance.now();
-  const realRes = await runRows(model, real, s);
-  const ctxRes = await runRows(model, ctx, s);
+  const n = real.length + ctx.length;
+  const realRes = await runRows(model, real, s, (i) => opts.onRow?.(i, n));
+  const ctxRes = await runRows(model, ctx, s, (i) => opts.onRow?.(real.length + i, n));
   const runMs = performance.now() - t0;
   const byWord: Record<string, { rows: number; top1: number }> = {};
   const tmp = new Map<string, { rows: number; top1: number }>();

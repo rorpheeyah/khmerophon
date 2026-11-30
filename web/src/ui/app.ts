@@ -9,6 +9,8 @@ import type { EngineSettings } from '../engine/settings';
 import type { P50P95 } from '../engine/stats';
 import { Composer } from './composer';
 import { $, duration } from './dom';
+import { iconNode } from './icon-dom';
+import type { IconName } from './icons';
 import { startOffline, type Offline, type OfflineState } from './offline';
 import { Panel } from './panel';
 import { TypingView, typingElements } from './typing';
@@ -60,6 +62,7 @@ export function startApp(): void {
     document.body.dataset['model'] = state;
     statusEl.dataset['state'] = state;
     statusEl.textContent = text;
+    statusEl.title = text; // the status bar may cut a long message short
   };
 
   const pill = $('offline-status');
@@ -70,8 +73,11 @@ export function startApp(): void {
     document.body.dataset['offline'] = s.kind;
     pill.hidden = s.kind === 'unsupported';
     pill.className = s.kind === 'ready' ? 'pill ok' : s.kind === 'error' ? 'pill bad' : 'pill';
-    pill.textContent = s.kind === 'ready' ? 'Works offline' : s.kind === 'installing' ? 'Saving for offline…'
+    const text = s.kind === 'ready' ? 'Works offline' : s.kind === 'installing' ? 'Saving for offline…'
       : s.kind === 'update' ? 'New version ready' : s.kind === 'error' ? 'Offline copy failed' : '';
+    const icon: IconName | null = s.kind === 'ready' ? 'circle-check' : s.kind === 'error' ? 'wifi-off'
+      : s.kind === 'update' ? 'refresh-cw' : null;
+    pill.replaceChildren(...(icon ? [iconNode(icon)] : []), text); // icon + word, never colour alone
     update.hidden = s.kind !== 'update';
   };
 

@@ -7,6 +7,7 @@
 import type { EngineSettings } from '../engine/settings';
 import { Composer, PUNCT } from './composer';
 import { $, copyText } from './dom';
+import { swapIcon } from './icon-dom';
 
 export interface TypingElements {
   sing: HTMLTextAreaElement;
@@ -114,10 +115,12 @@ export class TypingView {
     if (text.length === 0) return;
     const ok = await copyText(text);
     const b = this.el.copy;
-    b.textContent = ok ? 'Copied' : 'Copy failed';
+    const label = b.querySelector('.btn-label') ?? b; // icon + word; the icon has no text, so textContent = the word
+    label.textContent = ok ? 'Copied' : 'Copy failed';
+    swapIcon(b, ok ? 'check' : 'copy');
     b.dataset['state'] = ok ? 'done' : 'error';
     clearTimeout(this.copyTimer);
-    this.copyTimer = setTimeout(() => { b.textContent = 'Copy'; delete b.dataset['state']; }, 1600);
+    this.copyTimer = setTimeout(() => { label.textContent = 'Copy'; swapIcon(b, 'copy'); delete b.dataset['state']; }, 1600);
   }
 
   // ---- drawing ------------------------------------------------------------------------------------
@@ -129,7 +132,7 @@ export class TypingView {
       sing.setSelectionRange(c.buffer.length, c.buffer.length);
     }
     sing.style.height = 'auto';
-    sing.style.height = `${sing.scrollHeight + 4}px`;
+    sing.style.height = `${sing.scrollHeight + sing.offsetHeight - sing.clientHeight}px`; // + the borders
     this.renderResult();
     this.renderBest();
     this.renderTop5();
@@ -143,18 +146,21 @@ export class TypingView {
     for (const p of c.pending) {
       const s = document.createElement('span');
       s.className = p.latin ? 'pending latin' : 'pending';
+      if (p.latin) s.lang = 'km-Latn';
       s.textContent = p.text;
       nodes.push(s);
     }
     if (c.buffer) {
       const s = document.createElement('span');
       s.className = 'composing';
+      s.lang = 'km-Latn'; // Sing Khmer: Khmer in Latin letters
       s.textContent = c.buffer;
       nodes.push(s);
     }
     if (nodes.length === 0) {
       const s = document.createElement('span');
       s.className = 'placeholder';
+      s.lang = 'en';
       s.textContent = 'Your Khmer text appears here.';
       nodes.push(s);
     }
@@ -180,9 +186,10 @@ export class TypingView {
     b.classList.toggle('placeholder', text.length === 0);
     b.classList.toggle('stale', text.length > 0 && !fresh);
     b.disabled = !fresh;
+    b.lang = text ? 'km' : 'en';
     b.textContent = text || placeholder;
     b.dataset['for'] = fresh ? c.live!.forText : '';
-    this.el.bestMeta.textContent = fresh ? `${c.live!.kind === 'top5' ? 'top-5 #1' : 'greedy'} · ${ms(c.live!.ms)}`
+    this.el.bestMeta.textContent = fresh ? `${c.live!.kind === 'top5' ? 'from top-5' : 'greedy'} · ${ms(c.live!.ms)}`
       : c.buffer.trim() && c.ready ? 'computing…' : '';
   }
 
@@ -204,6 +211,7 @@ export class TypingView {
         rank.textContent = String(i + 1);
         const txt = document.createElement('span');
         txt.className = 'txt';
+        txt.lang = 'km';
         txt.textContent = t;
         b.append(rank, txt);
         const li = document.createElement('li');
@@ -218,6 +226,7 @@ export class TypingView {
       b.dataset['keep'] = '';
       const latin = document.createElement('span');
       latin.className = 'txt';
+      latin.lang = 'km-Latn';
       latin.textContent = `“${c.buffer.trim()}”`;
       const hint = document.createElement('span');
       hint.className = 'rank';

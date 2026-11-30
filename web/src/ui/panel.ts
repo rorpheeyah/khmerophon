@@ -2,6 +2,10 @@
  * Experiment panel (collapsible, secondary): beam size, chunk size, top-5 delay, greedy only (applied
  * live: a new engine session, empty chunk cache), per-key latency of this session (#1 and top-5,
  * p50/p95, samples, recent times as bars) and the model load time.
+ *
+ * From 1024px it is the right inspector: the top bar's #panel-toggle opens and closes it (the column goes away
+ * when closed); below that it is a collapsible section after the workspace. Its three groups (settings, latency,
+ * model load) are collapsible too; open or closed is remembered in this browser.
  */
 import type { LoadedInfo } from '../engine/protocol';
 import { DEFAULT_SETTINGS, type EngineSettings } from '../engine/settings';
@@ -11,6 +15,7 @@ import { $, duration, megabytes } from './dom';
 import type { OfflineState } from './offline';
 
 const PANEL_KEY = 'khmerophon.panel';
+const GROUPS_KEY = 'khmerophon.inspector.closed';
 const fmt = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : '–');
 
 export function describe(s: EngineSettings): string {
@@ -34,11 +39,33 @@ export class Panel {
     // open on wide screens by default, closed on phones; the choice is remembered in this browser
     let stored: string | null = null;
     try { stored = localStorage.getItem(PANEL_KEY); } catch { /* storage blocked */ }
-    this.details.open = stored ? stored === 'open' : matchMedia('(min-width: 900px)').matches;
+    this.details.open = stored ? stored === 'open' : matchMedia('(min-width: 1024px)').matches;
+    const toggle = document.getElementById('panel-toggle');
+    const syncToggle = (): void => { toggle?.setAttribute('aria-expanded', String(this.details.open)); };
     this.details.addEventListener('toggle', () => {
       try { localStorage.setItem(PANEL_KEY, this.details.open ? 'open' : 'closed'); } catch { /* ignore */ }
+      syncToggle();
       if (this.details.open) this.drawLatency();
     });
+    toggle?.addEventListener('click', () => {
+      this.details.open = !this.details.open;
+      // below 1024px the panel is a section under the workspace: bring it into view
+      if (this.details.open && !matchMedia('(min-width: 1024px)').matches) {
+        this.details.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    });
+    syncToggle();
+
+    let closed: string[] = [];
+    try { closed = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '[]') as string[]; } catch { /* storage blocked or bad value */ }
+    const groups = [...this.details.querySelectorAll<HTMLDetailsElement>('details.panel-sec')];
+    for (const g of groups) {
+      g.open = !closed.includes(g.dataset['group'] ?? '');
+      g.addEventListener('toggle', () => {
+        const now = groups.filter((x) => !x.open).map((x) => x.dataset['group'] ?? '');
+        try { localStorage.setItem(GROUPS_KEY, JSON.stringify(now)); } catch { /* ignore */ }
+      });
+    }
 
     for (const st of document.querySelectorAll<HTMLElement>('.stepper')) {
       const key = st.dataset['key'] as 'beams' | 'chunkWords';
@@ -138,7 +165,9 @@ export class Panel {
     const parts = [describe(this.settings)];
     if (quick.n) parts.push(`#1 p50 ${fmt(quick.p50)} ms`);
     if (top5.n) parts.push(`top-5 p50 ${fmt(top5.p50)} ms`);
-    $('panel-glance').textContent = parts.join(' · ');
+    const g = $('panel-glance'); // in the status bar: shown whole or hidden, never cut (style.css)
+    g.textContent = parts.join(' · ');
+    g.title = g.textContent;
   }
 
   /** Model load breakdown: a stacked bar and a table. */

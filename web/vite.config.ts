@@ -10,6 +10,9 @@
  *  - eval files: docs/eval/*.tsv served at <base>eval/ and emitted into dist/eval/
  *  - brand icons: the pages point at ../brand/icons/svg/ (one source); the build hashes them into
  *    dist/assets/, the dev server serves that folder (the relative URL lands on /brand/icons/svg/)
+ *  - UI icons: Lucide glyphs from src/ui/icons.ts, inlined into the pages as SVG (khmerophon-icons)
+ *  - web fonts: public/fonts/*.woff2 (+ licenses/), copied to dist/fonts/; style.css points at /fonts/...,
+ *    which Vite prefixes with the base in the build
  *  - the built pages carry a Content-Security-Policy that only allows our own origin
  *  - dist/sw.js (offline): precaches every file of dist/, cache versioned by a hash of the build
  */
@@ -18,6 +21,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import { iconSvg, isIconName } from './src/ui/icons.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
@@ -59,6 +63,25 @@ function repoFiles(): Plugin {
       for (const f of list(evalDir, '.tsv')) {
         this.emitFile({ type: 'asset', fileName: `eval/${f}`, source: readFileSync(resolve(evalDir, f)) });
       }
+    },
+  };
+}
+
+/**
+ * Dev and build: `<i data-icon="copy"></i>` (optionally with class="...") in a page becomes the inline SVG of
+ * src/ui/icons.ts, so static icons are in the HTML itself (no flash, no request). Unknown names fail the build.
+ */
+function inlineIcons(): Plugin {
+  return {
+    name: 'khmerophon-icons',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, ctx) {
+        return html.replace(/<i data-icon="([a-z-]+)"(?: class="([^"]*)")?><\/i>/g, (_, name: string, cls?: string) => {
+          if (!isIconName(name)) throw new Error(`khmerophon-icons: ${ctx.path} uses unknown icon "${name}"`);
+          return iconSvg(name, cls ?? '');
+        });
+      },
     },
   };
 }
@@ -143,7 +166,7 @@ function serviceWorker(): Plugin {
 
 export default defineConfig(({ command, isPreview }) => ({
   base: process.env.KHMEROPHON_BASE ?? (command === 'build' || isPreview ? '/khmerophon/' : '/'),
-  plugins: [repoFiles(), contentSecurityPolicy(), serviceWorker()],
+  plugins: [repoFiles(), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
   optimizeDeps: {
     exclude: ['onnxruntime-web'],
   },
