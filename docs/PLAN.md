@@ -27,7 +27,7 @@ Owner: `model-export`, `reviewer`.
 - [ ] Owner fills `docs/eval/real_chat.tsv` (aim for 100+ real sentences) and `docs/eval/context.tsv`.
 - [x] `tools/model/eval.py`: runs any model folder on the eval files with the same settings as the app (5 beams, top-5, 6-word chunks) and prints top-1, top-5, CER, plus every wrong sentence. Python, reproducible, one command. (`bash tools/model/run_eval.sh`; reviewer PASS 2026-11-30)
 - [x] Baseline with the **original** int8 model: accuracy and desktop latency (per key, #1 and top-5) recorded in `docs/BENCHMARKS.md`. (provisional, 3 example rows; reviewer PASS 2026-11-30)
-- [ ] GitHub Actions: Python eval runs on every push that touches `tools/model/` or `docs/eval/`. (`.github/workflows/eval.yml` reviewed; tick after the first green run on GitHub)
+- [x] GitHub Actions: Python eval runs on every push that touches `tools/model/` or `docs/eval/`. (first run green on Linux, same results as the Mac: https://github.com/rorpheeyah/khmerophon/actions/runs/46374165037)
 - [ ] Before the real baseline (`model-export`): eval splits off `, . ? " !` and commits the #1 first, like the keyboard (`AkkharaIME.kt:39`, `:287`); bench reports space keystrokes (cache hits, ~0 ms) separately; the Commit column names the commit that adds `tools/model`.
 
 **Accept:** baseline row exists; eval runs in CI; nothing model-related is committed as binary.
