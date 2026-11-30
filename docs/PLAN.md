@@ -8,7 +8,7 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 
 - [x] Enable GitHub Pages for this repo with "GitHub Actions" as the source (needed for W1). Already on, checked 2026-11-30: `rorpheeyah.github.io/khmerophon`, HTTPS enforced.
 - [ ] Final brand colour (then `cd brand/icons && python3 build_icons.py --accent "#......"`). Until then W1 uses the placeholder `#1D4ED8`.
-- [ ] Which numbers count as the reference (found in W1, 2026-11-30). On Apple arm64, native ONNX Runtime 1.32 uses KleidiAI int8 kernels that shift scores by up to 1.9 nats. The browser (wasm) and native ORT with KleidiAI off agree to 4 decimals. With KleidiAI off, the Mac Python eval matches the browser greedy 41/41 (40/41 with it on); top-1 is 41/41 either way. Lead's default: `tools/model` turns KleidiAI off (`mlas.disable_kleidiai=1`) so Mac = Linux CI = browser, and the W0 baseline rows are rerun. Still to check: whether Android's `onnxruntime-android:1.20.0` uses KleidiAI.
+- [ ] Which numbers count as the reference (found in W1, 2026-11-30). On Apple arm64, native ONNX Runtime 1.32 uses KleidiAI int8 kernels that shift scores by up to 1.9 nats. The browser (wasm) and native ORT with KleidiAI off agree to 4 decimals. With KleidiAI off, the Mac Python eval matches the browser greedy 41/41 (40/41 with it on); top-1 is 41/41 either way. Lead's default: `tools/model` turns KleidiAI off (`mlas.disable_kleidiai=1`) so Mac = Linux CI = browser, and the W0 baseline rows are rerun. Still to check: whether Android's `onnxruntime-android:1.20.0` uses KleidiAI. Also: two Linux CI runs on the same commit gave different top-5 orders on 2 of 4 rows (top-1 and greedy identical), so only top-1 is a stable reference across machines.
 - Mobile-only decisions (package ID, reference phone, Play account, privacy policy host) wait for the decision point.
 
 Decided 2026-11-30 (owner took the lead's defaults):
@@ -41,9 +41,9 @@ Owner: `web-ui`, `reviewer`.
 - [x] Runs the **original** int8 model in the browser: tokenizer and greedy + beam search ported from `android/.../MiniModel.kt`, chunking and cache from `LiveEngine.kt`, abbreviations from `abbreviations.tsv`. (`web/src/engine/`; fake-model port check 41/41 on every field; reviewer PASS 2026-11-30)
 - [x] Main view: type Sing Khmer, see #1 live and the top-5 list, tap a candidate to insert it, copy the result. (`npm run e2e` 14/14; reviewer PASS 2026-11-30 after a dark-mode focus contrast fix)
 - [x] Experiment panel: beam size, greedy only, chunk size, top-5 delay; live latency per key (#1 and top-5, p50/p95 over the session). (reviewer PASS 2026-11-30)
-- [ ] Model files are fetched from Hugging Face **in CI** and deployed with the site; nothing binary in git. Deploy to GitHub Pages with Actions.
+- [x] Model files are fetched from Hugging Face **in CI** and deployed with the site; nothing binary in git. Deploy to GitHub Pages with Actions. (`.github/workflows/pages.yml`; first run green and live: https://github.com/rorpheeyah/khmerophon/actions/runs/46394970151; reviewer PASS 2026-11-30)
 - [x] Works offline after the first visit (service worker). No analytics, no third-party requests at runtime. A short "nothing you type leaves this page" note and credits to Ing Muyleang and akkhara-mini. (offline reload with server stopped passes; 33.6 MB cache; same-origin only; reviewer PASS 2026-11-30)
-- [ ] Parity test: the browser gives the same top-1 as `tools/model/eval.py` on the eval files (headless browser in CI). Read `tools/model/out/eval.json` (CI artifact). Split words on `[ \t\n\x0B\f\r]` like `tools/model/ktcompat.py`, not JS `\s`.
+- [x] Parity test: the browser gives the same top-1 as `tools/model/eval.py` on the eval files (headless browser in CI). Read `tools/model/out/eval.json` (CI artifact). Split words on `[ \t\n\x0B\f\r]` like `tools/model/ktcompat.py`, not JS `\s`. (CI: top-1 4/4 eval rows, 41/41 stress set; reviewer PASS 2026-11-30)
 
 **Accept:** live on GitHub Pages; parity 100% with the Python eval for the same model and settings; latency readout works; network log shows only same-origin requests.
 
