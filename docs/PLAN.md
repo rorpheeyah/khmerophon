@@ -6,9 +6,15 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 
 ## Open decisions (owner)
 
-- [ ] Enable GitHub Pages for this repo with "GitHub Actions" as the source (needed for W1)
-- [ ] Final brand colour (then `cd brand/icons && python3 build_icons.py --accent "#......"`)
+- [x] Enable GitHub Pages for this repo with "GitHub Actions" as the source (needed for W1). Already on, checked 2026-11-30: `rorpheeyah.github.io/khmerophon`, HTTPS enforced.
+- [ ] Final brand colour (then `cd brand/icons && python3 build_icons.py --accent "#......"`). Until then W1 uses the placeholder `#1D4ED8`.
 - Mobile-only decisions (package ID, reference phone, Play account, privacy policy host) wait for the decision point.
+
+Decided 2026-11-30 (owner took the lead's defaults):
+- W0 baseline is **provisional** on the example rows until the owner fills the eval files; a real baseline row follows.
+- The Hugging Face model is pinned to one commit (no `main`), locally and in CI.
+- `tools/model` uses Python 3.13 with a pinned `requirements.txt`; CI uses 3.13 too.
+- Desktop latency on Apple M3, CPU only: one row with default threads, one with 1 thread.
 
 ---
 
@@ -19,9 +25,10 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 Owner: `model-export`, `reviewer`.
 
 - [ ] Owner fills `docs/eval/real_chat.tsv` (aim for 100+ real sentences) and `docs/eval/context.tsv`.
-- [ ] `tools/model/eval.py`: runs any model folder on the eval files with the same settings as the app (5 beams, top-5, 6-word chunks) and prints top-1, top-5, CER, plus every wrong sentence. Python, reproducible, one command.
-- [ ] Baseline with the **original** int8 model: accuracy and desktop latency (per key, #1 and top-5) recorded in `docs/BENCHMARKS.md`.
-- [ ] GitHub Actions: Python eval runs on every push that touches `tools/model/` or `docs/eval/`.
+- [x] `tools/model/eval.py`: runs any model folder on the eval files with the same settings as the app (5 beams, top-5, 6-word chunks) and prints top-1, top-5, CER, plus every wrong sentence. Python, reproducible, one command. (`bash tools/model/run_eval.sh`; reviewer PASS 2026-11-30)
+- [x] Baseline with the **original** int8 model: accuracy and desktop latency (per key, #1 and top-5) recorded in `docs/BENCHMARKS.md`. (provisional, 3 example rows; reviewer PASS 2026-11-30)
+- [ ] GitHub Actions: Python eval runs on every push that touches `tools/model/` or `docs/eval/`. (`.github/workflows/eval.yml` reviewed; tick after the first green run on GitHub)
+- [ ] Before the real baseline (`model-export`): eval splits off `, . ? " !` and commits the #1 first, like the keyboard (`AkkharaIME.kt:39`, `:287`); bench reports space keystrokes (cache hits, ~0 ms) separately; the Commit column names the commit that adds `tools/model`.
 
 **Accept:** baseline row exists; eval runs in CI; nothing model-related is committed as binary.
 
@@ -35,7 +42,7 @@ Owner: `web-ui`, `reviewer`.
 - [ ] Experiment panel: beam size, greedy only, chunk size, top-5 delay; live latency per key (#1 and top-5, p50/p95 over the session).
 - [ ] Model files are fetched from Hugging Face **in CI** and deployed with the site; nothing binary in git. Deploy to GitHub Pages with Actions.
 - [ ] Works offline after the first visit (service worker). No analytics, no third-party requests at runtime. A short "nothing you type leaves this page" note and credits to Ing Muyleang and akkhara-mini.
-- [ ] Parity test: the browser gives the same top-1 as `tools/model/eval.py` on the eval files (headless browser in CI).
+- [ ] Parity test: the browser gives the same top-1 as `tools/model/eval.py` on the eval files (headless browser in CI). Read `tools/model/out/eval.json` (CI artifact). Split words on `[ \t\n\x0B\f\r]` like `tools/model/ktcompat.py`, not JS `\s`.
 
 **Accept:** live on GitHub Pages; parity 100% with the Python eval for the same model and settings; latency readout works; network log shows only same-origin requests.
 

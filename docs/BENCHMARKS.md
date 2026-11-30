@@ -4,3 +4,5 @@ One row per `/bench` run. p50 / p95 in milliseconds per key. Platform is `web`, 
 
 | Date | Commit | Platform | Device | Model + settings | #1 p50/p95 | Top-5 p50/p95 | Load | Size MB | Real chat top-1 / top-5 | Context top-1 | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-11-30 | 7cf8e2b | desktop | Apple M3, ORT 1.32.0 CPU, default threads | original int8 @0670120, 5 beams, top-5, 6-word chunks | 3.1 / 5.7 | 10.8 / 20.9 | 69 ms | 18.5 | 3/3 (100%) / 3/3 (100%) | 1/1 (100%) | provisional: 3 example sentences |
+| 2026-11-30 | 7cf8e2b | desktop | Apple M3, ORT 1.32.0 CPU, 1 thread | original int8 @0670120, 5 beams, top-5, 6-word chunks | 3.4 / 7.8 | 14.2 / 35.2 | 68 ms | 18.5 | 3/3 (100%) / 3/3 (100%) | 1/1 (100%) | provisional: 3 example sentences |

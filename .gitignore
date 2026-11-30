@@ -5,3 +5,9 @@ models/
 .idea/
 *.iml
 __pycache__/
+# tools/model: Python venv and generated outputs (eval / bench JSON); model binaries never go in git
+tools/model/.venv/
+tools/model/out/
+*.onnx
+*.onnx.data
+*.ort

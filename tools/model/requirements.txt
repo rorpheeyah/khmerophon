@@ -1,0 +1,7 @@
+# tools/model: Python 3.13. Every package pinned exactly, including transitive dependencies.
+# Update together, then re-run the baseline (docs/BENCHMARKS.md).
+onnxruntime==1.32.0
+numpy==2.5.5
+flatbuffers==25.12.19
+packaging==26.4
+protobuf==7.36.2
