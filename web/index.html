@@ -6,158 +6,192 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="description" content="Type Sing Khmer, get Khmer script. Runs in your browser; nothing you type leaves this page." />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)" />
     <title>Khmerophon playground</title>
     <link rel="icon" type="image/svg+xml" href="../brand/icons/svg/khmerophon-icon.svg" />
-    <script>try{var t=localStorage.getItem('khmerophon.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+    <script>try{var d=document.documentElement,t=localStorage.getItem('khmerophon.theme');if(t==='light'||t==='dark')d.dataset.theme=t;if(localStorage.getItem('khmerophon.rail')==='collapsed')d.dataset.rail='collapsed'}catch(e){}</script>
   </head>
   <body data-model="loading">
-    <header class="app-header">
-      <a class="brand" href="./">
-        <img src="../brand/icons/svg/khmerophon-icon.svg" alt="" width="32" height="32" />
-        <span class="brand-name">Khmerophon</span>
-        <span class="brand-tag">playground</span>
-      </a>
-      <span class="spacer"></span>
-      <button class="icon-btn update-btn" id="update" type="button" hidden>Update</button>
-      <button class="icon-btn" id="theme" type="button">Auto</button>
-    </header>
+    <div class="shell">
+      <a class="skip-link" href="#main">Skip to the playground</a>
 
-    <main id="app">
-      <section class="card typing" aria-label="Type Sing Khmer">
-        <p class="status-line">
-          <span id="model-status" class="status" data-state="loading" role="status">Loading model… you can type already</span>
-          <span id="offline-status" class="pill" hidden></span>
-        </p>
-
-        <div class="row-head">
-          <span class="label" id="result-label">Text</span>
-          <span class="spacer"></span>
-          <button id="clear" class="btn ghost" type="button" disabled>Clear</button>
-          <button id="copy" class="btn primary" type="button" disabled>Copy</button>
+      <aside class="rail" id="rail" aria-label="Khmerophon">
+        <a class="rail-home" href="./" aria-label="Khmerophon, playground">
+          <img src="../brand/icons/svg/khmerophon-icon.svg" alt="" width="18" height="18" />
+          <span class="wordmark">Khmerophon</span>
+        </a>
+        <nav class="rail-nav" aria-label="Pages">
+          <ul>
+            <li><a class="rail-item active" href="./" aria-current="page"><i data-icon="keyboard"></i><span class="rail-label">Playground</span></a></li>
+            <li><a class="rail-item" href="parity.html"><i data-icon="flask-conical"></i><span class="rail-label">Parity check</span></a></li>
+          </ul>
+        </nav>
+        <div class="rail-foot">
+          <button class="rail-item" id="theme" type="button"><i data-icon="monitor"></i><span class="rail-label">Auto</span></button>
+          <button class="rail-item rail-toggle" id="rail-toggle" type="button" aria-controls="rail" aria-expanded="true" aria-keyshortcuts="["><i data-icon="panel-left-close"></i><span class="rail-label">Collapse</span></button>
         </div>
-        <div id="result" class="result km" role="textbox" aria-readonly="true" aria-multiline="true" aria-labelledby="result-label" tabindex="0"></div>
+      </aside>
 
-        <div class="row-head">
-          <span class="label">#1</span>
-          <span id="best-meta" class="meta"></span>
+      <header class="topbar">
+        <div class="topbar-heading">
+          <h1 class="topbar-name">Playground</h1>
+          <p class="topbar-desc">Sing Khmer to Khmer script, in this browser</p>
         </div>
-        <button id="best" class="best placeholder" type="button" disabled aria-describedby="best-hint">Type Sing Khmer below</button>
-        <span id="best-hint" class="sr-only">Insert the first suggestion</span>
-
-        <div class="row-head">
-          <span class="label">Top-5</span>
-          <span id="top5-meta" class="meta"></span>
+        <div class="topbar-actions">
+          <button class="btn primary compact" id="update" type="button" hidden><i data-icon="refresh-cw"></i><span class="btn-label">Update</span></button>
+          <button class="btn ghost icon-btn" id="panel-toggle" type="button" aria-controls="panel" aria-expanded="false" aria-label="Experiment panel" title="Experiment panel"><i data-icon="panel-right"></i></button>
         </div>
-        <ol id="top5" class="chips" aria-label="Suggestions"></ol>
+      </header>
 
-        <label class="label" for="sing">Sing Khmer</label>
-        <textarea id="sing" class="sing" rows="1" placeholder="nh tv psar"
-          autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
-          enterkeyhint="done" inputmode="text"></textarea>
-        <p class="hint">
-          <span>Space keeps typing.</span>
-          <span><kbd>,</kbd> <kbd>.</kbd> <kbd>?</kbd> <kbd>"</kbd> <kbd>!</kbd> and <kbd>Enter</kbd> insert the #1.</span>
-          <span>Tap a suggestion to insert it.</span>
-          <span class="fine-only"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>5</kbd> picks one.</span>
-        </p>
-        <p id="announce" class="sr-only" aria-live="polite"></p>
-      </section>
+      <main id="main" class="shell-main" tabindex="-1">
+        <div class="work-col">
+          <section class="workspace" aria-label="Type Sing Khmer">
+            <p class="loading-line" aria-hidden="true"><span class="status" data-state="loading">Loading model… you can type already</span></p>
 
-      <details id="panel" class="card panel">
-        <summary>
-          <span class="summary-title">Experiment panel</span>
-          <span id="panel-glance" class="meta glance"></span>
-        </summary>
-        <div class="panel-body">
-          <section class="panel-sec" aria-labelledby="set-h">
-            <h2 id="set-h">Settings <span class="meta">apply live</span></h2>
-            <div class="setting">
-              <span>Beam size</span>
-              <div class="stepper" data-key="beams" data-min="1" data-max="10">
-                <button type="button" data-step="-1" aria-label="Smaller beam">−</button>
-                <output aria-live="polite">5</output>
-                <button type="button" data-step="1" aria-label="Larger beam">+</button>
+            <div class="block">
+              <div class="toolbar">
+                <span class="label" id="result-label">Text</span>
+                <span class="spacer"></span>
+                <button id="clear" class="btn secondary" type="button" disabled><i data-icon="eraser"></i><span class="btn-label">Clear</span></button>
+                <button id="copy" class="btn primary" type="button" disabled><i data-icon="copy"></i><span class="btn-label">Copy</span></button>
               </div>
+              <div id="result" class="result km" lang="km" role="textbox" aria-readonly="true" aria-multiline="true" aria-labelledby="result-label" tabindex="0"></div>
             </div>
-            <div class="setting">
-              <span>Chunk size <span class="meta">words</span></span>
-              <div class="stepper" data-key="chunkWords" data-min="1" data-max="12">
-                <button type="button" data-step="-1" aria-label="Smaller chunks">−</button>
-                <output aria-live="polite">6</output>
-                <button type="button" data-step="1" aria-label="Larger chunks">+</button>
+
+            <div class="block suggestions">
+              <div class="toolbar">
+                <span class="label">#1</span>
+                <span id="best-meta" class="meta"></span>
+                <span class="spacer"></span>
+                <span class="label">Top-5</span>
+                <span id="top5-meta" class="meta"></span>
               </div>
+              <button id="best" class="best placeholder" type="button" disabled aria-describedby="best-hint">Type Sing Khmer below</button>
+              <span id="best-hint" class="sr-only">Insert the first suggestion</span>
+              <ol id="top5" class="chips" aria-label="Suggestions"></ol>
             </div>
-            <div class="setting">
-              <label for="delay">Top-5 delay</label>
-              <span class="range">
-                <input id="delay" type="range" min="0" max="1000" step="50" value="200" />
-                <output id="delay-out" for="delay">200 ms</output>
-              </span>
-            </div>
-            <div class="setting">
-              <label for="greedy">Greedy only <span class="meta">no beam, no top-5</span></label>
-              <input id="greedy" class="toggle" type="checkbox" role="switch" />
-            </div>
-            <div class="setting-foot">
-              <button id="defaults" class="btn ghost small" type="button">App defaults</button>
-              <span id="applied" class="meta"></span>
-            </div>
-          </section>
 
-          <section class="panel-sec" aria-labelledby="lat-h">
-            <h2 id="lat-h">Latency per key <span class="meta">ms, this session</span></h2>
-            <div class="table-wrap">
-              <table class="num-table">
-                <thead><tr><th></th><th>Samples</th><th>p50</th><th>p95</th><th class="col-last">Last</th></tr></thead>
-                <tbody>
-                  <tr id="lat-quick"><th><i class="swatch c-quick"></i>#1 <span class="meta sub">every key</span></th><td>0</td><td>–</td><td>–</td><td class="col-last">–</td></tr>
-                  <tr id="lat-top5"><th><i class="swatch c-top5"></i>Top-5 <span class="meta sub">after pause</span></th><td>0</td><td>–</td><td>–</td><td class="col-last">–</td></tr>
-                </tbody>
-              </table>
+            <div class="block">
+              <div class="toolbar">
+                <label class="label" for="sing">Sing Khmer</label>
+              </div>
+              <textarea id="sing" class="sing" rows="1" placeholder="nh tv psar"
+                autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+                enterkeyhint="done" inputmode="text"></textarea>
+              <p class="hint">
+                <span>Space keeps typing.</span>
+                <span><kbd>,</kbd> <kbd>.</kbd> <kbd>?</kbd> <kbd>"</kbd> <kbd>!</kbd> and <kbd>Enter</kbd> insert the #1.</span>
+                <span>Tap a suggestion to insert it.</span>
+                <span class="fine-only"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>5</kbd> picks one.</span>
+              </p>
             </div>
-            <div class="charts">
-              <figure>
-                <figcaption><span>#1, last 60 keys</span><span id="chart-quick-max" class="meta"></span></figcaption>
-                <div id="chart-quick" class="chart-box"></div>
-              </figure>
-              <figure>
-                <figcaption><span>Top-5, last 30</span><span id="chart-top5-max" class="meta"></span></figcaption>
-                <div id="chart-top5" class="chart-box"></div>
-              </figure>
-            </div>
-            <div class="setting-foot">
-              <button id="lat-reset" class="btn ghost small" type="button">Reset</button>
-              <span class="meta legend"><i class="line-key p50"></i>p50 <i class="line-key p95"></i>p95 <i class="line-key mark"></i>settings changed</span>
-            </div>
-          </section>
-
-          <section class="panel-sec wide" aria-labelledby="load-h">
-            <h2 id="load-h">Model load <span id="load-total" class="meta"></span></h2>
-            <div id="load-stack" class="stack" aria-hidden="true"></div>
-            <div class="table-wrap">
-              <table class="num-table" id="load-table">
-                <thead><tr><th>Step</th><th>ms</th></tr></thead>
-                <tbody></tbody>
-              </table>
-            </div>
-            <p id="load-note" class="meta"></p>
-            <p id="offline-detail" class="meta"></p>
-            <p class="meta">Engine check: <a href="parity.html">parity harness</a> (the eval files, like <span class="mono">tools/model/eval.py</span>).</p>
+            <p id="announce" class="sr-only" aria-live="polite" lang="km"></p>
           </section>
         </div>
-      </details>
-    </main>
 
-    <footer class="app-footer">
-      <p class="privacy">Nothing you type leaves this page.</p>
-      <p>
-        Model: <a href="https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX" rel="noopener noreferrer">akkhara-mini</a>
-        by Ing Muyleang (Apache-2.0). Khmerophon is a fork of
-        <a href="https://github.com/MuyleangIng/akkhara-keyboard" rel="noopener noreferrer">Akkhara Keyboard</a> by Ing Muyleang.
-      </p>
-    </footer>
+        <details id="panel" class="panel">
+          <summary>
+            <i data-icon="chevron-down" class="chevron"></i>
+            <span class="summary-title">Experiment panel</span>
+          </summary>
+          <div class="panel-body">
+            <details class="panel-sec" data-group="settings" open>
+              <summary><h2 id="set-h"><i data-icon="sliders-horizontal"></i><span>Settings</span> <span class="meta">apply live</span></h2><i data-icon="chevron-down" class="chevron"></i></summary>
+              <div class="sec-body">
+                <div class="setting">
+                  <span>Beam size</span>
+                  <div class="stepper" data-key="beams" data-min="1" data-max="10">
+                    <button type="button" data-step="-1" aria-label="Smaller beam"><i data-icon="minus"></i></button>
+                    <output aria-live="polite">5</output>
+                    <button type="button" data-step="1" aria-label="Larger beam"><i data-icon="plus"></i></button>
+                  </div>
+                </div>
+                <div class="setting">
+                  <span>Chunk size <span class="sub">words</span></span>
+                  <div class="stepper" data-key="chunkWords" data-min="1" data-max="12">
+                    <button type="button" data-step="-1" aria-label="Smaller chunks"><i data-icon="minus"></i></button>
+                    <output aria-live="polite">6</output>
+                    <button type="button" data-step="1" aria-label="Larger chunks"><i data-icon="plus"></i></button>
+                  </div>
+                </div>
+                <div class="setting">
+                  <label for="delay">Top-5 delay</label>
+                  <span class="range">
+                    <input id="delay" type="range" min="0" max="1000" step="50" value="200" />
+                    <output id="delay-out" for="delay">200 ms</output>
+                  </span>
+                </div>
+                <div class="setting">
+                  <label for="greedy">Greedy only <span class="sub">no beam, no top-5</span></label>
+                  <input id="greedy" class="toggle" type="checkbox" role="switch" />
+                </div>
+                <div class="sec-foot">
+                  <button id="defaults" class="btn secondary compact" type="button"><i data-icon="rotate-ccw"></i><span class="btn-label">App defaults</span></button>
+                  <span id="applied" class="meta"></span>
+                </div>
+              </div>
+            </details>
+
+            <details class="panel-sec" data-group="latency" open>
+              <summary><h2 id="lat-h"><i data-icon="activity"></i><span>Latency per key</span> <span class="meta">ms</span></h2><i data-icon="chevron-down" class="chevron"></i></summary>
+              <div class="sec-body">
+                <div class="table-wrap">
+                  <table class="num-table">
+                    <thead><tr><th><span class="sr-only">Measure</span></th><th>Samples</th><th>p50</th><th>p95</th><th class="col-last">Last</th></tr></thead>
+                    <tbody>
+                      <tr id="lat-quick"><th><i class="swatch c-quick"></i>#1 <span class="sub">every key</span></th><td>0</td><td>–</td><td>–</td><td class="col-last">–</td></tr>
+                      <tr id="lat-top5"><th><i class="swatch c-top5"></i>Top-5 <span class="sub">after pause</span></th><td>0</td><td>–</td><td>–</td><td class="col-last">–</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="charts">
+                  <figure>
+                    <figcaption><span>#1, last 60 keys</span><span id="chart-quick-max" class="meta"></span></figcaption>
+                    <div id="chart-quick" class="chart-box"></div>
+                  </figure>
+                  <figure>
+                    <figcaption><span>Top-5, last 30</span><span id="chart-top5-max" class="meta"></span></figcaption>
+                    <div id="chart-top5" class="chart-box"></div>
+                  </figure>
+                </div>
+                <p class="legend"><i class="line-key p50"></i>p50 <i class="line-key p95"></i>p95 <i class="line-key mark"></i>settings changed</p>
+                <div class="sec-foot">
+                  <button id="lat-reset" class="btn secondary compact" type="button"><i data-icon="rotate-ccw"></i><span class="btn-label">Reset</span></button>
+                </div>
+              </div>
+            </details>
+
+            <details class="panel-sec wide" data-group="load" open>
+              <summary><h2 id="load-h"><i data-icon="cpu"></i><span>Model load</span> <span id="load-total" class="meta"></span></h2><i data-icon="chevron-down" class="chevron"></i></summary>
+              <div class="sec-body">
+                <div id="load-stack" class="stack" aria-hidden="true"></div>
+                <div class="table-wrap">
+                  <table class="num-table" id="load-table">
+                    <thead><tr><th>Step</th><th>ms</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <p id="load-note" class="meta"></p>
+                <p id="offline-detail" class="meta"></p>
+              </div>
+            </details>
+          </div>
+        </details>
+      </main>
+
+      <footer class="statusbar" aria-label="Status">
+        <div class="sb-cell"><span id="model-status" class="sb-item status" data-state="loading" role="status">Loading model… you can type already</span></div>
+        <div class="sb-cell sb-offline"><span class="sb-item"><span id="offline-status" class="pill" hidden></span></span></div>
+        <div class="sb-cell sb-glance"><span id="panel-glance" class="sb-item meta glance"></span></div>
+        <div class="sb-fill"></div>
+        <div class="sb-cell sb-end"><p class="sb-item privacy"><i data-icon="lock"></i><span>Nothing you type leaves this page.</span></p></div>
+        <div class="sb-cell sb-end sb-credits"><p class="sb-item credits" title="Model: akkhara-mini by Ing Muyleang (Apache-2.0). Khmerophon is a fork of Akkhara Keyboard by Ing Muyleang."><span>
+          <a href="https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX" rel="noopener noreferrer">akkhara-mini<i data-icon="external-link" class="link-icon"></i></a>
+          and <a href="https://github.com/MuyleangIng/akkhara-keyboard" rel="noopener noreferrer">Akkhara Keyboard<i data-icon="external-link" class="link-icon"></i></a>
+          by Ing Muyleang (Apache-2.0)</span></p></div>
+      </footer>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

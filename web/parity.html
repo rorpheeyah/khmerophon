@@ -5,36 +5,74 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)" />
     <meta name="robots" content="noindex" />
-    <title>Khmerophon parity harness</title>
+    <title>Khmerophon parity check</title>
     <link rel="icon" type="image/svg+xml" href="../brand/icons/svg/khmerophon-icon.svg" />
-    <script>try{var t=localStorage.getItem('khmerophon.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+    <script>try{var d=document.documentElement,t=localStorage.getItem('khmerophon.theme');if(t==='light'||t==='dark')d.dataset.theme=t;if(localStorage.getItem('khmerophon.rail')==='collapsed')d.dataset.rail='collapsed'}catch(e){}</script>
   </head>
   <body>
-    <header class="app-header">
-      <a class="brand" href="./">
-        <img src="../brand/icons/svg/khmerophon-icon.svg" alt="" width="32" height="32" />
-        <span class="brand-name">Khmerophon</span>
-        <span class="brand-tag">parity harness</span>
-      </a>
-      <span class="spacer"></span>
-      <button class="icon-btn" id="theme" type="button">Auto</button>
-    </header>
+    <div class="shell">
+      <a class="skip-link" href="#main">Skip to the results</a>
 
-    <main>
-      <section class="card">
-        <p>Types every row of <span class="mono">docs/eval/*.tsv</span> into a fresh engine, exactly like
-          <span class="mono">tools/model/eval.py</span>, with the app's settings (5 beams, top-5, 6-word chunks).
-          <span class="mono">npm run parity</span> compares the result with the Python eval.</p>
-        <p id="status" class="muted" role="status">starting…</p>
-      </section>
-      <div id="out"></div>
-    </main>
+      <aside class="rail" id="rail" aria-label="Khmerophon">
+        <a class="rail-home" href="./" aria-label="Khmerophon, playground">
+          <img src="../brand/icons/svg/khmerophon-icon.svg" alt="" width="18" height="18" />
+          <span class="wordmark">Khmerophon</span>
+        </a>
+        <nav class="rail-nav" aria-label="Pages">
+          <ul>
+            <li><a class="rail-item" href="./"><i data-icon="keyboard"></i><span class="rail-label">Playground</span></a></li>
+            <li><a class="rail-item active" href="parity.html" aria-current="page"><i data-icon="flask-conical"></i><span class="rail-label">Parity check</span></a></li>
+          </ul>
+        </nav>
+        <div class="rail-foot">
+          <button class="rail-item" id="theme" type="button"><i data-icon="monitor"></i><span class="rail-label">Auto</span></button>
+          <button class="rail-item rail-toggle" id="rail-toggle" type="button" aria-controls="rail" aria-expanded="true" aria-keyshortcuts="["><i data-icon="panel-left-close"></i><span class="rail-label">Collapse</span></button>
+        </div>
+      </aside>
 
-    <footer class="app-footer">
-      <p class="privacy">Nothing you type leaves this page.</p>
-      <p>Model: akkhara-mini by Ing Muyleang (Apache-2.0).</p>
-    </footer>
+      <header class="topbar">
+        <div class="topbar-heading">
+          <h1 class="topbar-name">Parity check</h1>
+          <p class="topbar-desc">The eval files typed into the browser engine, like tools/model/eval.py</p>
+        </div>
+      </header>
+
+      <main id="main" class="shell-main" tabindex="-1">
+        <div class="page">
+          <section class="run" aria-label="Run">
+            <div class="run-head">
+              <p id="run-badge" class="pill run-badge" data-state="running"><span class="dot"></span><span id="status" role="status">Starting…</span></p>
+              <span id="run-meta" class="meta"></span>
+            </div>
+            <dl class="stats">
+              <div class="stat"><dt class="label">Rows</dt><dd id="stat-rows">–</dd></div>
+              <div class="stat"><dt class="label">Top-1</dt><dd id="stat-top1">–</dd></div>
+              <div class="stat"><dt class="label">Top-5</dt><dd id="stat-top5">–</dd></div>
+              <div class="stat"><dt class="label">Greedy #1</dt><dd id="stat-quick">–</dd></div>
+              <div class="stat"><dt class="label">CER top-1</dt><dd id="stat-cer">–</dd></div>
+              <div class="stat"><dt class="label">Load total</dt><dd id="stat-load">–</dd></div>
+            </dl>
+            <p class="explainer">Types every row of <span class="mono">docs/eval/*.tsv</span> into a fresh engine, exactly like
+              <span class="mono">tools/model/eval.py</span>, with the app's settings; <span class="mono">npm&nbsp;run&nbsp;parity</span>
+              compares the result with the Python eval.</p>
+          </section>
+          <div id="out" class="sections"></div>
+        </div>
+      </main>
+
+      <footer class="statusbar" aria-label="Status">
+        <div class="sb-cell"><span id="run-mirror" class="sb-item status" data-state="loading" aria-hidden="true">Starting…</span></div>
+        <div class="sb-fill"></div>
+        <div class="sb-cell sb-end"><p class="sb-item privacy"><i data-icon="lock"></i><span>Nothing you type leaves this page.</span></p></div>
+        <div class="sb-cell sb-end sb-credits"><p class="sb-item credits" title="Model: akkhara-mini by Ing Muyleang (Apache-2.0). Khmerophon is a fork of Akkhara Keyboard by Ing Muyleang."><span>
+          <a href="https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX" rel="noopener noreferrer">akkhara-mini<i data-icon="external-link" class="link-icon"></i></a>
+          and <a href="https://github.com/MuyleangIng/akkhara-keyboard" rel="noopener noreferrer">Akkhara Keyboard<i data-icon="external-link" class="link-icon"></i></a>
+          by Ing Muyleang (Apache-2.0)</span></p></div>
+      </footer>
+    </div>
     <script type="module" src="/src/parity.ts"></script>
   </body>
 </html>

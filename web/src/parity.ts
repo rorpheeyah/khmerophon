@@ -22,6 +22,9 @@ import type { EngineSettings } from './engine/settings';
 import type { P50P95 } from './engine/stats';
 import { parseAbbreviations, Tokenizer } from './engine/tokenizer';
 import { initThemeToggle } from './theme';
+import { iconNode } from './ui/icon-dom';
+import type { IconName } from './ui/icons';
+import { initShell } from './ui/shell';
 
 export interface ParityRunOptions {
   realChat?: EvalFile;
@@ -67,7 +70,28 @@ declare global {
 }
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-const status = (s: string): void => { $('status').textContent = s; };
+
+/**
+ * The run's state, in words: the badge at the top (#status inside it is the live region) and, like the
+ * playground's model status, the status bar's first cell (#run-mirror, hidden from screen readers).
+ */
+type RunState = 'waiting' | 'running' | 'done' | 'error';
+const MIRROR: Record<RunState, string> = { waiting: '', running: 'loading', done: 'ready', error: 'failed' };
+function setRun(state: RunState, text: string): void {
+  const badge = $('run-badge');
+  badge.dataset['state'] = state;
+  badge.className = `pill run-badge${state === 'done' ? ' ok' : state === 'error' ? ' bad' : ''}`;
+  let lead: Element;
+  if (state === 'done' || state === 'error') lead = iconNode(state === 'done' ? 'circle-check' : 'circle-alert');
+  else { lead = document.createElement('span'); lead.className = 'dot'; }
+  badge.firstElementChild!.replaceWith(lead);
+  $('status').textContent = text;
+  const m = $('run-mirror');
+  if (MIRROR[state]) m.dataset['state'] = MIRROR[state];
+  else delete m.dataset['state'];
+  m.textContent = text;
+  m.title = text;
+}
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>);
@@ -135,28 +159,33 @@ async function run(opts: ParityRunOptions = {}): Promise<ParityRunResult> {
   if (opts.fake !== undefined && opts.fake !== FAKE_MODEL_ID) {
     throw new Error(`fake model "${opts.fake}" requested, this page has "${FAKE_MODEL_ID}"`);
   }
-  status('loading model…');
-  const cold = opts.fake === undefined && loadCount++ === 0;
-  const { model, sha256, load, modelDir } = await (opts.fake ? loadFake() : loadModel());
-  status(`model loaded in ${load.totalMs.toFixed(0)} ms; typing the eval rows…`);
-  const realChat = opts.realChat ?? await evalFile('real_chat.tsv');
-  const context = opts.context ?? await evalFile('context.tsv');
-  const doc = await runEval(model, { realChat, context }, {
-    settings: opts.settings, modelDir, sha256,
-    runtime: { 'onnxruntime-web': model.ortVersion, userAgent: navigator.userAgent, ...(opts.fake ? { fake: opts.fake } : {}) },
-  });
-  let bench: BenchResult | null = null;
-  if (opts.bench) {
-    status('timing per key…');
-    const sentences = doc.real_chat.rows.map((r) => r.sing);
-    bench = await benchTyping(model, sentences, opts.bench.repeat, opts.settings);
+  try {
+    setRun('running', opts.fake ? `Loading the fake model (${opts.fake})…` : 'Loading the model…');
+    const cold = opts.fake === undefined && loadCount++ === 0;
+    const { model, sha256, load, modelDir } = await (opts.fake ? loadFake() : loadModel());
+    const realChat = opts.realChat ?? await evalFile('real_chat.tsv');
+    const context = opts.context ?? await evalFile('context.tsv');
+    const doc = await runEval(model, { realChat, context }, {
+      settings: opts.settings, modelDir, sha256,
+      runtime: { 'onnxruntime-web': model.ortVersion, userAgent: navigator.userAgent, ...(opts.fake ? { fake: opts.fake } : {}) },
+      onRow: (i, n) => setRun('running', `Typing row ${i} of ${n}`),
+    });
+    let bench: BenchResult | null = null;
+    if (opts.bench) {
+      setRun('running', 'Timing per key…');
+      const sentences = doc.real_chat.rows.map((r) => r.sing);
+      bench = await benchTyping(model, sentences, opts.bench.repeat, opts.settings);
+    }
+    const result: ParityRunResult = { doc, bench, load: { ...load, cold } };
+    render(result);
+    window.khmerophonParity.result = result;
+    setRun('done', 'Done');
+    document.body.dataset['state'] = 'done';
+    return result;
+  } catch (e) {
+    setRun('error', `Failed: ${e instanceof Error ? e.message : String(e)}`);
+    throw e;
   }
-  const result: ParityRunResult = { doc, bench, load: { ...load, cold } };
-  render(result);
-  window.khmerophonParity.result = result;
-  status('done');
-  document.body.dataset['state'] = 'done';
-  return result;
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -199,7 +228,9 @@ async function sessionCheck(sentences: string[], keyDelayMs = 120): Promise<Sess
   }
 }
 
-// ---- rendering ------------------------------------------------------------------------------------
+// ---- rendering (docs/DESIGN.md §5, parity page) ---------------------------------------------------------
+type Cell = string | Node;
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   if (text !== undefined) e.textContent = text;
@@ -207,89 +238,157 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
   return e;
 }
 
-function table(head: string[], rows: (string | HTMLElement)[][]): HTMLElement {
+/** A section like the playground's inspector groups: 16px icon + label + mono meta, then the body. */
+function section(icon: IconName, title: string, meta: string, body: Node[], collapsible = false): HTMLElement {
+  const head = el(collapsible ? 'summary' : 'div', undefined, 'section-head');
+  const h = el('h2', title, 'label');
+  head.append(iconNode(icon), h, el('span', meta, 'meta'));
+  if (collapsible) head.append(iconNode('chevron-down', 'chevron'));
+  const box = el(collapsible ? 'details' : 'section', undefined, 'section');
+  const inner = el('div', undefined, 'section-body');
+  inner.append(...body);
+  box.append(head, inner);
+  return box;
+}
+
+/** A table that scrolls sideways inside its section on narrow screens. `cls[i]` styles column i. */
+function table(head: (string | { sr: string })[], rows: Cell[][], cls: string[] = []): HTMLElement {
   const wrap = el('div', undefined, 'table-wrap');
-  const t = el('table');
+  const t = el('table', undefined, 'data-table');
   const tr = el('tr');
-  for (const h of head) tr.append(el('th', h));
-  t.append(el('thead'), el('tbody'));
-  t.tHead!.append(tr);
+  head.forEach((h, i) => {
+    const th = el('th');
+    th.scope = 'col';
+    if (typeof h === 'string') th.textContent = h;
+    else th.append(el('span', h.sr, 'sr-only'));
+    if (cls[i]) th.className = cls[i]!;
+    tr.append(th);
+  });
+  t.createTHead().append(tr);
+  const body = t.createTBody();
   for (const r of rows) {
     const row = el('tr');
-    for (const c of r) {
+    if (r.length === 1 && r[0] instanceof HTMLTableCellElement) { row.className = 'group'; row.append(r[0]); body.append(row); continue; }
+    r.forEach((c, i) => {
       const td = el('td');
       td.append(c);
+      if (cls[i]) td.className = cls[i]!;
       row.append(td);
-    }
-    t.tBodies[0]!.append(row);
+    });
+    body.append(row);
   }
   wrap.append(t);
   return wrap;
 }
 
-const km = (s: string): HTMLElement => el('span', s || '(empty)', 'km');
-const mark = (ok: boolean): HTMLElement => el('span', ok ? 'yes' : 'no', ok ? 'ok' : 'bad');
+/** A sub-label row inside a table (Speed: load / per key / decoder). */
+function group(label: string, span: number): HTMLTableCellElement {
+  const th = el('th', label, 'label');
+  th.scope = 'colgroup';
+  th.colSpan = span;
+  return th;
+}
+
+const km = (s: string): Node => {
+  if (!s) return el('span', '(empty)', 'empty');
+  const e = el('span', s);
+  e.lang = 'km';
+  return e;
+};
+/** The top-5 list: Khmer candidates split by muted separators (CSS), a list for screen readers. */
+const cands = (xs: string[]): Node => {
+  const ol = el('ol', undefined, 'cands');
+  ol.lang = 'km';
+  for (const x of xs) ol.append(el('li', x));
+  return xs.length ? ol : el('span', '(none)', 'empty');
+};
+/** Pass / Fail: icon + word, never colour alone. */
+const mark = (ok: boolean): Node => {
+  const b = el('span', undefined, ok ? 'pill ok' : 'pill bad');
+  b.append(iconNode(ok ? 'check' : 'x'), ok ? 'Pass' : 'Fail');
+  return b;
+};
 const ms = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : 'n/a');
+const pct = (x: number): string => `${(100 * x).toFixed(2)}%`;
+const pair = (p: { p50: number; p95: number }): string => `${ms(p.p50)} / ${ms(p.p95)}`;
 
 function render(r: ParityRunResult): void {
-  const out = $('out');
-  out.replaceChildren();
   const { doc, bench, load } = r;
+  const a = doc.real_chat.summary;
+  const b = doc.context.summary;
+  const rows = a.rows + b.rows;
+  const top1 = a.top1 + b.top1;
 
-  const s1 = el('section', undefined, 'card');
-  s1.append(el('h2', 'Accuracy (same procedure as tools/model/eval.py)'));
-  const sums = [[doc.real_chat.file, doc.real_chat.summary], [doc.context.file, doc.context.summary]] as const;
-  s1.append(table(['File', 'Rows', 'Top-1', 'Top-5', '#1 while typing (greedy)', 'CER top-1', 'CER greedy'],
-    sums.map(([f, s]) => [f, String(s.rows), `${s.top1}/${s.rows}`, `${s.top5}/${s.rows}`, `${s.quick}/${s.rows}`,
-      `${(100 * s.cer_top1).toFixed(2)}%`, `${(100 * s.cer_quick).toFixed(2)}%`])));
-  out.append(s1);
+  // summary cells
+  const chars = a.expected_chars + b.expected_chars;
+  $('stat-rows').textContent = String(rows);
+  $('stat-top1').textContent = `${top1}/${rows}`;
+  $('stat-top5').textContent = `${a.top5 + b.top5}/${rows}`;
+  $('stat-quick').textContent = `${a.quick + b.quick}/${rows}`;
+  $('stat-cer').textContent = pct(chars ? (a.top1_edits + b.top1_edits) / chars : 0);
+  $('stat-load').textContent = `${load.totalMs.toFixed(0)} ms`;
+  const st = doc.settings as { beams: number; k: number; chunk_words: number };
+  const model = doc.runtime['fake'] ? `fake model ${doc.runtime['fake']}` : 'original int8';
+  $('run-meta').textContent = `${model} · ${st.beams} beams · top-${st.k} · ${st.chunk_words}-word chunks · `
+    + `${rows} rows in ${(doc.timing.run_ms / 1000).toFixed(2)} s`;
 
-  const s2 = el('section', undefined, 'card');
-  s2.append(el('h2', 'Rows'));
-  const rows: (string | HTMLElement)[][] = [];
+  // accuracy per file
+  const files = [[doc.real_chat.file, a], [doc.context.file, b]] as const;
+  const accuracy = section('target', 'Accuracy', 'same procedure as tools/model/eval.py', [table(
+    ['File', 'Rows', 'Top-1', 'Top-5', 'Greedy #1', 'CER top-1', 'CER greedy'],
+    files.map(([f, s]) => [f, String(s.rows), `${s.top1}/${s.rows}`, `${s.top5}/${s.rows}`, `${s.quick}/${s.rows}`,
+      pct(s.cer_top1), pct(s.cer_quick)]),
+    ['mono', 'num', 'num', 'num', 'num', 'num', 'num'],
+  )]);
+
+  // every row
+  const list: Cell[][] = [];
   const add = (file: string, rs: EvalRowResult[]): void => {
     for (const x of rs) {
-      rows.push([`${file}:${x.line}`, el('span', x.sing, 'mono'), km(x.expected), km(x.top1), mark(x.top1_ok),
-        km(x.quick), mark(x.quick_ok), km(x.candidates.join(' / ')), ms(x.ms)]);
+      list.push([`${file}:${x.line}`, x.sing, km(x.expected), km(x.top1), mark(x.top1_ok), km(x.quick), mark(x.quick_ok),
+        cands(x.candidates), ms(x.ms)]);
     }
   };
   add('real_chat', doc.real_chat.rows);
   add('context', doc.context.rows);
-  s2.append(table(['Row', 'Sing', 'Expected', 'Top-1', 'ok', 'Greedy #1', 'ok', 'Top-5', 'ms'], rows));
-  out.append(s2);
+  const rowsSec = section('table', 'Rows', `${rows} rows · top-1 ${top1}/${rows}`, [table(
+    ['Row', 'Sing', 'Expected', 'Top-1', { sr: 'Top-1 matches' }, 'Greedy #1', { sr: 'Greedy #1 matches' }, 'Top-5', 'ms'],
+    list, ['mono', 'mono', 'km-cell', 'km-cell', 'mark', 'km-cell', 'mark', 'km-cell wide', 'num'],
+  )]);
 
-  const s3 = el('section', undefined, 'card');
-  s3.append(el('h2', 'Speed (this browser, 1 thread)'));
-  const speed: string[][] = [
-    ['Load: fetch 4 files', ms(load.fetchMs)],
-    ['Load: encoder session', ms(load.encoderSessionMs)],
-    ['Load: decoder session', ms(load.decoderSessionMs)],
-    ['Load: total', `${ms(load.totalMs)}${load.cold ? ' (first load on this page)' : ''}`],
+  // speed: load, then per key, then decoder calls
+  const speed: Cell[][] = [
+    [group('Load', 2)],
+    ['Fetch 4 files', ms(load.fetchMs)],
+    ['Encoder session', ms(load.encoderSessionMs)],
+    ['Decoder session', ms(load.decoderSessionMs)],
+    [`Total${load.cold ? ' (first load on this page)' : ''}`, ms(load.totalMs)],
   ];
   if (bench) {
     speed.push(
-      [`Letter key #1 (greedy), ${bench.letter_quick.n} keys, p50 / p95`, `${ms(bench.letter_quick.p50)} / ${ms(bench.letter_quick.p95)}`],
-      [`Letter key top-5 (beam), ${bench.letter_top5.n} keys, p50 / p95`, `${ms(bench.letter_top5.p50)} / ${ms(bench.letter_top5.p95)}`],
-      [`Space key #1, ${bench.space_quick.n} keys, p50 / p95`, `${ms(bench.space_quick.p50)} / ${ms(bench.space_quick.p95)}`],
-      [`Space key top-5, ${bench.space_top5.n} keys, p50 / p95`, `${ms(bench.space_top5.p50)} / ${ms(bench.space_top5.p95)}`],
+      [group('Per key, p50 / p95', 2)],
+      [`Letter key #1 (greedy), ${bench.letter_quick.n} keys`, pair(bench.letter_quick)],
+      [`Letter key top-5 (beam), ${bench.letter_top5.n} keys`, pair(bench.letter_top5)],
+      [`Space key #1, ${bench.space_quick.n} keys`, pair(bench.space_quick)],
+      [`Space key top-5, ${bench.space_top5.n} keys`, pair(bench.space_top5)],
       ['Warm-up quick()', ms(bench.warmup_ms)],
-      ...Object.entries(bench.decoder_steps).map(([b, st]) => [`Decoder call, batch ${b} (mean of ${st.calls})`, ms(st.mean_ms)]),
+      [group('Decoder calls, mean', 2)],
+      ...Object.entries(bench.decoder_steps).map(([k, s]): Cell[] => [`Batch ${k}, ${s.calls} calls`, ms(s.mean_ms)]),
     );
   }
-  s3.append(table(['Measure', 'ms'], speed));
-  out.append(s3);
+  const speedSec = section('gauge', 'Speed', 'this browser, 1 thread', [table(['Measure', 'ms'], speed, ['', 'num'])]);
 
-  const s4 = el('details', undefined, 'card');
-  s4.append(el('summary', 'JSON (shape of tools/model/out/eval.json)'));
-  const pre = el('pre', JSON.stringify(r, null, 1), 'mono');
+  // the whole result, collapsed
+  const pre = el('pre', JSON.stringify(r, null, 1), 'json');
   pre.id = 'result';
-  pre.style.whiteSpace = 'pre-wrap';
-  s4.append(pre);
-  out.append(s4);
+  const json = section('braces', 'JSON', 'shape of tools/model/out/eval.json', [pre], true);
+
+  $('out').replaceChildren(accuracy, rowsSec, speedSec, json);
 }
 
 // ---- start ----------------------------------------------------------------------------------------
 initThemeToggle($('theme') as HTMLButtonElement);
+initShell();
 window.khmerophonParity = {
   ready: true, run, result: null, error: null, sessionCheck,
   debug: {
@@ -302,12 +401,10 @@ window.khmerophonParity = {
 };
 const manual = new URLSearchParams(location.search).has('manual');
 if (!manual) {
-  run({ bench: { repeat: 3 } }).catch((e: unknown) => {
-    const msg = e instanceof Error ? e.message : String(e);
-    window.khmerophonParity.error = msg;
+  run({ bench: { repeat: 3 } }).catch((e: unknown) => { // run() has shown the failure
+    window.khmerophonParity.error = e instanceof Error ? e.message : String(e);
     document.body.dataset['state'] = 'error';
-    status(`error: ${msg}`);
   });
 } else {
-  status('waiting for the test script…');
+  setRun('waiting', 'Waiting for the test script…');
 }

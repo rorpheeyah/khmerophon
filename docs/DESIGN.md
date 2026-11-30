@@ -1,0 +1,216 @@
+# Khmerophon web: design system
+
+The web playground follows **Media Lab** (`ai-media-studio` in the owner's Colophon library,
+`~/projects/personal/skillui/colophon/systems/ai-media-studio/`), the same way Kalofon Studio does
+(`~/projects/kalofon/web/src/styles/tokens.css`, `docs/DESIGN.md` there). Kalofon's tokens and component
+styles are the starting point: copy values from them, not from the raw Colophon extraction. Owner decision,
+2026-11-30: "Media Lab. Kalofon has a lot of things or components that could be used."
+
+Tokens live in `web/src/style.css` (`:root`). Never hard-code a colour, size, radius or duration in a
+component rule: add a token first.
+
+## 1. Principles
+
+- **Calm, compact, lab-like.** Khmer script is the content; the interface stays quiet around it.
+- **Data in mono.** Timings, counts, ranks, settings values and table numbers use Geist Mono, tabular.
+- **One accent.** Blue means interactive or chosen: focus, the #1 suggestion, the primary button, selected.
+  Status colours mean status only, always with a word next to them.
+- **Khmer first-class.** Khmer is never below 15px, never under line-height 1.7, never uppercase,
+  letter-spaced or italic. Khmer elements carry `lang="km"`.
+- **Nothing remote.** Fonts and icons are bundled. No CDN (hard rule 1; the build's CSP enforces it).
+- **Works on a phone.** Desktop is compact (32px controls); a coarse pointer gets 44px targets.
+
+## 2. Colour
+
+Themes: Auto (follows the system, default), Light, Dark, as today (`#theme`, `khmerophon.theme`).
+Written once with `light-dark(light, dark)`.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--color-bg` | `#f6f7f9` | `#121418` | Page, top bar |
+| `--color-surface` | `#ffffff` | `#17191e` | Cards, inspector, status bar |
+| `--color-surface-raised` | `#ffffff` | `#1b1e24` | Result box, popovers |
+| `--color-hover` | `rgba(0,0,0,.05)` | `rgba(255,255,255,.06)` | Hover fill |
+| `--color-selected` | `rgba(0,0,0,.07)` | `rgba(255,255,255,.08)` | Rank square, selected |
+| `--color-border` | `rgba(0,0,0,.22)` | `rgba(255,255,255,.15)` | Borders, dividers |
+| `--color-border-strong` | `rgba(0,0,0,.42)` | `rgba(255,255,255,.30)` | Hover borders |
+| `--color-text` | `#14161a` | `#fafafa` | Text |
+| `--color-text-secondary` | `#4a4e56` | `#a3a3a3` | Labels, secondary |
+| `--color-text-muted` | `#5b5f67` | `#8a8d94` | Meta, placeholders |
+| `--color-accent` | `#1d5bd0` | `#74aaff` | Interactive, #1, focus |
+| `--color-on-accent` | `#ffffff` | `#0b1220` | Text on accent fill |
+| `--color-success` | `#0b6e47` | `#6ee7b7` | Ready, copied, offline ready |
+| `--color-warning` | `#7d5200` | `#fcd34d` | Slow, waiting |
+| `--color-danger` | `#b4232a` | `#f87171` | Failed, p95 line |
+| `--tint-{accent,success,warning,danger}` | colour at 12% | colour at 12% | Badge / chip fill |
+| `--tint-*-border` | colour at 35% | colour at 30% | Badge / chip border |
+
+Chart inks: `--chart-1` = `--color-accent` (#1 per key); `--chart-2` `oklch(0.68 0.203 313.9)` (top-5);
+`--chart-3` `oklch(0.675 0.203 48.9)`; `--chart-4` `oklch(0.645 0.203 113.9)`; `--chart-5`
+`oklch(0.6 0.203 188.9)`. Each must reach 3:1 on `--color-surface` in both themes; darken the light value if not.
+In use (web/src/style.css): the bars are drawn on `--color-bg` (the chart box), where the light values above
+give 2.94:1, so the light ones are 0.02 darker in L (0.66 / 0.655 / 0.625 / 0.58: 3.17 to 3.20:1 on bg, 3.40:1
+on surface); dark as listed (5.5:1 or more). Measured in the browser, both themes.
+
+The brand icon keeps its own colour (`brand/icons/`, placeholder `#1D4ED8`, still an open decision in
+`docs/PLAN.md`).
+
+## 3. Type
+
+Fonts, bundled as woff2 from Kalofon (`~/projects/kalofon/web/public/fonts/`, SIL OFL 1.1, licence texts kept):
+Roboto 400/500/700 (UI), Geist Mono 400/500 (data, labels, kbd), Kantumruy Pro 400/500/600 (Khmer).
+
+Kalofon's scale, unchanged (owner, 2026-11-30: "compact … like Kalofon, even typography"). At most four
+sizes per screen besides Khmer.
+
+| Token | Size / line | Use |
+|---|---|---|
+| `--text-label` | 11 / 16, mono 500, uppercase, `.12em` | Section labels: TEXT, #1, TOP-5, SING KHMER, SETTINGS |
+| `--text-small` | 12 / 16 | Meta, hints, badges, status bar |
+| `--text-body` | 14 / 20 | UI text, buttons, nav, the Sing Khmer field |
+| `--text-title` | 16 / 24, 600 | Top-bar page name, wordmark |
+| `--text-display` | 24 / 32, 700 | Rare: big numbers |
+| `--text-khmer-sm` | 15 / 1.7 | Dense Khmer (the minimum) |
+| `--text-khmer` | 16 / 1.7 | Top-5 chips |
+| `--text-khmer-lg` | 18 / 1.7 | Text box |
+| `--km-best` | 24 / 1.7, 600 | The #1 (display size) |
+
+Coarse pointer (phones) only: the Sing Khmer field is 16px (iOS zooms under 16).
+
+## 4. Shape and space
+
+4px grid. Radius 2px for controls, cards, fields and the #1; 3px for chips, badges, kbd; 999px only for the
+status dot, switch, load track and the nav bar. Borders 1px; flat (no shadows except `--shadow-overlay` on popovers). Motion 150ms
+hover/colour, 200ms toggles, `--ease-out cubic-bezier(.22,1,.36,1)`; reduced motion = none.
+
+## 5. Layout
+
+Kalofon's app shell (`AppShell.css`, `Rail.css`, `TopBar.css`, `StatusBar.css`): rail + top bar + main +
+status bar, `height: 100dvh`, main scrolls inside.
+
+```
+┌ rail 176 ─────┬ top bar 48 ─────────────────────────────────────────────┐
+│ [▣] Khmerophon│ Playground  Sing Khmer to Khmer script   [Update] [▯ panel]│
+│───────────────├──────────────────────────────────────┬──────────────────┤
+│ ⌨ Playground  │ workspace (padding 16, max 880)      │ inspector 320    │
+│ ✓ Parity check│  TEXT                  [Clear][Copy] │ ⚙ SETTINGS       │
+│               │  result · #1 · TOP-5 · SING KHMER    │ ∿ LATENCY        │
+│───────────────│                                      │ ▤ MODEL LOAD     │
+│ ◐ Auto        │                                      │                  │
+│ « Collapse    │                                      │                  │
+├───────────────┴──────────────────────────────────────┴──────────────────┤
+│ ● Model ready 332 ms │ ✓ Offline ready │ 5 beams · 6-word · 200 ms │…│ 🔒 Nothing you type leaves this page │ akkhara-mini · Ing Muyleang │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Rail** (`--rail-width` 176px; collapsed 56px, icons only with the label as `title` and accessible name):
+  home = brand icon 18px + wordmark. Nav group: Playground (`keyboard`, index.html) and Parity check
+  (`flask-conical`, parity.html); the current page is active (`--color-selected`, 2px accent bar on the left,
+  `aria-current="page"`). Foot (above a hairline): the theme button (icon + Auto/Light/Dark, cycling as now)
+  and Collapse / Expand (`panel-left-close` / `panel-left-open`, key `[`, kept in
+  `localStorage` `khmerophon.rail`). Under 1024px the rail is always collapsed and has no toggle. Only pages
+  that exist are linked.
+- **Top bar** 48px, `--color-bg`, bottom border: page name (title, 600) + one-line description (secondary,
+  hidden under 1024px). Actions right: Update (primary, compact, only when shown) and the inspector toggle
+  (ghost icon button `panel-right`, `aria-expanded`, toggles `#panel` like its summary does).
+- **Main ≥ 1024px:** workspace + the experiment panel as a right inspector (`--inspector-width` 320px,
+  `--color-surface`, left border, own scroll). Sections stacked, each headed by a 16px icon + `.label`.
+  Closed = the inspector column goes away and the workspace takes the width. The inspector has no header of its
+  own (the `#panel` summary is hidden there; the top-bar toggle is the control).
+- **768–1023px:** collapsed rail; the inspector follows the workspace as a collapsible section (a card whose
+  summary is a chevron + "Experiment panel"); the top-bar toggle opens it and scrolls to it.
+- **Phones < 768px:** no rail. The top bar shows the brand icon + "Khmerophon", then icon-only nav
+  (Playground, Parity check), theme and inspector toggles; 40px icon buttons. The page scrolls normally
+  (no fixed shell height). The model status stays visible above the input while the model loads.
+  Built as one DOM: the rail becomes the left part of the top row (horizontal); the page name stays in the
+  `h1` for screen readers only; the active nav item's 2px accent bar sits under the icon instead of on the left.
+- **Workspace** (top to bottom, max 880px, gap 16px; 12px on phones):
+  1. *Phones, while loading only:* a status line (dot + "Loading model… you can type already").
+  2. *Text toolbar:* `TEXT` label, then Clear (secondary, `eraser`) and Copy (primary, `copy`; `check` while
+     "Copied"), then the text box under it.
+  3. *Suggestions*, read like the keyboard's candidate bar: one header row (`#1` + its meta on the left,
+     `TOP-5` + its meta on the right), the #1, and the top-5 strip right under it.
+  4. *Input:* `SING KHMER` label, the field, the key hints.
+  The settings glance and the model and offline states live in the status bar, not in the workspace.
+- **Status bar** (Kalofon `StatusBar`, 32px, `--color-surface`, top border, `--text-small`, cells split by
+  1px borders): model status (dot + words), offline status, the settings glance in mono, a flexible fill,
+  lock icon + "Nothing you type leaves this page." (`--color-text`, 500), and the credits, one line:
+  "akkhara-mini and Akkhara Keyboard by Ing Muyleang (Apache-2.0)", both names linked (accent, `external-link`
+  12px), the long form ("Model: akkhara-mini … Khmerophon is a fork of Akkhara Keyboard …") as the cell's
+  `title`. Narrow screens drop the glance first;
+  the privacy line and the credits never go away (hard rule 3). On phones it is in normal flow at the page
+  end and wraps; never fixed over the on-screen keyboard.
+  As built: `#model-status` (a long error is cut at 40% of the bar; its `title` has it all), `#offline-status`
+  (badge: `circle-check` Works offline, `wifi-off` Offline copy failed, `refresh-cw` New version ready; the cell
+  is hidden while the badge is), `#panel-glance` (the free space between offline and privacy; shown whole or
+  not at all, never cut: if the full line does not fit it is hidden, the inspector's "In use" line says the
+  same; gone under 1024px), privacy, credits. From 1024px the bar is one 32px row (the credits only wrap inside
+  their cell if the bar is narrower than its cells); 768–1023px: the credits take a second row; phones: model +
+  offline, then privacy, then credits, one row each.
+- **Parity check page** (`parity.html`): the same shell with Parity check active; no inspector, no toggle.
+  Main (max 1200px, padding 16): a run summary (the run badge with a mono meta line beside it: model, settings,
+  rows and run time; six stat cells: Rows, Top-1, Top-5, Greedy #1, CER top-1, Load total; one small secondary
+  explainer line), then four sections: Accuracy (`target`, meta "same procedure as tools/model/eval.py", one row
+  per file), Rows (`table`, meta "n rows · top-1 x/n"), Speed (`gauge`, meta "this browser, 1 thread"; sub-label
+  rows Load / Per key, p50 / p95 / Decoder calls, mean) and JSON (`braces`, collapsed, `#result`). The status
+  bar's first cell mirrors the run state (`#run-mirror`, hidden from screen readers; `#status` in the badge is the
+  live region), then privacy and credits.
+
+## 6. Components
+
+- **Status row:** 8px dot + `--text-small` secondary. Loading = accent dot, pulse; ready = success;
+  failed = danger text. Offline status = badge (success or danger tint).
+- **Buttons** (Kalofon `.btn`): 32px, padding 0 12px, radius 2px, 14px 500. Copy = primary (one per view);
+  Clear, App defaults, Reset = secondary or ghost. Copy's `data-state="done"` = success tint + text,
+  `"error"` = danger tint. Disabled = 50% opacity.
+- **Text box** (`#result`): `--color-surface-raised`, 1px border, radius 2px, Kantumruy Pro `--text-khmer-lg`.
+  Composing Latin = Roboto, accent, underline.
+- **#1** (`#best`): `--tint-accent` fill, `--tint-accent-border`, radius 2px, accent text, `--km-best`;
+  hover border = accent. Placeholder: dashed border, muted, `--text-body`.
+- **Top-5 chips:** border 1px, radius 3px, transparent, `--text-khmer`. Rank = mono 11px in an 18px square,
+  radius 2px, `--color-selected`. First chip = tint-accent fill and border, accent text; its rank is solid
+  accent with on-accent text. "Keep as typed" = dashed border, Roboto 14px. Phones: one swipe row.
+- **Sing Khmer field:** transparent, 1px border, radius 2px, padding 6px 10px, `--text-body` (16px on a coarse pointer). Focus =
+  accent border + 1px accent ring (field focus). Other focusable things: 2px accent outline, 2px offset.
+- **Kbd:** mono 12px, 20px high, radius 3px, `--color-hover` fill, 1px border.
+- **Inspector sections:** heading in `.label` style with a mono meta beside it; sections split by 1px borders.
+  Each section is a collapsible group (`<details class="panel-sec" data-group>`, open by default): its summary
+  row (min 40px, 44 coarse) is the icon + label + meta and a `chevron-down` that turns; open or closed is kept
+  in `localStorage` `khmerophon.inspector.closed`. App defaults and Reset are compact secondary buttons with
+  `rotate-ccw`.
+  Setting rows min 40px (44px coarse). Stepper = one bordered group, radius 2px, 32px −/+ buttons, value in
+  mono 500; changed = accent value and accent border. Range = `accent-color` + mono value. Greedy = Kalofon
+  switch (36×20 outlined track, 12px thumb; on = accent track, 14px on-accent thumb) on the existing checkbox;
+  its off outline is `--color-text-muted` (Kalofon's `--color-border-strong` is 2.7:1 on the dark surface).
+- **Tables:** header cells in `.label` style; numbers mono, right-aligned; 1px row borders. Number tables are
+  `--text-small`; in the 320px inspector and on phones the latency table drops the words under the names
+  ("every key", "after pause") and the Last column.
+- **Charts:** box 96px, `--color-bg` inside the surface, 1px border, radius 2px; bars `--chart-1` / `--chart-2`;
+  p50 dashed `--color-text` at 70%; p95 dotted `--color-danger`; settings mark `--color-text-muted`.
+  Load stack: 8px pill track, segments `--chart-1`…`--chart-5`.
+- **Run badge** (parity): the badge component; running = accent tint + pulsing 8px dot + "Typing row 3 of 4"
+  (also "Loading the model…", "Timing per key…"), done = success tint + `circle-check` "Done", failed = danger
+  tint + `circle-alert` "Failed: …", waiting (manual mode) = neutral + muted dot.
+- **Stat cells** (parity): a grid of cells split by hairlines (6 across from 900px, 3 below), `--color-surface`;
+  `.label` above, the value in mono 16/24 500, never wrapping.
+- **Sections** (parity): `--color-surface`, 1px border, radius 2px; head row like an inspector group (16px icon +
+  `.label` + mono meta; a collapsible one adds the turning chevron); tables run edge to edge inside.
+- **Data tables** (parity): label heads; row ids, Sing and numbers mono 12px, numbers right-aligned; Latin and
+  single Khmer phrases never wrap (`lang="km"`, 15px); a table wider than its section scrolls sideways inside it.
+  Match columns are badges with an icon and a word: `check` Pass (success) / `x` Fail (danger). The top-5 list is
+  a list of Khmer candidates split by muted "·"; it may wrap between candidates on a wide screen, one line on a
+  phone.
+- **Icons** (everywhere, like Kalofon): Lucide outline glyphs (ISC), inlined as SVG, 16px (12px in badges),
+  stroke 2, `currentColor`, `aria-hidden` next to a visible word. Set: keyboard, flask-conical (nav);
+  monitor, sun, moon (theme); panel-left-close, panel-left-open, panel-right (rail and inspector);
+  refresh-cw (update); copy, check (copied), eraser (clear); lock (privacy); circle-check, wifi-off
+  (offline status); sliders-horizontal (settings), activity (latency), cpu (model load), rotate-ccw
+  (app defaults, reset); chevron-down; minus, plus (steppers); external-link (credit links); parity page:
+  target, table, gauge, braces (sections), check / x (Pass / Fail), circle-check / circle-alert (run done /
+  failed).
+  Section labels in the workspace (TEXT, #1, TOP-5, SING KHMER) stay text-only.
+
+## 7. Don't
+
+No gradients, glow, blur or heavy shadows. No colour without a word. No Khmer in mono or uppercase. No new
+runtime dependency for UI. No remote font, icon or stylesheet.
