@@ -1,81 +1,108 @@
-# Plan
+# Plan (web first)
 
-Work one phase at a time with `/phase <n>`. Tick a box only after the `reviewer` agent passes it. Numbers go in `docs/BENCHMARKS.md`.
+Two tracks. **Web track first**: a browser playground to test and experiment with the model. Then a **decision point**: the owner decides the mobile scope from real numbers. The **mobile track** waits until then.
+
+Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after the `reviewer` agent passes it. Numbers go in `docs/BENCHMARKS.md`.
 
 ## Open decisions (owner)
 
+- [ ] Enable GitHub Pages for this repo with "GitHub Actions" as the source (needed for W1)
 - [ ] Final brand colour (then `cd brand/icons && python3 build_icons.py --accent "#......"`)
-- [ ] Package ID (default `io.github.rorpheeyah.khmerophon`)
-- [ ] Reference test phone (model name goes in every benchmark row)
-- [ ] Google Play developer account ready
-- [ ] Where the privacy policy page lives (default: GitHub Pages)
+- Mobile-only decisions (package ID, reference phone, Play account, privacy policy host) wait for the decision point.
 
 ---
 
-## Phase 0: Fork and rebrand
+# Web track
 
-Owner: `release` (rebrand), `android-ime` (code moves), `reviewer`.
+## W0: Baseline and eval
 
-- [ ] Fork builds unchanged first: `get_model.sh`, `assembleDebug`, installs, types `nh tv psar` → ខ្ញុំទៅផ្សារ.
-- [ ] Rename `applicationId`, namespace and Kotlin package to the chosen package ID.
-- [ ] App name "Khmerophon" everywhere the user sees it (launcher, IME picker, setup screen, notifications). No "Akkhara" left in user-facing strings.
-- [ ] Drop in the icon set (copy `brand/icons/android/app/src/main/res/` over `android/app/src/main/res/`), delete `drawable-nodpi/ic_launcher_foreground.png`, `drawable-nodpi/logo_mark.png`, and `android/tools/make_icons.py`.
-- [ ] `docs/ATTRIBUTION.md` in place; `NOTICE` updated to name the fork and keep the original notices.
-- [ ] GitHub Actions: build debug APK on every push.
-- [ ] Baseline benchmark row recorded with the **original** model and code (`/bench`).
+Owner: `model-export`, `reviewer`.
 
-**Accept:** clean build in CI; launcher shows the new icon (circle, squircle, themed); no INTERNET permission in the merged manifest; baseline row exists.
+- [ ] Owner fills `docs/eval/real_chat.tsv` (aim for 100+ real sentences) and `docs/eval/context.tsv`.
+- [ ] `tools/model/eval.py`: runs any model folder on the eval files with the same settings as the app (5 beams, top-5, 6-word chunks) and prints top-1, top-5, CER, plus every wrong sentence. Python, reproducible, one command.
+- [ ] Baseline with the **original** int8 model: accuracy and desktop latency (per key, #1 and top-5) recorded in `docs/BENCHMARKS.md`.
+- [ ] GitHub Actions: Python eval runs on every push that touches `tools/model/` or `docs/eval/`.
 
-## Phase 1: Speed (top priority)
+**Accept:** baseline row exists; eval runs in CI; nothing model-related is committed as binary.
 
-Owner: `model-export` (1.1-1.3), `android-ime` (1.4-1.9).
+## W1: Web playground v1
 
-- [ ] 1.1 Eval set: owner fills `docs/eval/real_chat.tsv` (aim for 100+ real sentences) and `docs/eval/context.tsv`. `tools/model/eval.py` reports top-1, top-5, CER for any model folder.
-- [ ] 1.2 Re-export akkhara-mini with a KV cache (Optimum, `text2text-generation-with-past`), int8 dynamic quantisation. Write the exact input/output tensor names to `docs/model-io.md`. Script: `tools/model/export.py`, reproducible from the Hugging Face weights; outputs are git-ignored and built in CI.
-- [ ] 1.3 Parity: new export vs original on the eval set. Top-1 must match on ≥ 99% of sentences; explain every mismatch. Desktop per-step latency, before vs after.
-- [ ] 1.4 `MiniModel.kt`: decoder loop with past key/values. Encoder and cross-attention computed once per input. Beam search reorders the cache by beam index each step.
-- [ ] 1.5 No allocation inside the per-step loop: reuse buffers and tensors, partial top-k instead of sorting beams × vocabulary.
-- [ ] 1.6 Remove the 200 ms top-5 wait: show #1 immediately, top-5 as soon as it is ready, cancel on the next key (keep the existing cancellation).
-- [ ] 1.7 Context across chunks: replace hard 6-word cuts with an overlap (e.g. 2 words) whose Khmer is forced as the decoder prefix. Keep only if context accuracy does not drop and speed targets hold.
-- [ ] 1.8 Session tuning, each measured: thread count (2 vs 4), XNNPACK execution provider, saved optimised model to cut cold start.
-- [ ] 1.9 Benchmark screen in the app (debug menu): types fixed sentences, shows p50/p95 for #1 and top-5, cold load time.
+Owner: `web-ui`, `reviewer`.
 
-**Accept (p95, reference phone):** #1 ≤ 30 ms, top-5 ≤ 100 ms per key; real-chat top-1 not lower than baseline; context top-1 not lower than baseline; APK size not more than +5 MB.
+- [ ] `web/`: Vite + TypeScript, ONNX Runtime Web (pinned), Khmerophon branding from `brand/icons/` (light and dark).
+- [ ] Runs the **original** int8 model in the browser: tokenizer and greedy + beam search ported from `android/.../MiniModel.kt`, chunking and cache from `LiveEngine.kt`, abbreviations from `abbreviations.tsv`.
+- [ ] Main view: type Sing Khmer, see #1 live and the top-5 list, tap a candidate to insert it, copy the result.
+- [ ] Experiment panel: beam size, greedy only, chunk size, top-5 delay; live latency per key (#1 and top-5, p50/p95 over the session).
+- [ ] Model files are fetched from Hugging Face **in CI** and deployed with the site; nothing binary in git. Deploy to GitHub Pages with Actions.
+- [ ] Works offline after the first visit (service worker). No analytics, no third-party requests at runtime. A short "nothing you type leaves this page" note and credits to Ing Muyleang and akkhara-mini.
+- [ ] Parity test: the browser gives the same top-1 as `tools/model/eval.py` on the eval files (headless browser in CI).
 
-## Phase 2: Suggestions in ខ្មែរ and English modes
+**Accept:** live on GitHub Pages; parity 100% with the Python eval for the same model and settings; latency readout works; network log shows only same-origin requests.
+
+## W2: Faster model, side by side
+
+Owner: `model-export` (export), `web-ui` (playground).
+
+- [ ] Re-export akkhara-mini with a KV cache (Optimum, `text2text-generation-with-past`) and int8 dynamic quantisation, reproducible by `tools/model/export.py`. Exact tensor names and shapes in `docs/model-io.md`.
+- [ ] Parity vs original: top-1 matches on ≥ 99% of eval sentences; every mismatch listed.
+- [ ] Playground: decoder loop with past key/values; beam search reorders the cache per beam; encoder and cross-attention computed once per input.
+- [ ] **A/B view:** original and KV-cache model side by side on the same input, with outputs and latency for each.
+
+**Accept:** A/B view live; per-key latency of the new model clearly lower in the benchmark table; accuracy not lower.
+
+## W3: Experiments
+
+Owner: `web-ui`, `model-export`.
+
+- [ ] Eval page in the playground: runs the whole eval set in the browser and shows a results table (top-1, top-5, latency) per setting.
+- [ ] Context across chunks: overlap (1-3 words) whose Khmer is forced as the decoder prefix, vs hard 6-word cuts.
+- [ ] Sweep beam size (1, 3, 5) and chunk size (4, 6, 8) on both models.
+- [ ] Every run logged as a row in `docs/BENCHMARKS.md` (platform `web`).
+
+**Accept:** a comparison table the owner can decide from: best setting for speed, best for accuracy, recommended default.
+
+## Decision point
+
+The lead writes `docs/DECISION.md`: one page with the W2/W3 tables, a recommended model + settings, and options for mobile (full keyboard, smaller first release, or web only for now). The owner picks; the lead updates this plan.
+
+---
+
+# Mobile track (after the decision)
+
+## M0: Rebrand Android
+
+Owner: `release`, `android-ime`.
+
+- [ ] Fork builds unchanged first; baseline phone benchmark with the original model.
+- [ ] Package ID, app name "Khmerophon", icon set from `brand/icons/` (delete `drawable-nodpi/ic_launcher_foreground.png`, `drawable-nodpi/logo_mark.png`, `android/tools/make_icons.py`); no "Akkhara" in user-facing strings; `NOTICE` updated.
+- [ ] GitHub Actions: debug APK on every push.
+
+## M1: Port the speed wins
+
+Owner: `android-ime`.
+
+- [ ] Bring the winning model and settings from W2/W3 to `MiniModel.kt` / `LiveEngine.kt`: KV-cache decoding, no allocation per step, top-5 without the 200 ms wait, the chosen chunking.
+- [ ] Session tuning, each measured: threads, XNNPACK, saved optimised model.
+- [ ] Benchmark screen in the app's debug menu.
+
+**Accept (p95, reference phone):** #1 ≤ 30 ms, top-5 ≤ 100 ms per key; accuracy not lower than baseline; APK size not more than +5 MB.
+
+## M2: Suggestions in ខ្មែរ and English modes
 
 Owner: `android-ime`, `release` (licences).
 
-- [ ] Offline word lists with known licences, recorded in `docs/ATTRIBUTION.md` (Khmer: start from the bundled `dict/spellings.tsv` words, CC BY-SA; English: a permissively licensed list, check its licence before adding).
-- [ ] ខ្មែរ mode: find the current word before the cursor (Khmer has no spaces: dictionary longest-match on the text before the cursor), suggest completions.
-- [ ] English mode: prefix completion, most frequent first.
-- [ ] Same suggestion bar as Sing mode; tap inserts; password fields excluded.
+- [ ] Offline word lists with known licences in `docs/ATTRIBUTION.md`; ខ្មែរ mode current-word detection by dictionary longest-match; English prefix completion; password fields excluded.
 
-**Accept:** suggestions in ≤ 16 ms per key; no network; works with the existing per-app mode memory.
+**Accept:** ≤ 16 ms per key; no network.
 
-## Phase 3: Web UI
-
-Owner: `web-ui`.
-
-- [ ] `web/`: one page, type Sing Khmer, see top-5 Khmer, copy the result. Runs the same int8 KV-cache model in the browser with ONNX Runtime Web; tokenizer and beam search ported from `MiniModel.kt`.
-- [ ] Works offline after the first load (service worker); no analytics; no requests except the page's own files.
-- [ ] Deployed to GitHub Pages; also hosts the privacy policy page.
-
-**Accept:** same top-1 as Android on the eval set; first suggestion under 100 ms on a mid-range laptop after load.
-
-## Phase 4: Play Store release
+## M3: Play Store release
 
 Owner: `release`, `reviewer`.
 
-- [ ] Release signing via Play App Signing; upload key kept outside the repo; AAB build.
-- [ ] Target API level meets Google Play's **current** requirement (check the official page at the time of release).
-- [ ] Privacy policy page: no data collected, no internet permission, typing stays on the phone.
-- [ ] Data safety form: no data collected or shared.
-- [ ] Store listing: `brand/icons/play/icon-512.png`, `brand/icons/play/feature-graphic-1024x500.png`, phone screenshots (Sing mode, ខ្មែរ mode, setup), short and full description in English and Khmer.
-- [ ] Internal testing track first, then closed testing, then production.
+- [ ] Play App Signing, AAB, target API per Google Play's current requirement (check the official page), privacy policy page, Data safety (no data collected), store listing from `brand/icons/play/`, internal → closed → production.
 
-**Accept:** `/release-check` passes; internal test build installs from Play.
+**Accept:** `/release-check` passes.
 
-## v1.1 (after launch)
+## v1.1
 
-- [ ] Learn the user's picks: a local personal dictionary that ranks their chosen Khmer first; clear-all in settings; never in password fields.
+- [ ] Learn the user's picks: local personal dictionary, clear-all in settings, never in password fields.

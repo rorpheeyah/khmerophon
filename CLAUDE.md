@@ -2,15 +2,17 @@
 
 Android keyboard: type Sing Khmer (Khmer in Latin letters, e.g. `nh tv psar`) and pick the Khmer script (`ខ្ញុំទៅផ្សារ`) from on-device suggestions. Also plain ខ្មែរ (NiDA) and English layouts. Hard fork of Akkhara Keyboard by Ing Muyleang (Apache-2.0); the model is akkhara-mini (18M char-level T5, ONNX int8).
 
+**Current focus: the web track** (browser playground to test and experiment). The Android work waits for the decision point in `docs/PLAN.md`.
+
 Owner: Rorpheeyah (Android developer, Phnom Penh). He wants short, direct updates and prefers visual comparisons: report results as small tables (before / after), not long prose.
 
 ## Hard rules (never break)
 
-1. **Zero internet.** The app must never declare `android.permission.INTERNET` and never send typed text, clipboard, or usage anywhere. No analytics, no crash SDKs.
+1. **Nothing typed leaves the device.** The Android app never declares `android.permission.INTERNET`. The web playground makes no third-party requests at runtime (only its own files). Never send typed text, clipboard, or usage anywhere. No analytics, no crash SDKs.
 2. **Password fields:** no suggestions, no storage, no learning.
 3. **Attribution stays.** Keep `LICENSE`, `NOTICE`, the dictionary's CC BY-SA notice, and credit to Ing Muyleang and the akkhara-mini model. See `docs/ATTRIBUTION.md`.
 4. **No retraining** in v1. Model work = re-export, quantization, decoding and integration only. Weights come from Hugging Face `muyleanging/Akkhara-Mini-Khmer-ONNX`.
-5. **Measure before and after** every speed or accuracy change with `/bench`, and record it in `docs/BENCHMARKS.md`. A change that makes accuracy worse is reverted unless the owner approves.
+5. **Measure before and after** every speed or accuracy change with `/bench web` or `/bench android`, and record it in `docs/BENCHMARKS.md`. A change that makes accuracy worse is reverted unless the owner approves.
 6. **Licences:** any new word list or data file gets its source and licence in `docs/ATTRIBUTION.md` before it is committed. No data without a known licence.
 7. **Secrets:** signing keys and keystore passwords never go in the repo.
 
@@ -27,7 +29,7 @@ android/app/src/main/java/.../keyboard/   (package renamed in phase 0)
 scripts/get_model.sh        downloads the original int8 model
 brand/icons/                icon set + generator (build_icons.py); store graphics in brand/icons/play/
 tools/model/                (new) export, quantize, eval, desktop bench (Python)
-web/                        (new, phase 3) in-browser demo with ONNX Runtime Web
+web/                        (new, phase W1) browser playground with ONNX Runtime Web - the current focus
 docs/                       SPEC, PLAN, BENCHMARKS, ATTRIBUTION, eval data; UPSTREAM_README.md = original Akkhara README
 ```
 
@@ -56,9 +58,9 @@ The main session is the **lead**. It plans from `docs/PLAN.md`, delegates to sub
 
 | Agent | Owns |
 |---|---|
+| `web-ui` | web/ (current focus) |
 | `model-export` | tools/model/, model files, eval and desktop benchmarks |
-| `android-ime` | everything under android/ except release config |
-| `web-ui` | web/ |
+| `android-ime` | everything under android/ except release config (mobile track) |
 | `release` | rebrand, store listing, privacy policy, signing setup, Play checklist |
 | `reviewer` | read-only checks against acceptance criteria and hard rules |
 
@@ -66,4 +68,4 @@ Independent tasks run in parallel. After each task the reviewer checks it agains
 
 ## Definition of done (any task)
 
-Builds without warnings it introduced; benchmark row added if speed or accuracy could change; no INTERNET permission; attribution intact; PLAN updated; a 3-line summary for the owner (what changed, numbers, what's next).
+Builds without warnings it introduced; benchmark row added if speed or accuracy could change; no INTERNET permission and no third-party runtime requests; attribution intact; PLAN updated; a 3-line summary for the owner (what changed, numbers, what's next).

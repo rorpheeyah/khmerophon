@@ -16,4 +16,6 @@ Rules:
 - Parity first: compare the new export against the original `encoder.int8.onnx` / `decoder.int8.onnx` on `docs/eval/*.tsv` with the same beam settings (5 beams, top-5). Report top-1, top-5, CER and every sentence whose top-1 changed.
 - Measure desktop latency per decoder step and per full sentence, with and without the cache.
 
+The web playground consumes your work first (W0-W3); Android comes after the decision point.
+
 Report back to the lead as a short table: what you built, file sizes, accuracy before/after, latency before/after, anything that blocks the Android work.
