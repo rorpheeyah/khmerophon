@@ -7,7 +7,7 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 ## Open decisions (owner)
 
 - [x] Enable GitHub Pages for this repo with "GitHub Actions" as the source (needed for W1). Already on, checked 2026-11-30: `rorpheeyah.github.io/khmerophon`, HTTPS enforced.
-- [ ] Final brand colour (then `cd brand/icons && python3 build_icons.py --accent "#......"`). Until then W1 uses the placeholder `#1D4ED8`.
+- [ ] Final brand colour (then `cd brand/icons && python3 build_icons.py --accent "#......"`). Until then the brand icon uses the placeholder `#1D4ED8`. Since the Media Lab redesign (2026-11-30) the web page's accent is separate: `#1d5bd0` light / `#74aaff` dark (`docs/DESIGN.md`).
 - [ ] Which numbers count as the reference (found in W1, 2026-11-30). On Apple arm64, native ONNX Runtime 1.32 uses KleidiAI int8 kernels that shift scores by up to 1.9 nats. The browser (wasm) and native ORT with KleidiAI off agree to 4 decimals. With KleidiAI off, the Mac Python eval matches the browser greedy 41/41 (40/41 with it on); top-1 is 41/41 either way. Lead's default: `tools/model` turns KleidiAI off (`mlas.disable_kleidiai=1`) so Mac = Linux CI = browser, and the W0 baseline rows are rerun. Still to check: whether Android's `onnxruntime-android:1.20.0` uses KleidiAI. Also: two Linux CI runs on the same commit gave different top-5 orders on 2 of 4 rows (top-1 and greedy identical), so only top-1 is a stable reference across machines.
 - Mobile-only decisions (package ID, reference phone, Play account, privacy policy host) wait for the decision point.
 
@@ -44,6 +44,7 @@ Owner: `web-ui`, `reviewer`.
 - [x] Model files are fetched from Hugging Face **in CI** and deployed with the site; nothing binary in git. Deploy to GitHub Pages with Actions. (`.github/workflows/pages.yml`; first run green and live: https://github.com/rorpheeyah/khmerophon/actions/runs/46394970151; reviewer PASS 2026-11-30)
 - [x] Works offline after the first visit (service worker). No analytics, no third-party requests at runtime. A short "nothing you type leaves this page" note and credits to Ing Muyleang and akkhara-mini. (offline reload with server stopped passes; 33.6 MB cache; same-origin only; reviewer PASS 2026-11-30)
 - [x] Parity test: the browser gives the same top-1 as `tools/model/eval.py` on the eval files (headless browser in CI). Read `tools/model/out/eval.json` (CI artifact). Split words on `[ \t\n\x0B\f\r]` like `tools/model/ktcompat.py`, not JS `\s`. (CI: top-1 4/4 eval rows, 41/41 stress set; reviewer PASS 2026-11-30)
+- [x] Redesign in the Media Lab design system (owner's pick from Colophon, 2026-11-30), ported from Kalofon Studio: app shell with nav rail, top bar, inspector and status bar; Kalofon's type scale; bundled Roboto, Geist Mono and Kantumruy Pro (OFL) and Lucide icons (ISC/MIT). Parity page redesigned too (run badge, stat cells, Pass/Fail badges). Spec in `docs/DESIGN.md`. Engine: only an optional progress callback in `evalrun.ts`; results unchanged. (build clean, `npm run e2e` 14/14, parity 4/4 + 41/41, same-origin only; reviewer PASS 2026-11-30 after the icon attribution row was completed)
 
 **Accept:** live on GitHub Pages; parity 100% with the Python eval for the same model and settings; latency readout works; network log shows only same-origin requests.
 
