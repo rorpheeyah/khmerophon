@@ -1,6 +1,7 @@
-/* Appearance (docs/DESIGN.md §2, §5): the accent presets, the accent picker, the rail foot and the brand mark.
+/* Appearance (docs/DESIGN.md §2 colour and accent presets, §5 rail foot, §6 accent picker): the accent presets, the
+   accent picker, the rail foot and the brand mark.
    Imported at the top of style.css. The theme is data-theme="light" | "dark" on <html> (theme.ts); the accent is
-   data-accent on <html> (ui/accent.ts), both set before first paint by the inline script in each page's <head>.
+   data-accent on <html> (ui/accent.ts), both set before first paint by the inline script in index.html's <head>.
 
    An accent preset is four primitives; style.css builds --color-accent, --color-on-accent and the accent tints
    from them with light-dark(). Each preset passes, in both themes (web/scripts/contrast.mjs, table in DESIGN.md):
@@ -43,6 +44,17 @@
   padding: calc((var(--icon-sm) - var(--accent-dot)) / 2);
   background: var(--color-accent) content-box;
   border-radius: var(--radius-sm);
+}
+/* "Light theme", "Blue accent": the muted word says what the button sets (the label alone said only "Blue"); a word's
+   space apart from the value (the item's gap less 4px); gone with the label when the rail is icons only */
+.rail-suffix {
+  margin-inline-start: calc(var(--space-1) - var(--space-2));
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+:root[data-rail="collapsed"] .rail-suffix { display: none; }
+@media (max-width: 1023px) {
+  .rail-suffix { display: none; }
 }
 /* the shortcut, like a Kalofon menu hint; only on the wide rail with a fine pointer */
 .rail-kbd { margin-inline-start: auto; color: var(--color-text-secondary); }

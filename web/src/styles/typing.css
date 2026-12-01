@@ -58,11 +58,26 @@
 /* the on-screen keyboard sits right under the field */
 .kbd-host:not([hidden]) { display: block; }
 
-/* hints under the input, the Shortcuts button at their end */
+/* hints under the input, the Shortcuts button at their end. Each hint is a row of words and key caps centred on one
+   line (caps and combinations used to sit on different baselines); the button's label lines up with the first hint
+   line and its text with the field's right edge. A touch-only screen has no shortcut keys: no button there. */
 .hint-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-1) var(--space-3); }
 .hint-row .hint { flex: 1 1 320px; min-width: 0; }
-.hint-row .btn { flex: none; gap: var(--space-2); color: var(--color-text-secondary); }
+.hint > span { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-1); }
+.hint-row .btn {
+  flex: none;
+  gap: var(--space-2);
+  margin-block: calc((var(--leading-body) - var(--control-height-compact)) / 2);
+  margin-inline-end: calc(-1 * var(--space-2));
+  color: var(--color-text-secondary);
+}
 .hint-row .btn kbd { min-width: var(--kbd-height); }
+@media (pointer: coarse) {
+  .hint > .fine-only { display: none; }
+}
+@media (hover: none) and (pointer: coarse) {
+  #help-open { display: none; }
+}
 
 /* key combinations: ⌘K side by side on a Mac, Ctrl+K elsewhere (Kalofon Kbd) */
 .kbd-combo { display: inline-flex; align-items: center; gap: var(--space-0-5); white-space: nowrap; }
@@ -110,14 +125,17 @@ kbd.kbd-sym { font-family: system-ui, -apple-system, var(--font-mono); font-size
   gap: var(--space-1);
   min-height: var(--control-height-compact);
   padding: 0 var(--space-3);
+  border: var(--border-width) solid transparent;
   border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
   font-size: var(--text-small);
   font-weight: 500;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
-.segmented label:hover { background: var(--color-hover); color: var(--color-text); }
-.segmented input:checked + label { background: var(--color-selected); color: var(--color-text); }
+.segmented input:not(:checked) + label:hover { background: var(--color-hover); color: var(--color-text); }
+/* the chosen one: Kalofon's SegmentedControl "on" (accent tint, border and text), not a grey that reads as hover */
+.segmented input:checked + label { background: var(--tint-accent); border-color: var(--tint-accent-border); color: var(--color-accent); }
 .segmented input:focus-visible + label { outline: var(--focus-width) solid var(--focus-color); outline-offset: 0; }
 
 .help-platform { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }

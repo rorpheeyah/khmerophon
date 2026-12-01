@@ -5,7 +5,9 @@
  * Shortcuts button. The help can show the other platform's keys too; that is only a view, the shortcuts stay
  * those of this device.
  */
-import { detectPlatform, isMod, joinsWithPlus, keyLabel, type KeyToken, type Platform } from '../keyboard/platform';
+import {
+  detectPlatform, isMod, isShortcutKey, joinsWithPlus, keyLabel, type KeyToken, type Platform,
+} from '../keyboard/platform';
 import { $ } from './dom';
 
 // ---- platform ----------------------------------------------------------------------------------------------------
@@ -155,7 +157,8 @@ export class ShortcutHelp {
       if (e.defaultPrevented || e.isComposing || this.dialog.open) return;
       // the dialog lives in the playground view: in another view it would open hidden and make the page inert
       if ((document.body.dataset['view'] ?? 'playground') !== 'playground') return;
-      const slash = e.code === 'Slash' && keys.isMod(e) && !e.altKey;
+      // ⌘/ or Ctrl+/ by the layout's character; with Shift held a US keyboard gives "?" there (Ctrl+Shift+/)
+      const slash = (isShortcutKey(e, '/', 'Slash') || e.key === '?') && keys.isMod(e) && !e.altKey;
       const question = e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingTarget(e.target);
       if (!slash && !question) return;
       e.preventDefault();

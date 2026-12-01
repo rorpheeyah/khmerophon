@@ -4,7 +4,7 @@
  *
  * Theme: light or dark, always set on <html data-theme>. With no stored choice it is the system's preference and
  * follows it; the button flips Light <-> Dark and stores the choice in this browser (localStorage khmerophon.theme).
- * The inline script in each page's <head> applies it before first paint.
+ * The inline script in index.html's <head> applies it before first paint.
  */
 import { initAccentPicker } from './ui/accent';
 import { iconNode } from './ui/icon-dom';
@@ -52,8 +52,13 @@ export function initThemeToggle(button: HTMLButtonElement): void {
     const label = document.createElement('span');
     label.className = 'rail-label';
     label.textContent = LABEL[t];
-    button.replaceChildren(iconNode(ICON[t]), label);
-    button.setAttribute('aria-label', `Theme: ${LABEL[t]}`);
+    // "Light theme": the word says what the button sets; hidden with the label when the rail is icons only
+    const suffix = document.createElement('span');
+    suffix.className = 'rail-suffix';
+    suffix.setAttribute('aria-hidden', 'true');
+    suffix.textContent = 'theme';
+    button.replaceChildren(iconNode(ICON[t]), label, suffix);
+    button.setAttribute('aria-label', `${LABEL[t]} theme`); // the words on screen (WCAG 2.5.3 label in name)
     button.title = `Switch to ${LABEL[next].toLowerCase()} theme`;
   };
   button.addEventListener('click', () => {

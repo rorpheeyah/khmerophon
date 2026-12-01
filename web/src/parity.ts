@@ -302,9 +302,10 @@ function table(head: (string | { sr: string })[], rows: Cell[][], cls: string[] 
   return wrap;
 }
 
-/** A sub-label row inside a table (Speed: load / per key / decoder). */
-function group(label: string, span: number): HTMLTableCellElement {
+/** A sub-label row inside a table (Speed: load / per key / decoder): a short label, then its words in sentence case. */
+function group(label: string, span: number, words = ''): HTMLTableCellElement {
   const th = el('th', label, 'label');
+  if (words) th.append(' ', el('span', words, 'sub'));
   th.scope = 'colgroup';
   th.colSpan = span;
   return th;
@@ -379,7 +380,7 @@ function render(r: ParityRunResult, $: <T extends HTMLElement>(id: string) => T)
 
   // speed: load, then per key, then decoder calls
   const speed: Cell[][] = [
-    [group('Load (the page\'s model, loaded once)', 2)],
+    [group('Load', 2, 'the page\'s model, loaded once')],
     [load.downloadBytes ? 'Fetch 4 model files + ONNX Runtime .wasm' : 'Fetch model files', ms(load.fetchMs)],
     ['Encoder session', ms(load.encoderSessionMs)],
     ['Decoder session', ms(load.decoderSessionMs)],
@@ -387,17 +388,18 @@ function render(r: ParityRunResult, $: <T extends HTMLElement>(id: string) => T)
   ];
   if (bench) {
     speed.push(
-      [group('Per key, p50 / p95', 2)],
+      [group('Per key', 2, 'p50 / p95')],
       [`Letter key #1 (greedy), ${bench.letter_quick.n} keys`, pair(bench.letter_quick)],
       [`Letter key top-5 (beam), ${bench.letter_top5.n} keys`, pair(bench.letter_top5)],
       [`Space key #1, ${bench.space_quick.n} keys`, pair(bench.space_quick)],
       [`Space key top-5, ${bench.space_top5.n} keys`, pair(bench.space_top5)],
       ['Warm-up quick()', ms(bench.warmup_ms)],
-      [group('Decoder calls, mean', 2)],
+      [group('Decoder calls', 2, 'mean')],
       ...Object.entries(bench.decoder_steps).map(([k, s]): Cell[] => [`Batch ${k}, ${s.calls} calls`, ms(s.mean_ms)]),
     );
   }
-  const speedSec = section('gauge', 'Speed', 'this browser, 1 thread', [table(['Measure', 'ms'], speed, ['', 'num'])]);
+  const speedSec = section('gauge', 'Speed', 'this browser, 1 thread',
+    [table(['Measure', 'ms'], speed, ['words', 'num'])]);
 
   // the whole result, collapsed
   const pre = el('pre', JSON.stringify(r, null, 1), 'json');

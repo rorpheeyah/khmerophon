@@ -17,7 +17,8 @@
     "parity:refs": "bash parity/make_refs.sh",
     "parity": "node scripts/parity.mjs",
     "e2e": "node scripts/e2e.mjs",
-    "loading": "node scripts/loading.mjs"
+    "loading": "node scripts/loading.mjs",
+    "contrast": "node scripts/contrast.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

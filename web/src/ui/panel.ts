@@ -163,14 +163,22 @@ export class Panel {
     $('chart-top5-max').textContent = `axis ${tMax} ms`;
   }
 
+  /**
+   * The status bar's glance: the settings, then the p50s, two items. Each shows whole or not at all, never cut, the
+   * latency first to go (style.css), so typing (which adds the p50s) never takes the settings away.
+   */
   private glance(): void {
     const { quick, top5 } = this.latency.summary();
-    const parts = [describe(this.settings)];
-    if (quick.n) parts.push(`#1 p50 ${fmt(quick.p50)} ms`);
-    if (top5.n) parts.push(`top-5 p50 ${fmt(top5.p50)} ms`);
-    const g = $('panel-glance'); // in the status bar: shown whole or hidden, never cut (style.css)
-    g.textContent = parts.join(' · ');
+    const g = $('panel-glance');
+    g.textContent = describe(this.settings);
     g.title = g.textContent;
+    const parts: string[] = [];
+    if (quick.n) parts.push(`#1 ${fmt(quick.p50)} ms`);
+    if (top5.n) parts.push(`top-5 ${fmt(top5.p50)} ms`);
+    const l = $('latency-glance');
+    l.textContent = parts.length ? `p50 ${parts.join(' · ')}` : '';
+    l.title = l.textContent;
+    l.hidden = parts.length === 0;
   }
 
   /** Model load breakdown: a stacked bar and a table. */
