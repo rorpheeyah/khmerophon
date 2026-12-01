@@ -13,7 +13,8 @@ component rule: add a token first.
 
 - **Calm, compact, lab-like.** Khmer script is the content; the interface stays quiet around it.
 - **Data in mono.** Timings, counts, ranks, settings values and table numbers use Geist Mono, tabular.
-- **One accent.** Blue means interactive or chosen: focus, the #1 suggestion, the primary button, selected.
+- **One accent.** The accent (blue by default; the viewer may pick another preset, §2) means interactive or
+  chosen: focus, the #1 suggestion, the primary button, selected.
   Status colours mean status only, always with a word next to them.
 - **Khmer first-class.** Khmer is never below 15px, never under line-height 1.7, never uppercase,
   letter-spaced or italic. Khmer elements carry `lang="km"`.
@@ -22,7 +23,10 @@ component rule: add a token first.
 
 ## 2. Colour
 
-Themes: Auto (follows the system, default), Light, Dark, as today (`#theme`, `khmerophon.theme`).
+Themes: Light and Dark only (owner, 2026-12-01: "make toggle theme only light/dark"). A first visit takes the
+system's preference and follows it while nothing is stored; the rail button (`#theme`) flips Light ↔ Dark and stores
+the choice (`localStorage` `khmerophon.theme`). `<html data-theme>` is always `light` or `dark`, set by the inline
+`<head>` script before first paint. The phone browser's bar (`theme-color`) follows the theme in use.
 Written once with `light-dark(light, dark)`.
 
 | Token | Light | Dark | Use |
@@ -37,7 +41,7 @@ Written once with `light-dark(light, dark)`.
 | `--color-text` | `#14161a` | `#fafafa` | Text |
 | `--color-text-secondary` | `#4a4e56` | `#a3a3a3` | Labels, secondary |
 | `--color-text-muted` | `#5b5f67` | `#8a8d94` | Meta, placeholders |
-| `--color-accent` | `#1d5bd0` | `#74aaff` | Interactive, #1, focus |
+| `--color-accent` | preset, `#1d5bd0` by default | preset, `#74aaff` by default | Interactive, #1, focus |
 | `--color-on-accent` | `#ffffff` | `#0b1220` | Text on accent fill |
 | `--color-success` | `#0b6e47` | `#6ee7b7` | Ready, copied, offline ready |
 | `--color-warning` | `#7d5200` | `#fcd34d` | Slow, waiting |
@@ -45,7 +49,38 @@ Written once with `light-dark(light, dark)`.
 | `--tint-{accent,success,warning,danger}` | colour at 12% | colour at 12% | Badge / chip fill |
 | `--tint-*-border` | colour at 35% | colour at 30% | Badge / chip border |
 
-Chart inks: `--chart-1` = `--color-accent` (#1 per key); `--chart-2` `oklch(0.68 0.203 313.9)` (top-5);
+### Accent presets
+
+The accent is a per-viewer preference (owner, 2026-12-01: "a app theme color pick with some pre colors option"):
+seven presets, Blue the default. It is not the brand colour: the brand-colour question in `docs/PLAN.md` "Open
+decisions" stays open. Picked in the rail foot (`#accent`, §6), kept in `localStorage` `khmerophon.accent` (Blue is
+not stored), applied before first paint as `<html data-accent>`. Each preset is four primitives in
+`web/src/styles/appearance.css` (`--accent-light`, `--accent-dark`, and `--on-accent-light` / `--on-accent-dark`,
+`#ffffff` / `#0b1220` for all); `style.css` builds `--color-accent`, `--color-on-accent` and the accent tints from them
+(`color-mix(in srgb, <accent> 12% | 35% | 30%, transparent)`, the same values as before for Blue). Light values sit
+at OKLCH L ≈ 0.50 (Green and Teal 0.475), dark at L ≈ 0.74, like the default blue; Graphite is near-ink (L 0.32 / 0.88).
+
+Targets, both themes: accent text and links 4.5:1 on every surface it sits on (bg, surface, raised, the accent tint
+over bg / surface / raised, hover over bg, selected over surface / raised), so focus rings and marks clear 3:1;
+on-accent text 4.5:1 on the accent fill. Checked by `node web/scripts/contrast.mjs` (this table, exit 1 on a miss)
+and measured in the browser by `npm run e2e` ("appearance").
+
+| Preset | Light | Text, lowest | On-accent | Dark | Text, lowest | On-accent |
+|---|---|---|---|---|---|---|
+| Blue (default) | `#1d5bd0` | 4.76 (tint on bg) | 6.07 | `#74aaff` | 5.63 (selected on raised) | 7.97 |
+| Violet | `#743bc3` | 5.19 (tint on bg) | 6.65 | `#b598f2` | 5.50 (selected on raised) | 7.79 |
+| Pink | `#ac1b6e` | 5.13 (tint on bg) | 6.70 | `#e987b3` | 5.40 (selected on raised) | 7.65 |
+| Orange | `#a24102` | 4.97 (tint on bg) | 6.38 | `#ee8f63` | 5.51 (selected on raised) | 7.80 |
+| Green | `#026f31` | 4.95 (tint on bg) | 6.32 | `#62c37a` | 6.05 (selected on raised) | 8.56 |
+| Teal | `#066a68` | 5.03 (tint on bg) | 6.42 | `#28c2be` | 6.01 (selected on raised) | 8.51 |
+| Graphite | `#2f3339` | 9.56 (tint on bg) | 12.70 | `#d4d8dd` | 8.68 (tint on raised) | 13.08 |
+
+No red preset: red means danger here. Green and Teal sit near the success hue; status always has its word and icon,
+so nothing reads by colour alone. Adding a preset = one rule in `appearance.css`, one entry in `ui/accent.ts`
+(`ACCENTS`), a passing `contrast.mjs`, and a row here.
+
+Chart inks: `--chart-1` (#1 per key) is the default blue, fixed: data colours do not follow the viewer's accent (a
+Pink or Orange accent would sit next to `--chart-2` / `--chart-3` in the load stack); `--chart-2` `oklch(0.68 0.203 313.9)` (top-5);
 `--chart-3` `oklch(0.675 0.203 48.9)`; `--chart-4` `oklch(0.645 0.203 113.9)`; `--chart-5`
 `oklch(0.6 0.203 188.9)`. Each must reach 3:1 on `--color-surface` in both themes; darken the light value if not.
 In use (web/src/style.css): the bars are drawn on `--color-bg` (the chart box), where the light values above
@@ -53,7 +88,14 @@ give 2.94:1, so the light ones are 0.02 darker in L (0.66 / 0.655 / 0.625 / 0.58
 on surface); dark as listed (5.5:1 or more). Measured in the browser, both themes.
 
 The brand icon keeps its own colour (`brand/icons/`, placeholder `#1D4ED8`, still an open decision in
-`docs/PLAN.md`).
+`docs/PLAN.md`). Two uses on the web:
+
+- **Rail mark:** logo 20 in one colour (`brand/icons/svg/khmerophon-icon-mono.svg`: the keyboard with the ខ cut out,
+  `currentColor`), inlined into the page at build time (`<i data-brand="khmerophon-icon-mono">` → `svg.brand-mark`,
+  `vite.config.ts`), drawn in `--color-accent`, so it follows the viewer's accent. No request, no flash.
+- **Favicon:** the rounded tile (`khmerophon-icon.svg`), not the mono mark. A favicon cannot take the page's colour
+  (`currentColor` renders black in the tab strip and vanishes on a dark one); the tile carries its own background, so
+  it reads on light and dark tab strips and at 16px, and it is the brand, not a per-viewer choice.
 
 ## 3. Type
 
@@ -96,19 +138,21 @@ status bar, `height: 100dvh`, main scrolls inside.
 │ ✓ Parity check│  TEXT                  [Clear][Copy] │ ⚙ SETTINGS       │
 │               │  result · #1 · TOP-5 · SING KHMER    │ ∿ LATENCY        │
 │───────────────│                                      │ ▤ MODEL LOAD     │
-│ ◐ Auto        │                                      │                  │
-│ « Collapse    │                                      │                  │
+│ ☀ Light       │                                      │                  │
+│ ■ Blue        │                                      │                  │
+│ « Collapse [  │                                      │                  │
 ├───────────────┴──────────────────────────────────────┴──────────────────┤
 │ ● Model ready 332 ms │ ✓ Offline ready │ 5 beams · 6-word · 200 ms │…│ 🔒 Nothing you type leaves this page │ akkhara-mini · Ing Muyleang │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 - **Rail** (`--rail-width` 176px; collapsed 56px, icons only with the label as `title` and accessible name):
-  home = brand icon 18px + wordmark. Nav group: Playground (`keyboard`, index.html) and Parity check
+  home = the one-colour brand mark 18px in the accent (§2) + wordmark. Nav group: Playground (`keyboard`, index.html) and Parity check
   (`flask-conical`, parity.html); the current page is active (`--color-selected`, 2px accent bar on the left,
-  `aria-current="page"`). Foot (above a hairline): the theme button (icon + Auto/Light/Dark, cycling as now)
-  and Collapse / Expand (`panel-left-close` / `panel-left-open`, key `[`, kept in
-  `localStorage` `khmerophon.rail`). Under 1024px the rail is always collapsed and has no toggle. Only pages
+  `aria-current="page"`). Foot (above a hairline): the theme button (`sun` / `moon` + Light / Dark, the theme in use;
+  a click flips it; name "Theme: Light", tooltip "Switch to dark theme"), the accent button (a 12px swatch of the
+  accent + its name, opens the accent picker, §6) and Collapse / Expand (`panel-left-close` / `panel-left-open`,
+  key `[` shown as a kbd hint on the wide rail with a fine pointer, kept in `localStorage` `khmerophon.rail`). Under 1024px the rail is always collapsed and has no toggle. Only pages
   that exist are linked.
 - **Top bar** 48px, `--color-bg`, bottom border: page name (title, 600) + one-line description (secondary,
   hidden under 1024px). Actions right: Update (primary, compact, only when shown) and the inspector toggle
@@ -134,7 +178,7 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **768–1023px:** collapsed rail; the inspector follows the workspace as a collapsible section (a card whose
   summary is a chevron + "Experiment panel"); the top-bar toggle opens it and scrolls to it.
 - **Phones < 768px:** no rail. The top bar shows the brand icon + "Khmerophon", then icon-only nav
-  (Playground, Parity check), theme and inspector toggles; 40px icon buttons. The page scrolls normally
+  (Playground, Parity check), theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
   (no fixed shell height). The model status stays visible above the input while the model loads.
   Built as one DOM: the rail becomes the left part of the top row (horizontal); the page name stays in the
   `h1` for screen readers only; the active nav item's 2px accent bar sits under the icon instead of on the left.
@@ -187,6 +231,16 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **Sing Khmer field:** transparent, 1px border, radius 2px, padding 6px 10px, `--text-body` (16px on a coarse pointer). Focus =
   accent border + 1px accent ring (field focus). Other focusable things: 2px accent outline, 2px offset.
 - **Kbd:** mono 12px, 20px high, radius 3px, `--color-hover` fill, 1px border.
+- **Accent picker** (Kalofon `Popover` + `SegmentedControl` keys + `Menu` rows; `web/src/ui/accent.ts`): the rail
+  button has `aria-haspopup="dialog"` and `aria-expanded`, a `--color-selected` fill while open. The popover is a
+  non-modal `role="dialog"` in the top layer (`popover="manual"`), right of the rail (bottom edges aligned) from
+  768px, under the button on phones, kept in the window; `--color-surface-raised`, `--color-border-strong`, radius
+  2px, `--shadow-overlay`. Inside: the `.label` "Accent colour", a `radiogroup` of seven rows (16px swatch with a
+  hairline, the name in text, "default" after Blue, a `check` tick in the accent on the chosen row, which also has
+  `--color-selected` and 500 weight; 32px rows, 44px on a coarse pointer), and "Kept in this browser only."
+  Opening focuses the chosen colour; arrows / Home / End move the choice and apply it at once; Enter, Space or a
+  click picks and closes; Escape closes; focus returns to the button. A click outside or Tab out closes it (it
+  sits right after its button in the DOM, so Tab goes on to Collapse).
 - **Inspector sections:** heading in `.label` style with a mono meta beside it; sections split by 1px borders.
   Each section is a collapsible group (`<details class="panel-sec" data-group>`, open by default): its summary
   row (min 40px, 44 coarse) is the icon + label + meta and a `chevron-down` that turns; open or closed is kept
@@ -216,7 +270,7 @@ status bar, `height: 100dvh`, main scrolls inside.
   phone.
 - **Icons** (everywhere, like Kalofon): Lucide outline glyphs (ISC), inlined as SVG, 16px (12px in badges),
   stroke 2, `currentColor`, `aria-hidden` next to a visible word. Set: keyboard, flask-conical (nav);
-  monitor, sun, moon (theme); panel-left-close, panel-left-open, panel-right (rail and inspector);
+  sun, moon (theme; `monitor` is no longer used); panel-left-close, panel-left-open, panel-right (rail and inspector);
   refresh-cw (update); copy, check (copied), eraser (clear); lock (privacy); circle-check, wifi-off
   (offline status); sliders-horizontal (settings), activity (latency), cpu (model load), rotate-ccw
   (app defaults, reset); chevron-down; minus, plus (steppers); external-link (credit links); parity page:

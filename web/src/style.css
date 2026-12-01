@@ -1,8 +1,10 @@
 /* Khmerophon web playground: the Media Lab design system (docs/DESIGN.md), values, shell and component styles ported
    from Kalofon Studio (~/projects/kalofon/web/src/styles/tokens.css, app/{AppShell,Rail,TopBar,StatusBar}.css,
-   components/). Light and dark are written once with light-dark(); Auto follows the system, data-theme="light" |
-   "dark" on <html> forces one (theme.ts). data-rail="collapsed" on <html> = the rail collapsed by choice (shell.ts).
+   components/). Light and dark are written once with light-dark(); data-theme="light" | "dark" on <html> picks one
+   (theme.ts: the system's preference until the viewer flips it), data-accent on <html> picks an accent preset
+   (styles/appearance.css, ui/accent.ts). data-rail="collapsed" on <html> = the rail collapsed by choice (shell.ts).
    Never hard-code a colour, size, radius or duration in a component rule: add a token in :root first. */
+@import "./styles/appearance.css";
 
 /* ---- fonts: bundled woff2 (public/fonts/, SIL OFL 1.1, texts in public/fonts/licenses/); nothing remote ---- */
 @font-face { font-family: "Roboto"; src: url("/fonts/Roboto-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
@@ -19,7 +21,9 @@
   color-scheme: light dark;
 
   /* Colour (light, dark). Text pairs are AA on bg and surface in both themes (Kalofon's measurements).
-     The brand icon keeps its own colour (brand/icons/, placeholder #1D4ED8, open decision in docs/PLAN.md). */
+     The accent comes from the viewer's preset (--accent-light / --accent-dark ..., styles/appearance.css; blue
+     #1d5bd0 / #74aaff by default). The brand icon keeps its own colour (brand/icons/, placeholder #1D4ED8, open
+     decision in docs/PLAN.md); the rail's one-colour mark follows the accent. */
   --color-bg: light-dark(#f6f7f9, #121418);
   --color-surface: light-dark(#ffffff, #17191e);
   --color-surface-raised: light-dark(#ffffff, #1b1e24);
@@ -30,24 +34,26 @@
   --color-text: light-dark(#14161a, #fafafa);
   --color-text-secondary: light-dark(#4a4e56, #a3a3a3);
   --color-text-muted: light-dark(#5b5f67, #8a8d94);
-  --color-accent: light-dark(#1d5bd0, #74aaff);
-  --color-on-accent: light-dark(#ffffff, #0b1220);
+  --color-accent: light-dark(var(--accent-light), var(--accent-dark));
+  --color-on-accent: light-dark(var(--on-accent-light), var(--on-accent-dark));
   --color-success: light-dark(#0b6e47, #6ee7b7);
   --color-warning: light-dark(#7d5200, #fcd34d);
   --color-danger: light-dark(#b4232a, #f87171);
-  --tint-accent: light-dark(rgba(29, 91, 208, 0.12), rgba(116, 170, 255, 0.12));
+  --tint-accent: light-dark(color-mix(in srgb, var(--accent-light) 12%, transparent), color-mix(in srgb, var(--accent-dark) 12%, transparent));
   --tint-success: light-dark(rgba(11, 110, 71, 0.12), rgba(110, 231, 183, 0.12));
   --tint-warning: light-dark(rgba(125, 82, 0, 0.12), rgba(252, 211, 77, 0.12));
   --tint-danger: light-dark(rgba(180, 35, 42, 0.12), rgba(248, 113, 113, 0.12));
-  --tint-accent-border: light-dark(rgba(29, 91, 208, 0.35), rgba(116, 170, 255, 0.30));
+  --tint-accent-border: light-dark(color-mix(in srgb, var(--accent-light) 35%, transparent), color-mix(in srgb, var(--accent-dark) 30%, transparent));
   --tint-success-border: light-dark(rgba(11, 110, 71, 0.35), rgba(110, 231, 183, 0.30));
   --tint-warning-border: light-dark(rgba(125, 82, 0, 0.35), rgba(252, 211, 77, 0.30));
   --tint-danger-border: light-dark(rgba(180, 35, 42, 0.35), rgba(248, 113, 113, 0.30));
 
   /* Chart inks. Bars sit on --color-bg (the chart box) and segments on --color-surface: each is 3:1 or more on
      both, in both themes. The DESIGN.md light values (L 0.68 / 0.675 / 0.645 / 0.6) are 3.15:1 on the surface but
-     2.94:1 on --color-bg, so the light ones are 0.02 darker (3.17 to 3.20:1 on bg, 3.40 on surface); dark 5.5:1+. */
-  --chart-1: var(--color-accent);
+     2.94:1 on --color-bg, so the light ones are 0.02 darker (3.17 to 3.20:1 on bg, 3.40 on surface); dark 5.5:1+.
+     --chart-1 is the default blue, fixed: data colours do not change with the viewer's accent (a pink or orange
+     accent would sit next to --chart-2 / --chart-3 in the load stack). */
+  --chart-1: light-dark(#1d5bd0, #74aaff);
   --chart-2: light-dark(oklch(0.66 0.203 313.9), oklch(0.68 0.203 313.9));
   --chart-3: light-dark(oklch(0.655 0.203 48.9), oklch(0.675 0.203 48.9));
   --chart-4: light-dark(oklch(0.625 0.203 113.9), oklch(0.645 0.203 113.9));
@@ -344,7 +350,6 @@ kbd {
   color: var(--color-text);
   text-decoration: none;
 }
-.rail-home img { display: block; flex: none; width: var(--brand-icon); height: var(--brand-icon); }
 .wordmark { font-size: var(--text-title); line-height: var(--leading-title); font-weight: 600; white-space: nowrap; }
 .rail-nav { flex: 1; min-height: 0; padding-top: var(--space-2); }
 .rail-nav ul { display: grid; gap: var(--space-0-5); }

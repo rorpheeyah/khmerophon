@@ -19,6 +19,10 @@
  *   greedy only     #1 without a top-5 list, then back to the app defaults
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
+ *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
+ *                   accent picker by keyboard (focus, arrows, Home / End, Escape, focus back) and by touch (tap,
+ *                   tap outside); every preset >= 4.5:1 in both themes, measured; the <head> script sets the stored
+ *                   theme and accent before any module runs; the rail mark takes the accent
  *   offline ready   the service worker controls the page and has every file cached
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
  *   parity offline  parity.html loads and runs the eval files under the service worker
@@ -316,6 +320,135 @@ async function main() {
     });
 
     await check('panel resize', () => panelResize({ page, context, siteUrl, watch, shot, fail }));
+    await check('appearance: theme and accent', async () => {
+      const st = () => page.evaluate(() => {
+        const d = document.documentElement;
+        const a = document.activeElement;
+        return { theme: d.dataset.theme ?? null, accent: d.dataset.accent ?? null,
+          storedTheme: localStorage.getItem('khmerophon.theme'), storedAccent: localStorage.getItem('khmerophon.accent'),
+          themeLabel: document.querySelector('#theme .rail-label')?.textContent ?? null,
+          accentLabel: document.querySelector('#accent .rail-label')?.textContent ?? null,
+          open: document.getElementById('accent-pop')?.matches(':popover-open') ?? null,
+          expanded: document.getElementById('accent')?.getAttribute('aria-expanded') ?? null,
+          focus: a?.id || a?.dataset?.accent || a?.tagName || null };
+      });
+      const expect = async (what, want) => {
+        const s = await st();
+        const bad = Object.entries(want).filter(([k, v]) => s[k] !== v);
+        if (bad.length) fail(`${what}: ${bad.map(([k, v]) => `${k} ${JSON.stringify(s[k])}, want ${JSON.stringify(v)}`).join('; ')}`);
+      };
+      // theme: first visit = the system's, followed while nothing is stored; the button flips Light <-> Dark (no Auto)
+      await expect('first visit', { theme: 'light', storedTheme: null, themeLabel: 'Light' });
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 2000 });
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 2000 });
+      await page.locator('#theme').click();
+      await expect('flip to dark', { theme: 'dark', storedTheme: 'dark', themeLabel: 'Dark' });
+      await page.locator('#theme').click();
+      await expect('flip to light', { theme: 'light', storedTheme: 'light', themeLabel: 'Light' });
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.waitForTimeout(100);
+      await expect('stored choice over the system', { theme: 'light' });
+      await page.emulateMedia({ colorScheme: 'light' });
+
+      // accent picker by keyboard: focus on the chosen colour, arrows apply at once and wrap, Escape returns focus
+      await page.locator('#accent').focus();
+      await page.keyboard.press('Enter');
+      await expect('open', { open: true, expanded: 'true', focus: 'blue', accent: null });
+      const names = await page.locator('#accent-pop .accent-opt .accent-name').allTextContents();
+      if (names.join() !== 'Blue,Violet,Pink,Orange,Green,Teal,Graphite') fail(`swatch names: ${names.join(', ')}`);
+      await page.keyboard.press('ArrowDown');
+      await expect('arrow down', { accent: 'violet', storedAccent: 'violet', focus: 'violet', accentLabel: 'Violet' });
+      await page.keyboard.press('End');
+      await expect('End', { accent: 'graphite', focus: 'graphite' });
+      await page.keyboard.press('Home');
+      await expect('Home = default, not stored', { accent: null, storedAccent: null, focus: 'blue' });
+      await page.keyboard.press('ArrowUp');
+      await expect('arrow up wraps', { accent: 'graphite', storedAccent: 'graphite' });
+      await page.keyboard.press('Escape');
+      await expect('Escape', { open: false, expanded: 'false', focus: 'accent', accent: 'graphite', accentLabel: 'Graphite' });
+      // by touch: a tap picks and closes; a tap outside closes
+      await page.locator('#accent').click();
+      await page.locator('#accent-pop .accent-opt[data-accent="teal"]').click();
+      await expect('tap Teal', { open: false, accent: 'teal', storedAccent: 'teal', accentLabel: 'Teal', focus: 'accent' });
+      await page.locator('#accent').click();
+      await page.locator('.statusbar .privacy').click(); // plain text: a tap that changes nothing else
+      await expect('tap outside', { open: false, accent: 'teal' });
+
+      // every preset, both themes, measured in the browser (the pairs of scripts/contrast.mjs)
+      const contrast = await page.evaluate(() => {
+        const probe = (css) => { const e = document.createElement('div'); e.style.cssText = css; document.body.append(e); return e; };
+        const parse = (s) => {
+          const m = s.match(/^rgba?\(([^)]+)\)/) ?? s.match(/^color\(srgb ([^)]+)\)/);
+          if (!m) throw new Error(`colour ${s}`);
+          const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+          const k = s.startsWith('rgb') ? 255 : 1;
+          return [p[0] / k, p[1] / k, p[2] / k, p[3] ?? 1];
+        };
+        const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+        const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+        const over = (f, b) => [0, 1, 2].map((i) => f[i] * f[3] + b[i] * (1 - f[3]));
+        const P = { acc: 'color: var(--color-accent)', on: 'color: var(--color-on-accent)', bg: 'background: var(--color-bg)',
+          surface: 'background: var(--color-surface)', raised: 'background: var(--color-surface-raised)',
+          tint: 'background: var(--tint-accent)', hover: 'background: var(--color-hover)', selected: 'background: var(--color-selected)' };
+        const el = Object.fromEntries(Object.entries(P).map(([k, css]) => [k, probe(css)]));
+        const get = (k) => parse(getComputedStyle(el[k])[k === 'acc' || k === 'on' ? 'color' : 'backgroundColor']);
+        const d = document.documentElement;
+        const keep = { theme: d.dataset.theme, accent: d.dataset.accent };
+        const ids = [...document.querySelectorAll('#accent-pop .accent-opt')].map((b) => b.dataset.accent);
+        const rows = [];
+        for (const theme of ['light', 'dark']) {
+          for (const id of ids) {
+            d.dataset.theme = theme;
+            if (id === 'blue') delete d.dataset.accent; else d.dataset.accent = id;
+            const [acc, on, bg, su, ra, ti, ho, se] = ['acc', 'on', 'bg', 'surface', 'raised', 'tint', 'hover', 'selected'].map(get);
+            const grounds = [bg, su, ra, over(ti, bg), over(ti, su), over(ti, ra), over(ho, bg), over(se, su), over(se, ra)];
+            rows.push({ theme, id, text: Math.min(...grounds.map((g) => ratio(acc, g))), onAccent: ratio(on, acc) });
+          }
+        }
+        Object.values(el).forEach((e) => e.remove());
+        d.dataset.theme = keep.theme;
+        if (keep.accent) d.dataset.accent = keep.accent; else delete d.dataset.accent;
+        return rows;
+      });
+      const low = contrast.filter((r) => r.text < 4.5 || r.onAccent < 4.5);
+      if (contrast.length !== 14) fail(`contrast rows: ${contrast.length}, want 7 presets x 2 themes`);
+      if (low.length) fail(`under 4.5:1: ${low.map((r) => `${r.theme} ${r.id} text ${r.text.toFixed(2)} on-accent ${r.onAccent.toFixed(2)}`).join(', ')}`);
+
+      await page.locator('#accent').click();
+      await shot('phone-accent-light');
+      await page.keyboard.press('Escape');
+      await page.locator('#theme').click(); // dark, stored, with teal stored: the next page load starts from these
+
+      // the <head> script applies both before any module runs: read when <body> is created
+      const p2 = await context.newPage();
+      watch(p2, 'parity.html (head script)');
+      await p2.addInitScript(() => {
+        new MutationObserver((_, obs) => {
+          if (!document.body) return;
+          window.__beforeModules = { ...document.documentElement.dataset };
+          obs.disconnect();
+        }).observe(document, { childList: true, subtree: true });
+      });
+      await p2.goto(new URL('parity.html?manual=1', siteUrl).href, { waitUntil: 'load' });
+      const pre = await p2.evaluate(() => ({ ...window.__beforeModules,
+        mark: getComputedStyle(document.querySelector('.rail-home .brand-mark')).color }));
+      await p2.close();
+      if (pre.theme !== 'dark' || pre.accent !== 'teal') fail(`before modules: ${JSON.stringify(pre)}`);
+      if (pre.mark !== 'rgb(40, 194, 190)') fail(`rail mark ${pre.mark}, want the teal accent`);
+
+      await page.locator('#accent').click();
+      await shot('phone-accent-dark');
+      await page.keyboard.press('Home'); // back to blue (not stored)
+      await page.keyboard.press('Enter');
+      await page.locator('#theme').click();
+      await page.evaluate(() => localStorage.removeItem('khmerophon.theme')); // the system's again for the checks below
+      await expect('restored', { theme: 'light', accent: null, storedAccent: null, storedTheme: null, open: false });
+      return { presets: contrast.length / 2, lowestText: Math.min(...contrast.map((r) => r.text)).toFixed(2),
+        lowestOnAccent: Math.min(...contrast.map((r) => r.onAccent)).toFixed(2), beforeModules: pre };
+    });
 
     await check('offline ready', async () => {
       await page.waitForFunction(() => document.body.dataset.offline === 'ready' && navigator.serviceWorker.controller !== null,

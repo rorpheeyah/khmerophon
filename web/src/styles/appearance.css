@@ -1,0 +1,119 @@
+/* Appearance (docs/DESIGN.md §2, §5): the accent presets, the accent picker, the rail foot and the brand mark.
+   Imported at the top of style.css. The theme is data-theme="light" | "dark" on <html> (theme.ts); the accent is
+   data-accent on <html> (ui/accent.ts), both set before first paint by the inline script in each page's <head>.
+
+   An accent preset is four primitives; style.css builds --color-accent, --color-on-accent and the accent tints
+   from them with light-dark(). Each preset passes, in both themes (web/scripts/contrast.mjs, table in DESIGN.md):
+   accent text 4.5:1 on bg, surface, raised, the accent tint and hover / selected fills; on-accent text 4.5:1 on the
+   accent. The same attribute on a swatch (data-accent="teal") gives that element the preset's primitives, so the
+   picker shows every colour in the current theme without repeating a value. */
+
+/* ---- tokens ------------------------------------------------------------------------------------------------ */
+:root {
+  --accent-pop-width: 224px;
+  --accent-swatch: 16px;   /* a swatch in the picker */
+  --accent-dot: 12px;      /* the current accent on the rail button (Kalofon's segmented swatch) */
+  --brand-mark: var(--brand-icon);
+  --pop-gap: 8px;          /* between the trigger and the popover; also the margin to the window edge */
+  --pop-rise: 4px;         /* the popover's entrance */
+}
+
+/* ---- accent presets (light, dark); blue is the default ------------------------------------------------------ */
+:root, [data-accent="blue"] {
+  --accent-light: #1d5bd0;  --accent-dark: #74aaff;
+  --on-accent-light: #ffffff; --on-accent-dark: #0b1220;
+}
+[data-accent="violet"]   { --accent-light: #743bc3; --accent-dark: #b598f2; }
+[data-accent="pink"]     { --accent-light: #ac1b6e; --accent-dark: #e987b3; }
+[data-accent="orange"]   { --accent-light: #a24102; --accent-dark: #ee8f63; }
+[data-accent="green"]    { --accent-light: #026f31; --accent-dark: #62c37a; }
+[data-accent="teal"]     { --accent-light: #066a68; --accent-dark: #28c2be; }
+[data-accent="graphite"] { --accent-light: #2f3339; --accent-dark: #d4d8dd; }
+
+/* ---- brand mark: logo 20 in one colour (brand/icons/svg/khmerophon-icon-mono.svg, inlined by vite.config.ts),
+   in the accent, so it follows the viewer's choice ---- */
+.brand-mark { display: block; flex: none; width: var(--brand-mark); height: var(--brand-mark); color: var(--color-accent); }
+
+/* ---- rail foot (Kalofon Rail foot + Menu trigger): theme, accent, collapse ---- */
+.rail-item[aria-haspopup][aria-expanded="true"] { background: var(--color-selected); color: var(--color-text); } /* its popover is open */
+.accent-dot {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  padding: calc((var(--icon-sm) - var(--accent-dot)) / 2);
+  background: var(--color-accent) content-box;
+  border-radius: var(--radius-sm);
+}
+/* the shortcut, like a Kalofon menu hint; only on the wide rail with a fine pointer */
+.rail-kbd { margin-inline-start: auto; color: var(--color-text-secondary); }
+:root[data-rail="collapsed"] .rail-kbd { display: none; }
+@media (max-width: 1023px), (pointer: coarse) {
+  .rail-kbd { display: none; }
+}
+
+/* ---- accent picker: a non-modal popover (Kalofon Popover) with a radio group (Kalofon Menu rows + tick) ---- */
+.accent-pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(var(--accent-pop-width), calc(100vw - 2 * var(--pop-gap)));
+  max-height: calc(100dvh - 2 * var(--pop-gap));
+  overflow: auto;
+  padding: var(--space-1);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+.accent-pop:popover-open { animation: accent-pop-in var(--duration-base) var(--ease-out); }
+.accent-pop:focus { outline: none; }
+@keyframes accent-pop-in { from { opacity: 0; translate: 0 var(--pop-rise); } }
+.accent-pop .label { margin: 0; padding: var(--space-1) var(--space-2) var(--space-2); }
+.accent-list { display: grid; gap: var(--space-0-5); }
+.accent-opt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: max(var(--control-height), var(--target-min));
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.accent-opt:hover { background: var(--color-hover); }
+.accent-opt[aria-checked="true"] { background: var(--color-selected); font-weight: 500; }
+.accent-opt:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: calc(var(--focus-offset) * -1); }
+.accent-swatch {
+  flex: none;
+  width: var(--accent-swatch);
+  height: var(--accent-swatch);
+  background: light-dark(var(--accent-light), var(--accent-dark));
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+/* high-contrast mode would paint the swatches away: keep their colour (the names still say it) */
+@media (forced-colors: active) {
+  .accent-swatch, .accent-dot { forced-color-adjust: none; }
+}
+.accent-name { min-width: 0; overflow-wrap: anywhere; }
+.accent-meta { color: var(--color-text-secondary); font-size: var(--text-small); line-height: var(--leading-small); font-weight: 400; }
+.accent-tick { display: inline-flex; margin-inline-start: auto; color: var(--color-accent); }
+.accent-opt[aria-checked="false"] .accent-tick { visibility: hidden; }
+.accent-note {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  border-top: var(--border-width) solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}

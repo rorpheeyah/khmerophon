@@ -1,46 +1,86 @@
 /**
- * Theme: system (default), light or dark. Stored in this browser only (localStorage), applied before
- * first paint by the inline script in each page's <head>.
+ * Appearance controls in the rail foot (docs/DESIGN.md §2, §5): the theme button and, when the page has one, the
+ * accent picker (#accent, ui/accent.ts).
+ *
+ * Theme: light or dark, always set on <html data-theme>. With no stored choice it is the system's preference and
+ * follows it; the button flips Light <-> Dark and stores the choice in this browser (localStorage khmerophon.theme).
+ * The inline script in each page's <head> applies it before first paint.
  */
+import { initAccentPicker } from './ui/accent';
 import { iconNode } from './ui/icon-dom';
 import type { IconName } from './ui/icons';
 
 const KEY = 'khmerophon.theme';
-type Theme = 'system' | 'light' | 'dark';
-const ORDER: Theme[] = ['system', 'light', 'dark'];
-const LABEL: Record<Theme, string> = { system: 'Auto', light: 'Light', dark: 'Dark' };
-const ICON: Record<Theme, IconName> = { system: 'monitor', light: 'sun', dark: 'moon' };
+type Theme = 'light' | 'dark';
+const LABEL: Record<Theme, string> = { light: 'Light', dark: 'Dark' };
+const ICON: Record<Theme, IconName> = { light: 'sun', dark: 'moon' };
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 
-function current(): Theme {
-  const t = document.documentElement.dataset['theme'];
-  return t === 'light' || t === 'dark' ? t : 'system';
-}
+const isTheme = (v: unknown): v is Theme => v === 'light' || v === 'dark';
+const systemTheme = (): Theme => (darkQuery.matches ? 'dark' : 'light');
 
-function apply(t: Theme): void {
-  if (t === 'system') delete document.documentElement.dataset['theme'];
-  else document.documentElement.dataset['theme'] = t;
+function stored(): Theme | null {
   try {
-    if (t === 'system') localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, t);
+    const v = localStorage.getItem(KEY);
+    return isTheme(v) ? v : null;
   } catch {
-    /* storage blocked: the choice lasts for this page only */
+    return null; // storage blocked: the choice lasts for this page only
   }
 }
 
-/** Wire a button that cycles Auto -> Light -> Dark. It shows the current choice: icon + word (the rail's label). */
+function current(): Theme {
+  const t = document.documentElement.dataset['theme'];
+  return isTheme(t) ? t : systemTheme();
+}
+
+/** The phone browser's bar takes the page colour of the theme in use, not only the system's. */
+function syncThemeColor(): void {
+  const bg = getComputedStyle(document.body).backgroundColor;
+  for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) m.content = bg;
+}
+
+function apply(t: Theme): void {
+  document.documentElement.dataset['theme'] = t;
+  syncThemeColor();
+}
+
+/** Wire the theme button (icon + "Light" / "Dark", the theme in use) and the accent picker next to it. */
 export function initThemeToggle(button: HTMLButtonElement): void {
   const render = (): void => {
     const t = current();
+    const next = t === 'light' ? 'dark' : 'light';
     const label = document.createElement('span');
     label.className = 'rail-label';
     label.textContent = LABEL[t];
     button.replaceChildren(iconNode(ICON[t]), label);
-    button.title = `Theme: ${LABEL[t]} (click to change)`;
     button.setAttribute('aria-label', `Theme: ${LABEL[t]}`);
+    button.title = `Switch to ${LABEL[next].toLowerCase()} theme`;
   };
   button.addEventListener('click', () => {
-    apply(ORDER[(ORDER.indexOf(current()) + 1) % ORDER.length]!);
+    const next: Theme = current() === 'light' ? 'dark' : 'light';
+    try {
+      localStorage.setItem(KEY, next);
+    } catch {
+      /* storage blocked: the choice lasts for this page only */
+    }
+    apply(next);
     render();
   });
+  // no stored choice: follow the system while the page is open
+  darkQuery.addEventListener('change', () => {
+    if (stored()) return;
+    apply(systemTheme());
+    render();
+  });
+  // a choice made in another tab of this site
+  addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    apply(stored() ?? systemTheme());
+    render();
+  });
+  apply(stored() ?? current()); // the <head> script already did this unless storage was blocked
   render();
+
+  const accent = document.getElementById('accent');
+  if (accent instanceof HTMLButtonElement) initAccentPicker(accent);
 }

@@ -70,6 +70,8 @@ function repoFiles(): Plugin {
 /**
  * Dev and build: `<i data-icon="copy"></i>` (optionally with class="...") in a page becomes the inline SVG of
  * src/ui/icons.ts, so static icons are in the HTML itself (no flash, no request). Unknown names fail the build.
+ * `<i data-brand="khmerophon-icon-mono"></i>` becomes brand/icons/svg/khmerophon-icon-mono.svg inline, as
+ * `svg.brand-mark` (decorative): a one-colour mark in currentColor, so CSS can colour it (the rail's accent).
  */
 function inlineIcons(): Plugin {
   return {
@@ -80,6 +82,13 @@ function inlineIcons(): Plugin {
         return html.replace(/<i data-icon="([a-z-]+)"(?: class="([^"]*)")?><\/i>/g, (_, name: string, cls?: string) => {
           if (!isIconName(name)) throw new Error(`khmerophon-icons: ${ctx.path} uses unknown icon "${name}"`);
           return iconSvg(name, cls ?? '');
+        }).replace(/<i data-brand="([a-z0-9-]+)"><\/i>/g, (_, name: string) => {
+          const file = resolve(brandDir, `${name}.svg`);
+          const svg = readdirSync(brandDir).includes(`${name}.svg`) ? readFileSync(file, 'utf8').trim() : '';
+          if (!/^<svg[\s>]/.test(svg) || !svg.includes('currentColor')) {
+            throw new Error(`khmerophon-icons: ${ctx.path} uses brand "${name}": brand/icons/svg/${name}.svg is missing or not one-colour`);
+          }
+          return svg.replace(/^<svg/, '<svg class="brand-mark" aria-hidden="true" focusable="false"');
         });
       },
     },
