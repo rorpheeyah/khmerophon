@@ -9,6 +9,9 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 - [x] Enable GitHub Pages for this repo with "GitHub Actions" as the source (needed for W1). Already on, checked 2026-11-30: `rorpheeyah.github.io/khmerophon`, HTTPS enforced.
 - [ ] Final brand colour (then `cd brand/icons && python3 build_icons.py --accent "#......"`). Until then the brand icon uses the placeholder `#1D4ED8`. Since the Media Lab redesign (2026-11-30) the web page's accent is separate: `#1d5bd0` light / `#74aaff` dark (`docs/DESIGN.md`).
 - [ ] Which numbers count as the reference (found in W1, 2026-11-30). On Apple arm64, native ONNX Runtime 1.32 uses KleidiAI int8 kernels that shift scores by up to 1.9 nats. The browser (wasm) and native ORT with KleidiAI off agree to 4 decimals. With KleidiAI off, the Mac Python eval matches the browser greedy 41/41 (40/41 with it on); top-1 is 41/41 either way. Lead's default: `tools/model` turns KleidiAI off (`mlas.disable_kleidiai=1`) so Mac = Linux CI = browser, and the W0 baseline rows are rerun. Still to check: whether Android's `onnxruntime-android:1.20.0` uses KleidiAI. Also: two Linux CI runs on the same commit gave different top-5 orders on 2 of 4 rows (top-1 and greedy identical), so only top-1 is a stable reference across machines.
+- [ ] Own model (v2): 13 decisions with the lead's defaults in `docs/OWN_MODEL.md` (recommended: option (b), train from scratch on our own licensed data; rule 4 changes only after the decision point). Not urgent: v2 starts after the decision point.
+- [ ] Licences page (found 2026-12-01, `docs/OWN_MODEL.md` decision 13): neither the site nor the APK ships the Apache `LICENSE` / `NOTICE` text or the ONNX Runtime notices. Lead's default: a licences page in the web playground now (`web-ui`), the APK screen in M0 (`release`).
+- [ ] Virtual keyboard defaults (branch `claude/typing-keyboard-5f46fe`, not merged yet): on phones the on-screen keyboard is shown by default and the OS keyboard stays down; with a mouse it is hidden. Toggle shortcut ⌘K / Ctrl+K.
 - Mobile-only decisions (package ID, reference phone, Play account, privacy policy host) wait for the decision point.
 
 Decided 2026-11-30 (owner took the lead's defaults):
@@ -52,12 +55,12 @@ Owner: `web-ui`, `reviewer`.
 
 Owner: `web-ui` lanes in their own sub sessions (`/coordinate`, board in `docs/BOARD.md`), `reviewer`. Item numbers are the owner's.
 
-- [ ] Appearance: theme toggle is Light / Dark only (#1); accent colour picker with presets (#11); new icon resources from `khmerophon-resources`, mono variant adopted (#6).
+- [x] Appearance: theme toggle is Light / Dark only (#1); accent colour picker with presets (#11); new icon resources from `khmerophon-resources`, mono variant adopted (#6). (7 presets, lowest contrast 4.76:1; rail uses the one-colour mark, favicon stays the tile; merged 8303d87, e2e 16/16, parity PASS; reviewer PASS 2026-12-01)
 - [ ] Loading: a visible staged loading state; switching between Playground and Parity keeps the loaded model (no reload, no main-thread freeze) (#4). Load time before / after in `docs/BENCHMARKS.md`.
 - [ ] Typing area: result no longer looks like an input (#2); virtual keyboard with a show / hide toggle inside the input, works with physical keys and clicks (#3); shortcut help shows Mac or Windows keys for the platform (#5).
 - [ ] Headless keyboard plan: core (layouts as data, key state, events) separate from skins and renderers, so new themes and layouts plug in (#10). Plan in `docs/KEYBOARD.md`; v1 keyboard built on that split, more skins later.
-- [ ] Experiment panel: drag to resize, with a minimum and a maximum width (#7).
-- [ ] Own-model plan (v2): custom model with enhancements, published on Hugging Face as an independent model, and what credit can then move or stay (#8). Plan only; hard rules 3 and 4 unchanged until the owner approves.
+- [x] Experiment panel: drag to resize, with a minimum and a maximum width (#7). (280 px to min(560 px, 45% of the main area), keyboard separator, width remembered; merged 805599f; reviewer PASS 2026-12-01)
+- [x] Own-model plan (v2): custom model with enhancements, published on Hugging Face as an independent model, and what credit can then move or stay (#8). Plan only; hard rules 3 and 4 unchanged until the owner approves. (`docs/OWN_MODEL.md`; merged 231dfd9; reviewer PASS 2026-12-01)
 - [ ] UX polish pass after the lanes merge: Kalofon components and type applied across the page, not a copy of its layout (#9; each lane also applies it in its own area).
 
 **Accept:** each lane: build clean, `npm run e2e` and parity pass, reviewer PASS; merged tree passes the same; network log still same-origin only.
