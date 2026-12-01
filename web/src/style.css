@@ -547,26 +547,21 @@ kbd {
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--leading-title); }
 .loading-line { display: none; font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-secondary); }
 
-/* text box */
+/* the Khmer output: a tinted well you read and copy from, not a field (no border, no caret look; a click that
+   selects nothing goes to the input). --color-well is in styles/typing.css */
 .result {
-  min-height: calc(var(--text-khmer-lg) * var(--leading-khmer) * var(--result-lines) + 2 * var(--space-2) + 2 * var(--border-width));
+  min-height: calc(var(--text-khmer-lg) * var(--leading-khmer) * var(--result-lines) + 2 * var(--space-3));
   max-height: var(--result-max);
   overflow: auto;
-  padding: var(--space-2) var(--space-3);
-  background: var(--color-surface-raised);
-  border: var(--border-width) solid var(--color-border);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-well);
   border-radius: var(--radius-sm);
   font-family: var(--font-khmer);
   font-size: var(--text-khmer-lg);
   line-height: var(--leading-khmer);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  transition: border-color var(--duration-fast) var(--ease-out);
-}
-.result:focus-visible {
-  border-color: var(--color-accent);
-  outline: var(--focus-field-ring-width) solid var(--focus-color);
-  outline-offset: 0;
+  cursor: default;
 }
 .result .placeholder { font-family: var(--font-ui); font-size: var(--text-body); color: var(--color-text-muted); }
 .result .composing {
@@ -674,31 +669,28 @@ kbd {
 .chip:disabled { cursor: default; }
 .chips.stale .chip:not(.keep) { opacity: var(--opacity-stale-chip); }
 
-/* Sing Khmer field */
+/* Sing Khmer field: the input. The border, focus ring and the keyboard button are on its .field box (typing.css) */
 .sing {
   display: block;
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  min-height: calc(var(--leading-body) + 2 * var(--field-pad-y) + 2 * var(--border-width));
+  min-height: calc(var(--leading-body) + 2 * var(--field-pad-y));
   max-height: var(--sing-max);
   margin: 0;
   padding: var(--field-pad-y) var(--field-pad-x);
   resize: none;
   overflow: hidden;
-  border: var(--border-width) solid var(--color-border);
+  border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text);
+  caret-color: var(--color-accent);
   font-family: var(--font-ui);
   font-size: var(--text-body);
   line-height: var(--leading-body);
-  transition: border-color var(--duration-fast) var(--ease-out);
 }
-.sing:hover { border-color: var(--color-border-strong); }
-.sing:focus {
-  border-color: var(--color-accent);
-  outline: var(--focus-field-ring-width) solid var(--focus-color);
-  outline-offset: 0;
-}
+.sing:focus { outline: none; } /* the .field box shows the focus */
 .sing::placeholder { color: var(--color-text-muted); opacity: 1; }
 .hint {
   display: flex;
@@ -1147,7 +1139,7 @@ pre.json {
 }
 @media (pointer: coarse) {
   .fine-only { display: none; }
-  .sing { font-size: var(--text-input-coarse); line-height: var(--leading-input-coarse); min-height: calc(var(--leading-input-coarse) + 2 * var(--field-pad-y) + 2 * var(--border-width)); }
+  .sing { font-size: var(--text-input-coarse); line-height: var(--leading-input-coarse); min-height: calc(var(--leading-input-coarse) + 2 * var(--field-pad-y)); }
   .range input { height: var(--target-coarse); }
   /* the switch keeps its look; its hit area grows to 44px tall */
   .toggle::before { content: ""; position: absolute; inset: calc((var(--switch-height) - var(--target-coarse)) / 2) calc(-1 * var(--space-1)); }

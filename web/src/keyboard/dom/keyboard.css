@@ -1,0 +1,104 @@
+/* On-screen keyboard (docs/KEYBOARD.md §4). The rules below never change with the skin; a skin only sets the
+   --kb-* properties, under .kb[data-kb-skin="<id>"]. The values here are the default skin, "media-lab": the page's
+   Media Lab tokens (docs/DESIGN.md), flat, one accent. Keys are sized in units of their row (--kb-w). */
+
+.kb {
+  /* tray */
+  --kb-bg: transparent;
+  --kb-border: var(--color-border);
+  --kb-radius: var(--radius-sm);
+  --kb-pad: var(--space-1);
+  --kb-gap: var(--space-1);
+  --kb-max-width: 640px;
+  /* keys */
+  --kb-key-height: 40px;
+  --kb-key-radius: var(--radius-sm);
+  --kb-key-bg: var(--color-surface-raised);
+  --kb-key-fg: var(--color-text);
+  --kb-key-border: var(--color-border);
+  --kb-key-hover-border: var(--color-border-strong);
+  --kb-mod-bg: var(--color-selected);
+  --kb-mod-fg: var(--color-text-secondary);
+  /* pressed (a finger, the mouse or the physical key) and Shift on */
+  --kb-active-bg: var(--color-accent);
+  --kb-active-fg: var(--color-on-accent);
+  --kb-active-border: var(--color-accent);
+  --kb-on-bg: var(--tint-accent);
+  --kb-on-fg: var(--color-accent);
+  --kb-on-border: var(--tint-accent-border);
+  /* type */
+  --kb-font: var(--font-ui);
+  --kb-font-size: var(--text-title);
+  --kb-font-weight: 400;
+  --kb-label-size: var(--text-small);
+  --kb-glyph-size: 18px;
+  /* motion: lit at once, fades out */
+  --kb-release: var(--duration-fast);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--kb-gap);
+  width: 100%;
+  max-width: var(--kb-max-width);
+  margin-inline: auto;
+  padding: var(--kb-pad);
+  background: var(--kb-bg);
+  border: var(--border-width) solid var(--kb-border);
+  border-radius: var(--kb-radius);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none; /* a finger that drifts slides to the next key; the page does not scroll and cancel it */
+}
+@media (pointer: coarse) {
+  .kb { --kb-key-height: var(--target-coarse); }
+}
+
+.kb-row { display: flex; gap: var(--kb-gap); }
+.kb-gap { flex: var(--kb-w, 1) 1 0; min-width: 0; }
+
+.kb-key {
+  display: inline-flex;
+  flex: var(--kb-w, 1) 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: var(--kb-key-height);
+  margin: 0;
+  padding: 0;
+  background: var(--kb-key-bg);
+  color: var(--kb-key-fg);
+  border: var(--border-width) solid var(--kb-key-border);
+  border-radius: var(--kb-key-radius);
+  font-family: var(--kb-font);
+  font-size: var(--kb-font-size);
+  font-weight: var(--kb-font-weight);
+  line-height: 1;
+  cursor: pointer;
+  touch-action: none;
+  transition: background-color var(--kb-release) var(--ease-out), color var(--kb-release) var(--ease-out),
+    border-color var(--kb-release) var(--ease-out);
+}
+.kb-key:not([data-kind="char"]), .kb-key[data-space] { background: var(--kb-mod-bg); color: var(--kb-mod-fg); }
+.kb-key[data-space] .kb-cap { font-size: var(--kb-label-size); }
+.kb-glyph { width: var(--kb-glyph-size); height: var(--kb-glyph-size); stroke-width: var(--icon-stroke); }
+.kb-cap { pointer-events: none; }
+@media (hover: hover) {
+  .kb-key:hover { border-color: var(--kb-key-hover-border); }
+}
+
+/* Shift: once = tinted, locked = tinted + the dashed glyph (never colour alone) */
+.kb-key[data-shift="once"], .kb-key[data-shift="lock"] { background: var(--kb-on-bg); color: var(--kb-on-fg); border-color: var(--kb-on-border); }
+
+/* lit: at once (no transition in), fades out when released */
+.kb-key[data-pressed] {
+  background: var(--kb-active-bg);
+  color: var(--kb-active-fg);
+  border-color: var(--kb-active-border);
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .kb-key[data-pressed], .kb-key[data-shift="once"], .kb-key[data-shift="lock"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

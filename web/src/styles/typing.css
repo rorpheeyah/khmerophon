@@ -1,0 +1,156 @@
+/* Typing area: the Sing Khmer field box with the keyboard button, the on-screen keyboard's place, the hint row,
+   key combinations, the shortcut help dialog and the tooltip (docs/DESIGN.md §6; Kalofon Field, Kbd, Dialog,
+   Tooltip). Loaded after style.css. */
+
+:root {
+  /* the Khmer output's fill: a read-only well (a translator's output pane), set apart from the white input field */
+  --color-well: light-dark(rgba(0, 0, 0, 0.045), rgba(255, 255, 255, 0.05));
+  --field-btn: 32px;        /* the keyboard button inside the field */
+  --dialog-width: 520px;
+  --dialog-max-height: calc(100dvh - 2 * var(--space-6));
+  --tooltip-max-width: 240px;
+  --color-scrim: light-dark(rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.6));
+  --z-tooltip: 60;
+}
+@media (pointer: coarse) {
+  :root { --field-btn: var(--target-coarse); }
+}
+
+/* ---- the input: one field box, the textarea and its trailing button inside it ---------------------------------- */
+.field {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+.field:hover { border-color: var(--color-text-muted); }
+/* compact field focus (Kalofon .control): accent border + a 1px ring against it, so never colour alone */
+.field:has(.sing:focus) {
+  border-color: var(--color-accent);
+  outline: var(--focus-field-ring-width) solid var(--focus-color);
+  outline-offset: 0;
+}
+.field-btn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--field-btn);
+  height: var(--field-btn);
+  margin: calc((var(--leading-body) + 2 * var(--field-pad-y) - var(--field-btn)) / 2) var(--space-0-5);
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.field-btn:hover { background: var(--color-hover); color: var(--color-text); }
+.field-btn[aria-pressed="true"] { background: var(--tint-accent); border-color: var(--tint-accent-border); color: var(--color-accent); }
+.field-btn:focus-visible { outline-offset: calc(var(--focus-offset) * -1); }
+@media (pointer: coarse) {
+  .field-btn { margin: 0; }
+}
+
+/* the on-screen keyboard sits right under the field */
+.kbd-host:not([hidden]) { display: block; }
+
+/* hints under the input, the Shortcuts button at their end */
+.hint-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.hint-row .hint { flex: 1 1 320px; min-width: 0; }
+.hint-row .btn { flex: none; gap: var(--space-2); color: var(--color-text-secondary); }
+.hint-row .btn kbd { min-width: var(--kbd-height); }
+
+/* key combinations: ⌘K side by side on a Mac, Ctrl+K elsewhere (Kalofon Kbd) */
+.kbd-combo { display: inline-flex; align-items: center; gap: var(--space-0-5); white-space: nowrap; }
+.kbd-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.kbd-then { color: var(--color-text-muted); font-size: var(--text-small); }
+kbd.kbd-sym { font-family: system-ui, -apple-system, var(--font-mono); font-size: var(--text-body); }
+
+/* ---- shortcut help (Kalofon Dialog) -------------------------------------------------------------------------------- */
+.dialog {
+  width: min(var(--dialog-width), calc(100vw - 2 * var(--space-4)));
+  max-height: var(--dialog-max-height);
+  padding: 0;
+  overflow: auto;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-overlay);
+}
+.dialog::backdrop { background: var(--color-scrim); }
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+}
+.dialog-title { font-size: var(--text-title); line-height: var(--leading-title); font-weight: 600; }
+.dialog-body { display: grid; gap: var(--space-4); padding: 0 var(--space-4) var(--space-4); }
+
+/* segmented control: Mac | Windows & Linux */
+.segmented {
+  display: inline-flex;
+  justify-self: start;
+  margin: 0;
+  padding: var(--space-0-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  gap: var(--space-0-5);
+}
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.segmented label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-height-compact);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--text-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+.segmented label:hover { background: var(--color-hover); color: var(--color-text); }
+.segmented input:checked + label { background: var(--color-selected); color: var(--color-text); }
+.segmented input:focus-visible + label { outline: var(--focus-width) solid var(--focus-color); outline-offset: 0; }
+
+.help-platform { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+
+.sc-group { display: grid; gap: var(--space-2); }
+.sc-list { display: grid; margin: 0; }
+.sc-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) 1fr;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+.sc-row dt, .sc-row dd { margin: 0; min-width: 0; }
+.sc-row dd { font-size: var(--text-body); line-height: var(--leading-body); }
+.sc-row dd .sub { display: block; }
+@media (max-width: 479px) {
+  .sc-row { grid-template-columns: 1fr; }
+}
+
+/* ---- tooltip (Kalofon Tooltip) ----------------------------------------------------------------------------------- */
+.tooltip {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  max-width: var(--tooltip-max-width);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  pointer-events: none;
+}

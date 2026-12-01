@@ -49,9 +49,10 @@
           <section class="workspace" aria-label="Type Sing Khmer">
             <p class="loading-line" aria-hidden="true"><span class="status" data-state="loading">Loading model… you can type already</span></p>
 
-            <div class="block">
+            <div class="block output-block">
               <div class="toolbar">
-                <span class="label" id="result-label">Text</span>
+                <span class="label" id="result-label">Khmer</span>
+                <span class="meta">output</span>
                 <span class="spacer"></span>
                 <button id="clear" class="btn secondary" type="button" disabled><i data-icon="eraser"></i><span class="btn-label">Clear</span></button>
                 <button id="copy" class="btn primary" type="button" disabled><i data-icon="copy"></i><span class="btn-label">Copy</span></button>
@@ -72,21 +73,44 @@
               <ol id="top5" class="chips" aria-label="Suggestions"></ol>
             </div>
 
-            <div class="block">
+            <div class="block input-block">
               <div class="toolbar">
                 <label class="label" for="sing">Sing Khmer</label>
+                <span class="meta">type here, in Latin letters</span>
               </div>
-              <textarea id="sing" class="sing" rows="1" placeholder="nh tv psar"
-                autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
-                enterkeyhint="done" inputmode="text"></textarea>
-              <p class="hint">
-                <span>Space keeps typing.</span>
-                <span><kbd>,</kbd> <kbd>.</kbd> <kbd>?</kbd> <kbd>"</kbd> <kbd>!</kbd> and <kbd>Enter</kbd> insert the #1.</span>
-                <span>Tap a suggestion to insert it.</span>
-                <span class="fine-only"><kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>5</kbd> picks one.</span>
-              </p>
+              <div class="field">
+                <textarea id="sing" class="sing" rows="1" placeholder="Type Sing Khmer, e.g. nh tv psar"
+                  autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+                  enterkeyhint="done" inputmode="text" aria-describedby="sing-hint"></textarea>
+                <button id="kbd-toggle" class="field-btn" type="button" aria-pressed="false" aria-controls="kbd" aria-label="On-screen keyboard" aria-keyshortcuts="Control+K"><i data-icon="keyboard"></i></button>
+              </div>
+              <div id="kbd" class="kbd-host" hidden></div>
+              <div class="hint-row">
+                <p class="hint" id="sing-hint">
+                  <span>Space keeps typing.</span>
+                  <span><kbd>,</kbd> <kbd>.</kbd> <kbd>?</kbd> <kbd>"</kbd> <kbd>!</kbd> and <span data-keys="Enter"><kbd>Enter</kbd></span> insert the #1.</span>
+                  <span>Tap a suggestion to insert it.</span>
+                  <span class="fine-only"><span data-keys="alt 1"><kbd>Alt</kbd>+<kbd>1</kbd></span>…<kbd>5</kbd> picks one.</span>
+                </p>
+                <button id="help-open" class="btn ghost compact" type="button" aria-haspopup="dialog" aria-controls="help" aria-keyshortcuts="? Control+/"><span class="btn-label">Shortcuts</span><kbd aria-hidden="true">?</kbd></button>
+              </div>
             </div>
             <p id="announce" class="sr-only" aria-live="polite" lang="km"></p>
+
+            <dialog id="help" class="dialog" aria-labelledby="help-title">
+              <div class="dialog-head">
+                <h2 class="dialog-title" id="help-title">Keyboard shortcuts</h2>
+                <button id="help-close" class="btn ghost icon-btn" type="button" aria-label="Close"><i data-icon="x"></i></button>
+              </div>
+              <div class="dialog-body">
+                <div class="help-platform">
+                  <fieldset class="segmented" id="help-platform">
+                    <legend class="sr-only">Show the keys of</legend>
+                  </fieldset>
+                </div>
+                <div id="help-body"></div>
+              </div>
+            </dialog>
           </section>
         </div>
 
