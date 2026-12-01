@@ -22,8 +22,10 @@
  *               port's logic, independent of ONNX Runtime kernels
  *   real model  top-1 must be identical (docs/PLAN.md W1). Greedy #1 / top-5 differences are listed as
  *               kernel numerics (ONNX Runtime wasm vs native CPU); --strict makes them fail too
- * UI path: the eval sentences are typed key by key through EngineClient (model in a Web Worker, the app's
- * typing loop and top-5 pause); the top-5 after the pause must equal the direct engine's (gated).
+ * The eval runs in the parity view (index.html#parity, reached through the old address parity.html?manual=1,
+ * which redirects) in the page's engine worker, on the model the page loaded.
+ * UI path: the eval sentences are typed key by key through a second EngineClient (its own worker, the app's
+ * typing loop and top-5 pause); the top-5 after the pause must equal a direct engine's (gated).
  * Every network request of the pages is recorded; a request to another origin is blocked and fails the run.
  *
  * Exit: 0 = pass; 1 = a gated mismatch, a foreign request or a page error; 2 = error.
@@ -135,8 +137,8 @@ async function main() {
   if (!args['no-build']) {
     console.error('[parity] vite build');
     await build({ root: web, logLevel: 'warn' });
-  } else if (!existsSync(join(web, 'dist/parity.html'))) {
-    throw new UsageError('dist/ has no parity.html: run without --no-build (or npm run build)');
+  } else if (!existsSync(join(web, 'dist/parity.html')) || !existsSync(join(web, 'dist/index.html'))) {
+    throw new UsageError('dist/ has no index.html or parity.html: run without --no-build (or npm run build)');
   }
   const server = await preview({ root: web, logLevel: 'warn', preview: { host: '127.0.0.1', port: 4173, strictPort: false, open: false } });
   const siteUrl = server.resolvedUrls?.local[0];
@@ -166,15 +168,12 @@ async function main() {
   const summary = [];
   let benched = false;
   try {
-    // 1. the shell page: nothing but our own files
-    const home = await context.newPage();
-    watch(home, 'index.html');
-    await home.goto(siteUrl, { waitUntil: 'networkidle' });
-
-    // 2. the parity harness
+    // 1. the parity view of the page, through the old address (a redirect that keeps the query)
     const page = await context.newPage();
-    watch(page, 'parity.html');
+    watch(page, 'index.html#parity');
     await page.goto(new URL('parity.html?manual=1', siteUrl).href, { waitUntil: 'load' });
+    await page.waitForURL((u) => u.pathname === new URL(siteUrl).pathname && u.search === '?manual=1' && u.hash === '#parity',
+      { timeout: 30_000 });
     await page.waitForFunction(() => window.khmerophonParity?.ready === true, null, { timeout: 30_000 });
 
     for (const ref of references) {
@@ -225,7 +224,7 @@ async function main() {
         quick: tot('quick'), top5: tot('top5'), segments: tot('segments'), pass: gated.length === 0 });
     }
 
-    // 3. the UI path: EngineClient + worker, key by key
+    // 2. the UI path: EngineClient + worker, key by key
     const keyDelay = Number(args['key-delay']);
     const firstReal = references.find((r) => !r.doc.model.fake);
     if (keyDelay > 0 && firstReal) {
@@ -255,7 +254,7 @@ async function main() {
     if (first) {
       const l = first.load;
       report.push('## Speed (headless Chromium, ONNX Runtime Web wasm, 1 thread)', '', '| Measure | ms |', '|---|---|',
-        `| load: fetch 4 files (cold, localhost) | ${ms(l.fetchMs)} |`,
+        `| load: fetch 4 model files${l.downloadBytes ? ' + ONNX Runtime .wasm' : ''} (cold, localhost) | ${ms(l.fetchMs)} |`,
         `| load: encoder + decoder sessions | ${ms(l.encoderSessionMs + l.decoderSessionMs)} |`,
         `| load: total | ${ms(l.totalMs)} |`);
       const b = first.bench;

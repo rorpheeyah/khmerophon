@@ -6,6 +6,7 @@
  *   , . ? " ! commit (a cache hit). Each keystroke counts once with its median over the passes; p50/p95
  *   (numpy linear) over the keystrokes of each kind.
  */
+import { direct, type Exec } from './evalrun';
 import { PUNCT } from './ime';
 import { isBlank } from './kt';
 import { LiveEngine } from './live';
@@ -29,12 +30,16 @@ export interface BenchResult {
 
 type Kind = 'letter' | 'space';
 
+/** `exec` runs each sentence (and the warm-up) as one piece of model work, see evalrun.ts Exec. */
 export async function benchTyping(model: MiniModel, sentences: readonly string[], repeat = 5,
-                                  settings: Partial<EngineSettings> = {}): Promise<BenchResult> {
+                                  settings: Partial<EngineSettings> = {}, exec: Exec = direct): Promise<BenchResult> {
   const s = { ...DEFAULT_SETTINGS, ...settings };
-  let t = performance.now();
-  await new LiveEngine(model, s).quick(WARMUP_TEXT); // warm-up, not timed in the per-key numbers
-  const warmupMs = performance.now() - t;
+  const warmupMs = await exec(async () => {
+    const t0 = performance.now();
+    await new LiveEngine(model, s).quick(WARMUP_TEXT); // warm-up, not timed in the per-key numbers
+    return performance.now() - t0;
+  });
+  let t = 0;
   model.decoderStats.clear();
 
   // [pass][keystroke]
@@ -48,32 +53,34 @@ export async function benchTyping(model: MiniModel, sentences: readonly string[]
     commits.push([]);
     counts = { letter: 0, space: 0, punct: 0, space_empty: 0, punct_empty: 0, other: 0 };
     for (const sentence of sentences) {
-      const engine = new LiveEngine(model, s);
-      let buf = '';
-      for (const ch of sentence) {
-        if (PUNCT.has(ch)) { // onText(): commitBest(), then the mark as typed
-          if (buf.length > 0 && !isBlank(buf)) {
-            t = performance.now();
-            await engine.candidates(buf); // the ready top-5 (cache hit); commitBest takes [0]
-            commits[pass]!.push(performance.now() - t);
-            counts.punct++;
-          } else counts.punct_empty++;
-          buf = '';
-          continue;
+      await exec(async () => { // one sentence = one piece of model work
+        const engine = new LiveEngine(model, s);
+        let buf = '';
+        for (const ch of sentence) {
+          if (PUNCT.has(ch)) { // onText(): commitBest(), then the mark as typed
+            if (buf.length > 0 && !isBlank(buf)) {
+              t = performance.now();
+              await engine.candidates(buf); // the ready top-5 (cache hit); commitBest takes [0]
+              commits[pass]!.push(performance.now() - t);
+              counts.punct++;
+            } else counts.punct_empty++;
+            buf = '';
+            continue;
+          }
+          if (ch === ' ' && buf.length === 0) { counts.space_empty++; continue; } // literal space
+          buf += ch;
+          if (isBlank(buf)) { counts.other++; continue; }
+          const kind: Kind = ch === ' ' ? 'space' : 'letter';
+          t = performance.now();
+          await engine.quick(buf);
+          const t1 = performance.now();
+          await engine.candidates(buf);
+          const t2 = performance.now();
+          runs[kind].quick[pass]!.push(t1 - t);
+          runs[kind].top5[pass]!.push(t2 - t1);
+          counts[kind]++;
         }
-        if (ch === ' ' && buf.length === 0) { counts.space_empty++; continue; } // literal space
-        buf += ch;
-        if (isBlank(buf)) { counts.other++; continue; }
-        const kind: Kind = ch === ' ' ? 'space' : 'letter';
-        t = performance.now();
-        await engine.quick(buf);
-        const t1 = performance.now();
-        await engine.candidates(buf);
-        const t2 = performance.now();
-        runs[kind].quick[pass]!.push(t1 - t);
-        runs[kind].top5[pass]!.push(t2 - t1);
-        counts[kind]++;
-      }
+      });
     }
   }
   const perKey = (series: number[][]): number[] => {

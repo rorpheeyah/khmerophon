@@ -1,16 +1,20 @@
 /**
- * Main-thread handle on the engine worker. Typical use (UI):
+ * Main-thread handle on the engine worker. One per page: the Playground and the Parity check views share it,
+ * so the model is loaded once per page. Typical use (UI):
  *
  *   const engine = new EngineClient({ onQuick, onTop5, onIdle, onError });
+ *   engine.subscribe((s) => show(s));                // loading (with progress) / ready / failed
  *   const info = await engine.load();                // model from <base>models/akkhara-mini/
  *   input.oninput = () => engine.update(sing);       // every key: #1 now, top-5 after the pause
  *   chip.onclick = () => { insert(item); engine.commit(); };
  *   const best = await engine.commitBest();          // , . ? " ! or enter
  *   engine.setSettings({ beams: 3 });                // new engine, empty cache
  *   engine.latency.summary();                        // p50/p95 of #1 and top-5 this session
+ *   await engine.retry(settings);                    // after a failed load: a fresh worker, load again
+ *   await engine.call('eval', {...}, onProgress);    // parity view: eval, bench, diagnostics in the worker
  */
 import { defaultModelUrl } from './paths';
-import type { FromWorker, LoadedInfo, ToWorker } from './protocol';
+import type { CallName, Calls, FromWorker, LoadedInfo, LoadProgress, ToWorker } from './protocol';
 import type { QuickEvent, SessionListener, Top5Event } from './session';
 import type { EngineSettings } from './settings';
 import { LatencyLog } from './stats';
@@ -19,33 +23,88 @@ export interface ClientListener extends SessionListener {
   onSettings?(s: EngineSettings): void;
 }
 
+/** The model's state for the page. `loading.progress` is null until the worker's first message. */
+export type EngineState =
+  | { kind: 'idle' }
+  | { kind: 'loading'; progress: LoadProgress | null; attempt: number }
+  | { kind: 'ready'; info: LoadedInfo }
+  | { kind: 'failed'; message: string };
+
+interface PendingCall {
+  resolve(v: unknown): void;
+  reject(e: Error): void;
+  onProgress?: (text: string) => void;
+}
+
 export class EngineClient {
   readonly latency = new LatencyLog();
-  private readonly worker: Worker;
+  private worker: Worker;
   private readonly listener: ClientListener;
-  private loaded: ((info: LoadedInfo) => void) | null = null;
-  private loadFailed: ((e: Error) => void) | null = null;
+  private current: EngineState = { kind: 'idle' };
+  private readonly watchers = new Set<(s: EngineState) => void>();
+  private attempts = 0;
+  private lastLoad: { settings: Partial<EngineSettings>; modelUrl: string } | null = null;
   private nextReq = 0;
   private readonly pending = new Map<number, (best: string) => void>();
+  private readonly calls = new Map<number, PendingCall>();
 
   constructor(listener: ClientListener = {}) {
     this.listener = listener;
-    this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'khmerophon-engine' });
-    this.worker.onmessage = (ev: MessageEvent<FromWorker>) => this.onMessage(ev.data);
-    this.worker.onerror = (ev) => {
+    this.worker = this.spawn();
+  }
+
+  private spawn(): Worker {
+    const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'khmerophon-engine' });
+    w.onmessage = (ev: MessageEvent<FromWorker>) => this.onMessage(ev.data);
+    w.onerror = (ev) => {
       const e = new Error(ev.message || 'engine worker failed');
-      this.loadFailed?.(e);
+      if (this.current.kind === 'loading') this.set({ kind: 'failed', message: e.message });
+      this.failCalls(e);
+      this.settleCommits();
       this.listener.onError?.(e);
     };
+    return w;
+  }
+
+  /** The model's state now. */
+  get state(): EngineState {
+    return this.current;
+  }
+
+  /** `fn` now with the current state, then on every change (progress included). Returns the unsubscribe. */
+  subscribe(fn: (s: EngineState) => void): () => void {
+    this.watchers.add(fn);
+    fn(this.current);
+    return () => { this.watchers.delete(fn); };
+  }
+
+  private set(s: EngineState): void {
+    this.current = s;
+    for (const fn of [...this.watchers]) fn(s);
   }
 
   private send(m: ToWorker): void {
     this.worker.postMessage(m);
   }
 
+  private failCalls(e: Error): void {
+    for (const c of this.calls.values()) c.reject(e);
+    this.calls.clear();
+  }
+
+  /** Waiting commitBest() calls get '' (the composer then commits the Latin as typed). */
+  private settleCommits(): void {
+    for (const r of this.pending.values()) r('');
+    this.pending.clear();
+  }
+
   private onMessage(m: FromWorker): void {
     switch (m.type) {
-      case 'loaded': this.loaded?.(m.info); this.loaded = this.loadFailed = null; break;
+      case 'progress':
+        if (this.current.kind === 'loading') this.set({ ...this.current, progress: m.progress });
+        break;
+      case 'loaded': this.set({ kind: 'ready', info: m.info }); break;
+      case 'loadFailed': this.set({ kind: 'failed', message: m.message }); break;
       case 'settings': this.listener.onSettings?.(m.settings); break;
       case 'quick': {
         const e: QuickEvent = { id: m.id, text: m.text, first: m.first, ms: m.ms };
@@ -61,22 +120,54 @@ export class EngineClient {
       }
       case 'idle': this.listener.onIdle?.(); break;
       case 'committed': this.pending.get(m.req)?.(m.best); this.pending.delete(m.req); break;
-      case 'error': {
-        const e = new Error(m.message);
-        if (this.loadFailed) { this.loadFailed(e); this.loaded = this.loadFailed = null; }
-        this.listener.onError?.(e);
-        break;
-      }
+      case 'callProgress': this.calls.get(m.req)?.onProgress?.(m.text); break;
+      case 'result': this.calls.get(m.req)?.resolve(m.value); this.calls.delete(m.req); break;
+      case 'failed': this.calls.get(m.req)?.reject(new Error(m.message)); this.calls.delete(m.req); break;
+      case 'error': this.listener.onError?.(new Error(m.message)); break;
     }
+  }
+
+  /** Resolves when the model is ready (now or later); rejects if the load that is running (or ran) failed. */
+  ready(): Promise<LoadedInfo> {
+    return new Promise((resolve, reject) => {
+      let off = (): void => {};
+      let done = false;
+      off = this.subscribe((s) => {
+        if (s.kind === 'ready') { done = true; resolve(s.info); }
+        else if (s.kind === 'failed') { done = true; reject(new Error(s.message)); }
+        if (done) off();
+      });
+      if (done) off();
+    });
   }
 
   /** Load the model in the worker, then the app's warm-up. Resolves with load times. */
   load(settings: Partial<EngineSettings> = {}, modelUrl = defaultModelUrl()): Promise<LoadedInfo> {
-    return new Promise((resolve, reject) => {
-      this.loaded = resolve;
-      this.loadFailed = reject;
-      this.send({ type: 'load', modelUrl, settings });
-    });
+    if (this.current.kind === 'loading' || this.current.kind === 'ready') return this.ready();
+    if (this.current.kind === 'failed') { // a failed ORT start stays failed in that worker: start a fresh one
+      this.lastLoad = { settings, modelUrl };
+      return this.retry(settings);
+    }
+    this.lastLoad = { settings, modelUrl };
+    this.set({ kind: 'loading', progress: null, attempt: ++this.attempts });
+    // first visit: ORT's .wasm is downloaded with the model (one progress); offline copy: ORT streams it (ort.ts)
+    const runtime = !(typeof navigator !== 'undefined' && navigator.serviceWorker?.controller);
+    this.send({ type: 'load', modelUrl, settings, runtime });
+    return this.ready();
+  }
+
+  /**
+   * After a failed load: a fresh worker (a crashed one cannot be trusted) and the load again, with these
+   * settings (default: the last ones). Pending calls fail; the latency log is kept.
+   */
+  retry(settings?: Partial<EngineSettings>): Promise<LoadedInfo> {
+    if (this.current.kind === 'loading' || this.current.kind === 'ready') return this.ready();
+    this.worker.terminate();
+    this.failCalls(new Error('the engine restarted'));
+    this.settleCommits();
+    this.worker = this.spawn();
+    this.current = { kind: 'idle' };
+    return this.load(settings ?? this.lastLoad?.settings ?? {}, this.lastLoad?.modelUrl ?? defaultModelUrl());
   }
 
   /** New settings = new LiveEngine (empty cache). Latency log is kept; call latency.clear() to reset. */
@@ -103,7 +194,21 @@ export class EngineClient {
     });
   }
 
+  /**
+   * Work on the worker's model besides typing (parity view): eval + bench, a direct top-k, diagnostics.
+   * Waits for a model that is still loading; `onProgress` gets words like "Typing row 3 of 45".
+   */
+  call<K extends CallName>(op: K, args: Calls[K]['args'], onProgress?: (text: string) => void): Promise<Calls[K]['result']> {
+    const req = ++this.nextReq;
+    return new Promise((resolve, reject) => {
+      this.calls.set(req, { resolve: resolve as (v: unknown) => void, reject, onProgress });
+      this.send({ type: 'call', req, call: { op, args } as Extract<ToWorker, { type: 'call' }>['call'] });
+    });
+  }
+
   terminate(): void {
     this.worker.terminate();
+    this.failCalls(new Error('the engine was stopped'));
+    this.settleCommits();
   }
 }

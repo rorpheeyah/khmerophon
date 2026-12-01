@@ -153,6 +153,8 @@ export class ShortcutHelp {
     this.dialog.addEventListener('click', (e) => { if (e.target === this.dialog) this.dialog.close(); });
     document.addEventListener('keydown', (e) => {
       if (e.defaultPrevented || e.isComposing || this.dialog.open) return;
+      // the dialog lives in the playground view: in another view it would open hidden and make the page inert
+      if ((document.body.dataset['view'] ?? 'playground') !== 'playground') return;
       const slash = e.code === 'Slash' && keys.isMod(e) && !e.altKey;
       const question = e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !typingTarget(e.target);
       if (!slash && !question) return;

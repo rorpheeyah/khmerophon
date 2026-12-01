@@ -1,9 +1,13 @@
 /**
- * The playground page: engine (model in a Web Worker) + typing view + experiment panel + offline copy.
+ * The playground view: engine (model in a Web Worker) + typing view + experiment panel + offline copy.
  * Everything typed stays in this tab: the engine worker only receives the Latin buffer, and the page
  * loads nothing but its own files (Content-Security-Policy in the built pages).
+ *
+ * The engine is the page's one engine: startApp() returns it and the Parity check view uses it too
+ * (ui/router.ts), so switching views never loads the model again. While it loads, the loading card
+ * (ui/loading.ts) and the status bar show the stage; typing works the whole time; a failed load offers Retry.
  */
-import { EngineClient } from '../engine/client';
+import { EngineClient, type EngineState } from '../engine/client';
 import type { LoadedInfo } from '../engine/protocol';
 import type { EngineSettings } from '../engine/settings';
 import type { P50P95 } from '../engine/stats';
@@ -11,6 +15,7 @@ import { Composer } from './composer';
 import { $, duration } from './dom';
 import { iconNode } from './icon-dom';
 import type { IconName } from './icons';
+import { describeLoad, LoadCard, type LoadStage } from './loading';
 import { startOffline, type Offline, type OfflineState } from './offline';
 import { Panel } from './panel';
 import { TypingView, typingElements } from './typing';
@@ -21,6 +26,10 @@ type ModelState = 'loading' | 'ready' | 'failed';
 export interface AppHook {
   model: ModelState;
   load: (LoadedInfo & { readyAtMs: number; fromCache: boolean }) | null;
+  /** loading stages shown, in order, with the time since the page was opened (ms) */
+  stages: { stage: LoadStage | 'failed'; atMs: number }[];
+  /** how many times the model became ready in this page (1 unless a Retry loaded it again) */
+  loads: number;
   settings(): EngineSettings;
   latency(): { quick: P50P95; top5: P50P95 };
   offline(): OfflineState;
@@ -30,7 +39,7 @@ declare global {
   interface Window { khmerophonApp?: AppHook }
 }
 
-export function startApp(): void {
+export function startApp(): { engine: EngineClient } {
   const view = new TypingView(typingElements(), () => panel.settings);
   let offline: Offline | null = null;
   const engine = new EngineClient({
@@ -50,6 +59,8 @@ export function startApp(): void {
   const hook: AppHook = {
     model: 'loading',
     load: null,
+    stages: [],
+    loads: 0,
     settings: () => ({ ...panel.settings }),
     latency: () => engine.latency.summary(),
     offline: () => offline?.state() ?? { kind: 'installing' },
@@ -57,12 +68,23 @@ export function startApp(): void {
   window.khmerophonApp = hook;
 
   const statusEl = $('model-status');
-  const status = (state: ModelState, text: string): void => {
+  /** `numbers` (bytes, %) are shown but not announced: the live region speaks once per stage, not per chunk. */
+  const status = (state: ModelState, text: string, numbers = ''): void => {
     hook.model = state;
     document.body.dataset['model'] = state;
     statusEl.dataset['state'] = state;
-    statusEl.textContent = text;
-    statusEl.title = text; // the status bar may cut a long message short
+    if (statusEl.firstChild?.textContent !== text || statusEl.childNodes.length !== (numbers ? 2 : 1)) {
+      statusEl.replaceChildren(text);
+      if (numbers) {
+        const n = document.createElement('span');
+        n.className = 'sb-numbers';
+        n.setAttribute('aria-hidden', 'true');
+        statusEl.append(n);
+      }
+    }
+    const n = statusEl.querySelector<HTMLElement>('.sb-numbers');
+    if (n) n.textContent = ` · ${numbers}`;
+    statusEl.title = numbers ? `${text} · ${numbers}` : text; // the status bar may cut a long message short
   };
 
   const pill = $('offline-status');
@@ -85,17 +107,38 @@ export function startApp(): void {
   view.render();
 
   const fromCache = Boolean(navigator.serviceWorker?.controller);
-  engine.load(panel.settings).then((info) => {
-    const readyAtMs = performance.now(); // since the page was opened
-    hook.load = { ...info, readyAtMs, fromCache };
-    status('ready', `Model ready in ${duration(info.loadTimes.totalMs + info.warmupMs)}`);
-    panel.applied(info.settings);
-    panel.loaded(info, readyAtMs, fromCache);
-    composer.setReady();
-  }, (e: unknown) => {
-    status('failed', `Model failed to load: ${e instanceof Error ? e.message : String(e)}. Latin goes in as typed.`);
-    composer.setFailed();
-  }).finally(() => {
+  const card = new LoadCard(() => {
+    void engine.retry(panel.settings).catch(() => { /* shown by the subscription */ });
+  });
+  let lastStage: LoadStage = 'download';
+  let lastKind: EngineState['kind'] | null = null;
+  engine.subscribe((s) => {
+    const w = describeLoad(s, fromCache, lastStage);
+    card.render(w);
+    const shown = w.failed ? 'failed' : w.stage;
+    if (hook.stages.at(-1)?.stage !== shown) hook.stages.push({ stage: shown, atMs: performance.now() });
+    if (!w.failed) lastStage = w.stage;
+    const kind = s.kind;
+    if (kind === 'idle' || kind === 'loading') {
+      status('loading', `${w.title}… you can type already`, w.numbers);
+    } else if (kind === 'ready' && lastKind !== 'ready') {
+      const readyAtMs = performance.now(); // since the page was opened
+      hook.load = { ...s.info, readyAtMs, fromCache };
+      hook.loads++;
+      status('ready', `Model ready in ${duration(s.info.loadTimes.totalMs + s.info.warmupMs)}`);
+      panel.applied(s.info.settings);
+      panel.loaded(s.info, readyAtMs, fromCache);
+      composer.failed = false; // after a Retry: out of Basic mode
+      composer.setReady();
+    } else if (kind === 'failed' && lastKind !== 'failed') {
+      status('failed', `Model failed to load: ${s.message}. Latin goes in as typed.`);
+      composer.setFailed();
+    }
+    lastKind = kind;
+  });
+
+  engine.load(panel.settings).catch(() => { /* shown by the subscription */ }).finally(() => {
     offline = startOffline(onOffline);
   });
+  return { engine };
 }

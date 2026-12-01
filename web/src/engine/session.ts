@@ -39,7 +39,7 @@ export class SerialQueue {
 }
 
 /** A macrotask (MessageChannel), so pending input events or worker messages are handled. */
-function macrotask(): Promise<void> {
+export function macrotask(): Promise<void> {
   return new Promise((resolve) => {
     const ch = new MessageChannel();
     ch.port1.onmessage = () => { ch.port1.close(); resolve(); };

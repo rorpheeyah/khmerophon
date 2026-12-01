@@ -6,7 +6,8 @@
  *
  * Same-origin only:
  *  - model files: web/public/models/akkhara-mini/ (gitignored, filled by `npm run model`), copied to dist/
- *  - ONNX Runtime Web: the .wasm is emitted into dist/assets/ (see src/engine/ort.ts)
+ *  - ONNX Runtime Web: the .wasm is emitted into dist/assets/ (see src/engine/ort.ts); its size is the define
+ *    __ORT_WASM_BYTES__ (the loading progress: servers that compress send no usable Content-Length)
  *  - eval files: docs/eval/*.tsv served at <base>eval/ and emitted into dist/eval/
  *  - brand icons: the pages point at ../brand/icons/svg/ (one source); the build hashes them into
  *    dist/assets/, the dev server serves that folder (the relative URL lands on /brand/icons/svg/)
@@ -17,7 +18,8 @@
  *  - dist/sw.js (offline): precaches every file of dist/, cache versioned by a hash of the build
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -27,6 +29,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
 const evalDir = resolve(repo, 'docs/eval');
 const brandDir = resolve(repo, 'brand/icons/svg');
+/** ONNX Runtime's .wasm: its size goes into the bundle (the loading progress needs it when the server compresses). */
+const ortWasm = createRequire(import.meta.url).resolve('onnxruntime-web/ort-wasm-simd-threaded.wasm');
 
 /**
  * docs/eval/*.tsv at <base>eval/ (dev server) and in dist/eval/ (build, then preview / Pages).
@@ -176,6 +180,9 @@ function serviceWorker(): Plugin {
 export default defineConfig(({ command, isPreview }) => ({
   base: process.env.KHMEROPHON_BASE ?? (command === 'build' || isPreview ? '/khmerophon/' : '/'),
   plugins: [repoFiles(), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
+  define: {
+    __ORT_WASM_BYTES__: JSON.stringify(statSync(ortWasm).size),
+  },
   optimizeDeps: {
     exclude: ['onnxruntime-web'],
   },

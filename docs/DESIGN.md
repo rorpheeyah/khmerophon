@@ -147,8 +147,9 @@ status bar, `height: 100dvh`, main scrolls inside.
 ```
 
 - **Rail** (`--rail-width` 176px; collapsed 56px, icons only with the label as `title` and accessible name):
-  home = the one-colour brand mark 18px in the accent (§2) + wordmark. Nav group: Playground (`keyboard`, index.html) and Parity check
-  (`flask-conical`, parity.html); the current page is active (`--color-selected`, 2px accent bar on the left,
+  home = the one-colour brand mark 18px in the accent (§2) + wordmark. Nav group: Playground (`keyboard`, `./`) and Parity check
+  (`flask-conical`, `#parity`): views of one page, switched without a reload (`ui/router.ts`; the model stays
+  loaded); the current view is active (`--color-selected`, 2px accent bar on the left,
   `aria-current="page"`). Foot (above a hairline): the theme button (`sun` / `moon` + Light / Dark, the theme in use;
   a click flips it; name "Theme: Light", tooltip "Switch to dark theme"), the accent button (a 12px swatch of the
   accent + its name, opens the accent picker, §6) and Collapse / Expand (`panel-left-close` / `panel-left-open`,
@@ -183,7 +184,7 @@ status bar, `height: 100dvh`, main scrolls inside.
   Built as one DOM: the rail becomes the left part of the top row (horizontal); the page name stays in the
   `h1` for screen readers only; the active nav item's 2px accent bar sits under the icon instead of on the left.
 - **Workspace** (top to bottom, max 880px, gap 16px; 12px on phones):
-  1. *Phones, while loading only:* a status line (dot + "Loading model… you can type already").
+  1. *While the model loads or after it failed, every screen size:* the loading card (§6).
   2. *Output:* `KHMER` label + mono meta "output", then Clear (secondary, `eraser`) and Copy (primary, `copy`;
      `check` while "Copied"); the output under it reads as output, not a field (W1.1, owner #2).
   3. *Suggestions*, read like the keyboard's candidate bar: one header row (`#1` + its meta on the left,
@@ -209,7 +210,9 @@ status bar, `height: 100dvh`, main scrolls inside.
   same; gone under 1024px), privacy, credits. From 1024px the bar is one 32px row (the credits only wrap inside
   their cell if the bar is narrower than its cells); 768–1023px: the credits take a second row; phones: model +
   offline, then privacy, then credits, one row each.
-- **Parity check page** (`parity.html`): the same shell with Parity check active; no inspector, no toggle.
+- **Parity check view** (`./#parity`; the old `parity.html` redirects there): the same page with Parity check
+  active; no inspector, no toggle, no settings glance. It runs in the page's engine worker on the loaded model and
+  the run starts the first time the view opens ("Run again" in the run row; `?manual=1` waits for the scripts).
   Main (max 1200px, padding 16): a run summary (the run badge with a mono meta line beside it: model, settings,
   rows and run time; six stat cells: Rows, Top-1, Top-5, Greedy #1, CER top-1, Load total; one small secondary
   explainer line), then four sections: Accuracy (`target`, meta "same procedure as tools/model/eval.py", one row
@@ -221,7 +224,18 @@ status bar, `height: 100dvh`, main scrolls inside.
 ## 6. Components
 
 - **Status row:** 8px dot + `--text-small` secondary. Loading = accent dot, pulse; ready = success;
-  failed = danger text. Offline status = badge (success or danger tint).
+  failed = danger text. Offline status = badge (success or danger tint). While loading, `#model-status` says the
+  stage ("Downloading the model… you can type already") with the bytes / % beside it in mono (shown, not announced).
+- **Loading card** (`ui/loading.ts`, `styles/loading.css`; Kalofon Progress + compact StageList): first in the
+  workspace while the model loads or after it failed, gone when ready. `--color-surface` card, 1px border, radius
+  2px, `--text-small`. Head: status row with the stage words + "you can type already", the numbers right in mono
+  ("12.3 / 33.3 MB · 37%", "from the offline copy" in the words when the service worker serves the files).
+  A 4px pill progress bar: the download percentage when every file has a Content-Length; no percentage (a moving
+  35% bar) for building sessions and warming up, or when a size is unknown; reduced motion = a still, dim full bar.
+  Stages in one row: Download, Build sessions, Warm up, Ready; done = success `check`, current = accent dot + 500,
+  pending = muted ring, failed = danger `circle-alert`; each with its state in words for screen readers. Failed:
+  danger border, "Model failed to load", the message, "Latin goes in as typed until the model loads", and a
+  compact secondary Retry (`rotate-ccw`) that starts a fresh engine worker.
 - **Buttons** (Kalofon `.btn`): 32px, padding 0 12px, radius 2px, 14px 500. Copy = primary (one per view);
   Clear, App defaults, Reset = secondary or ghost. Copy's `data-state="done"` = success tint + text,
   `"error"` = danger tint. Disabled = 50% opacity.

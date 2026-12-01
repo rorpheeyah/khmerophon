@@ -1,0 +1,12 @@
+/* One page, two views (ui/router.ts): body[data-view] = "playground" (default) or "parity". The parity view lives in
+   #view-parity inside <main>; while it shows, everything else in <main> (workspace, inspector, whatever comes next to
+   them) is hidden, not removed, so the playground keeps its state and the engine keeps its model. */
+body:not([data-view="parity"]) #view-parity { display: none; }
+body[data-view="parity"] .shell-main > :not(#view-parity) { display: none !important; }
+body[data-view="parity"] .shell-main { display: block; }
+body[data-view="parity"] #panel-toggle { display: none; } /* the parity view has no inspector */
+body[data-view="parity"] .sb-glance { display: none; }    /* the playground's settings glance */
+body[data-view="parity"] .sb-glance + .sb-fill { display: block; }
+@media (min-width: 1024px) {
+  body[data-view="parity"] .shell-main { overflow: auto; } /* the playground's grid turns main's own scroll off */
+}

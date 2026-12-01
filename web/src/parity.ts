@@ -1,30 +1,31 @@
 /**
- * Parity harness: types every row of the eval TSVs into a fresh engine exactly like tools/model/eval.py
- * and shows the results in the shape of eval.json (window.khmerophonParity.result and #result).
+ * The Parity check view (index.html#parity): types every row of the eval TSVs into a fresh engine exactly like
+ * tools/model/eval.py and shows the results in the shape of eval.json (window.khmerophonParity.result and the
+ * JSON section).
  *
- *   parity.html            runs docs/eval/*.tsv (served at <base>eval/) with the app's settings
- *   parity.html?manual=1   waits: scripts/parity.mjs calls window.khmerophonParity.run({...})
+ *   ./#parity             runs docs/eval/*.tsv (served at <base>eval/) with the app's settings, the first time
+ *                         the view opens; "Run again" runs it again
+ *   ./?manual=1#parity    waits: scripts/parity.mjs and e2e.mjs call window.khmerophonParity.run({...})
+ *   parity.html[?…]       old address: redirects to ./[?…]#parity
  *
- * The model runs on this page's thread (no worker): results do not depend on where it runs.
+ * Everything runs in the page's one engine worker, on the model the Playground already loaded (EngineClient.call):
+ * this page's thread never runs the model, so the page never freezes, and switching views never loads it again.
+ * The worker runs the eval one row at a time in the typing queue, so typing in the Playground meanwhile still gets
+ * its suggestions. Results do not depend on where the model runs.
  */
-import './style.css';
-import { benchTyping, type BenchResult } from './engine/bench';
 import { EngineClient } from './engine/client';
-import { runEval, type EvalDoc, type EvalFile, type EvalRowResult } from './engine/evalrun';
-import { FAKE_MODEL_ID, fakeSessions } from './engine/fake';
+import type { BenchResult } from './engine/bench';
+import type { EvalDoc, EvalFile, EvalRowResult } from './engine/evalrun';
 import { segments } from './engine/ime';
 import { decodeUtf8 } from './engine/kt';
-import { LiveEngine } from './engine/live';
+import type { LoadTimes } from './engine/model';
+import { evalFileUrl } from './engine/paths';
 import type { Top5Event } from './engine/session';
-import { ABBREVIATIONS_FILE, DECODER_FILE, ENCODER_FILE, MiniModel, TOKENIZER_FILE, type LoadTimes } from './engine/model';
-import { defaultModelUrl, evalFileUrl } from './engine/paths';
 import type { EngineSettings } from './engine/settings';
 import type { P50P95 } from './engine/stats';
-import { parseAbbreviations, Tokenizer } from './engine/tokenizer';
-import { initThemeToggle } from './theme';
 import { iconNode } from './ui/icon-dom';
 import type { IconName } from './ui/icons';
-import { initShell } from './ui/shell';
+import { describeLoad } from './ui/loading';
 
 export interface ParityRunOptions {
   realChat?: EvalFile;
@@ -46,19 +47,20 @@ export interface SessionCheckResult {
 export interface ParityRunResult {
   doc: EvalDoc;
   bench: BenchResult | null;
+  /** the load of the model the run used (the page's engine worker); cold = the first real-model run of this page */
   load: LoadTimes & { cold: boolean };
 }
 
 declare global {
   interface Window {
-    khmerophonParity: {
+    khmerophonParity?: {
       ready: boolean;
       run(opts?: ParityRunOptions): Promise<ParityRunResult>;
       result: ParityRunResult | null;
       error: string | null;
-      /** the UI path: EngineClient (model in a worker), typed key by key; top-5 checked against the direct engine */
+      /** the UI path: a second EngineClient (its own worker), typed key by key; top-5 checked against a direct engine */
       sessionCheck(sentences: string[], keyDelayMs?: number): Promise<SessionCheckResult>;
-      /** diagnostics for parity failures: raw model calls on the loaded model */
+      /** diagnostics for parity failures: raw model calls on the loaded model (in the worker) */
       debug: {
         topK(text: string, k?: number, beams?: number): Promise<[string, number][]>;
         greedy(text: string): Promise<string>;
@@ -69,163 +71,182 @@ declare global {
   }
 }
 
-const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+/** The view's markup (docs/DESIGN.md §5, Parity check). */
+const MARKUP = `
+  <section class="run" aria-label="Run">
+    <div class="run-head">
+      <p id="run-badge" class="pill run-badge" data-state="waiting"><span class="dot"></span><span id="run-status" role="status">Starting…</span><span id="run-numbers" class="run-numbers" aria-hidden="true" hidden></span></p>
+      <span id="run-meta" class="meta"></span>
+      <span class="spacer"></span>
+      <button id="run-again" class="btn secondary compact" type="button" disabled><span class="btn-label">Run again</span></button>
+    </div>
+    <dl class="stats">
+      <div class="stat"><dt class="label">Rows</dt><dd id="stat-rows">–</dd></div>
+      <div class="stat"><dt class="label">Top-1</dt><dd id="stat-top1">–</dd></div>
+      <div class="stat"><dt class="label">Top-5</dt><dd id="stat-top5">–</dd></div>
+      <div class="stat"><dt class="label">Greedy #1</dt><dd id="stat-quick">–</dd></div>
+      <div class="stat"><dt class="label">CER top-1</dt><dd id="stat-cer">–</dd></div>
+      <div class="stat"><dt class="label">Load total</dt><dd id="stat-load">–</dd></div>
+    </dl>
+    <p class="explainer">Types every row of <span class="mono">docs/eval/*.tsv</span> into a fresh engine, exactly like
+      <span class="mono">tools/model/eval.py</span>, with the app's settings, on the model the Playground loaded;
+      <span class="mono">npm&nbsp;run&nbsp;parity</span> compares the result with the Python eval.</p>
+  </section>
+  <div id="parity-out" class="sections"></div>`;
 
-/**
- * The run's state, in words: the badge at the top (#status inside it is the live region) and, like the
- * playground's model status, the status bar's first cell (#run-mirror, hidden from screen readers).
- */
 type RunState = 'waiting' | 'running' | 'done' | 'error';
-const MIRROR: Record<RunState, string> = { waiting: '', running: 'loading', done: 'ready', error: 'failed' };
-function setRun(state: RunState, text: string): void {
-  const badge = $('run-badge');
-  badge.dataset['state'] = state;
-  badge.className = `pill run-badge${state === 'done' ? ' ok' : state === 'error' ? ' bad' : ''}`;
-  let lead: Element;
-  if (state === 'done' || state === 'error') lead = iconNode(state === 'done' ? 'circle-check' : 'circle-alert');
-  else { lead = document.createElement('span'); lead.className = 'dot'; }
-  badge.firstElementChild!.replaceWith(lead);
-  $('status').textContent = text;
-  const m = $('run-mirror');
-  if (MIRROR[state]) m.dataset['state'] = MIRROR[state];
-  else delete m.dataset['state'];
-  m.textContent = text;
-  m.title = text;
-}
 
-async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const d = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>);
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function fetchBytes(url: string, optional = false): Promise<Uint8Array | undefined> {
+async function fetchText(url: string): Promise<string> {
   const r = await fetch(url, { credentials: 'same-origin' });
-  if (!r.ok) {
-    if (optional) return undefined;
-    throw new Error(`${url}: HTTP ${r.status}${url.includes('/models/') ? ' (run "npm run model" in web/)' : ''}`);
-  }
-  return new Uint8Array(await r.arrayBuffer());
-}
-
-interface Loaded { model: MiniModel; sha256: Record<string, string>; load: LoadTimes; modelDir: string }
-let loading: Promise<Loaded> | null = null;
-let loadCount = 0;
-
-/** Fetch + hash + both sessions, once per page. Hashing is not part of the load time. */
-function loadModel(): Promise<Loaded> {
-  loading ??= (async () => {
-    const base = defaultModelUrl();
-    const t0 = performance.now();
-    const names = [ENCODER_FILE, DECODER_FILE, TOKENIZER_FILE, ABBREVIATIONS_FILE] as const;
-    const [enc, dec, tok, abbr] = await Promise.all(names.map((n, i) => fetchBytes(new URL(n, base).href, i === 3)));
-    const fetchMs = performance.now() - t0;
-    const model = await MiniModel.fromFiles({ encoder: enc!, decoder: dec!, tokenizer: tok!, abbreviations: abbr });
-    const load: LoadTimes = { ...model.loadTimes!, fetchMs, totalMs: fetchMs + model.loadTimes!.totalMs };
-    model.loadTimes = load;
-    const sha256: Record<string, string> = {};
-    for (const [i, b] of [enc, dec, tok, abbr].entries()) if (b) sha256[names[i]!] = await sha256Hex(b);
-    return { model, sha256, load, modelDir: new URL(base).pathname };
-  })();
-  return loading;
-}
-
-/** The fake model (engine/fake.ts) with the real tokenizer and abbreviations: no ONNX session. */
-let fakeLoading: Promise<Loaded> | null = null;
-function loadFake(): Promise<Loaded> {
-  fakeLoading ??= (async () => {
-    const base = defaultModelUrl();
-    const t0 = performance.now();
-    const tok = (await fetchBytes(new URL(TOKENIZER_FILE, base).href))!;
-    const abbr = await fetchBytes(new URL(ABBREVIATIONS_FILE, base).href, true);
-    const tokenizer = Tokenizer.fromJsonText(decodeUtf8(tok));
-    const { encoder, decoder } = fakeSessions(Math.max(...tokenizer.vocab.values()) + 1);
-    const model = MiniModel.fromSessions(encoder, decoder, tokenizer, abbr ? parseAbbreviations(decodeUtf8(abbr)) : new Map());
-    const ms = performance.now() - t0;
-    const load: LoadTimes = { fetchMs: ms, encoderSessionMs: 0, decoderSessionMs: 0, parseMs: 0, totalMs: ms,
-      bytes: tok.byteLength + (abbr?.byteLength ?? 0) };
-    model.loadTimes = load;
-    const sha256: Record<string, string> = { [TOKENIZER_FILE]: await sha256Hex(tok) };
-    if (abbr) sha256[ABBREVIATIONS_FILE] = await sha256Hex(abbr);
-    return { model, sha256, load, modelDir: `fake:${FAKE_MODEL_ID}` };
-  })();
-  return fakeLoading;
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  return decodeUtf8(new Uint8Array(await r.arrayBuffer()));
 }
 
 async function evalFile(name: string): Promise<EvalFile> {
-  return { file: `docs/eval/${name}`, text: decodeUtf8((await fetchBytes(evalFileUrl(name)))!) };
-}
-
-async function run(opts: ParityRunOptions = {}): Promise<ParityRunResult> {
-  if (opts.fake !== undefined && opts.fake !== FAKE_MODEL_ID) {
-    throw new Error(`fake model "${opts.fake}" requested, this page has "${FAKE_MODEL_ID}"`);
-  }
-  try {
-    setRun('running', opts.fake ? `Loading the fake model (${opts.fake})…` : 'Loading the model…');
-    const cold = opts.fake === undefined && loadCount++ === 0;
-    const { model, sha256, load, modelDir } = await (opts.fake ? loadFake() : loadModel());
-    const realChat = opts.realChat ?? await evalFile('real_chat.tsv');
-    const context = opts.context ?? await evalFile('context.tsv');
-    const doc = await runEval(model, { realChat, context }, {
-      settings: opts.settings, modelDir, sha256,
-      runtime: { 'onnxruntime-web': model.ortVersion, userAgent: navigator.userAgent, ...(opts.fake ? { fake: opts.fake } : {}) },
-      onRow: (i, n) => setRun('running', `Typing row ${i} of ${n}`),
-    });
-    let bench: BenchResult | null = null;
-    if (opts.bench) {
-      setRun('running', 'Timing per key…');
-      const sentences = doc.real_chat.rows.map((r) => r.sing);
-      bench = await benchTyping(model, sentences, opts.bench.repeat, opts.settings);
-    }
-    const result: ParityRunResult = { doc, bench, load: { ...load, cold } };
-    render(result);
-    window.khmerophonParity.result = result;
-    setRun('done', 'Done');
-    document.body.dataset['state'] = 'done';
-    return result;
-  } catch (e) {
-    setRun('error', `Failed: ${e instanceof Error ? e.message : String(e)}`);
-    throw e;
-  }
+  return { file: `docs/eval/${name}`, text: await fetchText(evalFileUrl(name)) };
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
-async function sessionCheck(sentences: string[], keyDelayMs = 120): Promise<SessionCheckResult> {
-  const { model } = await loadModel(); // direct engine on this thread, for the comparison
-  const seen: { quick: number; top5: Top5Event | null; error: Error | null } = { quick: 0, top5: null, error: null };
-  const latest = (): Top5Event | null => seen.top5; // read through a call: the listener sets it meanwhile
-  const client = new EngineClient({
-    onQuick: () => { seen.quick++; },
-    onTop5: (e) => { seen.top5 = e; },
-    onError: (e) => { seen.error = e instanceof Error ? e : new Error(String(e)); },
-  });
-  try {
-    const info = await client.load();
-    const rows: SessionCheckResult['rows'] = [];
-    for (const sentence of sentences) {
-      for (const [kind, buffer] of segments(sentence)) {
-        if (kind !== 'model') continue;
-        seen.quick = 0;
-        seen.top5 = null;
-        for (let i = 1; i <= buffer.length; i++) { // one key at a time, like a fast typist
-          client.update(buffer.slice(0, i));
-          await sleep(keyDelayMs);
-        }
-        const t0 = performance.now(); // the pause: the top-5 for the whole buffer arrives
-        while (latest()?.text !== buffer && !seen.error && performance.now() - t0 < 30_000) await sleep(10);
-        if (seen.error) throw seen.error;
-        const got = latest();
-        const top5 = got?.text === buffer ? got.items : [];
-        const direct = await new LiveEngine(model).candidates(buffer);
-        rows.push({ buffer, quickEvents: seen.quick, top5, direct, same: JSON.stringify(top5) === JSON.stringify(direct) });
-        await client.commitBest();
+let mounted = false;
+
+/**
+ * Put the view into `host` (once per page) and start the first run unless ?manual=1. Later calls (the view
+ * shown again) keep the result on screen.
+ */
+export function mountParity(host: HTMLElement, engine: EngineClient): void {
+  if (mounted) return;
+  mounted = true;
+  host.innerHTML = MARKUP; // a constant: no typed or fetched text
+  const $ = <T extends HTMLElement>(id: string): T => {
+    const e = host.querySelector<T>(`#${id}`);
+    if (!e) throw new Error(`#${id} is missing in the parity view`);
+    return e;
+  };
+  const again = $<HTMLButtonElement>('run-again');
+  again.prepend(iconNode('rotate-ccw'));
+  let running = 0;
+  let realRuns = 0;
+
+  /**
+   * The run's state, in words: the badge (#run-status inside it is the live region, changed only when the words
+   * change). `numbers` (bytes, %) are shown beside it but not announced.
+   */
+  const setRun = (state: RunState, text: string, numbers = ''): void => {
+    const badge = $('run-badge');
+    badge.dataset['state'] = state;
+    badge.className = `pill run-badge${state === 'done' ? ' ok' : state === 'error' ? ' bad' : ''}`;
+    let lead: Element;
+    if (state === 'done' || state === 'error') lead = iconNode(state === 'done' ? 'circle-check' : 'circle-alert');
+    else { lead = document.createElement('span'); lead.className = 'dot'; }
+    badge.firstElementChild!.replaceWith(lead);
+    const words = $('run-status');
+    if (words.textContent !== text) words.textContent = text;
+    const nums = $('run-numbers');
+    nums.textContent = numbers ? ` · ${numbers}` : '';
+    nums.hidden = !numbers;
+    document.body.dataset['parity'] = state;
+    again.disabled = running > 0;
+  };
+
+  /** Until the model is ready: its loading stage in the badge (the playground's card has the detail). */
+  const waitForModel = async (): Promise<void> => {
+    if (engine.state.kind === 'failed') await engine.retry(); // Run again after a failed load = Retry
+    const off = engine.subscribe((s) => {
+      if (s.kind === 'loading' || s.kind === 'idle') {
+        const w = describeLoad(s, Boolean(navigator.serviceWorker?.controller));
+        setRun('running', `Waiting for the model: ${w.title.toLowerCase()}…`, w.numbers);
       }
+    });
+    try {
+      await engine.ready();
+    } finally {
+      off();
     }
-    return { load: { totalMs: info.loadTimes.totalMs, warmupMs: info.warmupMs }, rows,
-      latency: client.latency.summary(), keyDelayMs };
-  } finally {
-    client.terminate();
-  }
+  };
+
+  const run = async (opts: ParityRunOptions = {}): Promise<ParityRunResult> => {
+    running++;
+    try {
+      setRun('running', opts.fake ? `Loading the fake model (${opts.fake})…` : 'Starting…');
+      if (!opts.fake) await waitForModel();
+      const realChat = opts.realChat ?? await evalFile('real_chat.tsv');
+      const context = opts.context ?? await evalFile('context.tsv');
+      const res = await engine.call('eval', {
+        realChat, context, settings: opts.settings, bench: opts.bench ?? null,
+        ...(opts.fake !== undefined ? { fake: opts.fake } : {}),
+      }, (text) => setRun('running', text));
+      const cold = opts.fake === undefined && realRuns++ === 0;
+      const result: ParityRunResult = { doc: res.doc, bench: res.bench, load: { ...res.load, cold } };
+      render(result, $);
+      api.result = result;
+      api.error = null;
+      running--;
+      setRun('done', 'Done');
+      return result;
+    } catch (e) {
+      running--;
+      const msg = e instanceof Error ? e.message : String(e);
+      api.error = msg;
+      setRun('error', `Failed: ${msg}`);
+      throw e;
+    }
+  };
+
+  const sessionCheck = async (sentences: string[], keyDelayMs = 120): Promise<SessionCheckResult> => {
+    const seen: { quick: number; top5: Top5Event | null; error: Error | null } = { quick: 0, top5: null, error: null };
+    const latest = (): Top5Event | null => seen.top5; // read through a call: the listener sets it meanwhile
+    const client = new EngineClient({ // its own worker: the UI path from a clean start, apart from the playground
+      onQuick: () => { seen.quick++; },
+      onTop5: (e) => { seen.top5 = e; },
+      onError: (e) => { seen.error = e instanceof Error ? e : new Error(String(e)); },
+    });
+    try {
+      const info = await client.load();
+      const rows: SessionCheckResult['rows'] = [];
+      for (const sentence of sentences) {
+        for (const [kind, buffer] of segments(sentence)) {
+          if (kind !== 'model') continue;
+          seen.quick = 0;
+          seen.top5 = null;
+          for (let i = 1; i <= buffer.length; i++) { // one key at a time, like a fast typist
+            client.update(buffer.slice(0, i));
+            await sleep(keyDelayMs);
+          }
+          const t0 = performance.now(); // the pause: the top-5 for the whole buffer arrives
+          while (latest()?.text !== buffer && !seen.error && performance.now() - t0 < 30_000) await sleep(10);
+          if (seen.error) throw seen.error;
+          const got = latest();
+          const top5 = got?.text === buffer ? got.items : [];
+          const direct = await client.call('direct', { text: buffer }); // a fresh LiveEngine, app settings
+          rows.push({ buffer, quickEvents: seen.quick, top5, direct, same: JSON.stringify(top5) === JSON.stringify(direct) });
+          await client.commitBest();
+        }
+      }
+      return { load: { totalMs: info.loadTimes.totalMs, warmupMs: info.warmupMs }, rows,
+        latency: client.latency.summary(), keyDelayMs };
+    } finally {
+      client.terminate();
+    }
+  };
+
+  const api: NonNullable<Window['khmerophonParity']> = {
+    ready: true, run, result: null, error: null, sessionCheck,
+    debug: {
+      topK: (text, k = 5, beams = 5) => engine.call('topK', { text, k, beams }),
+      greedy: (text) => engine.call('greedy', { text }),
+      encode: (text) => engine.call('encode', { text }),
+      logProbsAfter: (text, prefixes) => engine.call('logProbsAfter', { text, prefixes }),
+    },
+  };
+  window.khmerophonParity = api;
+
+  const auto = (): void => {
+    run({ bench: { repeat: 3 } }).catch(() => { /* run() has shown the failure */ });
+  };
+  again.addEventListener('click', auto);
+  if (new URLSearchParams(location.search).has('manual')) setRun('waiting', 'Waiting for the test script…');
+  else auto();
 }
 
 // ---- rendering (docs/DESIGN.md §5, parity page) ---------------------------------------------------------
@@ -312,7 +333,7 @@ const ms = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : 'n/a');
 const pct = (x: number): string => `${(100 * x).toFixed(2)}%`;
 const pair = (p: { p50: number; p95: number }): string => `${ms(p.p50)} / ${ms(p.p95)}`;
 
-function render(r: ParityRunResult): void {
+function render(r: ParityRunResult, $: <T extends HTMLElement>(id: string) => T): void {
   const { doc, bench, load } = r;
   const a = doc.real_chat.summary;
   const b = doc.context.summary;
@@ -358,11 +379,11 @@ function render(r: ParityRunResult): void {
 
   // speed: load, then per key, then decoder calls
   const speed: Cell[][] = [
-    [group('Load', 2)],
-    ['Fetch 4 files', ms(load.fetchMs)],
+    [group('Load (the page\'s model, loaded once)', 2)],
+    [load.downloadBytes ? 'Fetch 4 model files + ONNX Runtime .wasm' : 'Fetch model files', ms(load.fetchMs)],
     ['Encoder session', ms(load.encoderSessionMs)],
     ['Decoder session', ms(load.decoderSessionMs)],
-    [`Total${load.cold ? ' (first load on this page)' : ''}`, ms(load.totalMs)],
+    ['Total', ms(load.totalMs)],
   ];
   if (bench) {
     speed.push(
@@ -380,31 +401,9 @@ function render(r: ParityRunResult): void {
 
   // the whole result, collapsed
   const pre = el('pre', JSON.stringify(r, null, 1), 'json');
-  pre.id = 'result';
+  pre.id = 'parity-json';
   const json = section('braces', 'JSON', 'shape of tools/model/out/eval.json', [pre], true);
 
-  $('out').replaceChildren(accuracy, rowsSec, speedSec, json);
+  $('parity-out').replaceChildren(accuracy, rowsSec, speedSec, json);
 }
 
-// ---- start ----------------------------------------------------------------------------------------
-initThemeToggle($('theme') as HTMLButtonElement);
-initShell();
-window.khmerophonParity = {
-  ready: true, run, result: null, error: null, sessionCheck,
-  debug: {
-    topK: async (text, k = 5, beams = 5) => (await loadModel()).model.topK(text, k, beams),
-    greedy: async (text) => (await loadModel()).model.greedy(text),
-    encode: async (text) => (await loadModel()).model.tokenizer.encode(text),
-    logProbsAfter: async (text, prefixes) =>
-      (await (await loadModel()).model.logProbsAfter(text, prefixes)).map((r) => Array.from(r)),
-  },
-};
-const manual = new URLSearchParams(location.search).has('manual');
-if (!manual) {
-  run({ bench: { repeat: 3 } }).catch((e: unknown) => { // run() has shown the failure
-    window.khmerophonParity.error = e instanceof Error ? e.message : String(e);
-    document.body.dataset['state'] = 'error';
-  });
-} else {
-  setRun('waiting', 'Waiting for the test script…');
-}

@@ -62,6 +62,7 @@ export class OnScreenKeyboard {
     document.addEventListener('keydown', (e) => {
       if (e.defaultPrevented || e.isComposing || e.code !== 'KeyK' || e.altKey || e.shiftKey || !keys.isMod(e)) return;
       if (document.querySelector('dialog[open]')) return;
+      if ((document.body.dataset['view'] ?? 'playground') !== 'playground') return; // hidden in other views
       e.preventDefault();
       this.toggle(true);
     });
