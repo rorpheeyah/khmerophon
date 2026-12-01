@@ -64,6 +64,8 @@ The main session is the **lead**. It plans from `docs/PLAN.md`, delegates to sub
 | `release` | rebrand, store listing, privacy policy, signing setup, Play checklist |
 | `reviewer` | read-only checks against acceptance criteria and hard rules |
 
+The lead runs as **coordinator** (`/coordinate`, `.claude/skills/coordinate/SKILL.md`): every new task from the owner goes to its own sub session (own worktree, own lane of files), tracked in `docs/BOARD.md`, so the owner can check status, message a session, hold or merge. Sessions commit only on their own branch; merging into `main` waits for the owner.
+
 Independent tasks run in parallel. After each task the reviewer checks it against the phase's acceptance criteria. Tick boxes in `docs/PLAN.md` only after review passes. Open questions for the owner go in the "Open decisions" list in `docs/PLAN.md`, not in code comments.
 
 ## Definition of done (any task)

@@ -48,6 +48,20 @@ Owner: `web-ui`, `reviewer`.
 
 **Accept:** live on GitHub Pages; parity 100% with the Python eval for the same model and settings; latency readout works; network log shows only same-origin requests.
 
+## W1.1: Playground round 2 (owner's list, 2026-12-01)
+
+Owner: `web-ui` lanes in their own sub sessions (`/coordinate`, board in `docs/BOARD.md`), `reviewer`. Item numbers are the owner's.
+
+- [ ] Appearance: theme toggle is Light / Dark only (#1); accent colour picker with presets (#11); new icon resources from `khmerophon-resources`, mono variant adopted (#6).
+- [ ] Loading: a visible staged loading state; switching between Playground and Parity keeps the loaded model (no reload, no main-thread freeze) (#4). Load time before / after in `docs/BENCHMARKS.md`.
+- [ ] Typing area: result no longer looks like an input (#2); virtual keyboard with a show / hide toggle inside the input, works with physical keys and clicks (#3); shortcut help shows Mac or Windows keys for the platform (#5).
+- [ ] Headless keyboard plan: core (layouts as data, key state, events) separate from skins and renderers, so new themes and layouts plug in (#10). Plan in `docs/KEYBOARD.md`; v1 keyboard built on that split, more skins later.
+- [ ] Experiment panel: drag to resize, with a minimum and a maximum width (#7).
+- [ ] Own-model plan (v2): custom model with enhancements, published on Hugging Face as an independent model, and what credit can then move or stay (#8). Plan only; hard rules 3 and 4 unchanged until the owner approves.
+- [ ] UX polish pass after the lanes merge: Kalofon components and type applied across the page, not a copy of its layout (#9; each lane also applies it in its own area).
+
+**Accept:** each lane: build clean, `npm run e2e` and parity pass, reviewer PASS; merged tree passes the same; network log still same-origin only.
+
 ## W2: Faster model, side by side
 
 Owner: `model-export` (export), `web-ui` (playground).
