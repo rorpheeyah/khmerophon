@@ -9,6 +9,7 @@ Kept by the coordinator (`/coordinate`). One sub session per lane, each in its o
 | `typing-keyboard` (local_fd005d8d-4bb2-4b4c-82ef-10dbabb3892a) | input vs output, virtual keyboard (headless core), shortcut help for Mac / Windows, `docs/KEYBOARD.md` | #2, #3, #5, #10, #9 (typing area) | 5176 | merged (535369e) | - |
 | `panel-resize` (local_a7c4bc17-b1fc-4eea-bf30-477179e880b4) | drag-to-resize inspector, min / max width | #7, #9 (inspector) | 5177 | merged (805599f) | - |
 | `own-model-plan` (local_8688f509-f8e0-412c-8544-7e5315d63826) | `docs/OWN_MODEL.md`: own model, Hugging Face, credit map | #8 | - | merged (231dfd9) | owner decisions (PLAN "Open decisions") |
+| `ux-polish` (local_e818e924-670d-4609-a996-813630e875cb) | polish pass across the merged page (Kalofon components and type, not its layout) + every reviewer note from the W1.1 merges | #9 | 5178 | merged (edad3f2) | - |
 
 ## Merge order and risks
 
@@ -18,7 +19,7 @@ Done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `typing-ke
 
 ## Queued
 
-- UX polish pass across the merged page (#9): Kalofon components and type applied everywhere, not its layout. Starts after the web lanes merge. Also take the reviewer notes: unused `monitor` icon still in `icons.ts` and `docs/ATTRIBUTION.md`; `contrast.mjs` not in `npm` scripts or CI; `docs/OWN_MODEL.md:58` line reference now 190; `docs/DESIGN.md:180` still says "brand icon" for the phone top bar; `appearance.css:1` section reference (accent picker is §6); no browser test reads theme and accent before first paint on `index.html`. From the typing merge review: mod+/ matched on `e.code` (`shortcuts.ts:156`) blocks zoom-out (Ctrl/⌘ + "-") on German, Spanish and Nordic layouts, same pattern for `KeyK` (`onscreen.ts:63`) on Dvorak; `[` still collapses the rail behind the open help dialog (`shell.ts:50-55`); full-page phone screenshots in e2e show the mouse layout, use viewport shots; `docs/DESIGN.md:110,117,297` still say TEXT / Text box. From the model-loading merge review: `docs/DESIGN.md:220-221` names old ids (`#run-mirror`, `#status`, `#result`; now `#run-status`, `#parity-json`, `#model-status`); `web/README.md` layout list and `src/styles/` line miss the other lanes' files and still say light/dark/auto; `web/src/engine/evalrun.ts:208` writes `tool: 'web/parity.html'`; the CI dist check passes for `parity.html` only through its favicon link (`pages.yml:155-158`); rerun `npm run loading` on the merged tree to confirm the load numbers.
+- Owner ideas held back by `ux-polish` (each changes the layout or an owner choice): round / outlined accent swatch on phones; input at the bottom with the output growing upward (chat style); one loading message instead of three; hide the hint lines on phones while the on-screen keyboard shows; on-screen keyboard as wide as the field.
 - Licences page (found by `own-model-plan`): neither the site nor the APK ships the Apache `LICENSE` / `NOTICE` text or the ONNX Runtime notices. In PLAN "Open decisions"; web part goes to a `web-ui` lane, APK part to `release`.
 
 ## Log
@@ -30,3 +31,6 @@ Done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `typing-ke
 - 2026-12-01: owner said merge typing-keyboard. Merged as 535369e (conflict in `docs/DESIGN.md`, both kept). Merged tree: build clean, e2e 21/21, parity PASS. Reviewer FAIL on two missing `docs/ATTRIBUTION.md` rows (own work: `sing-qwerty.json`, `glyphs.ts`), fixed by the coordinator, recheck PASS. PLAN boxes ticked.
 - 2026-12-01: `model-loading` done on its branch (a52f8b1, reviewer PASS after 8 fixes, e2e 16/16, parity unchanged, per-key speed unchanged). Not merged.
 - 2026-12-01: owner said merge model-loading. Merged as 80be332 (conflicts in `parity.html`, `e2e.mjs`, `DESIGN.md`, `BENCHMARKS.md`, all lanes kept). Browser check found `?` / mod+K acting in the Parity view (invisible modal), fixed in the merge. Reviewer FAIL on the same kind of bug via Back with the help open; fixed in 472a4a5 with an e2e step that fails without it. Recheck PASS; e2e 23/23, parity PASS. All W1.1 lanes merged; #9 polish pass and the licences page are next in Queued.
+- 2026-12-01: owner said start the #9 polish pass; `ux-polish` started from main a27e99a.
+- 2026-12-01: `ux-polish` done on its branch: 8 visual fixes + every queued reviewer note; 5 layout / owner-choice suggestions held back for the owner. Before / after crops in its worktree `web/out/polish/compare/`. Not merged.
+- 2026-12-01: owner said merge it. `ux-polish` merged as edad3f2 (no conflicts; tree identical to the reviewed branch tip). Merged tree: build clean, contrast, e2e 23/23, parity PASS. W1.1 complete. Owner asked to push for deploy.

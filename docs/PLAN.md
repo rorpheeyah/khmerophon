@@ -62,7 +62,7 @@ Owner: `web-ui` lanes in their own sub sessions (`/coordinate`, board in `docs/B
 - [x] Headless keyboard plan: core (layouts as data, key state, events) separate from skins and renderers, so new themes and layouts plug in (#10). Plan in `docs/KEYBOARD.md`; v1 keyboard built on that split, more skins later. (`web/src/keyboard/{core,layouts,dom}`; six-phase plan for skins and the NiDA / English layouts; merged 535369e; reviewer PASS 2026-12-01)
 - [x] Experiment panel: drag to resize, with a minimum and a maximum width (#7). (280 px to min(560 px, 45% of the main area), keyboard separator, width remembered; merged 805599f; reviewer PASS 2026-12-01)
 - [x] Own-model plan (v2): custom model with enhancements, published on Hugging Face as an independent model, and what credit can then move or stay (#8). Plan only; hard rules 3 and 4 unchanged until the owner approves. (`docs/OWN_MODEL.md`; merged 231dfd9; reviewer PASS 2026-12-01)
-- [ ] UX polish pass after the lanes merge: Kalofon components and type applied across the page, not a copy of its layout (#9; each lane also applies it in its own area).
+- [x] UX polish pass after the lanes merge: Kalofon components and type applied across the page, not a copy of its layout (#9; each lane also applies it in its own area). (8 visual fixes + every reviewer note from the merges; layout kept; 5 layout ideas held for the owner on the board; merged edad3f2, e2e 23/23, parity PASS, `npm run contrast` in CI; reviewer PASS 2026-12-01)
 
 **Accept:** each lane: build clean, `npm run e2e` and parity pass, reviewer PASS; merged tree passes the same; network log still same-origin only.
 
