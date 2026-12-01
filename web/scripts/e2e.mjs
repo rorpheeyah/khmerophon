@@ -18,6 +18,7 @@
  *   settings        beam size 3 and chunk size 4 in the panel: still converts (short and chunked input)
  *   greedy only     #1 without a top-5 list, then back to the app defaults
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
+ *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   offline ready   the service worker controls the page and has every file cached
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
  *   parity offline  parity.html loads and runs the eval files under the service worker
@@ -32,6 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
+import { panelResize } from './e2e-panel.mjs';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'];
@@ -312,6 +314,8 @@ async function main() {
       await shot('phone-panel-light');
       return { quick, top5, chartBars: { quick: bars, top5: bars5 }, text: await resultText() };
     });
+
+    await check('panel resize', () => panelResize({ page, context, siteUrl, watch, shot, fail }));
 
     await check('offline ready', async () => {
       await page.waitForFunction(() => document.body.dataset.offline === 'ready' && navigator.serviceWorker.controller !== null,

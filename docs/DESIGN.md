@@ -92,7 +92,7 @@ status bar, `height: 100dvh`, main scrolls inside.
 ┌ rail 176 ─────┬ top bar 48 ─────────────────────────────────────────────┐
 │ [▣] Khmerophon│ Playground  Sing Khmer to Khmer script   [Update] [▯ panel]│
 │───────────────├──────────────────────────────────────┬──────────────────┤
-│ ⌨ Playground  │ workspace (padding 16, max 880)      │ inspector 320    │
+│ ⌨ Playground  │ workspace (padding 16, max 880)     ⋮│ inspector 320    │
 │ ✓ Parity check│  TEXT                  [Clear][Copy] │ ⚙ SETTINGS       │
 │               │  result · #1 · TOP-5 · SING KHMER    │ ∿ LATENCY        │
 │───────────────│                                      │ ▤ MODEL LOAD     │
@@ -113,10 +113,24 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **Top bar** 48px, `--color-bg`, bottom border: page name (title, 600) + one-line description (secondary,
   hidden under 1024px). Actions right: Update (primary, compact, only when shown) and the inspector toggle
   (ghost icon button `panel-right`, `aria-expanded`, toggles `#panel` like its summary does).
-- **Main ≥ 1024px:** workspace + the experiment panel as a right inspector (`--inspector-width` 320px,
+- **Main ≥ 1024px:** workspace + the experiment panel as a right inspector (`--inspector-width` 320px default,
   `--color-surface`, left border, own scroll). Sections stacked, each headed by a 16px icon + `.label`.
   Closed = the inspector column goes away and the workspace takes the width. The inspector has no header of its
   own (the `#panel` summary is hidden there; the top-bar toggle is the control).
+- **Inspector width (resizable, ≥ 1024px):** a splitter on its left edge (Kalofon's `ResizablePanel`):
+  `role="separator"`, vertical, `aria-controls="panel"`, `aria-valuenow/min/max` in px; a 16px hit area
+  (24px coarse) reaching 4px over the workspace and the rest over the panel (the workspace scrollbar stays
+  grabbable), `col-resize` cursor, three muted grip dots always shown; hover and drag
+  light an 8px strip (`--color-hover`, border lines; accent while dragging); keyboard focus = accent outline
+  inside the strip. Drag with pointer capture (Escape puts it back); Left / Right move the edge 16px (Shift
+  64px), Home / End = narrowest / widest, Enter or double-click = 320px. Limits (`src/styles/panel.css`):
+  min `--inspector-min` 280px; max = the smallest of `--inspector-max` 560px, `--inspector-share` 45% of the
+  main area and what leaves the workspace `--workspace-min` 420px (at 1024px with the rail open: 381px).
+  CSS clamps (`--inspector-size`), so the layout is right before any script and on every window or rail
+  change; the stored preference is kept and comes back when there is room. Kept in `localStorage`
+  `khmerophon.panelWidth` (whole px); the `<head>` script sets it as `--inspector-width` on `<html>` before
+  the first paint. From 400px wide the latency table shows the words under the names and Last again
+  (container query). Nothing animates; under 1024px there is no splitter.
 - **768–1023px:** collapsed rail; the inspector follows the workspace as a collapsible section (a card whose
   summary is a chevron + "Experiment panel"); the top-bar toggle opens it and scrolls to it.
 - **Phones < 768px:** no rail. The top bar shows the brand icon + "Khmerophon", then icon-only nav
@@ -183,7 +197,7 @@ status bar, `height: 100dvh`, main scrolls inside.
   switch (36×20 outlined track, 12px thumb; on = accent track, 14px on-accent thumb) on the existing checkbox;
   its off outline is `--color-text-muted` (Kalofon's `--color-border-strong` is 2.7:1 on the dark surface).
 - **Tables:** header cells in `.label` style; numbers mono, right-aligned; 1px row borders. Number tables are
-  `--text-small`; in the 320px inspector and on phones the latency table drops the words under the names
+  `--text-small`; in an inspector under 400px and on phones the latency table drops the words under the names
   ("every key", "after pause") and the Last column.
 - **Charts:** box 96px, `--color-bg` inside the surface, 1px border, radius 2px; bars `--chart-1` / `--chart-2`;
   p50 dashed `--color-text` at 70%; p95 dotted `--color-danger`; settings mark `--color-text-muted`.
