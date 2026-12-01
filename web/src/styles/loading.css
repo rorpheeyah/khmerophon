@@ -1,0 +1,74 @@
+/* Model loading state (ui/loading.ts, docs/DESIGN.md §6 "Loading card"): the card at the top of the workspace while the
+   model loads or after it failed, with Kalofon's Progress (honest bar: a percentage only when there is one) and a compact
+   StageList (Download, Build sessions, Warm up, Ready). The status bar's #model-status says the same in words.
+   Tokens for this file only are below; component rules use tokens, never literals (DESIGN.md §2–4). */
+:root {
+  --progress-height: 4px;
+  --progress-indeterminate-width: 35%;
+  --duration-progress: 1.6s;
+  --opacity-progress-still: 0.35; /* reduced motion: a moving bar becomes a still, dim full bar */
+}
+
+/* The page's static line (before any script runs) shows on every screen while loading, not only on phones. */
+body[data-model="loading"] .loading-line { display: flex; }
+
+.loading-line.load-card {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  color: var(--color-text-secondary);
+}
+body[data-model="loading"] .loading-line.load-card,
+body[data-model="failed"] .loading-line.load-card { display: flex; }
+.load-card[data-state="failed"] { border-color: var(--tint-danger-border); }
+
+.load-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--control-height-compact); }
+.load-title { color: var(--color-text); font-weight: 500; }
+.load-card[data-state="failed"] .load-title { color: var(--color-danger); }
+.load-numbers { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.load-message { margin: 0; overflow-wrap: anywhere; }
+
+/* Progress (Kalofon Progress.css) */
+.progress-track { height: var(--progress-height); overflow: hidden; background: var(--color-border); border-radius: var(--radius-pill); }
+.progress-fill { width: 0; height: 100%; background: var(--color-accent); border-radius: inherit; transition: width var(--duration-base) var(--ease-out); }
+.progress-track.indeterminate .progress-fill {
+  width: var(--progress-indeterminate-width);
+  transition: none;
+  animation: progress-slide var(--duration-progress) var(--ease-out) infinite;
+}
+@keyframes progress-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+/* Stages (Kalofon StageList, compact): state in an icon or mark and in words for screen readers; colour is a third cue */
+.load-stages { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.load-stage { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-muted); }
+.load-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--icon-xs); height: var(--icon-xs); }
+.load-mark .icon { width: var(--icon-xs); height: var(--icon-xs); }
+.load-stage[data-state="pending"] .load-mark::before,
+.load-stage[data-state="current"] .load-mark::before {
+  content: "";
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border: var(--border-width) solid currentColor;
+  border-radius: var(--radius-pill);
+}
+.load-stage[data-state="current"] { color: var(--color-text); font-weight: 500; }
+.load-stage[data-state="current"] .load-mark::before { background: var(--color-accent); border-color: var(--color-accent); }
+.load-stage[data-state="done"] { color: var(--color-text-secondary); }
+.load-stage[data-state="done"] .load-mark { color: var(--color-success); }
+.load-stage[data-state="failed"] { color: var(--color-danger); font-weight: 500; }
+
+/* status bar and parity badge: the bytes and percentage beside the stage words (not announced; the words are) */
+#model-status .sb-numbers,
+.run-badge .run-numbers { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: pre; }
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-track.indeterminate .progress-fill { width: 100%; opacity: var(--opacity-progress-still); animation: none; }
+  .progress-fill { transition: none; }
+}

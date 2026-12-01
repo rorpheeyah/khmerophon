@@ -8,7 +8,8 @@
  *   npm run e2e -- --headed         # watch it
  *
  * Checks (each pass/fail, all run even when one fails):
- *   load            the page loads the model (time recorded)
+ *   load            the page loads the model (time recorded); the loading stages were shown in order
+ *                   (download, build sessions, warm up, ready) and the loading card is gone when ready
  *   type            "nh tv psar" key by key: #1 = ខ្ញុំទៅផ្សារ, the top-5 list appears
  *   tap             tapping a candidate puts it in the text, the input is empty again
  *   keyboard rules  space with empty input, a mark after #1, backspace into the text, a fast commit,
@@ -18,9 +19,14 @@
  *   settings        beam size 3 and chunk size 4 in the panel: still converts (short and chunked input)
  *   greedy only     #1 without a top-5 list, then back to the app defaults
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
+ *   views           rail "Parity check" and back: one page (no reload), the model loaded once; the parity run starts
+ *                   on that model; typing in the playground while the run goes on still gets its #1; Back works,
+ *                   also to an entry made by the skip link (#main)
+ *   failed + Retry  (own profile, no service worker) the encoder download fails: failed state with Retry, Latin goes
+ *                   in as typed; Retry loads the model and "nh tv psar" converts
  *   offline ready   the service worker controls the page and has every file cached
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
- *   parity offline  parity.html loads and runs the eval files under the service worker
+ *   parity offline  the old address parity.html redirects to the parity view, which runs the eval files offline
  *   same-origin     every request of the run went to the site's own origin (others are blocked)
  *   no page errors  no uncaught error and no console.error
  *
@@ -165,6 +171,11 @@ async function main() {
         warmupMs: h.warmupMs, readyAfterPageOpenMs: h.readyAtMs, fromCache: h.fromCache, bytes: h.loadTimes.bytes };
       const status = await page.locator('#model-status').textContent();
       if (!/^Model ready in /.test(status)) fail(`status line: ${status}`);
+      const stages = await page.evaluate(() => window.khmerophonApp.stages.map((x) => x.stage));
+      const want = ['download', 'build', 'warmup', 'ready'];
+      if (stages.filter((x) => want.includes(x)).join() !== want.join()) fail(`loading stages shown: ${stages.join(' > ')}`);
+      if (await page.locator('#load-card').isVisible()) fail('loading card still shown after ready');
+      out.load.stages = stages;
       return out.load;
     });
 
@@ -313,6 +324,93 @@ async function main() {
       return { quick, top5, chartBars: { quick: bars, top5: bars5 }, text: await resultText() };
     });
 
+    await check('views: one page, one model', async () => {
+      await page.evaluate(() => { window.__samePage = true; });
+      const link = (name) => page.getByRole('link', { name, exact: true }).first();
+      await page.evaluate(() => document.querySelector('.skip-link').click()); // a hash that is not a view (#main)
+      if (await page.evaluate(() => document.body.dataset.view) !== 'playground') fail('the skip link changed the view');
+      let t = Date.now();
+      await link('Parity check').click();
+      await page.waitForFunction(() => document.body.dataset.view === 'parity'
+        && document.getElementById('run-badge')?.offsetParent !== null, null, { timeout: 10_000 });
+      const toParityMs = Date.now() - t;
+      if (new URL(page.url()).hash !== '#parity') fail(`URL after the switch: ${page.url()}`);
+      const skip = await page.locator('.skip-link').textContent();
+      if (skip !== 'Skip to the results') fail(`skip link in the parity view: "${skip}"`);
+      // the run starts on the model that is already loaded (no second load)
+      await page.waitForFunction(() => /^(Typing row|Timing per key|Done)/.test(document.getElementById('run-status')?.textContent ?? ''),
+        null, { timeout: 10_000 }).catch(async () => fail(`parity run did not start: ${await page.locator('#run-status').textContent()}`));
+      await shot('phone-parity-light');
+      // Back while the run goes on (to the skip link's #main entry): the playground is there at once, and typing
+      // still gets its #1
+      t = Date.now();
+      await page.goBack();
+      await page.waitForFunction(() => document.body.dataset.view === 'playground' && document.body.dataset.model === 'ready',
+        null, { timeout: 5_000 }).catch(async () => fail(`after Back: view ${await page.evaluate(() => document.body.dataset.view)}, ${page.url()}`));
+      const backMs = Date.now() - t;
+      await page.locator('#clear').click();
+      await sing.focus();
+      await typeKeys('nh tv psar');
+      const best = await waitBest('nh tv psar', 30_000);
+      if (best !== KHMER) fail(`#1 while the parity run goes on: "${best}"`);
+      await sing.press('Enter');
+      // and to the parity view again: the run finishes (or has finished) on the same model
+      await link('Parity check').click();
+      await page.waitForFunction(() => document.body.dataset.parity === 'done' || document.body.dataset.parity === 'error',
+        null, { timeout: 180_000 });
+      const res = await page.evaluate(() => ({ error: window.khmerophonParity?.error ?? null,
+        rows: (window.khmerophonParity?.result?.doc.real_chat.summary.rows ?? 0) + (window.khmerophonParity?.result?.doc.context.summary.rows ?? 0),
+        top1: (window.khmerophonParity?.result?.doc.real_chat.summary.top1 ?? 0) + (window.khmerophonParity?.result?.doc.context.summary.top1 ?? 0) }));
+      if (res.error || !(res.rows > 0)) fail(`parity run: ${res.error ?? 'no rows'}`);
+      await link('Playground').click();
+      await page.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 5_000 });
+      const same = await page.evaluate(() => ({ samePage: window.__samePage === true, loads: window.khmerophonApp.loads }));
+      if (!same.samePage) fail('the page reloaded on a view switch');
+      if (same.loads !== 1) fail(`model loaded ${same.loads} times`);
+      if ((await resultText()) !== KHMER) fail(`text after the switches: "${await resultText()}"`);
+      return { toParityMs, backMs, parity: res, ...same };
+    });
+
+    await check('failed load + Retry', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', colorScheme: 'light' });
+      ctx.on('request', (r) => requests.push({ url: r.url(), type: r.resourceType(), sw: Boolean(r.serviceWorker()) }));
+      await ctx.route((u) => !['data:', 'blob:'].includes(u.protocol) && u.origin !== origin, (route) => {
+        foreign.push(route.request().url());
+        return route.abort('blockedbyclient');
+      });
+      let broken = true;
+      await ctx.route('**/models/akkhara-mini/encoder.int8.onnx', (route) => (broken ? route.abort('failed') : route.continue()));
+      const p = await ctx.newPage();
+      p.on('pageerror', (e) => pageErrors.push(`retry page: ${e.message}`));
+      try {
+        await p.goto(siteUrl, { waitUntil: 'load' });
+        await p.waitForFunction(() => document.body.dataset.model === 'failed', null, { timeout: 60_000 });
+        const status = await p.locator('#model-status').textContent();
+        if (!/^Model failed to load/.test(status)) fail(`status line: ${status}`);
+        if (!(await p.locator('#load-retry').isVisible())) fail('no Retry button');
+        await p.screenshot({ path: join(args.shots, 'desktop-failed-light.png') });
+        out.screenshots.push(relative(web, join(args.shots, 'desktop-failed-light.png')));
+        const field = p.locator('#sing');
+        await field.click();
+        await field.pressSequentially('nh', { delay: 30 });
+        await field.press('Enter'); // Basic mode: the Latin goes in as typed
+        const basic = await p.locator('#result').evaluate((e) => e.dataset.text ?? '');
+        if (basic !== 'nh') fail(`Basic mode text: "${basic}"`);
+        broken = false;
+        await p.locator('#load-retry').click();
+        await p.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
+        if (await p.locator('#load-card').isVisible()) fail('loading card still shown after Retry');
+        await field.click();
+        await field.pressSequentially(' nh tv psar', { delay: 70 });
+        await p.waitForFunction((t) => document.getElementById('best')?.dataset.for === t, 'nh tv psar', { timeout: 20_000 });
+        const best = await p.locator('#best').textContent();
+        if (best !== KHMER) fail(`#1 after Retry: "${best}"`);
+        return { status, basic, best };
+      } finally {
+        await ctx.close();
+      }
+    });
+
     await check('offline ready', async () => {
       await page.waitForFunction(() => document.body.dataset.offline === 'ready' && navigator.serviceWorker.controller !== null,
         null, { timeout: 120_000 });
@@ -352,7 +450,8 @@ async function main() {
     await check('parity page offline', async () => {
       const p = await context.newPage();
       watch(p, 'parity.html');
-      await p.goto(new URL('parity.html?manual=1', siteUrl).href, { waitUntil: 'load' });
+      await p.goto(new URL('parity.html?manual=1', siteUrl).href, { waitUntil: 'load' }); // the old address
+      await p.waitForURL((u) => u.search === '?manual=1' && u.hash === '#parity', { timeout: 30_000 });
       await p.waitForFunction(() => window.khmerophonParity?.ready === true, null, { timeout: 30_000 });
       const res = await p.evaluate(async () => {
         const r = await window.khmerophonParity.run();

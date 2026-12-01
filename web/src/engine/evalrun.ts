@@ -1,7 +1,7 @@
 /**
  * The per-row eval of tools/model/eval.py, in the browser: same TSV reading, same typing procedure
  * (ime.ts typeRow on a fresh LiveEngine per row), same metrics and the same JSON shape as eval.json.
- * Used by the parity harness (parity.html) and, later, the in-browser eval page (W3).
+ * Used by the parity view (index.html#parity, in the engine worker) and, later, the in-browser eval page (W3).
  */
 import { PUNCT, typeRow, type SegmentResult } from './ime';
 import { LiveEngine } from './live';
@@ -97,19 +97,29 @@ export interface EvalSummary {
   cer_quick: number;
 }
 
+/**
+ * Runs one piece of model work (a row, a sentence). Default: right away. The engine worker passes one that
+ * waits its turn in the typing queue, so a keystroke in the playground gets its #1 between two rows. The
+ * results never depend on it; a row's time is taken inside the piece.
+ */
+export type Exec = <T>(work: () => Promise<T>) => Promise<T>;
+export const direct: Exec = (work) => work();
+
 /** `onRow(i)` is called before row i (1-based) is typed: progress for the page, results do not depend on it. */
 export async function runRows(model: MiniModel, rows: readonly EvalInputRow[],
                               settings: Partial<EngineSettings> = {},
-                              onRow?: (i: number) => void): Promise<EvalRowResult[]> {
+                              onRow?: (i: number) => void, exec: Exec = direct): Promise<EvalRowResult[]> {
   const out: EvalRowResult[] = [];
   for (const row of rows) {
     onRow?.(out.length + 1);
     const engine = new LiveEngine(model, settings);
     const sing = row.cells['sing']!;
     const exp = row.cells['expected']!;
-    const t = performance.now();
-    const typed = await typeRow(engine, sing);
-    const ms = performance.now() - t;
+    const { typed, ms } = await exec(async () => {
+      const t = performance.now();
+      const typed = await typeRow(engine, sing);
+      return { typed, ms: performance.now() - t };
+    });
     const r: EvalRowResult = {
       line: row.line, sing, expected: exp,
       quick: typed.quick, candidates: typed.candidates, segments: typed.segments, top1: typed.top1,
@@ -174,14 +184,16 @@ export async function runEval(model: MiniModel, files: { realChat: EvalFile; con
                               opts: { settings?: Partial<EngineSettings>; modelDir: string;
                                 sha256: Record<string, string>; runtime: Record<string, string>;
                                 /** progress only: row i of n (both files) is about to be typed */
-                                onRow?: (i: number, n: number) => void }): Promise<EvalDoc> {
+                                onRow?: (i: number, n: number) => void;
+                                /** where each row runs (see Exec) */
+                                exec?: Exec }): Promise<EvalDoc> {
   const s = { ...DEFAULT_SETTINGS, ...opts.settings };
   const real = readTsv(files.realChat.text, ['sing', 'expected'], files.realChat.file);
   const ctx = readTsv(files.context.text, ['sing', 'expected', 'ambiguous'], files.context.file);
   const t0 = performance.now();
   const n = real.length + ctx.length;
-  const realRes = await runRows(model, real, s, (i) => opts.onRow?.(i, n));
-  const ctxRes = await runRows(model, ctx, s, (i) => opts.onRow?.(real.length + i, n));
+  const realRes = await runRows(model, real, s, (i) => opts.onRow?.(i, n), opts.exec);
+  const ctxRes = await runRows(model, ctx, s, (i) => opts.onRow?.(real.length + i, n), opts.exec);
   const runMs = performance.now() - t0;
   const byWord: Record<string, { rows: number; top1: number }> = {};
   const tmp = new Map<string, { rows: number; top1: number }>();

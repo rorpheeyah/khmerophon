@@ -11,7 +11,7 @@
  * float64 sum and a float32 result, stable descending sorts with java.lang.Float.compare order.
  */
 import { decodeUtf8, floatCompare, floatMax, isBlank } from './kt';
-import { createSession, ort, ORT_VERSION } from './ort';
+import { createSession, ort, ORT_VERSION, releaseWasmBinary, useWasmBinary, WASM_BYTES, wasmFileUrl } from './ort';
 import { EOS, MAX_OUT, PAD, parseAbbreviations, Tokenizer } from './tokenizer';
 
 /** A cancel check. May be async: the typing session yields to the event loop inside it. */
@@ -26,15 +26,23 @@ export const TOKENIZER_FILE = 'tokenizer.json';
 export const ABBREVIATIONS_FILE = 'abbreviations.tsv';
 
 export interface LoadTimes {
-  /** fetch of all four files (network or HTTP cache) */
+  /** fetch of all four files (network, HTTP cache or the offline copy); MiniModel.load: also ORT's .wasm (runtime) */
   fetchMs: number;
   encoderSessionMs: number;
   decoderSessionMs: number;
   /** tokenizer.json + abbreviations.tsv parsing */
   parseMs: number;
   totalMs: number;
+  /** the model files */
   bytes: number;
+  /** what the load read in all (MiniModel.load: model files, + ORT's .wasm with runtime) */
+  downloadBytes?: number;
 }
+
+/** Steps of MiniModel.load, for a progress display (they never change the result). */
+export type ModelLoadProgress =
+  | { stage: 'download'; loaded: number; /** null: a file came without a usable Content-Length */ total: number | null }
+  | { stage: 'build'; part: 'encoder' | 'decoder' };
 
 export interface ModelFiles {
   encoder: Uint8Array;
@@ -77,6 +85,100 @@ async function isCancelled(cancelled: Cancelled | undefined): Promise<boolean> {
   return cancelled !== undefined && (await cancelled());
 }
 
+/** Content-Length of a response if it is the size of the body we read (not compressed), else null. */
+function bodySize(r: Response): number | null {
+  const n = Number(r.headers.get('content-length'));
+  return r.headers.get('content-encoding') || !Number.isFinite(n) || n <= 0 ? null : n;
+}
+
+/**
+ * The body, chunk by chunk (`onChunk` after each). `stream` false = in one piece (faster when the bytes are local
+ * anyway: one copy less, one tick per file).
+ */
+async function readBody(r: Response, onChunk: (bytes: number) => void, stream = true): Promise<Uint8Array> {
+  if (!r.body || !stream) {
+    const b = new Uint8Array(await r.arrayBuffer());
+    onChunk(b.byteLength);
+    return b;
+  }
+  const reader = r.body.getReader();
+  const parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    n += value.byteLength;
+    onChunk(value.byteLength);
+  }
+  if (parts.length === 1) return parts[0]!;
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.byteLength; }
+  return out;
+}
+
+interface FileSpec {
+  url: string;
+  optional?: boolean;
+  /** the file's size if the server's Content-Length cannot be used (compressed or chunked); read at every chunk */
+  bytes?: () => number | undefined;
+}
+
+/**
+ * Same-origin files, read as streams so the caller can show progress: `onBytes(loaded, total)` after every
+ * chunk; total = the sum of the sizes (Content-Length, else the file's `bytes`), or null while a file has none
+ * (then show bytes only, never a made-up percentage). An optional file that is missing or unreadable comes back
+ * undefined.
+ */
+export async function fetchFiles(files: readonly FileSpec[],
+                                 onBytes?: (loaded: number, total: number | null) => void,
+                                 stream = true): Promise<(Uint8Array | undefined)[]> {
+  const responses = await Promise.all(files.map(async (f): Promise<Response | null> => {
+    const url = new URL(f.url);
+    if (url.origin !== self.location.origin) throw new Error(`model files must be same-origin: ${url.href}`);
+    const name = url.pathname.split('/').pop();
+    let r: Response;
+    try {
+      r = await fetch(url, { credentials: 'same-origin' });
+    } catch (e) {
+      if (f.optional) return null;
+      throw new Error(`${name}: ${e instanceof Error ? e.message : String(e)}`); // offline, blocked, …
+    }
+    if (r.ok) return r;
+    if (f.optional) return null;
+    throw new Error(`${name}: HTTP ${r.status}${url.pathname.includes('/models/') ? ' (run "npm run model" in web/)' : ''}`);
+  }));
+  const header = responses.map((r) => (r ? bodySize(r) : 0));
+  const total = (): number | null => {
+    let sum = 0;
+    for (const [i, h] of header.entries()) {
+      const n = h ?? files[i]!.bytes?.() ?? null;
+      if (n === null) return null;
+      sum += n;
+    }
+    return sum;
+  };
+  let loaded = 0;
+  onBytes?.(0, total());
+  const tick = (n: number): void => { loaded += n; onBytes?.(loaded, total()); };
+  return Promise.all(responses.map(async (r, i) => {
+    if (!r) return undefined;
+    const body = readBody(r, tick, stream);
+    return files[i]!.optional ? body.catch(() => undefined) : body;
+  }));
+}
+
+const MODEL_FILES = [ENCODER_FILE, DECODER_FILE, TOKENIZER_FILE, ABBREVIATIONS_FILE] as const;
+
+/** The four model files from `baseUrl` (abbreviations.tsv optional, like the app); see fetchFiles. */
+export async function fetchModelFiles(baseUrl: string,
+                                      onBytes?: (loaded: number, total: number | null) => void): Promise<ModelFiles> {
+  const [encoder, decoder, tokenizer, abbreviations] = await fetchFiles(
+    MODEL_FILES.map((n, i) => ({ url: new URL(n, baseUrl).href, optional: i === 3 })), onBytes);
+  return { encoder: encoder!, decoder: decoder!, tokenizer: tokenizer!, abbreviations };
+}
+
 export class MiniModel {
   readonly tokenizer: Tokenizer;
   readonly abbreviations: Map<string, string>;
@@ -100,17 +202,29 @@ export class MiniModel {
     this.logitsName = decoder.outputNames[0]!;
   }
 
+  /**
+   * The same model (same sessions, tokenizer, abbreviations) with its own decoderStats: the parity bench counts
+   * only its own decoder calls while the playground types on the original.
+   */
+  fork(): MiniModel {
+    const m = new MiniModel(this.encoder, this.decoder, this.tokenizer, this.abbreviations);
+    m.loadTimes = this.loadTimes;
+    return m;
+  }
+
   /** Any two sessions (tests: a fake model) with the real tokenizer and abbreviation table. */
   static fromSessions(encoder: SessionLike, decoder: SessionLike, tokenizer: Tokenizer,
                       abbreviations: Map<string, string>): MiniModel {
     return new MiniModel(encoder, decoder, tokenizer, abbreviations);
   }
 
-  /** Both sessions + tokenizer + abbreviations from bytes already in memory. */
-  static async fromFiles(files: ModelFiles): Promise<MiniModel> {
+  /** Both sessions + tokenizer + abbreviations from bytes already in memory. `onBuild` runs before each session. */
+  static async fromFiles(files: ModelFiles, onBuild?: (part: 'encoder' | 'decoder') => void): Promise<MiniModel> {
+    onBuild?.('encoder');
     let t = performance.now();
     const encoder = await createSession(files.encoder);
     const encoderSessionMs = performance.now() - t;
+    onBuild?.('decoder');
     t = performance.now();
     const decoder = await createSession(files.decoder);
     const decoderSessionMs = performance.now() - t;
@@ -131,25 +245,39 @@ export class MiniModel {
     return m;
   }
 
-  /** Fetch the four files from `baseUrl` (a folder URL ending in "/") and load. Same origin only. */
-  static async load(baseUrl: string): Promise<MiniModel> {
+  /**
+   * Fetch the four files from `baseUrl` (a folder URL ending in "/") and load. Same origin only.
+   * `onProgress`: bytes while the files stream in, then each session build.
+   * `runtime`: also download ONNX Runtime's .wasm here and hand ORT the bytes, and stream the files for a smooth
+   * progress (a first visit). The page passes false when the offline copy serves the files: they are there in
+   * milliseconds, and ORT's own streaming compile of the .wasm can reuse Chrome's compiled code (see ort.ts).
+   */
+  static async load(baseUrl: string, onProgress?: (p: ModelLoadProgress) => void,
+                    opts: { runtime?: boolean } = {}): Promise<MiniModel> {
+    const runtime = opts.runtime ?? true;
+    if (new URL(baseUrl).origin !== self.location.origin) throw new Error(`model files must be same-origin: ${baseUrl}`);
     const t0 = performance.now();
-    const get = async (name: string, optional = false): Promise<Uint8Array | undefined> => {
-      const url = new URL(name, baseUrl);
-      if (url.origin !== self.location.origin) throw new Error(`model files must be same-origin: ${url.href}`);
-      const r = await fetch(url, { credentials: 'same-origin' });
-      if (!r.ok) {
-        if (optional) return undefined;
-        throw new Error(`${name}: HTTP ${r.status} (run "npm run model" in web/)`);
-      }
-      return new Uint8Array(await r.arrayBuffer());
-    };
-    const [encoder, decoder, tokenizer, abbreviations] = await Promise.all([
-      get(ENCODER_FILE), get(DECODER_FILE), get(TOKENIZER_FILE), get(ABBREVIATIONS_FILE, true).catch(() => undefined),
-    ]);
+    // sizes for the progress when the server compresses: model.json (written by `npm run model`, tiny, optional)
+    const manifest: Record<string, number> = {};
+    const manifestRead = fetch(new URL('model.json', baseUrl), { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { files?: Record<string, { bytes?: unknown }> } | null) => {
+        for (const [name, f] of Object.entries(j?.files ?? {})) if (typeof f.bytes === 'number') manifest[name] = f.bytes;
+      })
+      .catch(() => { /* no manifest: bytes without a percentage */ });
+    // The four model files (and with `runtime` ONNX Runtime's .wasm), all at once: one honest progress for everything.
+    const [encoder, decoder, tokenizer, abbreviations, wasm] = await fetchFiles([
+      ...MODEL_FILES.map((n, i) => ({ url: new URL(n, baseUrl).href, optional: i === 3, bytes: () => manifest[n] })),
+      ...(runtime ? [{ url: wasmFileUrl(), optional: true, bytes: () => WASM_BYTES }] : []), // missing: ORT fetches it
+    ], (loaded, total) => onProgress?.({ stage: 'download', loaded, total }), runtime);
+    await manifestRead;
+    if (wasm) useWasmBinary(wasm);
     const fetchMs = performance.now() - t0;
-    const m = await MiniModel.fromFiles({ encoder: encoder!, decoder: decoder!, tokenizer: tokenizer!, abbreviations });
-    m.loadTimes = { ...m.loadTimes!, fetchMs, totalMs: performance.now() - t0 };
+    const files: ModelFiles = { encoder: encoder!, decoder: decoder!, tokenizer: tokenizer!, abbreviations };
+    const m = await MiniModel.fromFiles(files, (part) => onProgress?.({ stage: 'build', part }))
+      .finally(() => { if (wasm) releaseWasmBinary(); }); // ORT has started: do not keep 14.8 MB around
+    m.loadTimes = { ...m.loadTimes!, fetchMs, totalMs: performance.now() - t0,
+      downloadBytes: m.loadTimes!.bytes + (wasm?.byteLength ?? 0) };
     return m;
   }
 
