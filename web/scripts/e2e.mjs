@@ -674,6 +674,20 @@ async function main() {
       if (new URL(page.url()).hash !== '#parity') fail(`URL after the switch: ${page.url()}`);
       const skip = await page.locator('.skip-link').textContent();
       if (skip !== 'Skip to the results') fail(`skip link in the parity view: "${skip}"`);
+      // the playground's shortcuts do nothing in this view: its help dialog and keyboard are hidden with it
+      const keysHere = await page.evaluate(async () => {
+        const main = document.getElementById('main');
+        const kb = document.getElementById('kbd');
+        const before = kb?.hidden ?? null;
+        main?.focus();
+        for (const init of [{ key: '?', code: 'Slash', shiftKey: true }, { key: '/', code: 'Slash', metaKey: true },
+          { key: '/', code: 'Slash', ctrlKey: true }, { key: 'k', code: 'KeyK', metaKey: true }, { key: 'k', code: 'KeyK', ctrlKey: true }]) {
+          main?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+        }
+        await new Promise((r) => setTimeout(r, 100));
+        return { help: document.getElementById('help')?.open ?? null, keyboardSame: (kb?.hidden ?? null) === before };
+      });
+      if (keysHere.help || !keysHere.keyboardSame) fail(`playground shortcuts acted in the parity view: ${JSON.stringify(keysHere)}`);
       // the run starts on the model that is already loaded (no second load)
       await page.waitForFunction(() => /^(Typing row|Timing per key|Done)/.test(document.getElementById('run-status')?.textContent ?? ''),
         null, { timeout: 10_000 }).catch(async () => fail(`parity run did not start: ${await page.locator('#run-status').textContent()}`));
@@ -705,6 +719,14 @@ async function main() {
       if (!same.samePage) fail('the page reloaded on a view switch');
       if (same.loads !== 1) fail(`model loaded ${same.loads} times`);
       if ((await resultText()) !== KHMER) fail(`text after the switches: "${await resultText()}"`);
+      // help open, then Back to the parity view: the dialog closes with its view and the page stays clickable
+      await page.locator('#help-open').click();
+      if (!(await page.evaluate(() => document.getElementById('help')?.open))) fail('the help did not open');
+      await page.goBack();
+      await page.waitForFunction(() => document.body.dataset.view === 'parity', null, { timeout: 5_000 });
+      if (await page.evaluate(() => document.getElementById('help')?.open)) fail('the help is still open in the parity view');
+      await link('Playground').click({ timeout: 5_000 });
+      await page.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 5_000 });
       return { toParityMs, backMs, parity: res, ...same };
     });
 

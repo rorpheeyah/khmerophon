@@ -46,6 +46,11 @@ export function startRouter(onView: (v: View) => void): Router {
   let current: View = stateView() ?? viewOf(new URL(location.href)) ?? 'playground'; // a reload keeps the entry's view
 
   const apply = (v: View, focus: boolean): void => {
+    if (v !== 'playground') {
+      // a dialog opened in the playground (the shortcut help) would stay open, hidden with its view; a modal one
+      // would leave the page inert. Close it with its view.
+      for (const d of document.querySelectorAll<HTMLDialogElement>('.shell-main dialog[open]')) d.close();
+    }
     current = v;
     const t = TEXT[v];
     document.body.dataset['view'] = v;
