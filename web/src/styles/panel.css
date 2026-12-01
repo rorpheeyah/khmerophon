@@ -1,0 +1,101 @@
+/* Experiment panel: the resizable right inspector (from 1024px). resize.ts makes the handle and keeps the width
+   (localStorage khmerophon.panelWidth); the <head> script in index.html puts a stored width on <html> as
+   --inspector-width before the first paint. The default (320px) stays in style.css. Loaded after style.css
+   (imported by panel.ts), so the grid column below replaces the fixed one there. Splitter look from Kalofon
+   (components/ResizablePanel.css). Nothing animates but the hover colour (gone under reduced motion, style.css). */
+:root {
+  --inspector-min: 280px;
+  --inspector-max: 560px;
+  --inspector-share: 45%;     /* of the main area (the rail not counted): the panel never takes more */
+  --workspace-min: 420px;     /* the workspace never gets narrower: the panel stops growing first */
+  --resizer-hit: 16px;        /* hit area: half the bar over the workspace, the rest over the panel's padding */
+  --resizer-bar: 8px;         /* the strip that lights up on hover, drag and focus */
+  --grip-width: 4px;
+  --grip-height: 20px;
+  --grip-pitch: 7px;          /* three dots, 7px apart */
+  --grip-dot: 1.2px;
+  --grip-dot-edge: 1.6px;
+  --range-width-narrow: 88px; /* the top-5 delay slider in a panel under 320px: its label stays on one line */
+}
+@media (pointer: coarse) {
+  :root { --resizer-hit: 24px; }
+}
+
+.panel-resizer { display: none; }
+
+@media (min-width: 1024px) {
+  /* The panel's width: the stored or default --inspector-width, clamped. Percentages resolve against the main area
+     (the grid container here, the containing block for the handle), so this follows window and rail changes.
+     Where CSS round() exists the largest width is in whole px, as resize.ts counts it; older browsers get the
+     same clamp without it (round() inside var() would otherwise void the whole column rule there). */
+  .shell-main:has(> .panel) {
+    --inspector-size: clamp(var(--inspector-min), var(--inspector-width),
+      min(var(--inspector-max), var(--inspector-share), 100% - var(--workspace-min)));
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) var(--inspector-size);
+  }
+  @supports (width: round(down, 10.5px, 1px)) {
+    .shell-main:has(> .panel) {
+      --inspector-size: clamp(var(--inspector-min), var(--inspector-width),
+        round(down, min(var(--inspector-max), var(--inspector-share), 100% - var(--workspace-min)), 1px));
+    }
+  }
+
+  .panel-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    /* the bar is centred on the panel's border; only half of it lies over the workspace, so the workspace's
+       scrollbar (always shown on some systems) stays grabbable right up to the border */
+    right: calc(var(--inspector-size) - var(--resizer-hit) + var(--resizer-bar) / 2);
+    z-index: var(--z-sticky);
+    display: flex;
+    justify-content: flex-start;
+    width: var(--resizer-hit);
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+  }
+  .shell-main:has(> .panel:not([open])) > .panel-resizer { display: none; }
+
+  .panel-resizer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--resizer-bar);
+    height: 100%;
+    border-inline: var(--border-width) solid transparent;
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+  }
+  .panel-resizer:hover .panel-resizer-bar,
+  .panel-resizer[data-active] .panel-resizer-bar { background: var(--color-hover); border-color: var(--color-border); }
+  .panel-resizer[data-active] .panel-resizer-bar { border-color: var(--color-accent); }
+  .panel-resizer:focus-visible .panel-resizer-bar {
+    border-color: var(--color-accent);
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: calc(-1 * var(--focus-width)); /* inside: the main area clips anything past its edges */
+  }
+  /* three dots, always shown (a mark, not only colour), over a surface patch that hides the border behind them */
+  .panel-resizer-grip {
+    width: var(--grip-width);
+    height: var(--grip-height);
+    background:
+      radial-gradient(circle, var(--color-text-muted) var(--grip-dot), transparent var(--grip-dot-edge)) 0 0 / var(--grip-width) var(--grip-pitch) repeat-y,
+      var(--color-surface);
+  }
+
+  /* the content follows the width (the container is the panel less its 1px border; literals: container queries
+     cannot read custom properties): from 400px the latency table brings back the words under the names and Last,
+     which the 320px inspector drops (style.css); under 320px the delay slider gets shorter */
+  .panel-body { container: inspector / inline-size; }
+  @container inspector (width >= 399px) {
+    .num-table .sub { display: inline; }
+    .num-table .col-last { display: table-cell; }
+  }
+  @container inspector (width < 319px) {
+    .range { --range-width: var(--range-width-narrow); }
+  }
+}
+
+/* while dragging: the resize cursor everywhere, no text selection */
+html.panel-dragging, html.panel-dragging * { cursor: col-resize !important; user-select: none !important; -webkit-user-select: none !important; }

@@ -5,7 +5,8 @@
  *
  * From 1024px it is the right inspector: the top bar's #panel-toggle opens and closes it (the column goes away
  * when closed); below that it is a collapsible section after the workspace. Its three groups (settings, latency,
- * model load) are collapsible too; open or closed is remembered in this browser.
+ * model load) are collapsible too; open or closed is remembered in this browser. As the inspector its left edge
+ * drags wider or narrower (resize.ts).
  */
 import type { LoadedInfo } from '../engine/protocol';
 import { DEFAULT_SETTINGS, type EngineSettings } from '../engine/settings';
@@ -13,6 +14,7 @@ import type { LatencyLog } from '../engine/stats';
 import { drawBars } from './chart';
 import { $, duration, megabytes } from './dom';
 import type { OfflineState } from './offline';
+import { initPanelResize } from './resize';
 
 const PANEL_KEY = 'khmerophon.panel';
 const GROUPS_KEY = 'khmerophon.inspector.closed';
@@ -55,6 +57,7 @@ export class Panel {
       }
     });
     syncToggle();
+    initPanelResize(this.details);
 
     let closed: string[] = [];
     try { closed = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '[]') as string[]; } catch { /* storage blocked or bad value */ }
