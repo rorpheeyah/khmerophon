@@ -205,7 +205,7 @@ export async function runEval(model: MiniModel, files: { realChat: EvalFile; con
   }
   for (const k of [...tmp.keys()].sort(codePointCompare)) byWord[k] = tmp.get(k)!;
   return {
-    tool: 'web/parity.html',
+    tool: 'web/index.html#parity',
     format: 1,
     model: { dir: opts.modelDir, sha256: opts.sha256, abbreviations: model.abbreviations.size },
     runtime: opts.runtime,

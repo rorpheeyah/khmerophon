@@ -21,6 +21,7 @@ export interface TypingElements {
   bestMeta: HTMLElement;
   top5: HTMLOListElement;
   top5Meta: HTMLElement;
+  top5Hint: HTMLElement;
   copy: HTMLButtonElement;
   clear: HTMLButtonElement;
   announce: HTMLElement;
@@ -30,7 +31,8 @@ export interface TypingElements {
 export function typingElements(): TypingElements {
   return {
     sing: $('sing'), result: $('result'), best: $('best'), bestMeta: $('best-meta'), top5: $('top5'),
-    top5Meta: $('top5-meta'), copy: $('copy'), clear: $('clear'), announce: $('announce'), hint: $('sing-hint'),
+    top5Meta: $('top5-meta'), top5Hint: $('top5-hint'), copy: $('copy'), clear: $('clear'), announce: $('announce'),
+    hint: $('sing-hint'),
   };
 }
 
@@ -250,8 +252,9 @@ export class TypingView implements KeyTarget {
     b.lang = text ? 'km' : 'en';
     b.textContent = text || placeholder;
     b.dataset['for'] = fresh ? c.live!.forText : '';
-    this.el.bestMeta.textContent = fresh ? `${c.live!.kind === 'top5' ? 'from top-5' : 'greedy'} · ${ms(c.live!.ms)}`
-      : c.buffer.trim() && c.ready ? 'computing…' : '';
+    // short: the row never wraps (it would move the field while typing); a #1 from the top-5 has the top-5's time
+    this.el.bestMeta.textContent = fresh ? (c.live!.kind === 'top5' ? '#1 from top-5' : `#1 greedy ${ms(c.live!.ms)}`)
+      : c.buffer.trim() && c.ready ? '#1 computing…' : '';
   }
 
   private renderTop5(): void {
@@ -300,10 +303,16 @@ export class TypingView implements KeyTarget {
     this.el.top5.replaceChildren(...items);
     this.el.top5.classList.toggle('stale', !fresh);
     this.el.top5.dataset['for'] = fresh ? list.forText : '';
-    this.el.top5Meta.textContent = s.greedyOnly ? 'off (greedy only)'
-      : fresh ? ms(list.ms)
-      : c.ready ? `after a ${s.top5DelayMs} ms pause in typing`
+    this.el.top5Meta.textContent = s.greedyOnly ? 'top-5 off (greedy only)'
+      : fresh ? `top-5 · ${ms(list.ms)}`
+      : c.ready && c.buffer.trim() ? `top-5 after ${s.top5DelayMs} ms`
       : '';
+    // the empty top-5 row says what will be there (CSS shows it only while the list is empty), not a hole
+    const hint = c.failed ? 'No suggestions in Basic mode.'
+      : !c.ready ? 'The top-5 appears here once the model is ready.'
+      : s.greedyOnly ? 'The top-5 is off: greedy only, in the experiment panel.'
+      : `The top-5 appears here after a ${s.top5DelayMs} ms pause in typing.`;
+    if (this.el.top5Hint.textContent !== hint) this.el.top5Hint.textContent = hint; // no DOM write per key
     if (fresh && list.items[0] && list.items[0] !== this.announced) {
       this.announced = list.items[0];
       this.el.announce.textContent = list.items[0]; // screen readers: the settled #1, not every key

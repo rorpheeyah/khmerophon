@@ -24,15 +24,17 @@
  *   desktop keys    desktop (Windows keys): hidden by default, Ctrl+K shows it, a held physical key and Shift light
  *                   their on-screen key and layer
  *   help (Windows)  "?" outside the field and Ctrl+/ in it open the shortcut help with Ctrl / Alt labels; "?" typed
- *                   in the field stays a mark; Esc closes it and gives the focus back
+ *                   in the field stays a mark; "[" behind it leaves the rail; Esc closes it and gives the focus back;
+ *                   shortcuts by the layout's character (German Ctrl+"-" stays zoom out, Dvorak K), the physical
+ *                   key only where the layout has no Latin letter (Khmer)
  *   help (Mac)      Mac keys: ⌘K, ⌥ labels, Return; viewing the Windows list changes nothing (⌘K still works,
  *                   nothing stored); Option+1 (e.key "¡", e.code Digit1) picks suggestion 1
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
  *                   accent picker by keyboard (focus, arrows, Home / End, Escape, focus back) and by touch (tap,
- *                   tap outside); every preset >= 4.5:1 in both themes, measured; the <head> script sets the stored
- *                   theme and accent before any module runs; the rail mark takes the accent
+ *                   tap outside); every preset >= 4.5:1 in both themes, measured; the <head> script of index.html
+ *                   sets the stored theme and accent before any module runs; the rail mark takes the accent
  *   views           rail "Parity check" and back: one page (no reload), the model loaded once; the parity run starts
  *                   on that model; typing in the playground while the run goes on still gets its #1; Back works,
  *                   also to an entry made by the skip link (#main)
@@ -141,11 +143,17 @@ async function main() {
   const page = await context.newPage();
   watch(page, 'index.html');
   const sing = page.locator('#sing');
-  const shot = async (name) => {
+  /** A viewport shot: what the screen shows (a phone shows its top, not the whole page). `at`: a selector to scroll
+   *  to first (its top at the top of the screen); default the top of the page. */
+  const shot = async (name, at = null) => {
     const path = join(args.shots, `${name}.png`);
-    await page.evaluate(() => window.scrollTo(0, 0)); // sticky header at the top of a full-page shot
+    await page.evaluate((sel) => {
+      const el = sel ? document.querySelector(sel) : null;
+      if (el) el.scrollIntoView({ block: 'start' });
+      else window.scrollTo(0, 0);
+    }, at);
     await page.waitForTimeout(300); // theme / layout changes settle
-    await page.screenshot({ path, fullPage: true });
+    await page.screenshot({ path });
     out.screenshots.push(relative(web, path));
   };
   const resultText = () => page.locator('#result').evaluate((e) => e.dataset.text ?? '');
@@ -449,11 +457,47 @@ async function main() {
       if ((await pc.locator('#result').evaluate((e) => e.dataset.text)) !== '?') fail('"?" in the empty field is not a mark');
       await pc.keyboard.press('Control+Slash');
       if (!(await pc.locator('#help').evaluate((d) => d.open))) fail('Ctrl+/ did not open the help');
+      // "[" behind the open help: the rail stays as it is
+      const railBefore = await pc.evaluate(() => document.documentElement.dataset.rail ?? 'expanded');
+      await pc.keyboard.press('BracketLeft');
+      const railAfter = await pc.evaluate(() => document.documentElement.dataset.rail ?? 'expanded');
+      if (railAfter !== railBefore) fail('"[" collapsed the rail behind the help');
       await pc.keyboard.press('Escape');
       await pc.waitForTimeout(100); // the dialog's close event comes a task later
       if ((await pc.evaluate(() => document.activeElement?.id)) !== 'sing') fail('focus not back in the field');
       await clearText(pc);
-      return { hint };
+      // shortcuts follow the character the layout gives, not the US key position: Ctrl+"-" on a German keyboard (the
+      // US slash key) stays zoom out; Dvorak's K (US V key) is K, its T (US K key) is not; a Khmer layout gives no
+      // Latin letter there, so the physical K key works
+      const layouts = await pc.evaluate(() => {
+        const field = document.getElementById('sing');
+        const send = (init) => !field.dispatchEvent(
+          new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ctrlKey: true, ...init }));
+        const shown = () => document.getElementById('kbd-toggle').getAttribute('aria-pressed') === 'true';
+        const help = () => document.getElementById('help').open;
+        const r = {};
+        r.germanMinus = { prevented: send({ key: '-', code: 'Slash' }), help: help() };
+        r.germanSlash = { prevented: send({ key: '/', code: 'Digit7', shiftKey: true }), help: help() };
+        document.getElementById('help').close();
+        let before = shown();
+        r.dvorakT = { prevented: send({ key: 't', code: 'KeyK' }), toggled: shown() !== before };
+        before = shown();
+        r.dvorakK = { prevented: send({ key: 'k', code: 'KeyV' }), toggled: shown() !== before };
+        before = shown();
+        r.khmerK = { prevented: send({ key: 'ក', code: 'KeyK' }), toggled: shown() !== before };
+        return r;
+      });
+      await pc.waitForTimeout(100);
+      if (layouts.germanMinus.prevented || layouts.germanMinus.help) {
+        fail(`German Ctrl+"-" taken: ${JSON.stringify(layouts.germanMinus)}`);
+      }
+      if (!layouts.germanSlash.help) fail('German Ctrl+Shift+7 ("/") did not open the help');
+      if (layouts.dvorakT.prevented || layouts.dvorakT.toggled) fail('Dvorak Ctrl+T (US K key) toggled the keyboard');
+      if (!layouts.dvorakK.toggled || !layouts.khmerK.toggled) {
+        fail(`Ctrl+K by character / Khmer fallback: ${JSON.stringify(layouts)}`);
+      }
+      await pcSing.focus();
+      return { hint, layouts };
     });
 
     await check('help (Mac)', async () => {
@@ -526,7 +570,7 @@ async function main() {
       await shot('desktop-dark');
       await page.emulateMedia({ colorScheme: 'light' });
       await page.setViewportSize({ width: 390, height: 844 });
-      await shot('phone-panel-light');
+      await shot('phone-panel-light', '#panel');
       return { quick, top5, chartBars: { quick: bars, top5: bars5 }, text: await resultText() };
     });
 
@@ -643,7 +687,7 @@ async function main() {
           obs.disconnect();
         }).observe(document, { childList: true, subtree: true });
       });
-      await p2.goto(new URL('./?manual=1#parity', siteUrl).href, { waitUntil: 'load' });
+      await p2.goto(new URL('./', siteUrl).href, { waitUntil: 'load' }); // index.html, the playground view
       const pre = await p2.evaluate(() => ({ ...window.__beforeModules,
         mark: getComputedStyle(document.querySelector('.rail-home .brand-mark')).color }));
       await p2.close();
@@ -720,7 +764,8 @@ async function main() {
       if (same.loads !== 1) fail(`model loaded ${same.loads} times`);
       if ((await resultText()) !== KHMER) fail(`text after the switches: "${await resultText()}"`);
       // help open, then Back to the parity view: the dialog closes with its view and the page stays clickable
-      await page.locator('#help-open').click();
+      // (the Shortcuts button is not shown on a touch-only phone, which has no shortcut keys: click it from script)
+      await page.evaluate(() => document.getElementById('help-open').click());
       if (!(await page.evaluate(() => document.getElementById('help')?.open))) fail('the help did not open');
       await page.goBack();
       await page.waitForFunction(() => document.body.dataset.view === 'parity', null, { timeout: 5_000 });

@@ -107,14 +107,14 @@ sizes per screen besides Khmer.
 
 | Token | Size / line | Use |
 |---|---|---|
-| `--text-label` | 11 / 16, mono 500, uppercase, `.12em` | Section labels: TEXT, #1, TOP-5, SING KHMER, SETTINGS |
+| `--text-label` | 11 / 16, mono 500, uppercase, `.12em` | Section labels: KHMER, SUGGESTIONS, SING KHMER, SETTINGS |
 | `--text-small` | 12 / 16 | Meta, hints, badges, status bar |
 | `--text-body` | 14 / 20 | UI text, buttons, nav, the Sing Khmer field |
 | `--text-title` | 16 / 24, 600 | Top-bar page name, wordmark |
 | `--text-display` | 24 / 32, 700 | Rare: big numbers |
 | `--text-khmer-sm` | 15 / 1.7 | Dense Khmer (the minimum) |
 | `--text-khmer` | 16 / 1.7 | Top-5 chips |
-| `--text-khmer-lg` | 18 / 1.7 | Text box |
+| `--text-khmer-lg` | 18 / 1.7 | The Khmer output |
 | `--km-best` | 24 / 1.7, 600 | The #1 (display size) |
 
 Coarse pointer (phones) only: the Sing Khmer field is 16px (iOS zooms under 16).
@@ -136,13 +136,13 @@ status bar, `height: 100dvh`, main scrolls inside.
 │───────────────├──────────────────────────────────────┬──────────────────┤
 │ ⌨ Playground  │ workspace (padding 16, max 880)     ⋮│ inspector 320    │
 │ ✓ Parity check│  KHMER output          [Clear][Copy] │ ⚙ SETTINGS       │
-│               │  output · #1 · TOP-5 · SING KHMER ⌨  │ ∿ LATENCY        │
-│───────────────│                                      │ ▤ MODEL LOAD     │
-│ ☀ Light       │                                      │                  │
-│ ■ Blue        │                                      │                  │
+│               │  output · SUGGESTIONS #1 · top-5     │ ∿ LATENCY        │
+│───────────────│  SING KHMER field ⌨, hints, Shortcuts│ ▤ MODEL LOAD     │
+│ ☀ Light theme │                                      │                  │
+│ ■ Blue accent │                                      │                  │
 │ « Collapse [  │                                      │                  │
 ├───────────────┴──────────────────────────────────────┴──────────────────┤
-│ ● Model ready 332 ms │ ✓ Offline ready │ 5 beams · 6-word · 200 ms │…│ 🔒 Nothing you type leaves this page │ akkhara-mini · Ing Muyleang │
+│ ● Model ready 332 ms │ ✓ Works offline │ 5 beams · 6-word chunks · … │ p50 #1 · top-5 │ 🔒 Nothing you type leaves this page │ akkhara-mini · Ing Muyleang │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -150,11 +150,15 @@ status bar, `height: 100dvh`, main scrolls inside.
   home = the one-colour brand mark 18px in the accent (§2) + wordmark. Nav group: Playground (`keyboard`, `./`) and Parity check
   (`flask-conical`, `#parity`): views of one page, switched without a reload (`ui/router.ts`; the model stays
   loaded); the current view is active (`--color-selected`, 2px accent bar on the left,
-  `aria-current="page"`). Foot (above a hairline): the theme button (`sun` / `moon` + Light / Dark, the theme in use;
-  a click flips it; name "Theme: Light", tooltip "Switch to dark theme"), the accent button (a 12px swatch of the
-  accent + its name, opens the accent picker, §6) and Collapse / Expand (`panel-left-close` / `panel-left-open`,
-  key `[` shown as a kbd hint on the wide rail with a fine pointer, kept in `localStorage` `khmerophon.rail`). Under 1024px the rail is always collapsed and has no toggle. Only pages
-  that exist are linked.
+  `aria-current="page"`). Foot (above a hairline): the theme button (`sun` / `moon` + Light / Dark, the theme in use,
+  + the muted word "theme": "Light theme"; a click flips it; name "Light theme", the words on screen, so a voice
+  command that says them finds it; tooltip "Switch to dark theme"), the accent button (a 12px swatch of the accent +
+  its name + the muted word "accent": "Blue accent"; name "Blue accent colour"; opens the accent picker, §6) and
+  Collapse / Expand (`panel-left-close` / `panel-left-open`,
+  key `[` shown as a kbd hint on the wide rail with a fine pointer, kept in `localStorage` `khmerophon.rail`; `[` does
+  nothing while the shortcut help or the accent picker is open). The muted words ("theme", "accent": `.rail-suffix`,
+  `--color-text-muted`, a word's space from the value) go with the labels when the rail is icons only. Under 1024px the
+  rail is always collapsed and has no toggle. Only pages that exist are linked.
 - **Top bar** 48px, `--color-bg`, bottom border: page name (title, 600) + one-line description (secondary,
   hidden under 1024px). Actions right: Update (primary, compact, only when shown) and the inspector toggle
   (ghost icon button `panel-right`, `aria-expanded`, toggles `#panel` like its summary does).
@@ -178,7 +182,7 @@ status bar, `height: 100dvh`, main scrolls inside.
   (container query). Nothing animates; under 1024px there is no splitter.
 - **768–1023px:** collapsed rail; the inspector follows the workspace as a collapsible section (a card whose
   summary is a chevron + "Experiment panel"); the top-bar toggle opens it and scrolls to it.
-- **Phones < 768px:** no rail. The top bar shows the brand icon + "Khmerophon", then icon-only nav
+- **Phones < 768px:** no rail. The top bar shows the brand mark + "Khmerophon", then icon-only nav
   (Playground, Parity check), theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
   (no fixed shell height). The model status stays visible above the input while the model loads.
   Built as one DOM: the rail becomes the left part of the top row (horizontal); the page name stays in the
@@ -187,11 +191,19 @@ status bar, `height: 100dvh`, main scrolls inside.
   1. *While the model loads or after it failed, every screen size:* the loading card (§6).
   2. *Output:* `KHMER` label + mono meta "output", then Clear (secondary, `eraser`) and Copy (primary, `copy`;
      `check` while "Copied"); the output under it reads as output, not a field (W1.1, owner #2).
-  3. *Suggestions*, read like the keyboard's candidate bar: one header row (`#1` + its meta on the left,
-     `TOP-5` + its meta on the right), the #1, and the top-5 strip right under it.
+  3. *Suggestions*, read like the keyboard's candidate bar: one header row (`.sugg-bar`: the `SUGGESTIONS` label, the
+     #1's meta beside it, "#1 greedy 20 ms" or "#1 from top-5", and the top-5's meta at the right end, "top-5 · 134 ms",
+     "top-5 after 200 ms" while it waits, "top-5 off (greedy only)"), the #1, and the top-5 strip right under it. The
+     header row is one line on every screen: the metas are short and, on a narrow phone, cut with an ellipsis (the
+     top-5's first) rather than wrap, because a second line appearing while typing would move the field. With no chips
+     the strip's row keeps its height and says what will be there (`#top5-hint`, §6), so the field never jumps on the
+     first key and the empty state is not a hole.
   4. *Input:* `SING KHMER` label + mono meta "type here, in Latin letters", the field with the on-screen keyboard
      button inside it, the on-screen keyboard under the field when shown (docs/KEYBOARD.md), then the key hints
-     with a Shortcuts button at their end.
+     (each hint one row of words and key caps on a shared centre line) with a Shortcuts button at their end: its
+     label on the first hint line, its text flush with the field's right edge. A touch-only screen (`(hover: none)
+     and (pointer: coarse)`) has no shortcut keys, so no Shortcuts button there (`?` and ⌘/ / Ctrl+/ still open the
+     help with a hardware keyboard).
   Order: the text flows up, like a chat composer: what you type (bottom, next to the keys), the choices above it,
   the document on top.
   The settings glance and the model and offline states live in the status bar, not in the workspace.
@@ -203,11 +215,14 @@ status bar, `height: 100dvh`, main scrolls inside.
   `title`. Narrow screens drop the glance first;
   the privacy line and the credits never go away (hard rule 3). On phones it is in normal flow at the page
   end and wraps; never fixed over the on-screen keyboard.
-  As built: `#model-status` (a long error is cut at 40% of the bar; its `title` has it all), `#offline-status`
+  As built: `#model-status` (a long error is cut at 40% of the bar from 768px; its `title` has it all; on phones the
+  cell takes what it needs, so "Model ready in 571 ms" stays on one line), `#offline-status`
   (badge: `circle-check` Works offline, `wifi-off` Offline copy failed, `refresh-cw` New version ready; the cell
-  is hidden while the badge is), `#panel-glance` (the free space between offline and privacy; shown whole or
-  not at all, never cut: if the full line does not fit it is hidden, the inspector's "In use" line says the
-  same; gone under 1024px), privacy, credits. From 1024px the bar is one 32px row (the credits only wrap inside
+  is hidden while the badge is), the glance in the free space between offline and privacy: `#panel-glance` (the
+  settings, "5 beams · 6-word chunks · top-5 after 200 ms") then `#latency-glance` ("p50 #1 20.6 ms · top-5
+  142.8 ms", once there are samples), two items, each shown whole or not at all, never cut, the latency first to go,
+  so typing never takes the settings away (the inspector's "In use" line says the same; gone under 1024px),
+  privacy, credits. From 1024px the bar is one 32px row (the credits only wrap inside
   their cell if the bar is narrower than its cells); 768–1023px: the credits take a second row; phones: model +
   offline, then privacy, then credits, one row each.
 - **Parity check view** (`./#parity`; the old `parity.html` redirects there): the same page with Parity check
@@ -217,9 +232,10 @@ status bar, `height: 100dvh`, main scrolls inside.
   rows and run time; six stat cells: Rows, Top-1, Top-5, Greedy #1, CER top-1, Load total; one small secondary
   explainer line), then four sections: Accuracy (`target`, meta "same procedure as tools/model/eval.py", one row
   per file), Rows (`table`, meta "n rows · top-1 x/n"), Speed (`gauge`, meta "this browser, 1 thread"; sub-label
-  rows Load / Per key, p50 / p95 / Decoder calls, mean) and JSON (`braces`, collapsed, `#result`). The status
-  bar's first cell mirrors the run state (`#run-mirror`, hidden from screen readers; `#status` in the badge is the
-  live region), then privacy and credits.
+  rows, a short label + its words in sentence case: "LOAD the page's model, loaded once", "PER KEY p50 / p95",
+  "DECODER CALLS mean"; row names in `--text-small`, like the other tables' cells) and JSON (`braces`, collapsed,
+  `#parity-json`). `#run-status` in the badge is the run's live region; the status bar keeps the page's model status
+  (`#model-status`), then privacy and credits.
 
 ## 6. Components
 
@@ -238,7 +254,8 @@ status bar, `height: 100dvh`, main scrolls inside.
   compact secondary Retry (`rotate-ccw`) that starts a fresh engine worker.
 - **Buttons** (Kalofon `.btn`): 32px, padding 0 12px, radius 2px, 14px 500. Copy = primary (one per view);
   Clear, App defaults, Reset = secondary or ghost. Copy's `data-state="done"` = success tint + text,
-  `"error"` = danger tint. Disabled = 50% opacity.
+  `"error"` = danger tint. Disabled = 50% opacity. Coarse pointer: every text button is 44px tall, compact ones too
+  (Run again, App defaults, Reset, Retry); icon buttons stay 40px on phones.
 - **Output** (`#result`, read-only textbox): a tinted well (`--color-well`, a translator's output pane), no border,
   radius 2px, padding 12/16, default cursor, Kantumruy Pro `--text-khmer-lg`. Composing Latin = Roboto, accent,
   underline. A click that selects nothing puts the caret in the input. Keyboard focus = the standard 2px outline.
@@ -246,7 +263,10 @@ status bar, `height: 100dvh`, main scrolls inside.
   hover border = accent. Placeholder: dashed border, muted, `--text-body`.
 - **Top-5 chips:** border 1px, radius 3px, transparent, `--text-khmer`. Rank = mono 11px in an 18px square,
   radius 2px, `--color-selected`. First chip = tint-accent fill and border, accent text; its rank is solid
-  accent with on-accent text. "Keep as typed" = dashed border, Roboto 14px. Phones: one swipe row.
+  accent with on-accent text. "Keep as typed" = dashed border, Roboto 14px. Phones: one swipe row. No chips yet (an
+  empty field, the model loading, Basic mode, greedy only): the row keeps the chips' height and shows `#top5-hint`
+  instead, `--text-small` muted ("The top-5 appears here after a 200 ms pause in typing.", "… once the model is
+  ready.", "The top-5 is off: greedy only, in the experiment panel.", "No suggestions in Basic mode.").
 - **Sing Khmer field** (the input): a `.field` box, `--color-surface-raised`, 1px `--color-border-strong` border (hover
   `--color-text-muted`), radius 2px; the textarea inside has no border, padding 6px 10px, `--text-body` (16px on a
   coarse pointer), accent caret. Focus = accent border + 1px accent ring on the box (field focus). Trailing inside
@@ -255,9 +275,14 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **On-screen keyboard:** docs/KEYBOARD.md §4 (headless core, a skin = `--kb-*` tokens; default `media-lab`).
 - **Shortcut help** (Kalofon Dialog): native modal `<dialog>`, 520px, `--color-surface-raised`, strong border, radius
   2px, `--shadow-overlay`, scrim; title 16/600 + ghost close (`x`); a segmented control Mac | Windows & Linux to view
-  either list (opens on this device's, "this device: …" beside it; a view only, nothing saved or rebound); groups with `.label` heads, rows = keys left, words right,
+  either list (opens on this device's, "this device: …" beside it; a view only, nothing saved or rebound; the chosen
+  option in Kalofon's SegmentedControl "on" look: accent tint, tint border, accent text, not the grey of a hover);
+  groups with `.label` heads, rows = keys left, words right,
   hairlines between. Opens with `?` (outside a text field), ⌘/ or Ctrl+/, or the Shortcuts button; Esc closes and the
-  focus goes back.
+  focus goes back. Shortcut keys match the character the keyboard layout gives (`e.key`), so Ctrl / ⌘ + "-" on a
+  German, Spanish or Nordic layout stays zoom out and Dvorak's K is K; the physical key (`e.code`) only where the layout
+  gives no ASCII character (Khmer, Cyrillic, an accented letter), so the shortcuts still exist there (`isShortcutKey`,
+  keyboard/platform.ts). Ctrl+Shift+/ on a US keyboard (`e.key` "?") opens the help too.
 - **Tooltip** (Kalofon Tooltip): `--color-surface-raised`, strong border, radius 3px, `--text-small`; after 400ms hover
   or at once on keyboard focus; describes, never names.
 - **Kbd:** mono 12px, 20px high, radius 3px, `--color-hover` fill, 1px border. Combinations follow the platform:
@@ -278,7 +303,7 @@ status bar, `height: 100dvh`, main scrolls inside.
   row (min 40px, 44 coarse) is the icon + label + meta and a `chevron-down` that turns; open or closed is kept
   in `localStorage` `khmerophon.inspector.closed`. App defaults and Reset are compact secondary buttons with
   `rotate-ccw`.
-  Setting rows min 40px (44px coarse). Stepper = one bordered group, radius 2px, 32px −/+ buttons, value in
+  Setting rows min 40px (44px coarse). Stepper = one bordered group, radius 2px, 32px −/+ buttons (44px coarse), value in
   mono 500; changed = accent value and accent border. Range = `accent-color` + mono value. Greedy = Kalofon
   switch (36×20 outlined track, 12px thumb; on = accent track, 14px on-accent thumb) on the existing checkbox;
   its off outline is `--color-text-muted` (Kalofon's `--color-border-strong` is 2.7:1 on the dark surface).
@@ -302,13 +327,13 @@ status bar, `height: 100dvh`, main scrolls inside.
   phone.
 - **Icons** (everywhere, like Kalofon): Lucide outline glyphs (ISC), inlined as SVG, 16px (12px in badges),
   stroke 2, `currentColor`, `aria-hidden` next to a visible word. Set: keyboard, flask-conical (nav);
-  sun, moon (theme; `monitor` is no longer used); panel-left-close, panel-left-open, panel-right (rail and inspector);
+  sun, moon (theme); panel-left-close, panel-left-open, panel-right (rail and inspector);
   refresh-cw (update); copy, check (copied), eraser (clear); lock (privacy); circle-check, wifi-off
   (offline status); sliders-horizontal (settings), activity (latency), cpu (model load), rotate-ccw
   (app defaults, reset); chevron-down; minus, plus (steppers); external-link (credit links); parity page:
   target, table, gauge, braces (sections), check / x (Pass / Fail), circle-check / circle-alert (run done /
   failed).
-  Section labels in the workspace (TEXT, #1, TOP-5, SING KHMER) stay text-only.
+  Section labels in the workspace (KHMER, SUGGESTIONS, SING KHMER) stay text-only.
 
 ## 7. Don't
 

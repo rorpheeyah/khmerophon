@@ -12,6 +12,15 @@ function typingTarget(t: EventTarget | null): boolean {
   return t.isContentEditable || t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement;
 }
 
+function overlayOpen(): boolean {
+  if (document.querySelector('dialog[open]')) return true;
+  try {
+    return document.querySelector(':popover-open') !== null;
+  } catch {
+    return false; // a browser without the popover API has no open popover
+  }
+}
+
 export function initShell(): void {
   const root = document.documentElement;
   const toggle = document.getElementById('rail-toggle') as HTMLButtonElement | null;
@@ -50,6 +59,7 @@ export function initShell(): void {
   document.addEventListener('keydown', (e) => {
     if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || narrow.matches) return;
     if (typingTarget(e.target)) return; // "[" typed into the Sing Khmer field stays a character
+    if (overlayOpen()) return; // the shortcut help or the accent picker is open: the key is not for the page behind
     e.preventDefault();
     flip();
   });

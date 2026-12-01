@@ -28,8 +28,8 @@
           </ul>
         </nav>
         <div class="rail-foot">
-          <button class="rail-item" id="theme" type="button"><i data-icon="sun"></i><span class="rail-label">Light</span></button>
-          <button class="rail-item" id="accent" type="button"><span class="accent-dot" aria-hidden="true"></span><span class="rail-label">Blue</span></button>
+          <button class="rail-item" id="theme" type="button"><i data-icon="sun"></i><span class="rail-label">Light</span><span class="rail-suffix" aria-hidden="true">theme</span></button>
+          <button class="rail-item" id="accent" type="button"><span class="accent-dot" aria-hidden="true"></span><span class="rail-label">Blue</span><span class="rail-suffix" aria-hidden="true">accent</span></button>
           <button class="rail-item rail-toggle" id="rail-toggle" type="button" aria-controls="rail" aria-expanded="true" aria-keyshortcuts="["><i data-icon="panel-left-close"></i><span class="rail-label">Collapse</span><kbd class="rail-kbd" aria-hidden="true">[</kbd></button>
         </div>
       </aside>
@@ -62,16 +62,15 @@
             </div>
 
             <div class="block suggestions">
-              <div class="toolbar">
-                <span class="label">#1</span>
+              <div class="toolbar sugg-bar">
+                <span class="label">Suggestions</span>
                 <span id="best-meta" class="meta"></span>
-                <span class="spacer"></span>
-                <span class="label">Top-5</span>
                 <span id="top5-meta" class="meta"></span>
               </div>
               <button id="best" class="best placeholder" type="button" disabled aria-describedby="best-hint">Type Sing Khmer below</button>
               <span id="best-hint" class="sr-only">Insert the first suggestion</span>
-              <ol id="top5" class="chips" aria-label="Suggestions"></ol>
+              <ol id="top5" class="chips" aria-label="Top-5 suggestions"></ol>
+              <p id="top5-hint" class="chips-hint">The top-5 appears here once the model is ready.</p>
             </div>
 
             <div class="block input-block">
@@ -208,7 +207,7 @@
       <footer class="statusbar" aria-label="Status">
         <div class="sb-cell"><span id="model-status" class="sb-item status" data-state="loading" role="status">Loading model… you can type already</span></div>
         <div class="sb-cell sb-offline"><span class="sb-item"><span id="offline-status" class="pill" hidden></span></span></div>
-        <div class="sb-cell sb-glance"><span id="panel-glance" class="sb-item meta glance"></span></div>
+        <div class="sb-cell sb-glance"><span id="panel-glance" class="sb-item meta glance"></span><span id="latency-glance" class="sb-item meta glance" hidden></span></div>
         <div class="sb-fill"></div>
         <div class="sb-cell sb-end"><p class="sb-item privacy"><i data-icon="lock"></i><span>Nothing you type leaves this page.</span></p></div>
         <div class="sb-cell sb-end sb-credits"><p class="sb-item credits" title="Model: akkhara-mini by Ing Muyleang (Apache-2.0). Khmerophon is a fork of Akkhara Keyboard by Ing Muyleang."><span>

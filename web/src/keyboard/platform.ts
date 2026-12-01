@@ -73,6 +73,17 @@ export function isMod(e: { readonly ctrlKey: boolean; readonly metaKey: boolean 
   return platform === 'mac' ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
 }
 
+/**
+ * Whether a shortcut's key was pressed (`char` lower case, `code` its key on a US keyboard). By the character the
+ * layout gives (e.key), so Ctrl / ⌘ + "-" on a German, Spanish or Nordic keyboard (the US slash key) stays zoom out
+ * and Dvorak's K is K; by the physical key (e.code) only when the layout gives no ASCII character there (Khmer,
+ * Cyrillic, an accented letter, a dead key ...), so the shortcut still exists on those keyboards.
+ */
+export function isShortcutKey(e: { readonly key: string; readonly code: string }, char: string, code: string): boolean {
+  if (e.key.length === 1 && e.key.charCodeAt(0) < 0x80) return e.key.toLowerCase() === char;
+  return e.code === code;
+}
+
 /** aria-keyshortcuts value ("Meta+K" / "Control+K"). */
 export function ariaShortcut(tokens: readonly KeyToken[], platform: Platform): string {
   const aria: Record<string, string> = { mod: platform === 'mac' ? 'Meta' : 'Control', alt: 'Alt', shift: 'Shift' };

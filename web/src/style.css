@@ -550,6 +550,13 @@ kbd {
 }
 .block { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--leading-title); }
+/* the suggestions' row: one line always (a second line while typing would move the field); the timings give way first
+   (the top-5's, at the right end, before the #1's), cut with an ellipsis on a narrow phone */
+.sugg-bar { flex-wrap: nowrap; }
+.sugg-bar .label { flex: none; }
+.sugg-bar .meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sugg-bar #best-meta { flex: 0 1 auto; }
+.sugg-bar #top5-meta { flex: 0 100 auto; margin-inline-start: auto; }
 .loading-line { display: none; font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-secondary); }
 
 /* the Khmer output: a tinted well you read and copy from, not a field (no border, no caret look; a click that
@@ -673,6 +680,17 @@ kbd {
 .chip:not(:disabled):hover { border-color: var(--color-accent); }
 .chip:disabled { cursor: default; }
 .chips.stale .chip:not(.keep) { opacity: var(--opacity-stale-chip); }
+/* no chips yet: the row keeps its height (the field below does not jump on the first key) and says what comes there */
+.chips:empty { display: none; }
+.chips-hint {
+  display: none;
+  align-items: center;
+  min-height: max(var(--chip-height), var(--target-min));
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  color: var(--color-text-muted);
+}
+.chips:empty + .chips-hint { display: flex; }
 
 /* Sing Khmer field: the input. The border, focus ring and the keyboard button are on its .field box (typing.css) */
 .sing {
@@ -1011,6 +1029,7 @@ pre.json {
 .data-table td.num, .data-table td.mono { font-family: var(--font-mono); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
 .data-table td.km-cell.wide { min-width: var(--km-cell-wide); white-space: normal; }
 .data-table td.mark { width: 1%; }
+.data-table td.words { font-size: var(--text-small); line-height: var(--leading-small); } /* Speed: a name per row */
 .data-table .empty { color: var(--color-text-muted); }
 .data-table tr.group > th { padding-top: var(--space-3); font-weight: 500; border-top: var(--border-width) solid var(--color-border); }
 .data-table tbody tr.group:first-child > th { padding-top: var(--cell-pad-y); border-top: 0; }
@@ -1135,6 +1154,7 @@ pre.json {
   .data-table td.km-cell.wide { white-space: nowrap; }
   .statusbar { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
   .sb-item { white-space: normal; padding-block: var(--space-2); }
+  .sb-cell:first-child { max-width: none; } /* its own row with the offline badge: "Model ready in 571 ms" on one line */
   .sb-cell.sb-end { flex: 1 1 100%; border-inline-start: 0; border-top: var(--border-width) solid var(--color-border); }
   .sb-fill { display: none; }
 }
@@ -1144,6 +1164,9 @@ pre.json {
 }
 @media (pointer: coarse) {
   .fine-only { display: none; }
+  /* every text button is a 44px target on a touch screen, compact ones too (Run again, App defaults, Reset, Retry) */
+  .btn:not(.icon-btn) { min-height: var(--target-coarse); }
+  .stepper button { width: var(--target-coarse); height: calc(var(--target-coarse) - 2 * var(--border-width)); }
   .sing { font-size: var(--text-input-coarse); line-height: var(--leading-input-coarse); min-height: calc(var(--leading-input-coarse) + 2 * var(--field-pad-y)); }
   .range input { height: var(--target-coarse); }
   /* the switch keeps its look; its hit area grows to 44px tall */

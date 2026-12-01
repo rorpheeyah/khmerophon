@@ -1,7 +1,7 @@
 /**
  * Accent colour (docs/DESIGN.md §2, §6): a per-viewer preference from a few presets, kept in this browser
  * (localStorage khmerophon.accent; blue, the default, is not stored) and applied before first paint by the inline
- * script in each page's <head> as data-accent on <html>. The colours live in styles/appearance.css only.
+ * script in index.html's <head> as data-accent on <html>. The colours live in styles/appearance.css only.
  *
  * The picker (Kalofon Popover + SegmentedControl keys + Menu rows): the rail-foot button opens a non-modal popover
  * holding a radio group. Focus goes to the chosen colour; arrows (and Home / End) move the choice and apply it at
@@ -94,7 +94,7 @@ export function initAccentPicker(trigger: HTMLButtonElement): void {
       r.tabIndex = on ? 0 : -1;
     });
     trigger.querySelector('.rail-label')!.textContent = nameOf(id);
-    trigger.setAttribute('aria-label', `Accent colour: ${nameOf(id)}`);
+    trigger.setAttribute('aria-label', `${nameOf(id)} accent colour`); // holds the words on screen, "Blue accent"
     trigger.title = `Accent colour: ${nameOf(id)}`;
   };
   const pick = (i: number): void => {

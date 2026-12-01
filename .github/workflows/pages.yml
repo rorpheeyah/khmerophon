@@ -99,6 +99,12 @@ jobs:
         working-directory: web
         run: npm ci --ignore-scripts
 
+      - name: Accent contrast (every preset, light and dark, >= 4.5:1; docs/DESIGN.md §2)
+        working-directory: web
+        run: |
+          echo "# Accent contrast" >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent contrast | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Model files into the site (web/public/models/akkhara-mini)
         working-directory: web
         run: npm run model
@@ -152,10 +158,24 @@ jobs:
             grep -lqF "$(basename "${wasm[0]}")" assets/*.js || err "no script in assets/ refers to ${wasm[0]}"
             echo "wasm=${wasm[0]}" >> "$GITHUB_OUTPUT"
           fi
-          # base path and Content-Security-Policy in every page
+          # Content-Security-Policy in every page; the app page loads its script and styles from the base path;
+          # parity.html is only a redirect to ./#parity (old links), so it must stay one and load no app code
           for page in *.html; do
-            grep -qF "=\"${KHMEROPHON_BASE}assets/" "$page" || err "$page does not load its assets from ${KHMEROPHON_BASE}assets/"
             grep -qF 'http-equiv="Content-Security-Policy"' "$page" || err "$page has no Content-Security-Policy"
+          done
+          grep -qE "<script type=\"module\"[^>]* src=\"${KHMEROPHON_BASE}assets/[^\"]+\.js\"" index.html \
+            || err "index.html does not load its module script from ${KHMEROPHON_BASE}assets/"
+          grep -qE "<link rel=\"stylesheet\"[^>]* href=\"${KHMEROPHON_BASE}assets/[^\"]+\.css\"" index.html \
+            || err "index.html does not load its stylesheet from ${KHMEROPHON_BASE}assets/"
+          grep -qF "location.replace('./' + location.search + '#parity')" parity.html \
+            || err "parity.html does not redirect to ./#parity"
+          grep -qF 'http-equiv="refresh" content="0; url=./#parity"' parity.html \
+            || err "parity.html has no no-script redirect to ./#parity"
+          if grep -qE '<script[^>]+src=|rel="stylesheet"' parity.html; then
+            err "parity.html loads app code (it is a redirect page)"
+          fi
+          for page in *.html; do
+            case "$page" in index.html|parity.html) ;; *) err "$page: a new page, add it to this check" ;; esac
           done
           {
             echo "## web/dist (base \`$KHMEROPHON_BASE\`, $(du -sh . | cut -f1))"

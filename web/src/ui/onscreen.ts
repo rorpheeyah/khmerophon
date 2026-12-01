@@ -14,7 +14,7 @@
 import { KeyboardCore, type KeyAction } from '../keyboard/core';
 import { KeyboardView, mirrorPhysicalKeys } from '../keyboard/dom';
 import { getLayout } from '../keyboard/layouts';
-import { ariaShortcut, shortcutText } from '../keyboard/platform';
+import { ariaShortcut, isShortcutKey, shortcutText } from '../keyboard/platform';
 import { KEYBOARD_SHORTCUT, keys } from './shortcuts';
 import { refreshTooltip, tooltip } from './tooltip';
 
@@ -60,7 +60,8 @@ export class OnScreenKeyboard {
     tooltip(toggle, () => this.tip());
     keys.watch((p) => toggle.setAttribute('aria-keyshortcuts', ariaShortcut(KEYBOARD_SHORTCUT, p)));
     document.addEventListener('keydown', (e) => {
-      if (e.defaultPrevented || e.isComposing || e.code !== 'KeyK' || e.altKey || e.shiftKey || !keys.isMod(e)) return;
+      if (e.defaultPrevented || e.isComposing || e.altKey || e.shiftKey || !keys.isMod(e)) return;
+      if (!isShortcutKey(e, 'k', 'KeyK')) return;
       if (document.querySelector('dialog[open]')) return;
       if ((document.body.dataset['view'] ?? 'playground') !== 'playground') return; // hidden in other views
       e.preventDefault();
