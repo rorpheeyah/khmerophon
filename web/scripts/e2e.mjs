@@ -17,6 +17,15 @@
  *   paste           a pasted sentence follows the same rules (#1 before ",", the rest stays Latin)
  *   settings        beam size 3 and chunk size 4 in the panel: still converts (short and chunked input)
  *   greedy only     #1 without a top-5 list, then back to the app defaults
+ *   keyboard tap    phone: the on-screen keyboard is shown by default (inputmode none); tapping its keys types like
+ *                   real keys (#1, a mark, backspace into the text, caret kept, focus stays, Shift once)
+ *   keyboard toggle the button hides / shows it, the choice survives a reload
+ *   desktop keys    desktop (Windows keys): hidden by default, Ctrl+K shows it, a held physical key and Shift light
+ *                   their on-screen key and layer
+ *   help (Windows)  "?" outside the field and Ctrl+/ in it open the shortcut help with Ctrl / Alt labels; "?" typed
+ *                   in the field stays a mark; Esc closes it and gives the focus back
+ *   help (Mac)      Mac keys: ⌘K, ⌥ labels, Return; viewing the Windows list changes nothing (⌘K still works,
+ *                   nothing stored); Option+1 (e.key "¡", e.code Digit1) picks suggestion 1
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
@@ -95,15 +104,19 @@ async function main() {
   const requests = [];
   const foreign = [];
   const pageErrors = [];
-  context.on('request', (r) => requests.push({ url: r.url(), type: r.resourceType(), sw: Boolean(r.serviceWorker()) }));
-  await context.route((u) => !['data:', 'blob:'].includes(u.protocol) && u.origin !== origin, (route) => {
-    foreign.push(route.request().url());
-    return route.abort('blockedbyclient');
-  });
+  const watchContext = async (ctx) => {
+    ctx.on('request', (r) => requests.push({ url: r.url(), type: r.resourceType(), sw: Boolean(r.serviceWorker()) }));
+    await ctx.route((u) => !['data:', 'blob:'].includes(u.protocol) && u.origin !== origin, (route) => {
+      foreign.push(route.request().url());
+      return route.abort('blockedbyclient');
+    });
+  };
   const watch = (p, label) => {
     p.on('pageerror', (e) => pageErrors.push(`${label}: ${e.message}`));
     p.on('console', (m) => { if (m.type() === 'error') pageErrors.push(`${label}: console.error: ${m.text()}`); });
   };
+
+  await watchContext(context);
 
   const checks = [];
   const out = { site: siteUrl, load: null, latency: null, offline: null, screenshots: [] };
@@ -160,6 +173,24 @@ async function main() {
     fail(`stepper ${key} did not reach ${target}`);
   };
   const waitApplied = (part) => page.waitForFunction((p) => document.getElementById('applied')?.textContent.includes(p), part, { timeout: 10_000 });
+  const clearText = async (p) => { if (await p.locator('#clear').isEnabled()) await p.locator('#clear').click(); };
+  const tapKey = (p, id) => p.locator(`#kbd .kb-key[data-key="${id}"]`).tap();
+  const keyId = (ch) => ({ ' ': 'space', '.': 'period', ',': 'comma', '?': 'question', '"': 'quote', '!': 'exclam' })[ch] ?? ch;
+  const kbState = (p) => p.evaluate(() => ({
+    shown: document.getElementById('kbd-toggle').getAttribute('aria-pressed') === 'true',
+    hidden: document.getElementById('kbd').hidden,
+    inputMode: document.getElementById('sing').inputMode,
+    stored: localStorage.getItem('khmerophon.keyboard'),
+    layer: document.getElementById('kbd').dataset.layer ?? null,
+    lit: [...document.querySelectorAll('#kbd .kb-key[data-pressed]')].map((e) => e.dataset.key),
+    focus: document.activeElement?.id ?? null,
+  }));
+  /** Pretend to be a Mac or a Windows PC (navigator.platform and userAgentData), before the page's scripts run. */
+  const asPlatform = (p) => {
+    const mac = p === 'mac';
+    Object.defineProperty(Navigator.prototype, 'platform', { get: () => (mac ? 'MacIntel' : 'Win32') });
+    Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => ({ platform: mac ? 'macOS' : 'Windows', mobile: false, brands: [] }) });
+  };
 
   try {
     await check('load', async () => {
@@ -288,6 +319,175 @@ async function main() {
       await page.locator('#clear').click();
       return { best, top5Label: meta };
     });
+
+    await check('keyboard tap', async () => {
+      let st = await kbState(page);
+      if (!st.shown || st.hidden) fail('touch device: the on-screen keyboard is not shown by default');
+      if (st.inputMode !== 'none') fail(`inputmode "${st.inputMode}" while the on-screen keyboard is shown`);
+      await clearText(page);
+      for (const ch of 'nh tv psar') await tapKey(page, keyId(ch));
+      const r = await waitTop5('nh tv psar');
+      if (r.best !== KHMER) fail(`#1 after tapping keys: "${r.best}"`);
+      st = await kbState(page);
+      if (st.focus !== 'sing') fail(`focus went to ${st.focus}`);
+      await tapKey(page, 'period'); // a mark inserts the #1, like the real "." key
+      await page.waitForFunction((t) => document.getElementById('result').dataset.text === t, `${KHMER}.`, { timeout: 5000 })
+        .catch(async () => fail(`after tapping ".": "${await resultText()}"`));
+      await tapKey(page, 'backspace'); // empty field: deletes from the text
+      if ((await resultText()) !== KHMER) fail(`after tapping backspace: "${await resultText()}"`);
+      await tapKey(page, 't');
+      await tapKey(page, 'v');
+      await sing.evaluate((e) => e.setSelectionRange(1, 1));
+      await tapKey(page, 'a'); // typed at the caret, caret after it
+      const caret = await sing.evaluate((e) => ({ v: e.value, at: e.selectionStart }));
+      if (caret.v !== 'tav' || caret.at !== 2) fail(`typing at the caret: "${caret.v}" caret ${caret.at}`);
+      await tapKey(page, 'backspace'); // in the Latin: deletes before the caret
+      if ((await sing.inputValue()) !== 'tv') fail(`backspace in the field: "${await sing.inputValue()}"`);
+      await sing.evaluate((e) => e.setSelectionRange(2, 2));
+      await tapKey(page, 'shift');
+      st = await kbState(page);
+      if (st.layer !== 'shift') fail(`Shift: layer ${st.layer}`);
+      await tapKey(page, 'k');
+      st = await kbState(page);
+      if ((await sing.inputValue()) !== 'tvK' || st.layer !== 'base') fail(`Shift once: "${await sing.inputValue()}", layer ${st.layer}`);
+      if (st.focus !== 'sing') fail(`focus went to ${st.focus}`);
+      await clearText(page); // the text and the Latin in the field
+      return { text: KHMER, caret };
+    });
+
+    await check('keyboard toggle', async () => {
+      await page.locator('#kbd-toggle').tap();
+      let st = await kbState(page);
+      if (st.shown || !st.hidden || st.inputMode !== 'text' || st.stored !== 'hidden') fail(`hide: ${JSON.stringify(st)}`);
+      await page.waitForTimeout(600); // a tap must not leave the mouse-hover tooltip behind
+      if (await page.locator('#tooltip:not([hidden])').count()) fail('a tooltip stayed after a tap');
+      await page.reload({ waitUntil: 'load' });
+      await waitReady();
+      st = await kbState(page);
+      if (st.shown || !st.hidden) fail('hidden keyboard came back after a reload');
+      await page.locator('#kbd-toggle').tap();
+      st = await kbState(page);
+      if (!st.shown || st.hidden || st.inputMode !== 'none' || st.stored !== 'shown') fail(`show: ${JSON.stringify(st)}`);
+      return st;
+    });
+
+    // desktop: a mouse, a physical keyboard; Windows keys first, then a Mac
+    const desk = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light', serviceWorkers: 'block' });
+    await watchContext(desk);
+    const pc = await desk.newPage();
+    watch(pc, 'index.html (desktop, Windows keys)');
+    await pc.addInitScript(asPlatform, 'pc');
+    const pcSing = pc.locator('#sing');
+    const helpText = (p) => p.locator('#help-body').innerText();
+
+    await check('desktop keys', async () => {
+      await pc.goto(siteUrl, { waitUntil: 'load' });
+      await pc.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
+      let st = await kbState(pc);
+      if (st.shown || !st.hidden) fail('mouse device: the on-screen keyboard is shown by default');
+      await pcSing.focus();
+      await pc.keyboard.press('Control+KeyK');
+      st = await kbState(pc);
+      if (!st.shown || st.stored !== 'shown' || st.focus !== 'sing') fail(`Ctrl+K: ${JSON.stringify(st)}`);
+      await pc.keyboard.down('a');
+      st = await kbState(pc);
+      if (!st.lit.includes('a')) fail(`held "a" lights ${JSON.stringify(st.lit)}`);
+      await pc.keyboard.up('a');
+      await pc.waitForFunction(() => !document.querySelector('#kbd .kb-key[data-pressed]'), null, { timeout: 2000 })
+        .catch(() => fail('"a" still lit after keyup'));
+      await pc.keyboard.down('Shift');
+      await pc.keyboard.down('B');
+      st = await kbState(pc);
+      const cap = await pc.locator('#kbd .kb-key[data-key="b"] .kb-cap').textContent();
+      if (st.layer !== 'shift' || !st.lit.includes('shift') || !st.lit.includes('b') || cap !== 'B') fail(`Shift+B: ${JSON.stringify(st)}, cap "${cap}"`);
+      await pc.keyboard.up('B');
+      await pc.keyboard.up('Shift');
+      st = await kbState(pc);
+      if (st.layer !== 'base') fail(`layer after Shift up: ${st.layer}`);
+      if ((await pcSing.inputValue()) !== 'aB') fail(`typed "${await pcSing.inputValue()}"`);
+      await pcSing.press('Backspace');
+      await pcSing.press('Backspace');
+      await pc.evaluate(() => document.activeElement?.blur());
+      await pc.waitForTimeout(300);
+      out.screenshots.push(relative(web, join(args.shots, 'desktop-keyboard-light.png')));
+      await pc.screenshot({ path: join(args.shots, 'desktop-keyboard-light.png') });
+      await pc.emulateMedia({ colorScheme: 'dark' });
+      await pc.waitForTimeout(300);
+      out.screenshots.push(relative(web, join(args.shots, 'desktop-keyboard-dark.png')));
+      await pc.screenshot({ path: join(args.shots, 'desktop-keyboard-dark.png') });
+      await pc.emulateMedia({ colorScheme: 'light' });
+      return { default: 'hidden', ctrlK: 'shown' };
+    });
+
+    await check('help (Windows)', async () => {
+      const hint = await pc.locator('#sing-hint').innerText();
+      if (!/Alt\s*\+\s*1/.test(hint) || !hint.includes('Enter')) fail(`hint: ${hint}`);
+      if ((await pc.locator('#kbd-toggle').getAttribute('aria-keyshortcuts')) !== 'Control+K') fail('aria-keyshortcuts');
+      await pc.locator('#kbd-toggle').focus(); // out of the field, on a control
+      await pc.keyboard.press('?');
+      if (!(await pc.locator('#help').evaluate((d) => d.open))) fail('"?" outside the field did not open the help');
+      const t = await helpText(pc);
+      for (const w of ['Ctrl', 'Alt', 'Enter', 'Backspace']) if (!t.includes(w)) fail(`help has no "${w}"`);
+      if (/[⌘⌥]/.test(t)) fail('Mac symbols on Windows');
+      await pc.keyboard.press('Escape');
+      if (await pc.locator('#help').evaluate((d) => d.open)) fail('Esc did not close the help');
+      if ((await pc.evaluate(() => document.activeElement?.id)) !== 'kbd-toggle') fail('focus not given back');
+      await pcSing.focus();
+      await pcSing.press('?'); // in the field "?" is a mark, not the help
+      if (await pc.locator('#help').evaluate((d) => d.open)) fail('"?" in the field opened the help');
+      if ((await pc.locator('#result').evaluate((e) => e.dataset.text)) !== '?') fail('"?" in the empty field is not a mark');
+      await pc.keyboard.press('Control+Slash');
+      if (!(await pc.locator('#help').evaluate((d) => d.open))) fail('Ctrl+/ did not open the help');
+      await pc.keyboard.press('Escape');
+      await pc.waitForTimeout(100); // the dialog's close event comes a task later
+      if ((await pc.evaluate(() => document.activeElement?.id)) !== 'sing') fail('focus not back in the field');
+      await clearText(pc);
+      return { hint };
+    });
+
+    await check('help (Mac)', async () => {
+      const mac = await desk.newPage();
+      watch(mac, 'index.html (desktop, Mac keys)');
+      await mac.addInitScript(asPlatform, 'mac');
+      await mac.goto(siteUrl, { waitUntil: 'load' });
+      await mac.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
+      const ms = mac.locator('#sing');
+      const hint = await mac.locator('#sing-hint').innerText();
+      if (!hint.includes('⌥') || !hint.includes('Return')) fail(`hint: ${hint}`);
+      if ((await mac.locator('#kbd-toggle').getAttribute('aria-keyshortcuts')) !== 'Meta+K') fail('aria-keyshortcuts');
+      await mac.locator('#help-open').click();
+      let t = await helpText(mac);
+      for (const w of ['⌘', '⌥', 'Return', 'Delete']) if (!t.includes(w)) fail(`Mac help has no "${w}"`);
+      if (!(await mac.locator('#help-platform-mac').isChecked())) fail('Mac not chosen');
+      await mac.waitForTimeout(300);
+      out.screenshots.push(relative(web, join(args.shots, 'desktop-help-mac.png')));
+      await mac.screenshot({ path: join(args.shots, 'desktop-help-mac.png') });
+      await mac.locator('label[for="help-platform-pc"]').click(); // look at the other keyboard: a view only
+      t = await helpText(mac);
+      if (!t.includes('Ctrl') || /[⌘⌥]/.test(t)) fail('switch to Windows keys');
+      await mac.keyboard.press('Escape');
+      await ms.focus(); // straight back to typing: the dialog's late close event must not take the focus back
+      const before = (await kbState(mac)).shown; // kept from the Windows page: same browser storage
+      await mac.keyboard.press('Meta+KeyK'); // still ⌘K after viewing the Windows list
+      if ((await kbState(mac)).shown === before) fail('⌘K did not toggle the keyboard after viewing the Windows keys');
+      if (!(await mac.locator('#sing-hint').innerText()).includes('⌥')) fail('hint changed after viewing the Windows keys');
+      if (await mac.evaluate(() => Object.keys(localStorage).some((k) => k !== 'khmerophon.keyboard' && k.startsWith('khmerophon.k')))) {
+        fail('the platform view was stored');
+      }
+      await mac.locator('#help-open').click();
+      if (!(await mac.locator('#help-platform-mac').isChecked())) fail('the help did not reopen on Mac keys');
+      await mac.keyboard.press('Escape');
+      await ms.focus();
+      await ms.pressSequentially('nh tv psar', { delay: 70 });
+      await mac.waitForFunction((x) => document.getElementById('top5')?.dataset.for === x, 'nh tv psar', { timeout: 20_000 });
+      // Option+1 on a Mac: e.key is "¡", the physical key is Digit1
+      const prevented = await ms.evaluate((e) => !e.dispatchEvent(new KeyboardEvent('keydown', { key: '¡', code: 'Digit1', altKey: true, bubbles: true, cancelable: true })));
+      const text = await mac.locator('#result').evaluate((e) => e.dataset.text);
+      if (!prevented || text !== KHMER) fail(`Option+1: prevented ${prevented}, text "${text}"`);
+      await mac.close();
+      return { hint, optionOne: text };
+    });
+    await desk.close();
 
     await check('latency readout', async () => {
       await page.locator('#lat-reset').click();

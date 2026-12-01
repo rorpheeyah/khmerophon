@@ -135,8 +135,8 @@ status bar, `height: 100dvh`, main scrolls inside.
 │ [▣] Khmerophon│ Playground  Sing Khmer to Khmer script   [Update] [▯ panel]│
 │───────────────├──────────────────────────────────────┬──────────────────┤
 │ ⌨ Playground  │ workspace (padding 16, max 880)     ⋮│ inspector 320    │
-│ ✓ Parity check│  TEXT                  [Clear][Copy] │ ⚙ SETTINGS       │
-│               │  result · #1 · TOP-5 · SING KHMER    │ ∿ LATENCY        │
+│ ✓ Parity check│  KHMER output          [Clear][Copy] │ ⚙ SETTINGS       │
+│               │  output · #1 · TOP-5 · SING KHMER ⌨  │ ∿ LATENCY        │
 │───────────────│                                      │ ▤ MODEL LOAD     │
 │ ☀ Light       │                                      │                  │
 │ ■ Blue        │                                      │                  │
@@ -184,11 +184,15 @@ status bar, `height: 100dvh`, main scrolls inside.
   `h1` for screen readers only; the active nav item's 2px accent bar sits under the icon instead of on the left.
 - **Workspace** (top to bottom, max 880px, gap 16px; 12px on phones):
   1. *Phones, while loading only:* a status line (dot + "Loading model… you can type already").
-  2. *Text toolbar:* `TEXT` label, then Clear (secondary, `eraser`) and Copy (primary, `copy`; `check` while
-     "Copied"), then the text box under it.
+  2. *Output:* `KHMER` label + mono meta "output", then Clear (secondary, `eraser`) and Copy (primary, `copy`;
+     `check` while "Copied"); the output under it reads as output, not a field (W1.1, owner #2).
   3. *Suggestions*, read like the keyboard's candidate bar: one header row (`#1` + its meta on the left,
      `TOP-5` + its meta on the right), the #1, and the top-5 strip right under it.
-  4. *Input:* `SING KHMER` label, the field, the key hints.
+  4. *Input:* `SING KHMER` label + mono meta "type here, in Latin letters", the field with the on-screen keyboard
+     button inside it, the on-screen keyboard under the field when shown (docs/KEYBOARD.md), then the key hints
+     with a Shortcuts button at their end.
+  Order: the text flows up, like a chat composer: what you type (bottom, next to the keys), the choices above it,
+  the document on top.
   The settings glance and the model and offline states live in the status bar, not in the workspace.
 - **Status bar** (Kalofon `StatusBar`, 32px, `--color-surface`, top border, `--text-small`, cells split by
   1px borders): model status (dot + words), offline status, the settings glance in mono, a flexible fill,
@@ -221,16 +225,30 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **Buttons** (Kalofon `.btn`): 32px, padding 0 12px, radius 2px, 14px 500. Copy = primary (one per view);
   Clear, App defaults, Reset = secondary or ghost. Copy's `data-state="done"` = success tint + text,
   `"error"` = danger tint. Disabled = 50% opacity.
-- **Text box** (`#result`): `--color-surface-raised`, 1px border, radius 2px, Kantumruy Pro `--text-khmer-lg`.
-  Composing Latin = Roboto, accent, underline.
+- **Output** (`#result`, read-only textbox): a tinted well (`--color-well`, a translator's output pane), no border,
+  radius 2px, padding 12/16, default cursor, Kantumruy Pro `--text-khmer-lg`. Composing Latin = Roboto, accent,
+  underline. A click that selects nothing puts the caret in the input. Keyboard focus = the standard 2px outline.
 - **#1** (`#best`): `--tint-accent` fill, `--tint-accent-border`, radius 2px, accent text, `--km-best`;
   hover border = accent. Placeholder: dashed border, muted, `--text-body`.
 - **Top-5 chips:** border 1px, radius 3px, transparent, `--text-khmer`. Rank = mono 11px in an 18px square,
   radius 2px, `--color-selected`. First chip = tint-accent fill and border, accent text; its rank is solid
   accent with on-accent text. "Keep as typed" = dashed border, Roboto 14px. Phones: one swipe row.
-- **Sing Khmer field:** transparent, 1px border, radius 2px, padding 6px 10px, `--text-body` (16px on a coarse pointer). Focus =
-  accent border + 1px accent ring (field focus). Other focusable things: 2px accent outline, 2px offset.
-- **Kbd:** mono 12px, 20px high, radius 3px, `--color-hover` fill, 1px border.
+- **Sing Khmer field** (the input): a `.field` box, `--color-surface-raised`, 1px `--color-border-strong` border (hover
+  `--color-text-muted`), radius 2px; the textarea inside has no border, padding 6px 10px, `--text-body` (16px on a
+  coarse pointer), accent caret. Focus = accent border + 1px accent ring on the box (field focus). Trailing inside
+  it: the on-screen keyboard button (32px, 44px coarse; ghost; `keyboard` icon; `aria-pressed`; on = accent tint;
+  tooltip "Show / Hide the on-screen keyboard (⌘K / Ctrl+K)"). Other focusable things: 2px accent outline, 2px offset.
+- **On-screen keyboard:** docs/KEYBOARD.md §4 (headless core, a skin = `--kb-*` tokens; default `media-lab`).
+- **Shortcut help** (Kalofon Dialog): native modal `<dialog>`, 520px, `--color-surface-raised`, strong border, radius
+  2px, `--shadow-overlay`, scrim; title 16/600 + ghost close (`x`); a segmented control Mac | Windows & Linux to view
+  either list (opens on this device's, "this device: …" beside it; a view only, nothing saved or rebound); groups with `.label` heads, rows = keys left, words right,
+  hairlines between. Opens with `?` (outside a text field), ⌘/ or Ctrl+/, or the Shortcuts button; Esc closes and the
+  focus goes back.
+- **Tooltip** (Kalofon Tooltip): `--color-surface-raised`, strong border, radius 3px, `--text-small`; after 400ms hover
+  or at once on keyboard focus; describes, never names.
+- **Kbd:** mono 12px, 20px high, radius 3px, `--color-hover` fill, 1px border. Combinations follow the platform:
+  ⌘ K side by side on a Mac (symbols in the system font, 14px, with their names for screen readers), Ctrl + K
+  elsewhere; one list in `web/src/ui/shortcuts.ts` feeds the help, the hint and the tooltips.
 - **Accent picker** (Kalofon `Popover` + `SegmentedControl` keys + `Menu` rows; `web/src/ui/accent.ts`): the rail
   button has `aria-haspopup="dialog"` and `aria-expanded`, a `--color-selected` fill while open. The popover is a
   non-modal `role="dialog"` in the top layer (`popover="manual"`), right of the rail (bottom edges aligned) from

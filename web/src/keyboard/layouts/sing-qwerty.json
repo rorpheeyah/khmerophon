@@ -1,0 +1,55 @@
+{
+  "format": "khmerophon-layout/1",
+  "id": "sing-qwerty",
+  "name": "Sing Khmer",
+  "description": "Latin QWERTY for Sing Khmer, with the marks that insert the #1: , . ? \" !",
+  "lang": "km-Latn",
+  "layers": ["base", "shift"],
+  "rows": [
+    [
+      { "id": "q", "out": { "base": "q", "shift": "Q" }, "code": "KeyQ" },
+      { "id": "w", "out": { "base": "w", "shift": "W" }, "code": "KeyW" },
+      { "id": "e", "out": { "base": "e", "shift": "E" }, "code": "KeyE" },
+      { "id": "r", "out": { "base": "r", "shift": "R" }, "code": "KeyR" },
+      { "id": "t", "out": { "base": "t", "shift": "T" }, "code": "KeyT" },
+      { "id": "y", "out": { "base": "y", "shift": "Y" }, "code": "KeyY" },
+      { "id": "u", "out": { "base": "u", "shift": "U" }, "code": "KeyU" },
+      { "id": "i", "out": { "base": "i", "shift": "I" }, "code": "KeyI" },
+      { "id": "o", "out": { "base": "o", "shift": "O" }, "code": "KeyO" },
+      { "id": "p", "out": { "base": "p", "shift": "P" }, "code": "KeyP" }
+    ],
+    [
+      { "id": "gap-a", "kind": "gap", "width": 0.5 },
+      { "id": "a", "out": { "base": "a", "shift": "A" }, "code": "KeyA" },
+      { "id": "s", "out": { "base": "s", "shift": "S" }, "code": "KeyS" },
+      { "id": "d", "out": { "base": "d", "shift": "D" }, "code": "KeyD" },
+      { "id": "f", "out": { "base": "f", "shift": "F" }, "code": "KeyF" },
+      { "id": "g", "out": { "base": "g", "shift": "G" }, "code": "KeyG" },
+      { "id": "h", "out": { "base": "h", "shift": "H" }, "code": "KeyH" },
+      { "id": "j", "out": { "base": "j", "shift": "J" }, "code": "KeyJ" },
+      { "id": "k", "out": { "base": "k", "shift": "K" }, "code": "KeyK" },
+      { "id": "l", "out": { "base": "l", "shift": "L" }, "code": "KeyL" },
+      { "id": "gap-l", "kind": "gap", "width": 0.5 }
+    ],
+    [
+      { "id": "shift", "kind": "shift", "width": 1.5, "code": ["ShiftLeft", "ShiftRight"] },
+      { "id": "z", "out": { "base": "z", "shift": "Z" }, "code": "KeyZ" },
+      { "id": "x", "out": { "base": "x", "shift": "X" }, "code": "KeyX" },
+      { "id": "c", "out": { "base": "c", "shift": "C" }, "code": "KeyC" },
+      { "id": "v", "out": { "base": "v", "shift": "V" }, "code": "KeyV" },
+      { "id": "b", "out": { "base": "b", "shift": "B" }, "code": "KeyB" },
+      { "id": "n", "out": { "base": "n", "shift": "N" }, "code": "KeyN" },
+      { "id": "m", "out": { "base": "m", "shift": "M" }, "code": "KeyM" },
+      { "id": "backspace", "kind": "backspace", "width": 1.5, "repeat": true, "code": "Backspace" }
+    ],
+    [
+      { "id": "quote", "out": "\"", "name": "Quote" },
+      { "id": "exclam", "out": "!", "name": "Exclamation mark" },
+      { "id": "comma", "out": ",", "name": "Comma" },
+      { "id": "space", "out": " ", "label": "space", "name": "Space", "width": 3.5, "code": "Space" },
+      { "id": "period", "out": ".", "name": "Full stop" },
+      { "id": "question", "out": "?", "name": "Question mark" },
+      { "id": "enter", "kind": "enter", "width": 1.5, "code": ["Enter", "NumpadEnter"] }
+    ]
+  ]
+}
