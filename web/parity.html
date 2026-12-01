@@ -10,7 +10,7 @@
     <meta name="robots" content="noindex" />
     <title>Khmerophon parity check</title>
     <link rel="icon" type="image/svg+xml" href="../brand/icons/svg/khmerophon-icon.svg" />
-    <script>try{var d=document.documentElement,t=localStorage.getItem('khmerophon.theme');if(t==='light'||t==='dark')d.dataset.theme=t;if(localStorage.getItem('khmerophon.rail')==='collapsed')d.dataset.rail='collapsed'}catch(e){}</script>
+    <script>try{var d=document.documentElement,s=localStorage,t=s.getItem('khmerophon.theme'),a=s.getItem('khmerophon.accent');d.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(a&&/^[a-z]+$/.test(a))d.dataset.accent=a;if(s.getItem('khmerophon.rail')==='collapsed')d.dataset.rail='collapsed'}catch(e){}</script>
   </head>
   <body>
     <div class="shell">
@@ -18,7 +18,7 @@
 
       <aside class="rail" id="rail" aria-label="Khmerophon">
         <a class="rail-home" href="./" aria-label="Khmerophon, playground">
-          <img src="../brand/icons/svg/khmerophon-icon.svg" alt="" width="18" height="18" />
+          <i data-brand="khmerophon-icon-mono"></i>
           <span class="wordmark">Khmerophon</span>
         </a>
         <nav class="rail-nav" aria-label="Pages">
@@ -28,8 +28,9 @@
           </ul>
         </nav>
         <div class="rail-foot">
-          <button class="rail-item" id="theme" type="button"><i data-icon="monitor"></i><span class="rail-label">Auto</span></button>
-          <button class="rail-item rail-toggle" id="rail-toggle" type="button" aria-controls="rail" aria-expanded="true" aria-keyshortcuts="["><i data-icon="panel-left-close"></i><span class="rail-label">Collapse</span></button>
+          <button class="rail-item" id="theme" type="button"><i data-icon="sun"></i><span class="rail-label">Light</span></button>
+          <button class="rail-item" id="accent" type="button"><span class="accent-dot" aria-hidden="true"></span><span class="rail-label">Blue</span></button>
+          <button class="rail-item rail-toggle" id="rail-toggle" type="button" aria-controls="rail" aria-expanded="true" aria-keyshortcuts="["><i data-icon="panel-left-close"></i><span class="rail-label">Collapse</span><kbd class="rail-kbd" aria-hidden="true">[</kbd></button>
         </div>
       </aside>
 
