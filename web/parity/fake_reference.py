@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Logic-parity reference for the web port: tools/model's Python port of the app (MiniModel search,
+"""Fake-model reference for the web engine: tools/model's credited Python port of the app (MiniModel search,
 LiveEngine, keyboard rules, eval.py rows and metrics) on a FAKE deterministic model, as JSON in the shape
 of eval.json. scripts/parity.mjs runs the same fake model in the browser (src/engine/fake.ts) and requires
-every output to be identical: this checks the port's logic exactly, independent of ONNX Runtime kernels.
+every output to be identical: this checks the engine's logic exactly, independent of ONNX Runtime kernels.
 
     tools/model/.venv/bin/python web/parity/fake_reference.py --json web/out/eval-fake.json
     tools/model/.venv/bin/python web/parity/fake_reference.py --beams 3 --chunk 4 --json web/out/eval-fake-b3c4.json
