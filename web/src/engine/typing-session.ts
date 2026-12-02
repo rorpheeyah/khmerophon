@@ -15,12 +15,13 @@ export interface Top5Event { id: number; text: string; items: string[]; ms: numb
 
 /** What the session tells its owner (IF-3); every member optional. */
 export interface SessionListener {
-  /** #1 for `text` */
+  /** W-2: a #1 result */
   onQuick?(e: QuickEvent): void;
-  /** top-k for `text`, after the typing pause */
+  /** W-3: a top-k result, once the typing pause has passed */
   onTop5?(e: Top5Event): void;
-  /** the buffer is blank: clear the suggestions */
+  /** W-1: nothing to suggest, the Latin is blank */
   onIdle?(): void;
+  /** Q-5: the engine failed (its fixed words, never typed text) */
   onError?(e: unknown): void;
 }
 
