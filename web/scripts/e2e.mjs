@@ -65,7 +65,8 @@
  *   engine switch   (own profile) the panel's Engine group: New loads the new engine (src/engine2), "nh tv psar" converts,
  *                   its load time has a model check (size + SHA-256); the KV-cache model when this build has it; the
  *                   engine's caches of typed text are 0 after a commit and after the page is hidden (owner E-4), and
- *                   the same buffer typed again is computed afresh (the encoder runs again); the choice
+ *                   the same buffer typed again is computed afresh (the encoder runs again); the top-5 pause is the
+ *                   pairing's default (new + KV: none, owner; otherwise 200 ms); the choice
  *                   survives a reload; Old goes back to the port; the KV files are not in the offline precache
  *   model check     (own profile, new engine) a served model file with one byte changed, then one that is too large:
  *                   refused before any session (failed state naming the file); Retry with the real files loads
@@ -1279,6 +1280,10 @@ async function main() {
           verifyMs: window.khmerophonApp.load?.loadTimes?.verifyMs ?? null }));
         if (now.choice.engine !== 'new' || now.stored !== 'new') fail(`after New: ${JSON.stringify(now)}`);
         if (typeof now.verifyMs !== 'number') fail('the new engine load has no model check time');
+        const delayOf = () => p.evaluate(() => ({ out: document.getElementById('delay-out').textContent,
+          applied: document.getElementById('applied').textContent, setting: window.khmerophonApp.settings().top5DelayMs }));
+        const delayNew = await delayOf();
+        if (delayNew.setting !== 200 || delayNew.out !== '200 ms') fail(`new + original top-5 pause: ${JSON.stringify(delayNew)}`);
         const field = p.locator('#sing');
         await field.click();
         await field.pressSequentially('nh tv psar', { delay: 70 });
@@ -1317,6 +1322,10 @@ async function main() {
           await p.locator('label[for="model-pick-kv"]').click();
           await p.waitForFunction((x) => window.khmerophonApp.loads > x, n, { timeout: 90_000 });
           await readyIn(p);
+          const delayKv = await delayOf(); // owner: no top-5 pause with new + KV, still the app defaults
+          if (delayKv.setting !== 0 || delayKv.out !== '0 ms' || !/after 0 ms/.test(delayKv.applied) || !/app defaults/.test(delayKv.applied)) {
+            fail(`new + KV top-5 pause: ${JSON.stringify(delayKv)}`);
+          }
           await clearText(p);
           await field.click();
           await field.pressSequentially('nh tv psar', { delay: 70 });
@@ -1336,6 +1345,8 @@ async function main() {
         const back = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(), stored: localStorage.getItem('khmerophon.engine'),
           model: localStorage.getItem('khmerophon.model') }));
         if (back.choice.engine !== 'old' || back.stored !== 'old' || back.model !== null) fail(`back to old: ${JSON.stringify(back)}`);
+        const delayOld = await delayOf();
+        if (delayOld.setting !== 200 || delayOld.out !== '200 ms') fail(`old engine top-5 pause: ${JSON.stringify(delayOld)}`);
         const sw = await (await p.request.get(new URL('sw.js', siteUrl).href)).text();
         if (sw.includes('akkhara-mini-kv')) fail('the KV model is in the offline precache');
         return { verifyMs: now.verifyMs, best, before, afterCommit, afterHidden, retyped, kv, kvInBuild };
