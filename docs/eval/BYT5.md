@@ -44,7 +44,8 @@ change.
 
 ## Comparison
 
-Apple M4 (10 cores, 16 GB), 2026-12-02, commit `5cea83f`, all runs in one session on an otherwise idle machine.
+Apple M4 (10 cores, 16 GB), 2026-12-02, commit `5cea83f`, all runs in one session on an otherwise idle machine; the
+three wasm rows come from a later run at `162dd52` (`bench_kv_web.mjs` with a warm-up session).
 "Default threads" = ORT's own choice.
 
 | | Mini original int8 | Mini KV int8 | ByT5 fp32 KV | ByT5 int8 KV |
@@ -189,7 +190,7 @@ Identical in every field: 3 stress rows (15, 17, 24). Full top-5 lists of every 
 | Weights load | `tie_word_embeddings=False`: the file has its own `lm_head.weight` (cosine -0.02 to `shared.weight`). Read as written, transformers 4.57.6 would tie the two and rescale the logits: the card's examples then come out as `yyyy…` or a blank instead of Khmer (checked on every export run; the script's output table shows them). Why: `docs/model-io-byt5.md` |
 | Model card examples, with the card's own call (5 beams, 5 returned, 128 new tokens) | #1 = the card's output, 3/3 |
 | Byte tokenizer (`tools/model/byte_model.py`) vs transformers' `ByT5Tokenizer` from the same `tokenizer_config.json` | same ids and text on 45/45 inputs plus special and cut-byte cases; offset 3, vocabulary 384, `<extra_id_*>` = 259..383 as in `added_tokens.json` |
-| Optimum's check of the 3 fp32 graphs against PyTorch | all close at atol 5e-4 (Optimum's T5 default 1e-5 fails on float rounding: logits max diff 1.0e-4 in a 300M model; `export_byt5.py --atol 1e-5` shows it) |
+| Optimum's check of the 3 fp32 graphs against PyTorch | all close at atol 5e-4 (Optimum's T5 default 1e-5 fails on float rounding in a 300M model: logits max diff 3.1e-4 for the decoder without past, 1.0e-4 with past; `export_byt5.py --atol 1e-5` shows it) |
 | ONNX fp32 with our KV loop vs PyTorch, greedy | identical text on 45/45 inputs (card examples, `docs/eval/*.tsv`, stress set) |
 | Reproducible | a second run gives byte-identical files (every hash matches `tools/model/byt5.SHA256SUMS`) |
 | Cost of the export | 51 s, peak RAM 5.8 GB (`/usr/bin/time -l`; includes the as-written load of the check above) |

@@ -78,9 +78,10 @@ SUMS = os.path.join(HERE, "byt5.SHA256SUMS")
 DEFAULT_OUT = os.path.join(REPO, "models/akkhara-byt5-small-kv/onnx")
 DEFAULT_CACHE = os.path.join(HERE, "out")
 OPSET = kvexport.OPSET
-# Optimum's default tolerance for T5 is 1e-5; ByT5-Small's fp32 graphs differ from PyTorch by ~1e-4 on the logits
-# (float rounding in a 300M model; see it with --atol 1e-5, which fails and prints the max differences). The
-# stricter check is step 6: ONNX fp32 greedy must equal PyTorch greedy on every check input.
+# Optimum's default tolerance for T5 is 1e-5; ByT5-Small's fp32 graphs differ from PyTorch by up to ~3e-4 on the
+# logits (3.1e-4 for the decoder without past, 1.0e-4 with past: float rounding in a 300M model; see it with
+# --atol 1e-5, which fails and prints the max differences). The stricter check is step 6: ONNX fp32 greedy must
+# equal PyTorch greedy on every check input.
 ATOL = 5e-4
 TASK = kvexport.TASK
 ENC, DEC, DEC_PAST = "encoder_model", "decoder_model", "decoder_with_past_model"
