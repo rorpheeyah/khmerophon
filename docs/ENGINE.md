@@ -1,6 +1,6 @@
 # Engine contract (web)
 
-Status: **draft for the owner's review, 2026-12-02.** Nothing is built from it until the owner approves.
+Status: **draft, 2026-12-02. The owner answered all six questions of §8 (lead's defaults) the same day.** Step 2 (the new engine) starts on the owner's go.
 
 The web engine turns Sing Khmer into Khmer script with **akkhara-mini** by **Ing Muyleang** (18M char-level T5, int8 ONNX, Apache-2.0, `muyleanging/Akkhara-Mini-Khmer-ONNX` @ `0670120`). The new engine still runs his model; the credit in `NOTICE`, `docs/ATTRIBUTION.md` and the page stays (hard rule 3).
 
@@ -36,7 +36,7 @@ Messages to the worker (`protocol.ts:41-47`):
 | `load` | `modelUrl`, `settings`, `runtime` | Fetch the four model files (and ONNX Runtime's `.wasm` when `runtime`), build both sessions, start a typing session, warm up with `WARMUP_TEXT`; posts `progress` then `loaded` or `loadFailed`. A second `load` while loading or loaded is ignored. (`worker.ts:65-88`) | `client.ts:145-157` |
 | `settings` | partial `EngineSettings` | Ends the old session, starts a new engine with an **empty cache**, replies `settings` with the full settings. Ignored before a model is loaded. (`worker.ts:217-222`) | `client.ts:174-176` |
 | `update` | `text` | The Latin buffer changed: blank -> `idle`; else `quick` as soon as the queue reaches it, then a timer of `top5DelayMs` starts (after the #1 is posted) and `top5` follows; never `top5` with `greedyOnly`. Ignored without a session. (`session.ts:91-110`, `worker.ts:223-225`) | `client.ts:179-181`, `ui/composer.ts:226-230` |
-| `commit` | — | A candidate was inserted: clear the buffer, stop its pending work. Ignored without a session. (`session.ts:136-142`, `worker.ts:226-228`) | `client.ts:184-186` |
+| `commit` | — | A candidate was inserted: clear the buffer, stop its pending work, and (new, decision 4) empty the engine's caches of typed text (C-4, K-1). Ignored without a session. (`session.ts:136-142`, `worker.ts:226-228`) | `client.ts:184-186` |
 | `commitBest` | `req` | #1 on screen for this exact buffer, else `quick(buffer)` queued behind running work (no cancel); replies `committed`; `''` when no session; on an error `committed ''` and then `error`. (`session.ts:148-158`, `worker.ts:229-237`) | `client.ts:189-195`, `ui/composer.ts:263-273` |
 | `call` | `req`, `{op, args}` | One of the ops in §1.3; replies `result` or `failed`. A call waits for a load that is running; with no load asked for or a failed one it fails. (`worker.ts:91-95`, `:186-209`, `:238-243`) | `client.ts:201-207`, `parity.ts:175`, `:221`, `:236-239` |
 
@@ -211,7 +211,7 @@ Tensor names below are the **original** export's, from `model.ts` and confirmed 
 | C-1. Text -> words (X-4) -> consecutive groups of `chunkWords` words, each joined with one space. The last chunk may be shorter. | 13 words -> 6 + 6 + 1 (fixture `l-words-13`, `i-chunk-13`) | `live.ts:120-126` | Keep; may improve: overlap (§4, W3) |
 | C-2. Several spaces or tabs between words collapse into one space before the model (the model-level calls in §1.3 do **not** collapse). | `"nh  tv   psar"`: live = model of `"nh tv psar"` (fixture `i-chunk-double-spaces`, `m-spaces`) | `live.ts:124`, `kt.ts:45-47` | Keep |
 | C-3. Every chunk but the last is a **finished** chunk: its top-k is computed (never cancelled) and cached; its #1 is used. | | `live.ts:144-151` | Keep |
-| C-4. Cache: key = chunk text, value = its top-k list with scores; least recently used is dropped above 500 entries; a read counts as a use; an empty (cancelled) result is never stored. One cache per engine (per settings), kept across keystrokes and commits for the page's life. | | `live.ts:14`, `:92-113`, `:129-142`; `worker.ts:43-51` | Keep (what); security note §5 S-6 |
+| C-4. Cache: key = chunk text, value = its top-k list with scores; least recently used is dropped above 500 entries; a read counts as a use; an empty (cancelled) result is never stored. One cache per engine (per settings), kept across the keystrokes of one buffer. Today it also lives across commits for the page's life; **decision 4: emptied on every commit** (S-6). | | `live.ts:14`, `:92-113`, `:129-142`; `worker.ts:43-51` | Keep within a buffer; **change** at commit (owner 2026-12-02). The fixture is unaffected (every case starts fresh); measured: UI path #1 p50 / p95 not worse (§4) |
 | C-5. `greedyOnly`: a chunk's "top-k" is the one greedy result (score NaN); cancelled or blank -> empty. | | `live.ts:133-136` | Keep |
 
 ### 2.9 Joining pieces
@@ -283,6 +283,8 @@ What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies t
 
 ### 2.15 Quirks kept for parity vs improvements
 
+**Decision 5:** all of these stay in v1 of the new engine; each later fix is its own measured change (hard rule 5).
+
 | Kept for parity (odd but tested) | Rule |
 |---|---|
 | Scores depend on the decoder batch size, so batches must match | N-5 |
@@ -304,6 +306,7 @@ What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies t
 | Partial selection instead of a full sort per beam step | now | no | time per beam step outside the decoder (§4) |
 | Encoder (and cross-attention) once per chunk text for #1 and top-5 | now | no | encoder runs per key (§4) |
 | Model hash and size check before the session (§5) | now | no | load time (§4), e2e |
+| Caches of typed text emptied on every commit (decision 4; the engine offers a clear, the session's `commit` calls it: a small glue change) | now | not in the fixture (every case starts fresh); in the page, a buffer typed again after a commit gets greedy #1 instead of a cached beam #1 until its top-5 arrives (L-1) | UI path #1 p50 / p95 (§4), e2e cache-size check |
 | Top-5 without the 200 ms wait | after the latency targets are met | no (when it appears, not what) | UI path p50 / p95 (§4) |
 | Context across chunks: 1-3 overlap words, Khmer forced as decoder prefix (W3) | later | yes | eval top-1 / top-5 / CER, `i-chunk-*` rows, hard rule 5 |
 | NBSP as a word break; lower case before the model; digit / Latin pass-through | later, owner's call | yes | the rows named in X-4, P-1, P-2 |
@@ -325,18 +328,18 @@ Tensor names, shapes, the first-step graph (separate or merged) and the past-len
 | K-7. All of §2.5-§2.7 apply unchanged on top of the KV logits (log-softmax, float32 scores, order, early stop, dedupe). | §6 |
 | K-8. MAX_IN / MAX_OUT stay 160; the past length the export supports must be ≥ 160 (`model-io.md`). | |
 | K-9. `logProbsAfter` keeps working (diagnostics): it runs the given prefix through the KV path. | §6 `steps` (reported) |
-| K-10. The engine runs **both** decoder kinds behind one search: full-prefix (original model and the fake model of `fake.ts`) and KV. The full-prefix path is how "same" is proven exactly (§6). Which path runs is decided from the model folder itself (the decoder's input names as `model-io.md` lists them), so the `load` message and the protocol stay unchanged. | §6 gates |
+| K-10. The engine runs **both** decoder kinds behind one search: full-prefix (original model and the fake model of `fake.ts`) and KV. The full-prefix path is how "same" is proven exactly (§6). Which path runs is decided from the model folder itself (the decoder's input names as `model-io.md` lists them), so the `load` message and the protocol stay unchanged. **Decision 3: kept.** | §6 gates |
 | K-11. Cache between keystrokes stays per chunk text (C-4); decoder keys / values are not kept across keystrokes (the encoder input changes with every key). | |
 
-**A/B view (W2, built in step 2):** the same input to (old engine + original model) and (new engine + KV model), side by side: #1, top-5, per-key ms for each, differences marked. It goes away with the old engine in step 3, or keeps (new engine + original) vs (new engine + KV) if the owner wants.
+**A/B view (W2, built in step 2):** the same input to (old engine + original model) and (new engine + KV model), side by side: #1, top-5, per-key ms for each, differences marked. **Decision 6:** in step 3 the old engine goes and the view stays as (new engine + original) vs (new engine + KV) until the decision point (`docs/DECISION.md` compares the two models).
 
 ---
 
 ## 4. "Better" targets (each measured)
 
-Today = `docs/BENCHMARKS.md` row `79a941a` (web, Apple M4, headless Chromium, onnxruntime-web 1.31.1 wasm, 1 thread, original int8, 5 beams, top-5, 6-word chunks) unless noted. Targets are **proposed**; the owner sets them (question 2).
+Today = `docs/BENCHMARKS.md` row `79a941a` (web, Apple M4, headless Chromium, onnxruntime-web 1.31.1 wasm, 1 thread, original int8, 5 beams, top-5, 6-word chunks) unless noted. **Targets accepted by the owner, 2026-12-02 (decision 2).**
 
-| Measure | Today | Target (proposed) | How measured |
+| Measure | Today | Target | How measured |
 |---|---|---|---|
 | #1 per letter key, p50 / p95 | 19.1 / 39.4 ms | ≤ 10 / 20 ms | `npm run parity` bench (method of `tools/model/bench.py`), `/bench web` row |
 | Top-5 per letter key, p50 / p95 | 86.8 / 168.8 ms | ≤ 30 / 60 ms | same |
@@ -361,10 +364,10 @@ From `docs/SECURITY.md` (draft, branch `claude/security-policy-beeb6f`): rules R
 | S-1. Pins: every model file's **size** and **SHA-256** are **baked into the bundle at build time** (from `scripts/get_model.sh`, and the KV export's manifest for the KV model), never read from `model.json` next to the files (same origin as the files, so it proves nothing). When the hash is checked follows S-4. | e2e: a changed byte in a served model file -> load fails |
 | S-2. Size is checked against the pin on every download (`Content-Length` or the bytes read so far) and stops a download that grows past it. | e2e with an oversized file |
 | S-3. Mismatch = fail closed: no session, `loadFailed` naming the file (never its content), the offline-cache entry for that file deleted. | e2e |
-| S-4. When to hash (owner question 1): **(A) every load**, before each session is built (est. 20-40 ms on 18.5 MB, to be measured); or **(B) first download only**: the page hashes the files it fetches from the network, and the service worker hashes them when it stores them (its precache is a separate fetch); loads from the offline cache trust it after that. | `npm run loading` row for the chosen option |
+| S-4. When to hash. **Decision 1:** (A) if step 2 measures it at ≤ 40 ms (`npm run loading`, cold, same machine as §4), else (B). **(A) every load**, before each session is built (est. 20-40 ms on 18.5 MB, to be measured); or **(B) first download only**: the page hashes the files it fetches from the network, and the service worker hashes them when it stores them (its precache is a separate fetch); loads from the offline cache trust it after that. | `npm run loading` row for the chosen option |
 | S-4a. Hashing needs `crypto.subtle`, which exists only in a secure context (https, localhost). Without it the load fails closed with a message saying the page must be opened over https (GitHub Pages and `localhost` are fine; a plain-http LAN preview is not). | `worker.ts:109-112` today; e2e |
 | S-5. No typed text (buffer, chunk, candidate) in logs, `console`, error messages, `postMessage` errors, storage, URLs or `performance` marks. Errors are fixed words plus file names and numbers. | e2e sentinel test (SECURITY G9), review |
-| S-6. Typed text lives only in memory: the session buffer, the chunk cache (C-4, ≤ 500 chunks) and any encoder-output cache of K-1 (derived from typed text); never persisted. The warm-up text can stay in the session's cache (two or more chunks when `chunkWords` ≤ 4). Whether caches are cleared on commit or when the page is hidden is owner question 4. | review |
+| S-6. Typed text lives only in memory: the session buffer, the chunk cache (C-4, ≤ 500 chunks) and any encoder-output cache of K-1 (derived from typed text); never persisted. The warm-up text can stay in the session's cache (two or more chunks when `chunkWords` ≤ 4). **Decision 4:** the engine's caches of typed text (chunk cache, any encoder-output cache) are emptied on every commit (`commit`, `commitBest`) and on new settings; between commits only the current buffer's chunks are kept. (Clearing when the page is hidden would need a new protocol message: not done.) | e2e: after a commit, the next session's cache size is 0 (bench / panel readout), review |
 | S-7. No `innerHTML` and no DOM at all in the engine (it runs in the worker). | review, `grep` |
 | S-8. Same origin only (F-2); no `eval` / `new Function`; the page's CSP (`worker-src 'self'`) applies. | parity / golden runs block and fail on any foreign request |
 | S-9. Parsing model files is defensive: bad `tokenizer.json` ids are a load error (T-7), a bad `abbreviations.tsv` means no abbreviations (F-1); no prototype lookups with typed keys (A-9). | fixture |
@@ -436,11 +439,15 @@ When the spec is unclear: ask the lead (who asks the owner), never peek. The new
 
 ---
 
-## 8. Owner questions
+## 8. Owner decisions (2026-12-02)
 
-1. Model hash check (S-4, SECURITY question 4): **(A) every load**, or **(B) first download only** (the page hashes what it fetches from the network, the service worker hashes what it stores; offline-cache loads trust it)? Lead's default: A if it costs ≤ 40 ms, else B.
-2. The "better" targets in §4: accept, or set your own numbers?
-3. The new engine keeps a full-prefix path for the original model (K-10) so "same" is proven exactly and the A/B view can also show new engine + original. OK?
-4. Typed text in the chunk cache (S-6): keep it for the page's life (faster retyping), or clear it on every commit / when the page is hidden (shortest time in memory)?
-5. Quirks in §2.15: keep all of them for v1 of the new engine (lead's default), or fix any now (each would change outputs and needs its own measured change)?
-6. After step 3, does the A/B view stay as (new + original) vs (new + KV), or go?
+The owner took the lead's defaults on all six questions ("Take the lead's defaults on all 6 questions"). Questions 4 and 6 had no default written in the draft; the choice recorded for them follows `docs/SECURITY.md` (safe by default, typed text in memory for the shortest time) and `docs/PLAN.md` (the decision point compares both models). The owner can change either.
+
+| # | Question | Decision | Where it lands |
+|---|---|---|---|
+| 1 | Model hash check: every load, or first download only? | Every load if step 2 measures it at ≤ 40 ms, else first download only | S-4; `docs/SECURITY.md` question 4 / G4 |
+| 2 | The "better" targets in §4 | Accepted as written | §4 |
+| 3 | Keep a full-prefix path for the original model | Yes: exact "same" proof and the A/B view | K-10, §6 G-same |
+| 4 | Typed text in the caches | Emptied on every commit and on new settings (no default was written; safe-by-default choice) | C-4, S-6, §1.2 `commit` |
+| 5 | Quirks of §2.15 | All kept in v1; any fix later is its own measured change | §2.15 |
+| 6 | A/B view after step 3 | Stays as (new + original) vs (new + KV) until the decision point (no default was written) | §3 |
