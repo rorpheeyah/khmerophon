@@ -24,8 +24,8 @@
      median over the passes; p50/p95 (numpy linear) over the keystrokes of each kind.
   4. Full sentence without cache (fresh engine): the eval's greedy pass and beam pass.
   5. Accuracy: same code as eval.py.
-RAM: peak resident set (ru_maxrss) of the load-only processes (after the load) and of this process (after
-everything above). A ByT5 folder (tools/model/export_byt5.py, EVAL ONLY) runs with the same settings.
+RAM: peak resident set (ru_maxrss) of the load-only processes (the load's peak, which includes the model file
+bytes read before the sessions are built) and of this process (after everything above). A ByT5 folder (tools/model/export_byt5.py, EVAL ONLY) runs with the same settings.
 """
 import argparse
 import json
@@ -273,7 +273,7 @@ def main(argv=None) -> int:
         print(f"| encoder call (mean, {encoder['calls']} calls) | {encoder['mean_ms']:.2f} |")
     print(f"| load (MiniModel: 2 sessions + tokenizer) | {load_ms:.0f} (sessions {sessions_ms:.0f}) |")
     print()
-    print(f"RAM peak (max RSS): {rss_load:.0f} MB after the load (fresh process, median); "
+    print(f"RAM peak (max RSS): {rss_load:.0f} MB during the load (fresh process, median; includes the file bytes); "
           f"{rss_run:.0f} MB in this process after typing, full sentences and accuracy")
     print()
     print("BENCHMARKS.md row:")

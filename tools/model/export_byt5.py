@@ -6,7 +6,7 @@ measured on desktop next to akkhara-mini and never shipped. Nothing this script 
 the app, CI or git: the download stays in tools/model/out/, the export in models/ (both git-ignored).
 
     bash tools/model/run_byt5.sh                      # one command: this export + every ByT5 measurement
-    python tools/model/export_byt5.py [--out DIR] [--if-needed] [--update-sums]   (export venv only)
+    python tools/model/export_byt5.py [--out DIR] [--if-needed] [--update-sums] [--atol X]   (export venv only)
 
 Output, default models/akkhara-byt5-small-kv/onnx/ (I/O: docs/model-io-byt5.md):
     encoder_model.onnx, decoder_model_merged.onnx              fp32
@@ -28,7 +28,8 @@ Steps (the same approach as tools/model/export.py, which this reuses):
      differ (modeling_utils.tie_weights). The pinned transformers 4.57.6 reads tie_word_embeddings: true as
      "lm_head = shared, logits scaled by d_model^-0.5", a different model. tie_word_embeddings=False there
      means: own lm_head, no scaling = the model as trained from google/byt5-small (T5 v1.1). Checked below:
-     lm_head equals the file's tensor, and the model card's three examples come out as #1.
+     lm_head equals the file's tensor, the model card's three examples come out as #1, and loaded as written
+     (tied + scaled) none of them does.
   3. ByteTokenizer (tools/model/byte_model.py, used by eval / bench) against transformers' ByT5Tokenizer
      from the same tokenizer_config.json: same ids for every check input, same text back.
   4. PyTorch reference: greedy output of every check input (the card's examples, docs/eval/*.tsv,
@@ -77,9 +78,9 @@ SUMS = os.path.join(HERE, "byt5.SHA256SUMS")
 DEFAULT_OUT = os.path.join(REPO, "models/akkhara-byt5-small-kv/onnx")
 DEFAULT_CACHE = os.path.join(HERE, "out")
 OPSET = kvexport.OPSET
-# Optimum's default tolerance for T5 is 1e-5; ByT5-Small's fp32 graphs differ from PyTorch by up to ~1e-4 on the
-# logits (first run: logits 1.02e-4, present.3.decoder.value 1.8e-5: float rounding in a 300M model, logits of
-# order 10). The stricter check is step 6: ONNX fp32 greedy must equal PyTorch greedy on every check input.
+# Optimum's default tolerance for T5 is 1e-5; ByT5-Small's fp32 graphs differ from PyTorch by ~1e-4 on the logits
+# (float rounding in a 300M model; see it with --atol 1e-5, which fails and prints the max differences). The
+# stricter check is step 6: ONNX fp32 greedy must equal PyTorch greedy on every check input.
 ATOL = 5e-4
 TASK = kvexport.TASK
 ENC, DEC, DEC_PAST = "encoder_model", "decoder_model", "decoder_with_past_model"
@@ -238,7 +239,33 @@ def torch_reference(model, src: str, texts: list[str], max_out: int) -> tuple[di
 
 
 # ---- 5. export, quantize, merge ------------------------------------------------------------------------
-def export_onnx(model, work: str, out: str) -> dict:
+def check_tied_load_differs(src: str) -> list:
+    """Loaded as config.json is written (transformers 4.57.6: lm_head tied to shared, logits scaled by
+    d_model^-0.5), the card's examples must NOT come out: evidence that tie_word_embeddings=False is the load
+    that matches the published model, not just one that happens to work."""
+    import torch
+    from transformers import T5ForConditionalGeneration
+    tied = T5ForConditionalGeneration.from_pretrained(src, use_safetensors=True, local_files_only=True)
+    tied.eval()
+    if not tied.config.tie_word_embeddings or tied.lm_head.weight.data_ptr() != tied.shared.weight.data_ptr():
+        raise ExportError("the as-written load did not tie lm_head to shared (transformers changed?)")
+    tok = hf_tokenizer(src)
+    got = []
+    with torch.no_grad():
+        for t, want in CARD_EXAMPLES:
+            enc = tok([t], return_tensors="pt", padding=True)
+            out = tied.generate(**enc, num_beams=5, num_return_sequences=5, max_new_tokens=128)
+            got.append((t, want, tok.batch_decode(out, skip_special_tokens=True)[0]))
+    del tied
+    same = [g for g in got if g[1] == g[2]]
+    if same:
+        raise ExportError(f"the as-written (tied, scaled) load also gives the card's output: {same}")
+    log("as written (tied + scaled) the card's examples come out as " +
+        ", ".join(repr(g[2][:12] + ("..." if len(g[2]) > 12 else "")) for g in got) + ": not the published model")
+    return got
+
+
+def export_onnx(model, work: str, out: str, atol: float) -> dict:
     import logging
 
     from onnxruntime.quantization import QuantType, quantize_dynamic
@@ -263,19 +290,18 @@ def export_onnx(model, work: str, out: str) -> dict:
     try:
         with torch.no_grad():
             onnx_export_from_model(model, fp32, task=TASK, opset=OPSET, do_validation=True, no_post_process=True,
-                                   device="cpu", atol=ATOL)
+                                   device="cpu", atol=atol)
     finally:
         olog.removeHandler(seen)
     misses = [m for m in seen.messages if "with the warning" in m or "error occurred" in m.lower()]
     close = [m for m in seen.messages if "all values close" in m]
     graphs = [m for m in seen.messages if "Validating ONNX model" in m]
     if misses or not close or len(graphs) < 3:
-        raise ExportError("Optimum's validation against PyTorch did not pass:\n" + "\n".join(misses or seen.messages))
+        raise ExportError(f"Optimum's validation against PyTorch did not pass at atol {atol:g}:\n" +
+                          "\n".join(misses or seen.messages))
     log(f"exported (Optimum, {TASK}, opset {OPSET}) in {time.perf_counter() - t:.0f} s; validation against "
         f"PyTorch: {len(graphs)} graphs, {len(close)} outputs all close ({close[0].split('(')[-1].rstrip(')')})")
-    diffs = [m for m in seen.messages if "max diff" in m]
-    if diffs:
-        log("largest differences reported by Optimum: " + "; ".join(sorted(set(diffs))[:6]))
+
     extern = [f for f in os.listdir(fp32) if not f.endswith((".onnx", ".json", ".txt", ".model"))]
     if extern:
         raise ExportError(f"external data files in the export ({extern}): not handled here")
@@ -361,11 +387,21 @@ def main(argv=None) -> int:
     p.add_argument("--if-needed", action="store_true",
                    help=f"do nothing when the output already matches {rel(SUMS)}")
     p.add_argument("--update-sums", action="store_true", help=f"rewrite {rel(SUMS)}")
+    p.add_argument("--atol", type=float, default=ATOL,
+                   help=f"Optimum's tolerance against PyTorch (default {ATOL:g}; 1e-5 = Optimum's T5 default, fails)")
     args = p.parse_args(argv)
 
     out = os.path.abspath(args.out)
     if args.if_needed and outputs_match_sums(out):
         log(f"{rel(out)} matches {rel(SUMS)}: nothing to do")
+        print(f"## ByT5-Small KV-cache export (EVAL ONLY): {rel(out)} is up to date")
+        print()
+        print(f"Every produced file matches {rel(SUMS)} (export not re-run):")
+        print()
+        print("| File | Bytes |")
+        print("|---|---:|")
+        for f in PRODUCED:
+            print(f"| {f} | {os.path.getsize(os.path.join(out, f))} |")
         return 0
     kvexport.check_venv()
     os.environ["HF_HUB_OFFLINE"] = "1"
@@ -387,9 +423,10 @@ def main(argv=None) -> int:
     n_tok = check_tokenizer(src, texts)
     model, params = load_torch(src)
     reference, card = torch_reference(model, src, texts, BYTE_MAX_OUT)
+    tied = check_tied_load_differs(src)
     work = tempfile.mkdtemp(prefix="byt5-export-", dir=cache)
     try:
-        export_onnx(model, work, out)
+        export_onnx(model, work, out, args.atol)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     del model
@@ -413,8 +450,14 @@ def main(argv=None) -> int:
         print(f"| {f} | {os.path.getsize(os.path.join(out, f))} | {sha256(os.path.join(out, f))[:16]} |")
     print()
     print(f"{params / 1e6:.1f} M parameters · opset {OPSET} · tokenizer = ByT5Tokenizer on {n_tok} inputs · "
-          f"card examples #1 {len(card)}/{len(card)} · ONNX fp32 greedy = PyTorch on {n_greedy}/{n_greedy} · "
+          f"card examples #1 {len(card)}/{len(card)} (as written, tied + scaled: 0/{len(tied)}) · "
+          f"ONNX fp32 greedy = PyTorch on {n_greedy}/{n_greedy} · Optimum atol {args.atol:g} · "
           f"{time.perf_counter() - t0:.0f} s")
+    print()
+    print("| Card input | Card #1 = this export's PyTorch #1 | As written (tied + scaled) #1 |")
+    print("|---|---|---|")
+    for (t, want, _), (_, _, bad) in zip(card, tied):
+        print(f"| {t} | {want} | {bad!r} |")
 
     if args.update_sums:
         with open(SUMS, "w", encoding="utf-8") as f:

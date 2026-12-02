@@ -18,7 +18,7 @@ model buy, and what does it cost?
 | Dictionary sample: CER top-1 | 17.26% | 14.87% | -2.4 points |
 | Our labelled chat rows (3 + 1) | 4/4 | 3/4 (misses `ng`, right answer is #3) | no gain shown |
 | Size (encoder + decoder) | 18.5 MB | 301.1 MB | 16x |
-| RAM after load | 130 MB | 1,072 MB | 8x |
+| RAM peak during load | 130 MB | 1,072 MB | 8x |
 | Per letter key, desktop 1 thread: #1 / top-5 p50 | 2.9 / 5.7 ms | 45.6 / 106.5 ms | 16x / 19x slower |
 | Browser estimate (wasm, 1 thread): top-5 per letter key | ~17 ms measured (E2 row) | ~0.8 s (estimate) | far over the 30 / 60 ms target |
 
@@ -67,20 +67,20 @@ Apple M4 (10 cores, 16 GB), 2026-12-02, commit `5cea83f`, all runs in one sessio
 | Decoder steps per letter key (1 + 5 beams) | - | 8.7 + 9.3 | 22.1 + 26.5 | 22.3 + 25.4 |
 | Encoder call mean ms, 1 thread (2 per letter key) | 0.83 | 0.74 | 37.37 | 11.05 |
 | Load ms (median of 5 fresh processes), 1 thread | 66 | 83 | 686 | 275 |
-| RAM peak MB after load (fresh process) | 118 | 130 | 4,033 | 1,072 |
-| ONNX Runtime Web (Node, wasm, 1 thread): cached step p50 ms, 5 / 1 beams | - | 2.04 / 0.92 | - | 22.02 / 10.00 |
-| wasm: decoder ms per Khmer letter (5 beams; ByT5 = 3 byte steps) | - | 2.04 | - | 66.05 |
-| wasm: encoder run, 30 ids / session create (enc + dec) ms | - | 14.4 / 180 + 129 | - | 257.5 / 130 + 138 |
+| RAM peak MB during the load (fresh process; includes the model file bytes read before the sessions are built, ~300 MB of ByT5 int8's) | 118 | 130 | 4,033 | 1,072 |
+| ONNX Runtime Web (Node, wasm, 1 thread): cached step p50 ms, 5 / 1 beams | - | 2.13 / 0.92 | - | 22.12 / 10.05 |
+| wasm: decoder ms per Khmer letter (5 beams; ByT5 = 3 byte steps) | - | 2.13 | - | 66.36 |
+| wasm: encoder run, 30 ids / session create (enc + dec, after a warm-up) ms | - | 15.1 / 45 + 106 | - | 260.6 / 115 + 138 |
 | Accuracy run, 800 + 44 rows, default threads | 53 s | 20 s | 601 s | 278 s |
 
 Per letter key = the keyboard typing the 3 `real_chat.tsv` sentences one key at a time (28 letter keys, median of 5
 passes; `bench.py`). Steps per key: a Khmer letter is 3 UTF-8 bytes, so ByT5 runs ~2.7x as many decoder steps as the
 Mini for the same text (English and digits are 1 byte), each 7.7x slower at 5 beams.
 
-**Browser / phone estimate.** In wasm a ByT5 cached step is 10.8x a Mini step and a Khmer letter needs 3 of them
-(32x per letter); the encoder is 18x. With the desktop counts per letter key (1 encoder run + ~25 five-beam steps for
-top-5; 1 + ~21 one-beam steps for #1), in ms: top-5 ≈ 257 + 16 + 25 x 22 ≈ **0.8 s per key**, #1 ≈ 257 + 16 + 20 x 10
-≈ **0.5 s**; a full 6-word chunk (~75 byte steps) ≈ 1.9 s. (The same estimate gives the Mini KV 36 ms top-5, where the
+**Browser / phone estimate.** In wasm a ByT5 cached step is 10.4x a Mini step and a Khmer letter needs 3 of them
+(31x per letter); the encoder is 17x. With the desktop counts per letter key (1 encoder run + ~25 five-beam steps for
+top-5; 1 + ~21 one-beam steps for #1), in ms: top-5 ≈ 261 + 16 + 25 x 22 ≈ **0.8 s per key**, #1 ≈ 261 + 16 + 20 x 10
+≈ **0.5 s**; a full 6-word chunk (~75 byte steps) ≈ 1.9 s. (The same estimate gives the Mini KV 37 ms top-5, where the
 browser engine measured 16.7 ms p50: the estimate is rough, the ratio is not.) Targets (`docs/ENGINE.md` §4): #1 ≤ 10 /
 20 ms, top-5 ≤ 30 / 60 ms. A phone is slower than an M4 and a 301 MB download plus ~1 GB of RAM rules out most phones
 before speed does. ByT5 does not fit the browser or the phone.
@@ -136,7 +136,8 @@ Dictionary sample: 799 of 800 differ in at least the top-5 list; those rows are 
 Reading (no expected for the stress rows, so this is a reading, not a score): ByT5 handles what a byte model can see
 and a character vocabulary cannot: Khmer already in the input (`ផ្សារ`), an emoji, the English word `english`, an
 upper-case line left as typed. It is worse on the ambiguous chat word `ng` (`និង` "and" -> `នឹង`), and writes
-`ធានាគារ` for "bank" where the Mini writes the standard `ធនាគារ`. fp32 and int8 agree on all 8.
+`ធានាគារ` for "bank" where the Mini writes the standard `ធនាគារ`. fp32 and int8 have the same top-1 on all 8 (greedy
+differs on stress.tsv:33, where fp32 writes `ខ្ញុំសុខសប្បាយ!!`).
 
 **Same top-1 and greedy #1, different top-5 list: 33 rows** (the column = how many of the 5 candidates both lists share)
 
@@ -185,13 +186,13 @@ Identical in every field: 3 stress rows (15, 17, 24). Full top-5 lists of every 
 | Check | Result |
 |---|---|
 | Source | commit `5fe44e3` (last modified 2026-11-11); 5 files, each SHA-256 checked (`model.safetensors` = the Hugging Face LFS oid `992c352e…`, 1,198.6 MB); a pickle file in the folder stops the export, `torch.load` is blocked, no `trust_remote_code`, offline after the download |
-| Weights load | `tie_word_embeddings=False`: the file has its own `lm_head.weight` (cosine -0.02 to `shared.weight`). Read as written, transformers 4.57.6 would tie the two and rescale the logits: the card's examples then come out as `yyyy…` or a blank instead of Khmer (checked). Why: `docs/model-io-byt5.md` |
+| Weights load | `tie_word_embeddings=False`: the file has its own `lm_head.weight` (cosine -0.02 to `shared.weight`). Read as written, transformers 4.57.6 would tie the two and rescale the logits: the card's examples then come out as `yyyy…` or a blank instead of Khmer (checked on every export run; the script's output table shows them). Why: `docs/model-io-byt5.md` |
 | Model card examples, with the card's own call (5 beams, 5 returned, 128 new tokens) | #1 = the card's output, 3/3 |
 | Byte tokenizer (`tools/model/byte_model.py`) vs transformers' `ByT5Tokenizer` from the same `tokenizer_config.json` | same ids and text on 45/45 inputs plus special and cut-byte cases; offset 3, vocabulary 384, `<extra_id_*>` = 259..383 as in `added_tokens.json` |
-| Optimum's check of the 3 fp32 graphs against PyTorch | all close at atol 5e-4 (Optimum's T5 default 1e-5 fails on float rounding: logits max diff 1.0e-4 in a 300M model) |
+| Optimum's check of the 3 fp32 graphs against PyTorch | all close at atol 5e-4 (Optimum's T5 default 1e-5 fails on float rounding: logits max diff 1.0e-4 in a 300M model; `export_byt5.py --atol 1e-5` shows it) |
 | ONNX fp32 with our KV loop vs PyTorch, greedy | identical text on 45/45 inputs (card examples, `docs/eval/*.tsv`, stress set) |
 | Reproducible | a second run gives byte-identical files (every hash matches `tools/model/byt5.SHA256SUMS`) |
-| Cost of the export | 46 s, peak RAM 4.7 GB |
+| Cost of the export | 51 s, peak RAM 5.8 GB (`/usr/bin/time -l`; includes the as-written load of the check above) |
 
 Our numbers vs the author's card at `5fe44e3` (held-out test of 7,821 sentences: top-1 57.9% -> 62.0%, CER 4.55% ->
 3.73%; real chat 39 sentences: 87% / 95% for both; context 81 vs 80 of 86): the same picture. ByT5 is a few points

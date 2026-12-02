@@ -39,7 +39,7 @@ keeps the old meaning in `scale_decoder_outputs: false`). The file holds its own
 `shared.weight` (cosine -0.02), and transformers 5 does not tie two stored tensors that differ. With the pinned
 transformers 4.57.6 the export therefore loads with `tie_word_embeddings=False` (own `lm_head`, no output scaling).
 Read as written, 4.57.6 would use `shared` as the output layer and scale by `d_model^-0.5`: the card's examples then
-come out as `yyyy...` instead of the card's Khmer (checked).
+come out as `yyyy...` instead of the card's Khmer (checked on every run of `tools/model/export_byt5.py`).
 
 ## Graphs (`models/akkhara-byt5-small-kv/onnx/`)
 

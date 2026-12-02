@@ -63,6 +63,8 @@ class ByteTokenizer:
         where = os.path.join(model_dir, TOKENIZER_CONFIG)
         if cfg.get("tokenizer_class") != "ByT5Tokenizer":
             raise ValueError(f"{where}: tokenizer_class is {cfg.get('tokenizer_class')!r}, not ByT5Tokenizer")
+        if not isinstance(cfg.get("added_tokens_decoder"), dict):
+            raise ValueError(f"{where}: no added_tokens_decoder")
         decoder = {int(i): t["content"] for i, t in cfg["added_tokens_decoder"].items()}
         by_name = {c: i for i, c in decoder.items()}
         try:

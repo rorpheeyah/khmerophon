@@ -9,7 +9,8 @@
  *   (cd web && npm ci --ignore-scripts)              # onnxruntime-web, the version the playground pins
  *   node tools/model/bench_kv_web.mjs [--reps 10] [--letters 30] [--src 30] [--model DIR ...]
  *
- * Per model: session creation (encoder + merged decoder), one encoder run on --src input ids, then a search-like
+ * Per model: session creation (encoder + merged decoder; the second of two creations, so the one-time wasm start-up
+ * is not charged to the first model), one encoder run on --src input ids, then a search-like
  * run: step 1 at batch 1 without cache, then the cached steps for --letters Khmer letters at 5 beams and at 1 beam,
  * fed as docs/model-io.md says (newest token only, self cache grown each step, cross cache at batch 1, empty
  * encoder_hidden_states on cached steps). A byte model (no tokenizer.json, a ByT5 tokenizer_config.json) needs
@@ -50,6 +51,7 @@ const rows = [];
 for (const dir of a.model) {
   const byte = isByte(dir);
   const opts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
+  for (const f of [ENC, DEC]) await (await ort.InferenceSession.create(readFileSync(join(dir, f)), opts)).release(); // warm-up
   let t = now();
   const enc = await ort.InferenceSession.create(readFileSync(join(dir, ENC)), opts);
   const encMs = now() - t;
