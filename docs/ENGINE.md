@@ -37,7 +37,7 @@ Messages to the worker (`protocol.ts:41-47`):
 | `settings` | partial `EngineSettings` | Ends the old session, starts a new engine with an **empty cache**, replies `settings` with the full settings. Ignored before a model is loaded. (`worker.ts:217-222`) | `client.ts:174-176` |
 | `update` | `text` | The Latin buffer changed: blank -> `idle`; else `quick` as soon as the queue reaches it, then a timer of `top5DelayMs` starts (after the #1 is posted) and `top5` follows; never `top5` with `greedyOnly`. Ignored without a session. (`session.ts:91-110`, `worker.ts:223-225`) | `client.ts:179-181`, `ui/composer.ts:226-230` |
 | `commit` | — | A candidate was inserted: clear the buffer, stop its pending work, and (new, decision 4) empty the engine's caches of typed text (C-4, K-1). Ignored without a session. (`session.ts:136-142`, `worker.ts:226-228`) | `client.ts:184-186` |
-| `commitBest` | `req` | #1 on screen for this exact buffer, else `quick(buffer)` queued behind running work (no cancel); replies `committed`; `''` when no session; on an error `committed ''` and then `error`. (`session.ts:148-158`, `worker.ts:229-237`) | `client.ts:189-195`, `ui/composer.ts:263-273` |
+| `commitBest` | `req` | #1 on screen for this exact buffer, else `quick(buffer)` queued behind running work (no cancel); replies `committed`; `''` when no session; on an error `committed ''` and then `error`. Like `commit`, it empties the engine's caches of typed text (decision 4, S-6). (`session.ts:148-158`, `worker.ts:229-237`) | `client.ts:189-195`, `ui/composer.ts:263-273` |
 | `call` | `req`, `{op, args}` | One of the ops in §1.3; replies `result` or `failed`. A call waits for a load that is running; with no load asked for or a failed one it fails. (`worker.ts:91-95`, `:186-209`, `:238-243`) | `client.ts:201-207`, `parity.ts:175`, `:221`, `:236-239` |
 
 Messages from the worker (`protocol.ts:57-69`):
@@ -74,7 +74,7 @@ Messages from the worker (`protocol.ts:57-69`):
 | `beams` | 5 | 1-10 | Beam width of top-k | `settings.ts:3-4,19`, `index.html:128` |
 | `k` | 5 | not in panel | Candidates returned | `settings.ts:5-6,20` |
 | `chunkWords` | 6 | 1-12 | Words per chunk | `settings.ts:7-8,21`, `index.html:136` |
-| `greedyOnly` | false | switch | No beam search anywhere: #1 greedy, candidate list = that one result, finished chunks greedy too | `settings.ts:9-13,22`, `live.ts:133-136`, `session.ts:106` |
+| `greedyOnly` | false | switch | No beam search anywhere: #1 greedy, candidate list = that one result, finished chunks greedy too | `settings.ts:9-13,22`, `index.html:151`, `live.ts:133-136`, `session.ts:106` |
 | `top5DelayMs` | 200 | 0-1000, step 50 | Typing pause before the top-k runs (session glue) | `settings.ts:14-15,23`, `index.html:145`, `session.ts:107` |
 | `WARMUP_TEXT` | `nh jg tv sala rean` | — | One `quick()` after load, not timed per key | `settings.ts:27`, `worker.ts:72-74` |
 
@@ -248,21 +248,21 @@ The file today: 46 entries (two comment lines, one header), e.g. `aba` -> `ធ�
 
 ### 2.12 IME rules (Sing mode)
 
-What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies the same rules key by key (`ui/composer.ts`, `ui/typing.ts`, glue that stays). The rules apply in the **Sing** layout only: in the ខ្មែរ (NiDA) and English layouts keys go straight into the text and the model never runs; switching away from Sing first commits the buffer's #1, like Enter (`ui/typing.ts:156-167`, `:291-295`, `:320-324`).
+What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies the same rules key by key (`ui/composer.ts`, `ui/typing.ts`, glue that stays). The rules apply in the **Sing** layout only: in the ខ្មែរ (NiDA) and English layouts keys go straight into the text and the model never runs; switching away from Sing first commits the buffer's #1, like Enter (`ui/typing.ts:167-179`, `:386-391`, `:414-418`).
 
 | Rule | Example | Learned from | Parity |
 |---|---|---|---|
 | I-1. `PUNCT` = the five ASCII marks `, . ? " !`. Any other mark (`'`, `:`, `។`, `៕`) is a letter for the model. | `nh tv psar ។` -> `ខ្ញុំទៅផ្សារ•` (the model's choice) (fixture `i-punct-khmer-stop`) | `ime.ts:15-16` | Keep |
-| I-2. A mark **commits** the buffer (its #1), then goes in as typed (ASCII). An empty buffer -> just the mark. | `nh tv psar, bong tv na.` -> `ខ្ញុំទៅផ្សារ, បងទៅណា.`; `!!!` -> `!!!` (fixture `i-punct-two-sentences`, `i-punct-only-3`) | `ime.ts:38`; `ui/typing.ts:284`; `ui/composer.ts:152-166` | Keep |
-| I-3. Space with an **empty** buffer -> a literal space; otherwise the space goes into the buffer. | `nh tv. psar` -> `ខ្ញុំទៅ. ផ្សារ` (fixture `i-punct-space-after`) | `ime.ts:39`; `ui/typing.ts:285` | Keep |
+| I-2. A mark **commits** the buffer (in the page: the suggestion chosen with Alt / Option + ← → if there is one, else the #1; in `typeRow`: the #1), then goes in as typed (ASCII). An empty buffer -> just the mark. | `nh tv psar, bong tv na.` -> `ខ្ញុំទៅផ្សារ, បងទៅណា.`; `!!!` -> `!!!` (fixture `i-punct-two-sentences`, `i-punct-only-3`) | `ime.ts:38`; `ui/typing.ts:376-377`; `ui/composer.ts:152-166` | Keep |
+| I-3. Space with an **empty** buffer -> a literal space; otherwise the space goes into the buffer. | `nh tv. psar` -> `ខ្ញុំទៅ. ផ្សារ` (fixture `i-punct-space-after`) | `ime.ts:39`; `ui/typing.ts:380` | Keep |
 | I-4. A space just before a mark disappears (it was in the buffer; words drop it). | `nh tv psar .` -> `ខ្ញុំទៅផ្សារ.` (fixture `i-punct-space-before`, `web/parity/stress.tsv:23`) | `ime.ts:39-40`; `docs/eval/README.md:10` | Keep |
 | I-5. A blank but non-empty buffer (e.g. only NBSP) commits nothing: the typed whitespace vanishes. | | `ime.ts:33-36` | Keep (quirk) |
 | I-6. `segments(text)` cuts a whole text into model pieces and literal pieces in order, consecutive literals merged; a model piece is passed exactly as typed. Only U+0020 with an empty buffer is literal: tab and newline go into the buffer here (the UI treats Enter apart, I-8). | | `ime.ts:20-44` | Keep |
 | I-7. `typeRow(engine, text)` on **one** engine (cache shared by its pieces): first every piece's `quick` (= "the user never paused"), then every piece's `candidates[0]`, or `quick` if empty (= "paused before each commit"); the row's top-5 = each candidate of the **last** model piece with the rest of the text around it (that piece has no candidates -> its committed #1 alone); no model piece -> `[top1]`. | 3 of 117 rows have quick ≠ top-1, e.g. `nh tv ផ្សារ`: `ខ្ញុំទៅៈ` vs `ខ្ញុំទៅពិសោធន៍`; `?` -> `["?"]` (fixture `ime`) | `ime.ts:57-99` | Keep |
-| I-8. **Enter**: buffer not empty -> commit its #1 (no newline); empty -> a newline. Pasted text with a newline commits and adds the newline. | | `ui/composer.ts:168-171`, `:202-209`; `ui/typing.ts:299-302`, `:308` | Keep (UI) |
-| I-9. **Backspace**: buffer not empty -> edits the Latin; empty -> deletes the last code point of the committed text, or a whole emoji (ZWJ sequence, flag, keycap) when the text ends in one (a Khmer cluster goes one code point at a time). | | `ui/typing.ts:48-60`, `:202-207`, `:255-266`, `:309`; `ui/composer.ts:51-55`, `:174-176` | Keep (UI) |
+| I-8. **Enter**: buffer not empty -> insert the chosen suggestion, else the #1 (no newline); empty -> a newline. Pasted text with a newline commits the #1 and adds the newline. | | `ui/composer.ts:168-171`, `:202-209`; `ui/typing.ts:281-287`, `:394-396`, `:402` | Keep (UI) |
+| I-9. **Backspace**: buffer not empty -> edits the Latin; empty -> deletes the last code point of the committed text, or a whole emoji (ZWJ sequence, flag, keycap) when the text ends in one (a Khmer cluster goes one code point at a time). | | `ui/typing.ts:48-60`, `:214-219`, `:269-279`, `:403`; `ui/composer.ts:51-55`, `:174-176` | Keep (UI) |
 | I-10. `commitBest`: the #1 on screen if it belongs to this exact buffer (greedy #1 or top-5 #1, whichever arrived last), else `quick(buffer)` queued behind running work (no cancel). | | `session.ts:144-158` | Keep (glue) |
-| I-11. Tap on candidate i (or Alt+1-5) commits it; "keep as typed" commits the Latin; model not loaded or failed -> a commit puts the Latin in as typed. | | `ui/composer.ts:157`, `:179-189`; `ui/typing.ts:310-314` | Keep (UI) |
+| I-11. Tap on candidate i commits it; Alt / Option + ← → move a choice through the suggestion row (only while it shows chips) and Enter or a mark inserts the chosen one (I-2, I-8); "keep as typed" commits the Latin; model not loaded or failed -> a commit puts the Latin in as typed. | | `ui/composer.ts:157`, `:179-189`; `ui/typing.ts:289-312`, `:404-408` | Keep (UI) |
 
 ### 2.13 Numbers, Latin, symbols, unknown characters
 
@@ -331,7 +331,7 @@ The tensor contract is **`docs/model-io.md`** (on main): its "Decoder loop contr
 | K-10. The engine runs **both** decoder kinds behind one search: full-prefix (original model and the fake model of `fake.ts`) and KV. The full-prefix path is how "same" is proven exactly (§6). Which path runs is decided from the model folder itself (the decoder's input names as `model-io.md` lists them), so the `load` message and the protocol stay unchanged. **Decision 3: kept.** | §6 gates |
 | K-11. Cache between keystrokes stays per chunk text (C-4); decoder keys / values are not kept across keystrokes (the encoder input changes with every key). | |
 
-**A/B view (W2, built in step 2):** the same input to (old engine + original model) and (new engine + KV model), side by side: #1, top-5, per-key ms for each, differences marked. **Decision 6:** in step 3 the old engine goes and the view stays as (new engine + original) vs (new engine + KV) until the decision point (`docs/DECISION.md` compares the two models).
+**A/B view (W2, built in step 2):** the same input to (old engine + original model) and (new engine + KV model), side by side: #1, top-5, per-key ms for each, differences marked. **Decision 6:** in step 3 the old engine goes and the view stays, as (new engine + original) vs (new engine + KV) (`docs/PLAN.md` E-6); its numbers feed the model comparison in `docs/DECISION.md` (to be written).
 
 ---
 
@@ -345,7 +345,7 @@ Today = `docs/BENCHMARKS.md` row `79a941a` (web, Apple M4, headless Chromium, on
 | Top-5 per letter key, p50 / p95 | 86.8 / 168.8 ms | ≤ 30 / 60 ms | same |
 | UI path at 120 ms per key: #1 p50 / p95 | 25.5 / 48.1 ms (row `260ed02`) | ≤ 15 / 30 ms | parity UI path (`sessionCheck`) |
 | UI path: top-5 shown after the key, p50 / p95 | 162.9 / 196.8 ms after the pause (row `260ed02`) | with `top5DelayMs` = 0: ≤ 60 / 100 ms after the key, and #1 p95 not worse than the row above | same, `top5DelayMs` 0 |
-| Decoder call, batch 1 / batch 5 (mean) | 2.3 / 10.7 ms, whole prefix re-run (`npm run parity` bench on this branch, 2026-12-02; not yet a BENCHMARKS row: step 2 records it in its "before" row) | KV path: flat per step, independent of step number | bench `decoder_steps` |
+| Decoder call, batch 1 / batch 5 (mean) | 2.3 / 10.7 ms, whole prefix re-run (`npm run parity` bench, 2026-12-02; not yet a BENCHMARKS row: step 2 records it in its "before" row) | KV path: flat per step, independent of step number | bench `decoder_steps` |
 | Time per beam step outside the decoder (scoring, selection, reorder), 5 beams | not measured separately today (a full sort of 5 × 243 pairs per step) | ≤ 0.3 ms | engine counter (new, reported by bench) |
 | JS bytes allocated per decoder step, 5 beams, n input tokens, step t | ≈ 5·n·384·4 + 5·t·243·4 (n 30, t 25: ≈ 0.35 MB), computed from E-3 | KV path: ≤ 8 KB, independent of n and t (full-prefix path: reported only) | engine counter of bytes it allocates per step (new, reported by bench) |
 | Encoder runs per letter key (last chunk) | 2 | 1 | engine counter |
@@ -367,7 +367,7 @@ From `docs/SECURITY.md` (on main; a draft until the owner approves its section 5
 | S-4. When to hash. **Decision 1:** (A) if step 2 measures it at ≤ 40 ms (`npm run loading`, cold, same machine as §4), else (B). **(A) every load**, before each session is built (est. 20-40 ms on 18.5 MB, to be measured); or **(B) first download only**: the page hashes the files it fetches from the network, and the service worker hashes them when it stores them (its precache is a separate fetch); loads from the offline cache trust it after that. | `npm run loading` row for the chosen option |
 | S-4a. Hashing needs `crypto.subtle`, which exists only in a secure context (https, localhost). Without it the load fails closed with a message saying the page must be opened over https (GitHub Pages and `localhost` are fine; a plain-http LAN preview is not). | `worker.ts:109-112` today; e2e |
 | S-5. No typed text (buffer, chunk, candidate) in logs, `console`, error messages, `postMessage` errors, storage, URLs or `performance` marks. Errors are fixed words plus file names and numbers. | e2e sentinel test (SECURITY G9), review |
-| S-6. Typed text lives only in memory: the session buffer, the chunk cache (C-4, ≤ 500 chunks) and any encoder-output cache of K-1 (derived from typed text); never persisted. The warm-up text can stay in the session's cache (two or more chunks when `chunkWords` ≤ 4). **Decision 4:** the engine's caches of typed text (chunk cache, any encoder-output cache) are emptied on every commit (`commit`, `commitBest`) and on new settings; between commits only the current buffer's chunks are kept. (Clearing when the page is hidden would need a new protocol message: not done.) | e2e: after a commit, the next session's cache size is 0 (bench / panel readout), review |
+| S-6. Typed text lives only in memory: the session buffer, the chunk cache (C-4, ≤ 500 chunks) and any encoder-output cache of K-1 (derived from typed text); never persisted. The warm-up text can stay in the session's cache (two or more chunks when `chunkWords` ≤ 4). **Decision 4:** the engine's caches of typed text (chunk cache, any encoder-output cache) are emptied on every commit (`commit`, `commitBest`) and on new settings; between commits the caches hold only chunks typed since the last commit. Also emptying them when the page is hidden: open, to be confirmed in the E2 brief (`docs/PLAN.md` E-4). | e2e: the session's cache size is 0 after a commit (bench / panel readout), review |
 | S-7. No `innerHTML` and no DOM at all in the engine (it runs in the worker). | review, `grep` |
 | S-8. Same origin only (F-2); no `eval` / `new Function`; the page's CSP (`worker-src 'self'`) applies. | parity / golden runs block and fail on any foreign request |
 | S-9. Parsing model files is defensive: bad `tokenizer.json` ids are a load error (T-7), a bad `abbreviations.tsv` means no abbreviations (F-1); no prototype lookups with typed keys (A-9). | fixture |
@@ -441,13 +441,13 @@ The fixture is frozen at the port's last commit (`meta.engine_sources` holds the
 
 ## 8. Owner decisions (2026-12-02)
 
-The owner took the lead's defaults on all six questions ("Take the lead's defaults on all 6 questions"). Questions 4 and 6 had no default written in the draft; the choice recorded for them follows `docs/SECURITY.md` (safe by default, typed text in memory for the shortest time) and `docs/PLAN.md` (the decision point compares both models). The owner can change either.
+The owner took the lead's defaults on all six questions ("Take the lead's defaults on all 6 questions"); `docs/PLAN.md` E-1 to E-6 record the same.
 
 | # | Question | Decision | Where it lands |
 |---|---|---|---|
 | 1 | Model hash check: every load, or first download only? | Every load if step 2 measures it at ≤ 40 ms, else first download only | S-4; `docs/SECURITY.md` question 4 / G4 |
 | 2 | The "better" targets in §4 | Accepted as written | §4 |
 | 3 | Keep a full-prefix path for the original model | Yes: exact "same" proof and the A/B view | K-10, §6 G-same |
-| 4 | Typed text in the caches | Emptied on every commit and on new settings (no default was written; safe-by-default choice) | C-4, S-6, §1.2 `commit` |
+| 4 | Typed text in the caches | Emptied on every commit and on new settings (decided). Emptying them when the page is hidden: open, to be confirmed in the E2 brief (E-4) | C-4, S-6, §1.2 `commit`, `commitBest` |
 | 5 | Quirks of §2.15 | All kept in v1; any fix later is its own measured change | §2.15 |
-| 6 | A/B view after step 3 | Stays as (new + original) vs (new + KV) until the decision point (no default was written) | §3 |
+| 6 | A/B view after step 3 | Stays after the old engine is deleted, as (new engine + original) vs (new engine + KV) (E-6) | §3 |
