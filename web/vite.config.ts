@@ -18,7 +18,7 @@
  *  - dist/sw.js (offline): precaches every file of dist/ except models/akkhara-mini-kv/ (the KV model loads only
  *    when picked, PLAN M4), cache versioned by a hash of the build
  *  - model pins (__KHMEROPHON_MODEL_PINS__, src/engine2/pins.ts): size and SHA-256 of every model file, from
- *    scripts/get_model.sh and tools/model/kv.SHA256SUMS, checked by the new engine before any session is built
+ *    scripts/get_model.sh and tools/model/kv.SHA256SUMS, checked by the engine before any session is built
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -74,8 +74,8 @@ function modelPins(kvServed: boolean): Record<string, unknown> {
 const NOT_PRECACHED = /^models\/akkhara-mini-kv\//;
 /**
  * The KV model goes into a build only with KHMEROPHON_KV=1 (the dev server always serves it from public/): its
- * deploy path (PLAN M3) and its Licences entry are not decided, and CI has no KV export. Without it, dist/ is what it
- * was before the new engine, and the A/B view says the KV model is not in the build.
+ * deploy path (PLAN M3) and its Licences entry are not decided, and CI has no KV export. Without it, dist/ has only
+ * the original model, and the A/B view says the KV model is not in the build.
  */
 const KV_IN_BUILD = process.env.KHMEROPHON_KV === '1';
 

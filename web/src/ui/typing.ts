@@ -15,7 +15,7 @@ import type { EngineSettings } from '../engine/settings';
 import type { Layout } from '../keyboard/core';
 import { lastWord, wordSuggester } from '../keyboard/suggest';
 import '../styles/typing.css';
-import { Composer, dropLast, PUNCT } from './composer';
+import { Composer, dropLast, PUNCT } from './sing-composer';
 import { $, copyText } from './dom';
 import { swapIcon } from './icon-dom';
 import { OnScreenKeyboard, type KeyRouting, type KeyTarget } from './onscreen';

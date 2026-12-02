@@ -50,7 +50,7 @@ const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json',
 /** the sources a NEW fixture records the SHA-256 of (the frozen one names the port's, deleted in E3) */
 const ENGINE_SOURCES = ['engine2/text.ts', 'engine2/vocab.ts', 'engine2/numerics.ts', 'engine2/net.ts', 'engine2/search.ts',
   'engine2/translator.ts', 'engine2/engine.ts', 'engine2/keys.ts', 'engine2/load.ts', 'engine2/engine2-worker.ts',
-  'engine/session.ts', 'engine/settings.ts'];
+  'engine/typing-session.ts', 'engine/settings.ts'];
 const FAKE = 'fnv1a-v1';
 
 const { values: args } = parseArgs({

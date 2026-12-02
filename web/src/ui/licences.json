@@ -8,7 +8,7 @@
       "versionFrom": { "json": "web/package.json", "key": "version" },
       "licence": "Apache-2.0",
       "by": "Khmerophon, a fork of Akkhara Keyboard by Ing Muyleang",
-      "what": "This page: its code and styles, the engine worker, the offline service worker, the brand icon and the eval files. The engine is our own code, written from our spec; the typing loop (src/engine/session.ts, src/ui/composer.ts) still ports Akkhara Keyboard's code (Apache-2.0); see the NOTICE.",
+      "what": "This page: its code and styles, the engine worker, the offline service worker, the brand icon and the eval files. The engine and the typing loop are our own code, written from our specs (the engine in step E3, the typing loop rewritten in E3b); Khmerophon began as a fork of Akkhara Keyboard (Apache-2.0); see the NOTICE.",
       "home": "https://github.com/rorpheeyah/khmerophon",
       "texts": [
         { "title": "Apache License 2.0", "file": "licences/LICENSE.txt", "from": { "repo": "LICENSE" } },
