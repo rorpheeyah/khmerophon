@@ -7,12 +7,19 @@
  * when closed); below that it is a collapsible section after the workspace. Its three groups (settings, latency,
  * model load) are collapsible too; open or closed is remembered in this browser. As the inspector its left edge
  * drags wider or narrower (resize.ts).
+ *
+ * The Engine group (built here, first in the panel): the port or the new engine (src/engine2), and for the new
+ * engine the original or the KV-cache model; a change restarts the model in a fresh worker. A link opens the A/B
+ * view (#ab). The choice is kept in this browser (engine/client.ts storedChoice).
  */
+import type { EngineChoice } from '../engine/client';
 import type { LoadedInfo } from '../engine/protocol';
+import { KV_MODEL, MODEL_PINS } from '../engine2/pins';
 import { DEFAULT_SETTINGS, type EngineSettings } from '../engine/settings';
 import type { LatencyLog } from '../engine/stats';
 import { drawBars } from './chart';
 import { $, duration, megabytes } from './dom';
+import { iconNode } from './icon-dom';
 import type { OfflineState } from './offline';
 import { initPanelResize } from './resize';
 
@@ -34,9 +41,16 @@ export class Panel {
   private drawQueued = false;
   private readonly details = $<HTMLDetailsElement>('panel');
 
-  constructor(latency: LatencyLog, onApply: (s: EngineSettings) => void) {
+  private engine: { choice: EngineChoice; onChange: (c: EngineChoice) => void } | null = null;
+
+  constructor(latency: LatencyLog, onApply: (s: EngineSettings) => void,
+              engine?: { choice: EngineChoice; onChange: (c: EngineChoice) => void }) {
     this.latency = latency;
     this.onApply = onApply;
+    if (engine) {
+      this.engine = engine;
+      this.details.querySelector('.panel-body')?.prepend(this.engineGroup());
+    }
 
     // open on wide screens by default, closed on phones; the choice is remembered in this browser
     let stored: string | null = null;
@@ -95,6 +109,95 @@ export class Panel {
     });
     this.renderSettings();
     this.drawLatency();
+  }
+
+  /** The Engine group: two radio groups in the segmented style and the A/B link (DOM only, no markup strings). */
+  private engineGroup(): HTMLDetailsElement {
+    const kv = Boolean(MODEL_PINS[KV_MODEL]?.inBuild);
+    const box = document.createElement('details');
+    box.className = 'panel-sec';
+    box.dataset['group'] = 'engine';
+    box.open = true;
+    const summary = document.createElement('summary');
+    const h = document.createElement('h2');
+    h.id = 'eng-h';
+    const title = document.createElement('span');
+    title.textContent = 'Engine';
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = 'restarts the model';
+    h.append(iconNode('cpu'), title, ' ', meta);
+    summary.append(h, iconNode('chevron-down', 'chevron'));
+    const body = document.createElement('div');
+    body.className = 'sec-body';
+    const radios = (name: string, legend: string, options: [string, string][]): HTMLFieldSetElement => {
+      const row = document.createElement('fieldset');
+      row.className = 'setting engine-row';
+      const lg = document.createElement('legend');
+      lg.className = 'sr-only';
+      lg.textContent = legend;
+      const lab = document.createElement('span');
+      lab.textContent = legend;
+      lab.setAttribute('aria-hidden', 'true');
+      const seg = document.createElement('span');
+      seg.className = 'segmented engine-pick';
+      for (const [value, text] of options) {
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = name;
+        input.value = value;
+        input.id = `${name}-${value}`;
+        const l = document.createElement('label');
+        l.htmlFor = input.id;
+        l.textContent = text;
+        seg.append(input, l);
+      }
+      row.append(lg, lab, seg);
+      return row;
+    };
+    const engineRow = radios('engine-pick', 'Engine', [['old', 'Old (port)'], ['new', 'New']]);
+    const modelRow = radios('model-pick', 'Model', [['original', 'Original'], ['kv', 'KV cache']]);
+    const note = document.createElement('p');
+    note.id = 'engine-note';
+    note.className = 'meta engine-note';
+    const foot = document.createElement('div');
+    foot.className = 'sec-foot';
+    const ab = document.createElement('a');
+    ab.className = 'btn secondary compact';
+    ab.href = '#ab';
+    const abLabel = document.createElement('span');
+    abLabel.className = 'btn-label';
+    abLabel.textContent = 'Compare A/B';
+    ab.append(iconNode('gauge'), abLabel);
+    foot.append(ab);
+    body.append(engineRow, modelRow, note, foot);
+    box.append(summary, body);
+
+    const render = (): void => {
+      const c = this.engine!.choice;
+      for (const r of engineRow.querySelectorAll('input')) r.checked = r.value === c.engine;
+      for (const r of modelRow.querySelectorAll('input')) {
+        r.checked = r.value === c.model;
+        r.disabled = r.value === 'kv' && (c.engine !== 'new' || !kv);
+      }
+      note.textContent = c.engine === 'old'
+        ? 'The port of the upstream engine (the default until step E3). The KV-cache model needs the new engine.'
+        : `New engine, ${c.model === 'kv' ? 'KV-cache' : 'original'} model; every model file is checked (size + SHA-256) before it loads.`
+          + (kv ? '' : ' This build has no KV-cache model.');
+    };
+    const pick = (): void => {
+      const engine = engineRow.querySelector<HTMLInputElement>('input:checked')?.value === 'new' ? 'new' : 'old';
+      const model = engine === 'new' && kv && modelRow.querySelector<HTMLInputElement>('input:checked')?.value === 'kv' ? 'kv' : 'original';
+      const next: EngineChoice = { engine, model };
+      if (next.engine === this.engine!.choice.engine && next.model === this.engine!.choice.model) return;
+      this.engine!.choice = next;
+      render();
+      this.engine!.onChange(next);
+    };
+    engineRow.addEventListener('change', pick);
+    modelRow.addEventListener('change', pick);
+    render();
+    return box;
   }
 
   private change(patch: Partial<EngineSettings>, debounceMs: number): void {
@@ -202,7 +305,10 @@ export class Panel {
       return s;
     }));
     const body = $('load-table').querySelector('tbody')!;
-    body.replaceChildren(...[...steps, ['Total in the model thread', total, ''] as const,
+    // the new engine checks every model file (size + SHA-256) as it arrives, overlapping the download
+    const verifyMs = (t as { verifyMs?: number }).verifyMs;
+    const check = verifyMs === undefined ? [] : [['Model check, size + SHA-256 (during fetch)', verifyMs, ''] as const];
+    body.replaceChildren(...[...steps, ...check, ['Total in the model thread', total, ''] as const,
       ['Ready after page open', readyAtMs, ''] as const].map(([name, v, c]) => {
       const tr = document.createElement('tr');
       const th = document.createElement('th');

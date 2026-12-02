@@ -29,7 +29,8 @@ export type EngineKind = 'old' | 'new';
 export type ModelChoice = 'original' | 'kv';
 export interface EngineChoice { engine: EngineKind; model: ModelChoice }
 
-declare const __KHMEROPHON_DEFAULT_ENGINE__: EngineKind;
+/** the build's starting choice: 'old' (until step E3); 'new' / 'new-kv' only in builds made for measurements */
+declare const __KHMEROPHON_DEFAULT_ENGINE__: 'old' | 'new' | 'new-kv';
 const ENGINE_KEY = 'khmerophon.engine';
 const MODEL_KEY = 'khmerophon.model';
 
@@ -38,8 +39,11 @@ export function storedChoice(): EngineChoice {
   let e: string | null = null;
   let m: string | null = null;
   try { e = localStorage.getItem(ENGINE_KEY); m = localStorage.getItem(MODEL_KEY); } catch { /* storage blocked */ }
-  const engine: EngineKind = e === 'new' || e === 'old' ? e : __KHMEROPHON_DEFAULT_ENGINE__;
-  return { engine, model: engine === 'new' && m === 'kv' ? 'kv' : 'original' };
+  if (e !== 'new' && e !== 'old') { // nothing picked yet: the build's default
+    return __KHMEROPHON_DEFAULT_ENGINE__ === 'old' ? { engine: 'old', model: 'original' }
+      : { engine: 'new', model: __KHMEROPHON_DEFAULT_ENGINE__ === 'new-kv' ? 'kv' : 'original' };
+  }
+  return { engine: e, model: e === 'new' && m === 'kv' ? 'kv' : 'original' };
 }
 
 export function storeChoice(c: EngineChoice): void {

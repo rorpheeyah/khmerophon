@@ -1,11 +1,13 @@
 /**
- * Khmerophon playground: the one page (index.html) with its views, Playground, Parity check and Licences (ui/router.ts).
+ * Khmerophon playground: the one page (index.html) with its views, Playground, Parity check, Licences and A/B engines
+ * (ui/router.ts).
  * One engine worker per page: the model loads once and both views use it, so switching views is instant.
  */
 import './style.css';
 import './styles/loading.css';
 import './styles/views.css';
 import './styles/licences.css';
+import './styles/ab.css';
 import { initThemeToggle } from './theme';
 import { startApp } from './ui/app';
 import { startRouter } from './ui/router';
@@ -30,8 +32,24 @@ function showLicences(): void {
     host.textContent = `The licences view failed to load: ${e instanceof Error ? e.message : String(e)}`;
   });
 }
+let abHost: HTMLElement | null = null;
+/** The A/B engines view (ui/ab.ts): built the first time it opens; its two engines stop when it is left. */
+function showAb(): void {
+  if (!abHost) {
+    abHost = document.createElement('div');
+    abHost.id = 'view-ab';
+    abHost.className = 'page';
+    document.getElementById('main')!.append(abHost);
+  }
+  const host = abHost;
+  import('./ui/ab').then((m) => m.mountAb(host), (e: unknown) => {
+    host.textContent = `The A/B view failed to load: ${e instanceof Error ? e.message : String(e)}`;
+  });
+}
 startRouter((view) => {
   if (view !== 'playground') leavePlayground(); // a key held on the on-screen keyboard is let go, typing nothing
+  if (view !== 'ab' && abHost) void import('./ui/ab').then((m) => m.leaveAb()); // its engines stop outside it
+  if (view === 'ab') { showAb(); return; }
   if (view === 'licences') { showLicences(); return; }
   if (view !== 'parity') return;
   if (!parityHost) {

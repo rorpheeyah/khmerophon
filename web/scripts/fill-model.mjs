@@ -16,7 +16,8 @@
  * web/public/models/akkhara-mini-kv/ from $KV_MODEL_SRC, else ../models/akkhara-mini-kv/onnx (made by
  * `bash tools/model/run_export.sh`). Every file, its NOTICE.txt included, is checked against
  * tools/model/kv.SHA256SUMS; a missing folder is skipped with a note (the build then says the KV model is not in
- * it), a wrong file stops with an error. The KV files are never precached by the offline copy (vite.config.ts).
+ * it), a wrong file stops with an error. The KV files go into a build only with KHMEROPHON_KV=1 and are never
+ * precached by the offline copy (vite.config.ts).
  */
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';

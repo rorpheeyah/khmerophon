@@ -21,7 +21,7 @@
  *    scripts/get_model.sh and tools/model/kv.SHA256SUMS, checked by the new engine before any session is built
  */
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,7 +40,7 @@ const ortWasm = createRequire(import.meta.url).resolve('onnxruntime-web/ort-wasm
  * never from model.json. A size is baked only when the file is in web/public/models/<id>/ with the pinned hash
  * (then `inBuild`); otherwise the hash alone is checked and the model is reported as not in this build.
  */
-function modelPins(): Record<string, unknown> {
+function modelPins(kvServed: boolean): Record<string, unknown> {
   const sha = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
   const getModel = readFileSync(resolve(repo, 'scripts/get_model.sh'), 'utf8');
   const original = Object.fromEntries([...getModel.matchAll(/^(\S+\.(?:onnx|json|tsv)) ([0-9a-f]{64})$/gm)]
@@ -65,12 +65,19 @@ function modelPins(): Record<string, unknown> {
       if (bytes === null) inBuild = false;
       return { name, sha256: want, bytes };
     });
+    if (m.id === 'akkhara-mini-kv' && !kvServed) inBuild = false;
     out[m.id] = { id: m.id, label: m.label, encoder: pins[0], decoder: pins[1], tokenizer: pins[2], abbreviations: pins[3], inBuild };
   }
   return out;
 }
 /** The KV model is never precached (it loads when picked, PLAN M4). */
 const NOT_PRECACHED = /^models\/akkhara-mini-kv\//;
+/**
+ * The KV model goes into a build only with KHMEROPHON_KV=1 (the dev server always serves it from public/): its
+ * deploy path (PLAN M3) and its Licences entry are not decided, and CI has no KV export. Without it, dist/ is what it
+ * was before the new engine, and the A/B view says the KV model is not in the build.
+ */
+const KV_IN_BUILD = process.env.KHMEROPHON_KV === '1';
 
 /**
  * docs/eval/*.tsv at <base>eval/ (dev server) and in dist/eval/ (build, then preview / Pages).
@@ -190,6 +197,7 @@ function serviceWorker(): Plugin {
       outDir = resolve(c.root, c.build.outDir);
     },
     closeBundle() {
+      if (!KV_IN_BUILD) rmSync(resolve(outDir, 'models/akkhara-mini-kv'), { recursive: true, force: true });
       const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
         if (e.name.startsWith('.')) return [];
         const p = resolve(dir, e.name);
@@ -222,9 +230,10 @@ export default defineConfig(({ command, isPreview }) => ({
   plugins: [repoFiles(), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
   define: {
     __ORT_WASM_BYTES__: JSON.stringify(statSync(ortWasm).size),
-    __KHMEROPHON_MODEL_PINS__: JSON.stringify(modelPins()),
-    // the engine a page starts with until the visitor picks one: old until step E3 (KHMEROPHON_ENGINE=new: measurements)
-    __KHMEROPHON_DEFAULT_ENGINE__: JSON.stringify(process.env.KHMEROPHON_ENGINE === 'new' ? 'new' : 'old'),
+    __KHMEROPHON_MODEL_PINS__: JSON.stringify(modelPins(command === 'serve' || KV_IN_BUILD)),
+    // the engine (and model) a page starts with until the visitor picks one: old until step E3; KHMEROPHON_ENGINE=new
+    // or new-kv only for measurements (npm run loading on such a build)
+    __KHMEROPHON_DEFAULT_ENGINE__: JSON.stringify(process.env.KHMEROPHON_ENGINE?.startsWith('new') ? process.env.KHMEROPHON_ENGINE === 'new-kv' ? 'new-kv' : 'new' : 'old'),
   },
   optimizeDeps: {
     exclude: ['onnxruntime-web'],

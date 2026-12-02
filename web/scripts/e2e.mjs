@@ -62,6 +62,15 @@
  *                   model (loaded once); light and dark shots
  *   failed + Retry  (own profile, no service worker) the encoder download fails: failed state with Retry, Latin goes
  *                   in as typed; Retry loads the model and "nh tv psar" converts
+ *   engine switch   (own profile) the panel's Engine group: New loads the new engine (src/engine2), "nh tv psar" converts,
+ *                   its load time has a model check (size + SHA-256); the KV-cache model when this build has it; the
+ *                   engine's caches of typed text are 0 after a commit and after the page is hidden; the choice
+ *                   survives a reload; Old goes back to the port; the KV files are not in the offline precache
+ *   model check     (own profile, new engine) a served model file with one byte changed, then one that is too large:
+ *                   refused before any session (failed state naming the file); Retry with the real files loads
+ *   A/B view        the panel's "Compare A/B" opens #ab (no reload): Compare runs A (old + original) then B (new + KV,
+ *                   or new + original when the build has no KV model, said on the page): #1, top-5, per-key p50 / p95,
+ *                   a chart; both engines stop when done; leaving the view mid-run stops them too
  *   offline ready   the service worker controls the page and has every file cached
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
  *   licences offline offline: the view opens and a full text not opened before loads from the offline copy
@@ -1228,6 +1237,186 @@ async function main() {
         const best = await p.locator('#best').textContent();
         if (best !== KHMER) fail(`#1 after Retry: "${best}"`);
         return { status, basic, best };
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    // ---- the new engine (E2): switch, model check, A/B view; own profiles, the old engine stays the page default ----
+    const engineContext = async (engine = null) => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', colorScheme: 'light' });
+      await watchContext(ctx);
+      if (engine) await ctx.addInitScript((e) => localStorage.setItem('khmerophon.engine', e), engine);
+      return ctx;
+    };
+    const readyIn = async (p, timeout = 90_000) => {
+      await p.waitForFunction(() => document.body.dataset.model !== 'loading', null, { timeout });
+      const st = await p.evaluate(() => document.body.dataset.model);
+      if (st !== 'ready') fail(`model ${st}: ${await p.locator('#model-status').textContent()}`);
+    };
+    const bestIn = async (p, text) => {
+      await p.waitForFunction((t) => document.getElementById('best')?.dataset.for === t, text, { timeout: 20_000 });
+      return p.locator('#best').textContent();
+    };
+    // the KV model is in a build only with KHMEROPHON_KV=1 (vite.config.ts); both cases are checked
+    const kvInBuild = existsSync(join(web, 'dist/models/akkhara-mini-kv/decoder_model_merged.int8.onnx'));
+
+    await check('engine switch', async () => {
+      const ctx = await engineContext();
+      const p = await ctx.newPage();
+      watch(p, 'engine switch');
+      try {
+        await p.goto(siteUrl, { waitUntil: 'load' });
+        await readyIn(p);
+        const first = await p.evaluate(() => window.khmerophonApp.engine());
+        if (first.engine !== 'old') fail(`default engine: ${JSON.stringify(first)}`);
+        const loadsBefore = await p.evaluate(() => window.khmerophonApp.loads);
+        await p.locator('label[for="engine-pick-new"]').click();
+        await p.waitForFunction((n) => window.khmerophonApp.loads > n, loadsBefore, { timeout: 90_000 });
+        await readyIn(p);
+        const now = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(), stored: localStorage.getItem('khmerophon.engine'),
+          verifyMs: window.khmerophonApp.load?.loadTimes?.verifyMs ?? null }));
+        if (now.choice.engine !== 'new' || now.stored !== 'new') fail(`after New: ${JSON.stringify(now)}`);
+        if (typeof now.verifyMs !== 'number') fail('the new engine load has no model check time');
+        const field = p.locator('#sing');
+        await field.click();
+        await field.pressSequentially('nh tv psar', { delay: 70 });
+        const best = await bestIn(p, 'nh tv psar');
+        if (best !== KHMER) fail(`#1 on the new engine: "${best}"`);
+        await p.waitForFunction(() => document.getElementById('top5')?.dataset.for === 'nh tv psar', null, { timeout: 20_000 });
+        const before = await p.evaluate(() => window.khmerophonApp.cacheInfo());
+        if (!before || before.chunks < 1) fail(`cache before the commit: ${JSON.stringify(before)}`);
+        await field.press('Enter'); // commits the #1
+        await p.waitForFunction(() => (document.getElementById('result')?.dataset.text ?? '').length > 0, null, { timeout: 10_000 });
+        await p.waitForTimeout(300);
+        const afterCommit = await p.evaluate(() => window.khmerophonApp.cacheInfo());
+        if (!afterCommit || afterCommit.chunks !== 0 || afterCommit.sources !== 0) fail(`cache after the commit: ${JSON.stringify(afterCommit)}`);
+        await field.pressSequentially(' sok sabay te', { delay: 70 });
+        await bestIn(p, 'sok sabay te');
+        await p.waitForFunction(() => document.getElementById('top5')?.dataset.for === 'sok sabay te', null, { timeout: 20_000 });
+        await p.evaluate(() => { // the page goes to the background (tab switch): the switch empties the caches
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+        await p.waitForTimeout(300);
+        const afterHidden = await p.evaluate(() => window.khmerophonApp.cacheInfo());
+        if (!afterHidden || afterHidden.chunks !== 0) fail(`cache after hiding the page: ${JSON.stringify(afterHidden)}`);
+        await p.evaluate(() => { delete document.visibilityState; });
+        let kv = null;
+        if (kvInBuild) {
+          const n = await p.evaluate(() => window.khmerophonApp.loads);
+          await p.locator('label[for="model-pick-kv"]').click();
+          await p.waitForFunction((x) => window.khmerophonApp.loads > x, n, { timeout: 90_000 });
+          await readyIn(p);
+          await clearText(p);
+          await field.click();
+          await field.pressSequentially('nh tv psar', { delay: 70 });
+          kv = await bestIn(p, 'nh tv psar');
+          if (kv !== KHMER) fail(`#1 on the KV model: "${kv}"`);
+        } else if (await p.locator('#model-pick-kv').isEnabled()) fail('KV model offered although this build has none');
+        await p.reload({ waitUntil: 'load' });
+        await readyIn(p);
+        const kept = await p.evaluate(() => window.khmerophonApp.engine());
+        if (kept.engine !== 'new' || kept.model !== (kvInBuild ? 'kv' : 'original')) fail(`after reload: ${JSON.stringify(kept)}`);
+        await p.screenshot({ path: join(args.shots, 'desktop-engine-new-light.png') });
+        out.screenshots.push(relative(web, join(args.shots, 'desktop-engine-new-light.png')));
+        const n2 = await p.evaluate(() => window.khmerophonApp.loads);
+        await p.locator('label[for="engine-pick-old"]').click();
+        await p.waitForFunction((x) => window.khmerophonApp.loads > x, n2, { timeout: 90_000 });
+        await readyIn(p);
+        const back = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(), stored: localStorage.getItem('khmerophon.engine'),
+          model: localStorage.getItem('khmerophon.model') }));
+        if (back.choice.engine !== 'old' || back.stored !== 'old' || back.model !== null) fail(`back to old: ${JSON.stringify(back)}`);
+        const sw = await (await p.request.get(new URL('sw.js', siteUrl).href)).text();
+        if (sw.includes('akkhara-mini-kv')) fail('the KV model is in the offline precache');
+        return { verifyMs: now.verifyMs, best, before, afterCommit, afterHidden, kv, kvInBuild };
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    await check('model check: wrong hash, too large', async () => {
+      const ctx = await engineContext('new');
+      let mode = 'byte';
+      await ctx.route('**/models/akkhara-mini/tokenizer.json', async (route) => {
+        if (mode !== 'byte') return route.continue();
+        const res = await route.fetch();
+        const body = Buffer.from(await res.body());
+        body[body.length - 2] ^= 0x01; // one byte changed
+        return route.fulfill({ response: res, body });
+      });
+      await ctx.route('**/models/akkhara-mini/abbreviations.tsv', async (route) => {
+        if (mode !== 'large') return route.continue();
+        const res = await route.fetch();
+        const body = Buffer.concat([Buffer.from(await res.body()), Buffer.from('\nxx\tyy\n')]);
+        return route.fulfill({ response: res, body, headers: { ...res.headers(), 'content-length': String(body.length) } });
+      });
+      const p = await ctx.newPage();
+      const seen = [];
+      p.on('pageerror', (e) => pageErrors.push(`model check page: ${e.message}`));
+      try {
+        await p.goto(siteUrl, { waitUntil: 'load' });
+        await p.waitForFunction(() => document.body.dataset.model === 'failed', null, { timeout: 60_000 });
+        const s1 = await p.locator('#model-status').textContent();
+        if (!/tokenizer\.json/.test(s1) || !/SHA-256/.test(s1)) fail(`changed byte: ${s1}`);
+        seen.push(s1);
+        mode = 'large';
+        await p.locator('#load-retry').click();
+        await p.waitForFunction(() => document.body.dataset.model === 'failed', null, { timeout: 60_000 });
+        const s2 = await p.locator('#model-status').textContent();
+        if (!/abbreviations\.tsv/.test(s2)) fail(`too large: ${s2}`);
+        seen.push(s2);
+        mode = 'real';
+        await p.locator('#load-retry').click();
+        await readyIn(p);
+        const field = p.locator('#sing');
+        await field.click();
+        await field.pressSequentially('nh tv psar', { delay: 70 });
+        const best = await bestIn(p, 'nh tv psar');
+        if (best !== KHMER) fail(`#1 after the real files: "${best}"`);
+        return { refused: seen, best };
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    await check('A/B view', async () => {
+      const ctx = await engineContext();
+      const p = await ctx.newPage();
+      watch(p, 'A/B view');
+      try {
+        await p.goto(siteUrl, { waitUntil: 'load' });
+        await readyIn(p);
+        const url0 = p.url();
+        await p.locator('#panel a[href="#ab"]').click();
+        await p.waitForFunction(() => document.body.dataset.view === 'ab' && Boolean(window.khmerophonAb), null, { timeout: 10_000 });
+        if (new URL(p.url()).hash !== '#ab' || new URL(p.url()).pathname !== new URL(url0).pathname) fail(`A/B url: ${p.url()}`);
+        const note = await p.locator('#ab-note').textContent();
+        if (!kvInBuild && !/no KV-cache model/.test(note)) fail('the view does not say the KV model is missing');
+        await p.locator('#ab-run').click();
+        await p.waitForFunction(() => ['done', 'error'].includes(window.khmerophonAb.state), null, { timeout: 240_000 });
+        const hook = await p.evaluate(() => ({ state: window.khmerophonAb.state, error: window.khmerophonAb.error,
+          sides: window.khmerophonAb.sides, workers: window.khmerophonAb.workers(), kv: window.khmerophonAb.kvInBuild }));
+        if (hook.state !== 'done') fail(`A/B run: ${hook.error}`);
+        if (hook.sides.length !== 2 || hook.sides[0].engine !== 'old' || hook.sides[1].engine !== 'new') fail(`sides: ${JSON.stringify(hook.sides)}`);
+        if (hook.sides[1].model !== (kvInBuild ? 'kv' : 'original')) fail(`B model: ${hook.sides[1].model}`);
+        if (!hook.sides.every((x) => x.quickP50 > 0 && x.top5P50 > 0)) fail(`timings: ${JSON.stringify(hook.sides)}`);
+        if (hook.workers !== 0) fail(`${hook.workers} A/B engine(s) still running after the run`);
+        const tables = await p.locator('#ab-out .data-table').count();
+        const chart = await p.locator('#ab-out svg.ab-chart rect').count();
+        if (tables < 2 || chart < 8) fail(`results: ${tables} tables, ${chart} bars`);
+        await p.screenshot({ path: join(args.shots, 'desktop-ab-light.png'), fullPage: true });
+        out.screenshots.push(relative(web, join(args.shots, 'desktop-ab-light.png')));
+        // leaving mid-run stops both engines (views rule)
+        await p.locator('#ab-run').click();
+        await p.waitForFunction(() => window.khmerophonAb.workers() > 0, null, { timeout: 10_000 });
+        await p.getByRole('link', { name: 'Playground', exact: true }).first().click();
+        await p.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 10_000 });
+        await p.waitForFunction(() => window.khmerophonAb.workers() === 0, null, { timeout: 5_000 })
+          .catch(() => fail('the A/B engines kept running outside the view'));
+        const loads = await p.evaluate(() => window.khmerophonApp.loads);
+        if (loads !== 1) fail(`the playground model loaded ${loads} times`);
+        return { sides: hook.sides, kv: hook.kv };
       } finally {
         await ctx.close();
       }

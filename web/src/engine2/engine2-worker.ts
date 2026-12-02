@@ -182,6 +182,7 @@ async function call(req: number, c: CallRequest): Promise<unknown> {
       const rows = await exec(() => m.logProbsAfter(c.args.text, c.args.prefixes));
       return rows.map((r) => Array.from(r));
     }
+    case 'cacheInfo': return engine ? { chunks: engine.cacheSize, sources: engine.sourceCount } : null;
   }
 }
 

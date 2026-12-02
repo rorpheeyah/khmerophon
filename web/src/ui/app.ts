@@ -7,7 +7,7 @@
  * (ui/router.ts), so switching views never loads the model again. While it loads, the loading card
  * (ui/loading.ts) and the status bar show the stage; typing works the whole time; a failed load offers Retry.
  */
-import { EngineClient, type EngineState } from '../engine/client';
+import { EngineClient, storeChoice, type EngineChoice, type EngineState } from '../engine/client';
 import type { LoadedInfo } from '../engine/protocol';
 import type { EngineSettings } from '../engine/settings';
 import type { P50P95 } from '../engine/stats';
@@ -31,6 +31,10 @@ export interface AppHook {
   /** how many times the model became ready in this page (1 unless a Retry loaded it again) */
   loads: number;
   settings(): EngineSettings;
+  /** the engine and model in use (experiment panel, Engine group) */
+  engine(): EngineChoice;
+  /** sizes of the engine's caches of typed text (numbers only; null on the port) */
+  cacheInfo(): Promise<{ chunks: number; sources: number } | null>;
   latency(): { quick: P50P95; top5: P50P95 };
   offline(): OfflineState;
 }
@@ -53,7 +57,13 @@ export function startApp(): { engine: EngineClient; leavePlayground: () => void 
     onSettings: (s) => { panel.applied(s); composer.settingsChanged(); },
   });
   const composer = new Composer(engine, () => view.render());
-  const panel = new Panel(engine.latency, (s) => engine.setSettings(s));
+  const panel = new Panel(engine.latency, (s) => engine.setSettings(s), {
+    choice: engine.choice,
+    onChange: (c) => { // another engine or model: a fresh worker loads it; typing goes on (Latin as typed meanwhile)
+      storeChoice(c);
+      void engine.restart(c, panel.settings).catch(() => { /* shown by the subscription */ });
+    },
+  });
   view.attach(composer);
 
   const hook: AppHook = {
@@ -62,6 +72,8 @@ export function startApp(): { engine: EngineClient; leavePlayground: () => void 
     stages: [],
     loads: 0,
     settings: () => ({ ...panel.settings }),
+    engine: () => engine.choice,
+    cacheInfo: () => engine.call('cacheInfo', {}),
     latency: () => engine.latency.summary(),
     offline: () => offline?.state() ?? { kind: 'installing' },
   };
