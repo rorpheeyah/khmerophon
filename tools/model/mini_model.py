@@ -9,7 +9,8 @@
 
 KvMiniModel (W2): the same search on the KV-cache export of tools/model/export.py (docs/model-io.md):
 the decoder sees only the newest letter per beam plus the cached keys / values; the cross-attention
-keys / values are computed once per input. open_model() picks the class from the files in the folder.
+keys / values are computed once per input. open_model() picks the class from the files in the folder
+(a folder with a ByT5 byte tokenizer instead of tokenizer.json: byte_model.KvByteModel, eval only).
 
 Numerics follow the Kotlin code: float32 scores, logSoftmax with a float64 sequential sum and a
 float32 result, a STABLE descending sort over (beam, token) insertion order.
@@ -146,16 +147,24 @@ class MiniModel:
         self._hidden_name = self.encoder.get_outputs()[0].name
 
         self.abbreviations = load_abbreviations(os.path.join(model_dir, "abbreviations.tsv"))
-        self.tokenizer = Tokenizer.from_json_text(_read_text(os.path.join(model_dir, "tokenizer.json")))
+        self.tokenizer = self._load_tokenizer(model_dir)
+        self.max_out = MAX_OUT  # decoder steps per input (byte_model.KvByteModel: more, one per byte)
 
-        # decoder call statistics (for bench.py): batch size -> [calls, seconds]
+        # decoder call statistics (for bench.py): batch size -> [calls, seconds]; encoder: [calls, seconds]
         self.decoder_stats: dict[int, list] = {}
+        self.encoder_stats: list = [0, 0.0]
+
+    def _load_tokenizer(self, model_dir: str) -> "Tokenizer":
+        return Tokenizer.from_json_text(_read_text(os.path.join(model_dir, "tokenizer.json")))
 
     # ---- model calls ---------------------------------------------------------------------
     def _encode(self, text: str) -> _Encoded:
         ids = np.array([self.tokenizer.encode(text)], dtype=np.int64)
         mask = np.ones_like(ids)
+        t0 = time.perf_counter()
         hidden = self.encoder.run([self._hidden_name], {"input_ids": ids, "attention_mask": mask})[0]
+        self.encoder_stats[0] += 1
+        self.encoder_stats[1] += time.perf_counter() - t0
         return _Encoded(np.ascontiguousarray(hidden, dtype=np.float32), mask)
 
     def _decoder_state(self, enc: _Encoded):
@@ -190,7 +199,7 @@ class MiniModel:
         state = self._decoder_state(self._encode(text))
         seq = [PAD]
         parents: Optional[list[int]] = None
-        for _ in range(MAX_OUT):
+        for _ in range(self.max_out):
             if cancelled is not None and cancelled():
                 return self.tokenizer.decode(seq)
             lp = self._step(state, [seq], parents)[0]
@@ -212,7 +221,7 @@ class MiniModel:
         parents: Optional[list[int]] = None                 # row of the previous step per prefix
         scores = np.zeros(1, dtype=np.float32)
         finished: list[tuple[np.float32, list[int]]] = []
-        for step in range(MAX_OUT):
+        for step in range(self.max_out):
             if cancelled is not None and cancelled():
                 return []
             lp = self._step(state, seqs, parents)           # [b, V] float32
@@ -363,7 +372,12 @@ def _kv_order(name: str) -> tuple:
 def open_model(model_dir: str, threads: int = 0, encoder_file: Optional[str] = None,
                decoder_file: Optional[str] = None, kleidiai: bool = False) -> MiniModel:
     """The original model (encoder.int8.onnx + decoder.int8.onnx) or the KV-cache export
-    (encoder_model.int8.onnx + decoder_model_merged.int8.onnx), from the files in the folder."""
+    (encoder_model.int8.onnx + decoder_model_merged.int8.onnx), from the files in the folder.
+    A folder with a ByT5 byte tokenizer (tools/model/export_byt5.py, eval only): byte_model.KvByteModel."""
+    import byte_model  # here, not at the top: byte_model imports this module
+    if byte_model.is_byte_model_dir(model_dir):
+        return byte_model.KvByteModel(model_dir, threads, encoder_file or KV_ENCODER_FILE,
+                                      decoder_file or KV_DECODER_FILE, kleidiai)
     if decoder_file is None:
         kv = os.path.exists(os.path.join(model_dir, KV_DECODER_FILE))
         orig = os.path.exists(os.path.join(model_dir, DECODER_FILE))

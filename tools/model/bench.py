@@ -24,12 +24,15 @@
      median over the passes; p50/p95 (numpy linear) over the keystrokes of each kind.
   4. Full sentence without cache (fresh engine): the eval's greedy pass and beam pass.
   5. Accuracy: same code as eval.py.
+RAM: peak resident set (ru_maxrss) of the load-only processes (the load's peak, which includes the model file
+bytes read before the sessions are built) and of this process (after everything above). A ByT5 folder (tools/model/export_byt5.py, EVAL ONLY) runs with the same settings.
 """
 import argparse
 import json
 import os
 import platform
 import re
+import resource
 import subprocess
 import sys
 import time
@@ -91,12 +94,18 @@ def pct(xs, q) -> float:
     return float(np.percentile(np.asarray(xs, dtype=np.float64), q)) if xs else float("nan")
 
 
+def max_rss_mb() -> float:
+    """Peak resident set size of this process so far, MB (macOS reports bytes, Linux KiB)."""
+    r = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return r / 1e6 if sys.platform == "darwin" else r * 1024 / 1e6
+
+
 def load_once(args) -> dict:
     t = time.perf_counter()
     m = open_model(args.model, threads=args.threads, encoder_file=args.encoder, decoder_file=args.decoder,
                    kleidiai=args.kleidiai)
     total = (time.perf_counter() - t) * 1000
-    return {"total_ms": total, **{f"{k}_ms": v for k, v in m.load_ms.items()}}
+    return {"total_ms": total, **{f"{k}_ms": v for k, v in m.load_ms.items()}, "max_rss_mb": max_rss_mb()}
 
 
 def main(argv=None) -> int:
@@ -136,6 +145,7 @@ def main(argv=None) -> int:
 
     LiveEngine(model, args.chunk, args.k, args.beams).quick(WARMUP)  # 2. warm-up, not timed
     model.decoder_stats.clear()
+    model.encoder_stats[:] = [0, 0.0]
 
     # 3. typing, one character at a time, with the keyboard's rules
     sentences = [r["sing"] for r in evalmod.read_tsv(args.real_chat, ["sing", "expected"])]
@@ -186,6 +196,8 @@ def main(argv=None) -> int:
     med = {k: {c: per_key(v) for c, v in series.items()} for k, series in runs.items()}
     quick_ms, cand_ms = med["letter"]["quick"], med["letter"]["candidates"]
     steps = {b: {"calls": c, "mean_ms": 1000 * sec / c} for b, (c, sec) in sorted(model.decoder_stats.items())}
+    enc_calls, enc_sec = model.encoder_stats
+    encoder = {"calls": enc_calls, "mean_ms": 1000 * enc_sec / enc_calls if enc_calls else None}
 
     # 4. full sentence, fresh engine (empty chunk cache): the eval's greedy pass and beam pass
     full_q_runs, full_c_runs = [], []  # [pass][sentence]
@@ -217,8 +229,14 @@ def main(argv=None) -> int:
     size_mb = sum(os.path.getsize(os.path.join(args.model, f)) for f in (args.encoder, args.decoder)) / 1e6
     threads = "default threads" if args.threads == 0 else f"{args.threads} thread" + ("s" if args.threads > 1 else "")
     dev = f"{device_name()}, ORT {ort.__version__} CPU, {threads}, KleidiAI {'on' if args.kleidiai else 'off'}"
-    label = (f"{pinned_label(args.model, args.encoder, args.decoder)}, {args.beams} beams, top-{args.k}, "
-             f"{args.chunk}-word chunks")
+    if getattr(model, "byte_tokenizer", False):  # ByT5-Small (eval only, docs/eval/BYT5.md)
+        kind = "int8" if ".int8." in args.decoder else "fp32"
+        name = f"ByT5-Small KV-cache {kind} {evalmod.sha256(os.path.join(args.model, args.decoder))[:7]} (eval only)"
+    else:
+        name = pinned_label(args.model, args.encoder, args.decoder)
+    label = f"{name}, {args.beams} beams, top-{args.k}, {args.chunk}-word chunks"
+    rss_load = float(np.median([x["max_rss_mb"] for x in loads]))
+    rss_run = max_rss_mb()
 
     def pp(xs):
         return f"{pct(xs, 50):.1f} / {pct(xs, 95):.1f}" if xs else "n/a"
@@ -251,7 +269,12 @@ def main(argv=None) -> int:
     print(f"| full sentence top-5, fresh engine (empty chunk cache) | {pp(full_c)} |")
     for b, st in steps.items():
         print(f"| decoder step, batch {b} (mean, {st['calls']} calls) | {st['mean_ms']:.2f} |")
+    if encoder["calls"]:
+        print(f"| encoder call (mean, {encoder['calls']} calls) | {encoder['mean_ms']:.2f} |")
     print(f"| load (MiniModel: 2 sessions + tokenizer) | {load_ms:.0f} (sessions {sessions_ms:.0f}) |")
+    print()
+    print(f"RAM peak (max RSS): {rss_load:.0f} MB during the load (fresh process, median; includes the file bytes); "
+          f"{rss_run:.0f} MB in this process after typing, full sentences and accuracy")
     print()
     print("BENCHMARKS.md row:")
     print(f"| {time.strftime('%Y-%m-%d')} | {git_head()} | desktop | {dev} | {label} | {pp(quick_ms)} | "
@@ -265,8 +288,9 @@ def main(argv=None) -> int:
         doc = {"device": dev, "label": label, "threads": args.threads, "repeat": args.repeat,
                "commit": git_head(), "counts": counts, "summary_ms": summary,
                "per_pass_ms": runs, "full_quick_ms": full_q,
-               "full_candidates_ms": full_c, "decoder_steps": steps, "loads": loads,
-               "size_mb": size_mb, "real_chat": real, "context": ctx}
+               "full_candidates_ms": full_c, "decoder_steps": steps, "encoder_calls": encoder, "loads": loads,
+               "max_rss_mb": {"load": rss_load, "run": rss_run}, "size_mb": size_mb, "real_chat": real,
+               "context": ctx}
         os.makedirs(os.path.dirname(os.path.abspath(args.json)), exist_ok=True)
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, indent=1)
