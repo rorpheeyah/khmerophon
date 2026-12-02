@@ -10,8 +10,8 @@
  *   npm run parity -- --strict                      # real model: also fail on greedy / top-5 differences
  *   npm run parity -- --key-delay 120               # UI-path check: ms between keys (0 = skip the check)
  *   npm run parity -- --model kv                    # the KV-cache model (a KHMEROPHON_KV=1 build) vs the Python
- *                                                   # KV loop (tools/model/out/eval-kv.json, out/eval-kv-stress.json)
- *                                                   # the Python KV loop (top-1 gated; the rest reported)
+ *                                                   # KV loop (tools/model/out/eval-kv.json, out/eval-kv-stress.json;
+ *                                                   # top-1 gated, the rest reported)
  *
  * References (default: those that exist):
  *   ../tools/model/out/eval.json      eval.py, real model, docs/eval/*.tsv           (required)
@@ -22,7 +22,7 @@
  * k, chunk_words), exactly like eval.py, on the same model files (SHA-256 checked).
  * Gates:
  *   fake model  every field must be identical (top-1, greedy #1, top-5 list, segments, summary): the
- *               port's logic, independent of ONNX Runtime kernels
+ *               engine's logic, independent of ONNX Runtime kernels
  *   real model  top-1 must be identical (docs/PLAN.md W1). Greedy #1 / top-5 differences are listed as
  *               kernel numerics (ONNX Runtime wasm vs native CPU); --strict makes them fail too
  * The eval runs in the parity view (index.html#parity, reached through the old address parity.html?manual=1,

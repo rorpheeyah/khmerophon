@@ -47,7 +47,10 @@ const FROZEN = join(web, 'test/engine-golden.json');
 const repo = resolve(web, '..');
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'];
 /** The derived files the contract describes (their hashes go into the fixture: which code produced it). */
-const ENGINE_SOURCES = ['tokenizer.ts', 'model.ts', 'live.ts', 'ime.ts', 'kt.ts', 'settings.ts'];
+/** the sources a NEW fixture records the SHA-256 of (the frozen one names the port's, deleted in E3) */
+const ENGINE_SOURCES = ['engine2/text.ts', 'engine2/vocab.ts', 'engine2/numerics.ts', 'engine2/net.ts', 'engine2/search.ts',
+  'engine2/translator.ts', 'engine2/engine.ts', 'engine2/keys.ts', 'engine2/load.ts', 'engine2/engine2-worker.ts',
+  'engine/session.ts', 'engine/settings.ts'];
 const FAKE = 'fnv1a-v1';
 
 const { values: args } = parseArgs({
@@ -479,8 +482,8 @@ function meta(info, browserVersion) {
   return {
     spec: 'docs/ENGINE.md',
     generator: 'web/scripts/engine-golden.mjs',
-    engine_sources: Object.fromEntries(ENGINE_SOURCES.map((f) => [`web/src/engine/${f}`,
-      existsSync(join(web, 'src/engine', f)) ? sha256(readFileSync(join(web, 'src/engine', f))) : null])), // null: deleted (step 3)
+    engine_sources: Object.fromEntries(ENGINE_SOURCES.map((f) => [`web/src/${f}`,
+      existsSync(join(web, 'src', f)) ? sha256(readFileSync(join(web, 'src', f))) : null])),
     model: { name: manifest.name, variant: manifest.variant, author: manifest.author, license: manifest.license,
       hf_repo: manifest.hf_repo, hf_sha: manifest.hf_sha,
       sha256: Object.fromEntries(Object.entries(manifest.files).map(([n, f]) => [n, f.sha256])) },
