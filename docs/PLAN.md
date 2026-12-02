@@ -21,7 +21,13 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 
 Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can say "defaults" or name the ones to change). E-1 to E-6: the owner said "Take the lead's defaults on all 6 questions" in the `engine-spec` session (recorded in `docs/ENGINE.md` §8, commit 5db15b3).
 
-- [ ] K7 Mac physical keys in Sing Khmer after the Alt + ← → change (merged-tree review, 2026-12-02): Option+1…5 now type ¡ ™ £ ¢ ∞ into the Sing field (and so into the model) instead of picking a suggestion; Option+← → no longer move word by word while the suggestion row shows (almost always when the field has text; Option+Shift+arrows still select by word). [Option+1…5 type nothing in Sing Khmer; keep Option+← → for suggestions and say so in the help]
+- [x] K7 Mac physical keys in Sing Khmer after the Alt + ← → change (merged-tree review, 2026-12-02): Option+1…5 now type ¡ ™ £ ¢ ∞ into the Sing field (and so into the model) instead of picking a suggestion; Option+← → no longer move word by word while the suggestion row shows (almost always when the field has text; Option+Shift+arrows still select by word). [Option+1…5 type nothing in Sing Khmer; keep Option+← → for suggestions and say so in the help] **Decided 2026-12-02 (owner): "Type nothing". Sent to `keyboard-layouts`.**
+- [ ] K8 K7 off the Mac (review of 49712cb): Alt + 1…5 are also taken in Sing Khmer on Windows and Linux, where they type nothing anyway; on Linux browsers that blocks Alt + 1…5 tab switching while the Sing field has focus (as before bfc14ea, when they picked a suggestion). [limit K7 to the Mac]
+- [ ] E2-1 Top-5 without the 200 ms wait on the KV model: compute p95 29 ms (bar 60); in the page, top-5 shows 77 / 100 ms (p50 / p95) after the last key with no wait, #1 not slower. [drop the wait for the KV model]
+- [ ] E2-2 KV #1 p50 is 11.0 ms vs the 10 ms target (p95 17 ms meets 20). [accept now; more in W3]
+- [ ] E2-3 KV model on the live site = M3 (built only with `KHMEROPHON_KV=1` today). [CI export checked against `kv.SHA256SUMS`]
+- [ ] E2-4 The old engine (default until E3) does not empty its caches on commit / page hidden; only the new one does. [accept until E3, do E3 next]
+- [ ] E3 scope (found in E2): the glue (`bench.ts`, `evalrun.ts`, `fake.ts`, `index.ts`) still imports the old derived files, and `session.ts` / `ui/composer.ts` are credited ports kept as glue by the spec. [E3 repoints the glue to the new engine and also rewrites `session.ts` / `composer.ts` from the spec, so no upstream-derived code is left in `web/`]
 - [ ] K6 Always-shown number row on the keyboard (today digits are the first row of the symbol pages; `docs/KEYBOARD.md`). [not now: it costs a row of height on phones]
 
 - [x] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built] **Decided (owner, in the keyboard session): approved.**
@@ -36,7 +42,7 @@ Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can sa
 - [x] E-1 Model hash check (also `docs/SECURITY.md` question 4): every load, or only on first download. [every load if it costs ≤ 40 ms]
 - [x] E-2 Speed targets in `docs/ENGINE.md` §4: #1 p50 / p95 ≤ 10 / 20 ms (today 19.1 / 39.4), top-5 ≤ 30 / 60 ms (today 86.8 / 168.8). [accept]
 - [x] E-3 The new engine keeps a non-KV path for the original model so "same" is proven exactly. [yes]
-- [x] E-4 Typed text in the chunk cache. [clear on every commit and when the page is hidden] **Decided: emptied on every commit (spec §8); "also when the page is hidden" is the lead's addition, to confirm with the E2 brief.**
+- [x] E-4 Typed text in the chunk cache. [clear on every commit and when the page is hidden] **Decided: emptied on every commit (spec §8); "also when the page is hidden": owner 2026-12-02, "Yes, clear when hidden".**
 - [x] E-5 Keep today's odd behaviours (listed in `docs/ENGINE.md`) for v1, change them later one by one with a benchmark. [yes]
 - [x] E-6 A/B view stays after the old engine is deleted (new engine + original vs new engine + KV). [yes]
 - [ ] L1 ONNX Runtime licence texts taken from Microsoft's official PyPI 1.31.1 package (NuGet identical) because `github.com/microsoft/onnxruntime` returns 404 (checked 2026-12-02). [accept; re-check if the repo returns]
@@ -127,8 +133,8 @@ Owner: `model-export` (export, lane `model-kv`, started 2026-12-02), then the ne
 
 - [x] Re-export akkhara-mini with a KV cache (Optimum, `text2text-generation-with-past`) and int8 dynamic quantisation, reproducible by `tools/model/export.py`. Exact tensor names and shapes in `docs/model-io.md`. (`bash tools/model/run_export.sh`, safetensors only, same bytes every run on the Mac, `tools/model/kv.SHA256SUMS`; merged 978735f; merged-tree reviewer PASS 2026-12-02)
 - [x] Parity vs original: top-1 matches on ≥ 99% of eval sentences; every mismatch listed. (44/44 gated rows; decoder step 4× faster desktop, 12.5× ORT Web at 5 beams; merged-tree reviewer PASS 2026-12-02)
-- [ ] Playground (built in the new engine, E2; owner 2026-12-02 "Yes, new engine"): decoder loop with past key/values; beam search reorders the cache per beam; encoder and cross-attention computed once per input.
-- [ ] **A/B view:** original and KV-cache model side by side on the same input, with outputs and latency for each.
+- [x] Playground (built in the new engine, E2; owner 2026-12-02 "Yes, new engine"): decoder loop with past key/values; beam search reorders the cache per beam; encoder and cross-attention computed once per input. (`web/src/engine2/net.ts`: self cache gathered by parent, cross cache from step 1 reused, encoder once per chunk text; KV golden top-1 116/117; merged 537963b; merged-tree reviewer PASS 2026-12-02)
+- [x] **A/B view:** original and KV-cache model side by side on the same input, with outputs and latency for each. (`#ab`: A = old engine + original, B = new engine + KV in builds with `KHMEROPHON_KV=1`; the default build runs B on the original model and says so until E2-3 / M3; merged-tree reviewer PASS 2026-12-02. W2 Accept stays open: "A/B view live" waits on M3; latency (#1 p50 19.1 -> 11.0 ms, top-5 86.1 -> 16.7 ms) and accuracy met)
 
 **Accept:** A/B view live; per-key latency of the new model clearly lower in the benchmark table; accuracy not lower.
 
@@ -137,7 +143,7 @@ Owner: `model-export` (export, lane `model-kv`, started 2026-12-02), then the ne
 "The same or mirror but better": the web engine (`tokenizer.ts`, `model.ts`, `live.ts`, `ime.ts`, `kt.ts`, a credited port of the upstream Kotlin) is rewritten as our own code. Learn from the port, copy nothing. "Same" = the golden fixture and parity; "better" = `docs/BENCHMARKS.md`.
 
 - [x] E1 spec (lane `engine-spec`): `docs/ENGINE.md` behaviour contract (interface, tokenizer, search, chunking, cache, IME rules, KV decoding, "better" targets, security) + golden fixture from today's engine. Owner reviews before E2. (108 rules, 384 golden cases, today's engine 384/384; merged 5653a7f; merged-tree reviewer PASS 2026-12-02. Owner answered its six questions in that session, recorded in `docs/ENGINE.md` §8, merged 85cfc7c)
-- [ ] E2 build (fresh lane, never opens the five derived files or `android/`): new engine from the spec, `docs/model-io.md` and the fixture; KV decoder from the start; model size + SHA-256 check before load (`docs/SECURITY.md` G4); W2 A/B view (old engine + original model vs new engine + KV model).
+- [x] E2 build (lane `engine-build`, started 2026-12-02; fresh lane, never opens the five derived files or `android/`): new engine from the spec, `docs/model-io.md` and the fixture; KV decoder from the start; model size + SHA-256 check before load (`docs/SECURITY.md` G4); W2 A/B view (old engine + original model vs new engine + KV model). (`web/src/engine2/`, golden 384/384 on the original model, parity old + new, hash + size check 8.9 ms on every load, fail closed; clean room rated clean in every file; merged 537963b; merged-tree reviewer PASS 2026-12-02. Before E3: fix the cache-clear race after a commit and the k = 1 cap, sent to `engine-build`)
 - [ ] E3 switch: new engine is the default, the port is deleted, credit for akkhara-mini stays (rule 3); `docs/ATTRIBUTION.md` updated for what is no longer derived.
 
 **Accept:** golden fixture and parity pass on the original model; KV model per-key latency clearly lower; accuracy not lower; reviewer PASS.

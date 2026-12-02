@@ -401,9 +401,20 @@ export class TypingView implements KeyTarget, KeyRouting {
     if (e.isComposing || this.composing || e.keyCode === 229) return;
     if (e.key === 'Enter') { e.preventDefault(); this.keyEnter(); return; }
     if (e.key === 'Backspace' && this.el.sing.value.length === 0) { e.preventDefault(); this.deleteBack(); return; }
+    // owner decision K7: in Sing Khmer, Alt / Option + 1…5 type nothing (on a Mac they would give ¡ ™ £ ¢ ∞, which
+    // would reach the text and the model). By the physical key (e.code), with or without Shift; not with Ctrl, ⌘ or
+    // AltGr (off a Mac: a system layout's third level). Khmer types NiDA's third level there, English the system's.
+    if (this.direct === null && e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-5]$/.test(e.code)
+      && (keys.platform === 'mac' || !e.getModifierState?.('AltGraph'))) {
+      e.preventDefault();
+      return;
+    }
     // Alt / Option + ← →: choose a suggestion (only while there is a row: otherwise the key keeps its own meaning,
-    // word by word on a Mac, Back / Forward in a Windows browser)
-    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    // word by word on a Mac, Back / Forward in a Windows or Linux browser)
+    // never with AltGr held off a Mac (Linux reports AltGr without Ctrl): that is typing's third level, not the
+    // shortcut. On a Mac, Firefox reports every Option press as AltGraph too, so there Option alone decides.
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (keys.platform === 'mac' || !e.getModifierState?.('AltGraph'))
+      && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       if (this.moveChoice(e.key === 'ArrowRight' ? 1 : -1)) e.preventDefault();
     }
   }
