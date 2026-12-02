@@ -21,7 +21,7 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 
 Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can say "defaults" or name the ones to change). E-1 to E-6: the owner said "Take the lead's defaults on all 6 questions" in the `engine-spec` session (recorded in `docs/ENGINE.md` §8, commit 5db15b3).
 
-- [ ] K7 Mac physical keys in Sing Khmer after the Alt + ← → change (merged-tree review, 2026-12-02): Option+1…5 now type ¡ ™ £ ¢ ∞ into the Sing field (and so into the model) instead of picking a suggestion; Option+← → no longer move word by word while the suggestion row shows (almost always when the field has text; Option+Shift+arrows still select by word). [Option+1…5 type nothing in Sing Khmer; keep Option+← → for suggestions and say so in the help]
+- [x] K7 Mac physical keys in Sing Khmer after the Alt + ← → change (merged-tree review, 2026-12-02): Option+1…5 now type ¡ ™ £ ¢ ∞ into the Sing field (and so into the model) instead of picking a suggestion; Option+← → no longer move word by word while the suggestion row shows (almost always when the field has text; Option+Shift+arrows still select by word). [Option+1…5 type nothing in Sing Khmer; keep Option+← → for suggestions and say so in the help] **Decided 2026-12-02 (owner): "Type nothing". Sent to `keyboard-layouts`.**
 - [ ] K6 Always-shown number row on the keyboard (today digits are the first row of the symbol pages; `docs/KEYBOARD.md`). [not now: it costs a row of height on phones]
 
 - [x] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built] **Decided (owner, in the keyboard session): approved.**
@@ -36,7 +36,7 @@ Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can sa
 - [x] E-1 Model hash check (also `docs/SECURITY.md` question 4): every load, or only on first download. [every load if it costs ≤ 40 ms]
 - [x] E-2 Speed targets in `docs/ENGINE.md` §4: #1 p50 / p95 ≤ 10 / 20 ms (today 19.1 / 39.4), top-5 ≤ 30 / 60 ms (today 86.8 / 168.8). [accept]
 - [x] E-3 The new engine keeps a non-KV path for the original model so "same" is proven exactly. [yes]
-- [x] E-4 Typed text in the chunk cache. [clear on every commit and when the page is hidden] **Decided: emptied on every commit (spec §8); "also when the page is hidden" is the lead's addition, to confirm with the E2 brief.**
+- [x] E-4 Typed text in the chunk cache. [clear on every commit and when the page is hidden] **Decided: emptied on every commit (spec §8); "also when the page is hidden": owner 2026-12-02, "Yes, clear when hidden".**
 - [x] E-5 Keep today's odd behaviours (listed in `docs/ENGINE.md`) for v1, change them later one by one with a benchmark. [yes]
 - [x] E-6 A/B view stays after the old engine is deleted (new engine + original vs new engine + KV). [yes]
 - [ ] L1 ONNX Runtime licence texts taken from Microsoft's official PyPI 1.31.1 package (NuGet identical) because `github.com/microsoft/onnxruntime` returns 404 (checked 2026-12-02). [accept; re-check if the repo returns]
@@ -137,7 +137,7 @@ Owner: `model-export` (export, lane `model-kv`, started 2026-12-02), then the ne
 "The same or mirror but better": the web engine (`tokenizer.ts`, `model.ts`, `live.ts`, `ime.ts`, `kt.ts`, a credited port of the upstream Kotlin) is rewritten as our own code. Learn from the port, copy nothing. "Same" = the golden fixture and parity; "better" = `docs/BENCHMARKS.md`.
 
 - [x] E1 spec (lane `engine-spec`): `docs/ENGINE.md` behaviour contract (interface, tokenizer, search, chunking, cache, IME rules, KV decoding, "better" targets, security) + golden fixture from today's engine. Owner reviews before E2. (108 rules, 384 golden cases, today's engine 384/384; merged 5653a7f; merged-tree reviewer PASS 2026-12-02. Owner answered its six questions in that session, recorded in `docs/ENGINE.md` §8, merged 85cfc7c)
-- [ ] E2 build (fresh lane, never opens the five derived files or `android/`): new engine from the spec, `docs/model-io.md` and the fixture; KV decoder from the start; model size + SHA-256 check before load (`docs/SECURITY.md` G4); W2 A/B view (old engine + original model vs new engine + KV model).
+- [ ] E2 build (lane `engine-build`, started 2026-12-02; fresh lane, never opens the five derived files or `android/`): new engine from the spec, `docs/model-io.md` and the fixture; KV decoder from the start; model size + SHA-256 check before load (`docs/SECURITY.md` G4); W2 A/B view (old engine + original model vs new engine + KV model).
 - [ ] E3 switch: new engine is the default, the port is deleted, credit for akkhara-mini stays (rule 3); `docs/ATTRIBUTION.md` updated for what is no longer derived.
 
 **Accept:** golden fixture and parity pass on the original model; KV model per-key latency clearly lower; accuracy not lower; reviewer PASS.
