@@ -9,9 +9,9 @@
  * most every `yieldEveryMs`, so a new keystroke can be seen while a search is running (on Android a
  * second thread flips requestId; JavaScript needs the yield). Yielding never changes any result.
  */
-import { isBlank } from './kt';
-import type { LiveEngine } from './live';
-import type { Cancelled } from './model';
+import type { Engine as LiveEngine } from '../engine2/engine';
+import type { Cancelled } from '../engine2/search';
+import { isBlank } from '../engine2/text';
 import { LatencyLog } from './stats';
 
 export interface QuickEvent { id: number; text: string; first: string; ms: number }

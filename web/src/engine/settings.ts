@@ -25,8 +25,8 @@ export const DEFAULT_SETTINGS: Readonly<EngineSettings> = Object.freeze({
 
 /**
  * Top-5 pause with the new engine and the KV-cache model: none (owner 2026-12-02, "turn off the 200 ms wait for new +
- * KV"; its top-5 p95 is 29.4 ms per key, docs/BENCHMARKS.md). The port and the original model keep 200 ms. The page
- * applies it as that pairing's app default (engine/client.ts defaultsFor); the engine's own default stays 200 (ST-3).
+ * KV"; its top-5 p95 is 29.4 ms per key, docs/BENCHMARKS.md). The original model keeps 200 ms. The page applies it
+ * as that model's app default (engine/client.ts defaultsFor); the engine's own default stays 200 (ST-3).
  */
 export const KV_TOP5_DELAY_MS = 0;
 
@@ -36,7 +36,6 @@ export const WARMUP_TEXT = 'nh jg tv sala rean';
 /**
  * Security-by-Default (docs/ENGINE.md S-6, PLAN E-4; owner 2026-12-02: "Yes, clear when hidden"): when the page is
  * hidden, the engine's caches of typed text are emptied (the buffer itself stays), as at every commit. Required
- * behaviour, not a setting the page offers; this constant is only the one place it is wired. The port
- * (src/engine/worker.ts, deleted in step E3) has no such cache clear and ignores the message.
+ * behaviour, not a setting the page offers; this constant is only the one place it is wired.
  */
 export const FORGET_WHEN_HIDDEN = true;

@@ -231,9 +231,9 @@ export default defineConfig(({ command, isPreview }) => ({
   define: {
     __ORT_WASM_BYTES__: JSON.stringify(statSync(ortWasm).size),
     __KHMEROPHON_MODEL_PINS__: JSON.stringify(modelPins(command === 'serve' || KV_IN_BUILD)),
-    // the engine (and model) a page starts with until the visitor picks one: old until step E3; KHMEROPHON_ENGINE=new
-    // or new-kv only for measurements (npm run loading on such a build)
-    __KHMEROPHON_DEFAULT_ENGINE__: JSON.stringify(process.env.KHMEROPHON_ENGINE?.startsWith('new') ? process.env.KHMEROPHON_ENGINE === 'new-kv' ? 'new-kv' : 'new' : 'old'),
+    // the model a page starts with until the visitor picks one: the original; KHMEROPHON_MODEL=kv only for measurements
+    // (npm run loading on such a build, with KHMEROPHON_KV=1)
+    __KHMEROPHON_DEFAULT_MODEL__: JSON.stringify(process.env.KHMEROPHON_MODEL === 'kv' ? 'kv' : 'original'),
   },
   optimizeDeps: {
     exclude: ['onnxruntime-web'],

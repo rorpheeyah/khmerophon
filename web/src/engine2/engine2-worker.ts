@@ -1,7 +1,7 @@
 /**
- * Khmerophon engine v2 in a Web Worker: the same messages as src/engine/worker.ts (docs/ENGINE.md §1.2, §1.3,
- * src/engine/protocol.ts), so the page, the parity view and web/scripts/engine-golden.mjs talk to either worker
- * unchanged. The typing loop (#1 now, top-5 after the pause) is the shared glue src/engine/session.ts.
+ * Khmerophon engine v2 in a Web Worker: the engine thread of the page (docs/ENGINE.md §1.2, §1.3,
+ * src/engine/protocol.ts); the page, the parity view and web/scripts/engine-golden.mjs talk to it through those
+ * messages. The typing loop (#1 now, top-5 after the pause) is the shared glue src/engine/session.ts.
  *
  * What is new here: the model folder is checked against this build's pins before any session (load.ts); the
  * engine's caches of typed text are emptied on every commit and, when the page asks ('forget'), when it is hidden.
@@ -11,14 +11,13 @@
 import { benchTyping } from '../engine/bench';
 import { runEval, type EvalDoc, type Exec, type RowTyper } from '../engine/evalrun';
 import { FAKE_MODEL_ID, fakeSessions } from '../engine/fake';
-import type { LiveEngine } from '../engine/live';
 import type { CallRequest, EvalCall, EvalCallResult, FromWorker, LoadProgress, ToWorker } from '../engine/protocol';
 import { macrotask, SerialQueue, TypingSession } from '../engine/session';
 import { WARMUP_TEXT, type EngineSettings } from '../engine/settings';
 import { Engine } from './engine';
 import { typeRow } from './keys';
 import { loadModel, type Loaded } from './load';
-import { Net, type SessionLike } from './net';
+import { Net } from './net';
 import { Translator, type LoadTimes } from './translator';
 import { parseAbbreviations, Vocab } from './vocab';
 
@@ -46,7 +45,7 @@ const exec: Exec = async (work) => {
 function newSession(settings: Partial<EngineSettings>): TypingSession {
   engine?.clear();
   engine = new Engine(loadedModel!.model, settings); // new settings = new engine = empty caches (ST-2)
-  return new TypingSession(engine as unknown as LiveEngine, {
+  return new TypingSession(engine, {
     onQuick: (e) => post({ type: 'quick', ...e }),
     onTop5: (e) => post({ type: 'top5', ...e }),
     onIdle: () => post({ type: 'idle' }),
@@ -112,7 +111,7 @@ function fakeModel(): Promise<Fake> {
     const t0 = performance.now();
     const vocab = Vocab.parse(l.tokenizerText);
     const table = l.abbreviationsText === null ? new Map<string, string>() : parseAbbreviations(l.abbreviationsText);
-    const s = fakeSessions(vocab.size) as unknown as { encoder: SessionLike; decoder: SessionLike };
+    const s = fakeSessions(vocab.size);
     const m = new Translator(new Net(s.encoder, s.decoder), vocab, table);
     const ms = performance.now() - t0;
     const load: LoadTimes = { fetchMs: 0, encoderSessionMs: 0, decoderSessionMs: 0, parseMs: ms, totalMs: ms, bytes: 0 };

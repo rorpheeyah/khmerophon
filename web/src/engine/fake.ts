@@ -1,8 +1,8 @@
 /**
  * A fake, deterministic akkhara-mini for LOGIC parity: the same integer-hash logits in TypeScript and in
- * Python (web/parity/fake_reference.py), exact in float32 and full of ties. With it, the browser port and
- * the Python port of MiniModel/LiveEngine/keyboard rules must agree on every output, independent of
- * ONNX Runtime kernels. Spec "fnv1a-v1" (keep both files in step):
+ * Python (web/parity/fake_reference.py), exact in float32 and full of ties. With it, the browser engine
+ * (src/engine2) and the Python reference of the engine and keyboard rules must agree on every output,
+ * independent of ONNX Runtime kernels. Spec "fnv1a-v1" (keep both files in step):
  *
  *   encoder: hidden[0, i, 0] = ids[i]                                   (dim 1)
  *   decoder: for each batch row, src = round(hidden[row, :, 0]) (n ids incl. </s>), prefix p (t ids, PAD first)
@@ -13,8 +13,8 @@
  *     else:             logit[EOS] += 6                                  (input used up: end)
  *     only the last position is filled; the rest of [b, t, V] is 0
  */
-import type { SessionLike, TensorLike } from './model';
-import { EOS } from './tokenizer';
+import type { SessionLike, TensorLike } from '../engine2/net';
+import { EOS } from '../engine2/vocab';
 
 export const FAKE_MODEL_ID = 'fnv1a-v1';
 

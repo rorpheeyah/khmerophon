@@ -63,13 +63,14 @@
  *                   model (loaded once); light and dark shots
  *   failed + Retry  (own profile, no service worker) the encoder download fails: failed state with Retry, Latin goes
  *                   in as typed; Retry loads the model and "nh tv psar" converts
- *   engine switch   (own profile) the panel's Engine group: New loads the new engine (src/engine2), "nh tv psar" converts,
- *                   its load time has a model check (size + SHA-256); the KV-cache model when this build has it; the
+ *   engine and model switch  (own profile) the engine is src/engine2 (an E2 "old" choice in storage is ignored, the
+ *                   panel offers no old engine), "nh tv psar" converts, its load time has a model check (size + SHA-256);
+ *                   the KV-cache model when this build has it, and back to the original; the
  *                   engine's caches of typed text are 0 after a commit and after the page is hidden (owner E-4), and
  *                   the same buffer typed again is computed afresh (the encoder runs again); the top-5 pause is the
- *                   pairing's default (new + KV: none, owner; otherwise 200 ms); the choice
- *                   survives a reload; Old goes back to the port; the KV files are not in the offline precache
- *   model check     (own profile, new engine) a served model file with one byte changed, then one whose Content-Length
+ *                   model's default (KV: none, owner; original: 200 ms); the choice survives a reload; the KV files
+ *                   are not in the offline precache
+ *   model check     (own profile) a served model file with one byte changed, then one whose Content-Length
  *                   is above its pin, then one too large with no usable Content-Length (encoded): refused before any
  *                   session (failed state naming the file); Retry with the real files loads
  *   model check: offline copy  (own profile, service worker) a changed tokenizer.json in the offline copy is refused
@@ -77,9 +78,9 @@
  *   new engine: commit / hide during #1, k = 1  the engine2 worker spoken to directly: a commit or a hidden page
  *                   while the #1 of a 9-word buffer runs leaves its caches at 0 (also the top-5 a timer starts later);
  *                   typed again they fill; k = 1 with an abbreviation gives one candidate
- *   A/B view        the panel's "Compare A/B" opens #ab (no reload): Compare runs A (old + original) then B (new + KV,
- *                   or new + original when the build has no KV model, said on the page): #1, top-5, per-key p50 / p95,
- *                   a chart; both engines stop when done; leaving the view mid-run stops them too
+ *   A/B view        the panel's "Compare A/B" opens #ab (no reload): Compare runs A (original model) then B (KV-cache
+ *                   model; only A when the build has none, said on the page): #1, top-5, per-key p50 / p95, a chart;
+ *                   the engines stop when done; leaving the view mid-run stops them too
  *   offline ready   the service worker controls the page and has every file cached
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
  *   licences offline offline: the view opens and a full text not opened before loads from the offline copy
@@ -1279,11 +1280,10 @@ async function main() {
       }
     });
 
-    // ---- the new engine (E2): switch, model check, A/B view; own profiles, the old engine stays the page default ----
-    const engineContext = async (engine = null) => {
+    // ---- the engine (src/engine2): model switch, model check, A/B view; own profiles ----
+    const engineContext = async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', colorScheme: 'light' });
       await watchContext(ctx);
-      if (engine) await ctx.addInitScript((e) => localStorage.setItem('khmerophon.engine', e), engine);
       return ctx;
     };
     const readyIn = async (p, timeout = 90_000) => {
@@ -1298,32 +1298,31 @@ async function main() {
     // the KV model is in a build only with KHMEROPHON_KV=1 (vite.config.ts); both cases are checked
     const kvInBuild = existsSync(join(web, 'dist/models/akkhara-mini-kv/decoder_model_merged.int8.onnx'));
 
-    await check('engine switch', async () => {
+    await check('engine and model switch', async () => {
       const ctx = await engineContext();
       const p = await ctx.newPage();
-      watch(p, 'engine switch');
+      watch(p, 'engine and model switch');
       try {
         await p.goto(siteUrl, { waitUntil: 'load' });
         await readyIn(p);
-        const first = await p.evaluate(() => window.khmerophonApp.engine());
-        if (first.engine !== 'old') fail(`default engine: ${JSON.stringify(first)}`);
-        const loadsBefore = await p.evaluate(() => window.khmerophonApp.loads);
-        await p.locator('label[for="engine-pick-new"]').click();
-        await p.waitForFunction((n) => window.khmerophonApp.loads > n, loadsBefore, { timeout: 90_000 });
+        // E2 let a visitor keep the port ("old"); that key is ignored now: the engine is src/engine2
+        await p.evaluate(() => localStorage.setItem('khmerophon.engine', 'old'));
+        await p.reload({ waitUntil: 'load' });
         await readyIn(p);
-        const now = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(), stored: localStorage.getItem('khmerophon.engine'),
-          verifyMs: window.khmerophonApp.load?.loadTimes?.verifyMs ?? null }));
-        if (now.choice.engine !== 'new' || now.stored !== 'new') fail(`after New: ${JSON.stringify(now)}`);
-        if (typeof now.verifyMs !== 'number') fail('the new engine load has no model check time');
+        const now = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(),
+          verifyMs: window.khmerophonApp.load?.loadTimes?.verifyMs ?? null, oldPick: document.getElementById('engine-pick-old') !== null }));
+        if (now.choice.engine !== 'new' || now.choice.model !== 'original') fail(`default: ${JSON.stringify(now)}`);
+        if (now.oldPick) fail('the panel still offers the old engine');
+        if (typeof now.verifyMs !== 'number') fail('the load has no model check time');
         const delayOf = () => p.evaluate(() => ({ out: document.getElementById('delay-out').textContent,
           applied: document.getElementById('applied').textContent, setting: window.khmerophonApp.settings().top5DelayMs }));
         const delayNew = await delayOf();
-        if (delayNew.setting !== 200 || delayNew.out !== '200 ms') fail(`new + original top-5 pause: ${JSON.stringify(delayNew)}`);
+        if (delayNew.setting !== 200 || delayNew.out !== '200 ms') fail(`original model top-5 pause: ${JSON.stringify(delayNew)}`);
         const field = p.locator('#sing');
         await field.click();
         await field.pressSequentially('nh tv psar', { delay: 70 });
         const best = await bestIn(p, 'nh tv psar');
-        if (best !== KHMER) fail(`#1 on the new engine: "${best}"`);
+        if (best !== KHMER) fail(`#1: "${best}"`);
         await p.waitForFunction(() => document.getElementById('top5')?.dataset.for === 'nh tv psar', null, { timeout: 20_000 });
         const before = await p.evaluate(() => window.khmerophonApp.cacheInfo());
         if (!before || before.chunks < 1) fail(`cache before the commit: ${JSON.stringify(before)}`);
@@ -1373,15 +1372,17 @@ async function main() {
         if (kept.engine !== 'new' || kept.model !== (kvInBuild ? 'kv' : 'original')) fail(`after reload: ${JSON.stringify(kept)}`);
         await p.screenshot({ path: join(args.shots, 'desktop-engine-new-light.png') });
         out.screenshots.push(relative(web, join(args.shots, 'desktop-engine-new-light.png')));
-        const n2 = await p.evaluate(() => window.khmerophonApp.loads);
-        await p.locator('label[for="engine-pick-old"]').click();
-        await p.waitForFunction((x) => window.khmerophonApp.loads > x, n2, { timeout: 90_000 });
-        await readyIn(p);
-        const back = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(), stored: localStorage.getItem('khmerophon.engine'),
-          model: localStorage.getItem('khmerophon.model') }));
-        if (back.choice.engine !== 'old' || back.stored !== 'old' || back.model !== null) fail(`back to old: ${JSON.stringify(back)}`);
-        const delayOld = await delayOf();
-        if (delayOld.setting !== 200 || delayOld.out !== '200 ms') fail(`old engine top-5 pause: ${JSON.stringify(delayOld)}`);
+        if (kvInBuild) { // back to the original model: its 200 ms pause, the stored choice gone
+          const n2 = await p.evaluate(() => window.khmerophonApp.loads);
+          await p.locator('label[for="model-pick-original"]').click();
+          await p.waitForFunction((x) => window.khmerophonApp.loads > x, n2, { timeout: 90_000 });
+          await readyIn(p);
+          const back = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(), model: localStorage.getItem('khmerophon.model'),
+            engineKey: localStorage.getItem('khmerophon.engine') }));
+          if (back.choice.model !== 'original' || back.model !== null || back.engineKey !== null) fail(`back to original: ${JSON.stringify(back)}`);
+          const delayBack = await delayOf();
+          if (delayBack.setting !== 200 || delayBack.out !== '200 ms') fail(`original model top-5 pause: ${JSON.stringify(delayBack)}`);
+        }
         const sw = await (await p.request.get(new URL('sw.js', siteUrl).href)).text();
         if (sw.includes('akkhara-mini-kv')) fail('the KV model is in the offline precache');
         return { verifyMs: now.verifyMs, best, before, afterCommit, afterHidden, retyped, kv, kvInBuild };
@@ -1391,7 +1392,7 @@ async function main() {
     });
 
     await check('model check: wrong hash, too large', async () => {
-      const ctx = await engineContext('new');
+      const ctx = await engineContext();
       let mode = 'byte'; // byte -> declared (a Content-Length above the pin) -> stream (no usable length) -> real
       await ctx.route('**/models/akkhara-mini/tokenizer.json', async (route) => {
         if (mode !== 'byte') return route.continue();
@@ -1455,7 +1456,6 @@ async function main() {
       // fetches the real file from the network
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'allow', colorScheme: 'light' });
       await watchContext(ctx);
-      await ctx.addInitScript(() => localStorage.setItem('khmerophon.engine', 'new'));
       const p = await ctx.newPage();
       p.on('pageerror', (e) => pageErrors.push(`offline S-3 page: ${e.message}`));
       const tok = new URL('models/akkhara-mini/tokenizer.json', siteUrl).href;
@@ -1576,13 +1576,14 @@ async function main() {
         const hook = await p.evaluate(() => ({ state: window.khmerophonAb.state, error: window.khmerophonAb.error,
           sides: window.khmerophonAb.sides, workers: window.khmerophonAb.workers(), kv: window.khmerophonAb.kvInBuild }));
         if (hook.state !== 'done') fail(`A/B run: ${hook.error}`);
-        if (hook.sides.length !== 2 || hook.sides[0].engine !== 'old' || hook.sides[1].engine !== 'new') fail(`sides: ${JSON.stringify(hook.sides)}`);
-        if (hook.sides[1].model !== (kvInBuild ? 'kv' : 'original')) fail(`B model: ${hook.sides[1].model}`);
+        // owner E-6: A = original model, B = KV-cache model, one engine; without a KV model only A runs
+        const models = hook.sides.map((x) => x.model).join(' ');
+        if (models !== (kvInBuild ? 'original kv' : 'original') || !hook.sides.every((x) => x.engine === 'new')) fail(`sides: ${JSON.stringify(hook.sides)}`);
         if (!hook.sides.every((x) => x.quickP50 > 0 && x.top5P50 > 0)) fail(`timings: ${JSON.stringify(hook.sides)}`);
         if (hook.workers !== 0) fail(`${hook.workers} A/B engine(s) still running after the run`);
         const tables = await p.locator('#ab-out .data-table').count();
         const chart = await p.locator('#ab-out svg.ab-chart rect').count();
-        if (tables < 2 || chart < 8) fail(`results: ${tables} tables, ${chart} bars`);
+        if (tables < 2 || chart < 4 * hook.sides.length) fail(`results: ${tables} tables, ${chart} bars`);
         await p.screenshot({ path: join(args.shots, 'desktop-ab-light.png'), fullPage: true });
         out.screenshots.push(relative(web, join(args.shots, 'desktop-ab-light.png')));
         // leaving mid-run stops both engines (views rule)

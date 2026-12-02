@@ -6,9 +6,9 @@
  *   (`?url` import) and we hand ORT its exact URL, so ORT never derives a path itself (no CDN).
  * - 1 thread: GitHub Pages cannot send the COOP/COEP headers that WebAssembly threads need, and
  *   with 1 thread ORT starts no extra workers. No proxy worker either: the caller decides where
- *   the engine runs (main thread or our own worker, see worker.ts).
- * - Graph optimisation ALL, like MiniModel.kt (setOptimizationLevel(ALL_OPT)).
- * - Where the .wasm comes from (MiniModel.load, measured in docs/BENCHMARKS.md):
+ *   the engine runs (main thread or our own worker, see src/engine2/engine2-worker.ts).
+ * - Graph optimisation ALL, like the Android app (setOptimizationLevel(ALL_OPT)).
+ * - Where the .wasm comes from (src/engine2/load.ts, measured in docs/BENCHMARKS.md):
  *     first visit (no offline copy yet): downloaded next to the model files, with them in one honest progress,
  *       and handed to ORT as bytes (env.wasm.wasmBinary): one download, in parallel with the model
  *     offline copy (service worker): ORT fetches it itself and compiles it streaming, which lets Chrome reuse
@@ -36,13 +36,13 @@ export const ORT_VERSION: string = ort.env.versions.web ?? ort.env.versions.comm
 declare const __ORT_WASM_BYTES__: number;
 export const WASM_BYTES: number = __ORT_WASM_BYTES__;
 
-/** Same-origin URL of ONNX Runtime's .wasm (14.8 MB): MiniModel.load reads it with the model files. */
+/** Same-origin URL of ONNX Runtime's .wasm (14.8 MB): the model load (engine2/load.ts) reads it with the model files. */
 export function wasmFileUrl(): string {
   return new URL(wasmUrl, self.location.href).href;
 }
 
 /**
- * Hand ORT the .wasm bytes MiniModel.load already downloaded, so it does not fetch the file again while the first
+ * Hand ORT the .wasm bytes the model load already downloaded, so it does not fetch the file again while the first
  * session is built. Only read when ORT starts, i.e. before the first session of this thread.
  */
 export function useWasmBinary(bytes: Uint8Array): void {
