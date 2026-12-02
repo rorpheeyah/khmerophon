@@ -38,7 +38,14 @@ export const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
     items: [
       { combos: [[','], ['.'], ['?'], ['"'], ['!']], join: 'list', does: 'Insert the #1 (or the chosen one), then the mark' },
       { combos: [['Enter']], does: 'Insert the #1 (or the chosen one)', where: 'empty field: a new line' },
-      { combos: [['alt', '←'], ['alt', '→']], join: 'or', does: 'Choose a suggestion: the one before or the next', where: 'Enter or a mark inserts the chosen one' },
+      {
+        combos: [['alt', '←'], ['alt', '→']], join: 'or', does: 'Choose a suggestion: the one before or the next',
+        where: 'Enter or a mark inserts the chosen one; with no suggestions on screen the keys are the system\'s (word by word on a Mac)',
+      },
+      {
+        combos: [['alt', '1'], ['alt', '5']], join: 'range', does: 'Type nothing in Sing Khmer (a Mac\'s ¡ ™ £ ¢ ∞ stay out of the text)',
+        where: 'Khmer (NiDA): its third level; English: the system\'s characters',
+      },
       { combos: [['Space']], does: 'Keep typing: the words go to the model together', where: 'empty field: a space' },
       { combos: [['Backspace']], does: 'Delete the last Khmer letter', where: 'empty field' },
     ],

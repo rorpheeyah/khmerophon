@@ -43,9 +43,10 @@
  *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch;
  *                   back in Sing Khmer, Alt+→ → → ← and a mark insert suggestion 3, the page stays (no Back / Forward);
  *                   the choice is used up (same Latin again: Enter = #1), AltGr+→ is not taken, a typo + Backspace +
- *                   Alt+→ + mark puts a word in before the mark
- *   layout keys (Mac)  ⌘⇧Space switches; Option+O types ឱ, Option+A (no NiDA third level) nothing, Option+1 / 2
- *                   NiDA's ZWNJ / @
+ *                   Alt+→ + mark puts a word in before the mark; Alt+1 takes nothing in Sing Khmer, AltGr+1 left alone
+ *   layout keys (Mac)  Sing Khmer: Option+1…5 (Shift too) type nothing (owner K7); ⌘⇧Space switches; Khmer: Option+O
+ *                   types ឱ, Option+A (no NiDA third level) nothing, Option+1 / 2 NiDA's ZWNJ / @; English: Option+3
+ *                   left to the system
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
@@ -738,7 +739,8 @@ async function main() {
       await pc.locator('#help-open').click();
       const t = await helpText(pc);
       // innerText has each cap's screen-reader name too ("Ctrl Control + Shift + Space")
-      if (!/Ctrl\s*(?:Control\s*)?\+\s*Shift\s*\+\s*Space/.test(t) || !t.includes('AltGr') || !t.includes('Next layout')) {
+      if (!/Ctrl\s*(?:Control\s*)?\+\s*Shift\s*\+\s*Space/.test(t) || !t.includes('AltGr') || !t.includes('Next layout')
+        || !t.includes('Type nothing in Sing Khmer')) {
         fail(`the help does not list the layout keys: ${t.slice(t.indexOf('keyboard'), t.indexOf('Show these'))}`);
       }
       await pc.keyboard.press('Escape');
@@ -790,6 +792,12 @@ async function main() {
         null, { timeout: 10_000 }).catch(() => {});
       const typo = await pc.locator('#result').evaluate((e) => e.dataset.text);
       if (!/^[ក-៿]+\.$/.test(typo)) fail(`typo, Backspace, Alt+→, ".": "${typo}"`);
+      // owner decision K7: Alt+1…5 type nothing in Sing Khmer; AltGr (Ctrl + Alt) + 1 is a system layout's, left alone
+      await pcSing.focus();
+      const altDigit = (init) => pcSing.evaluate((e, i) => !e.dispatchEvent(new KeyboardEvent('keydown',
+        { ...i, code: 'Digit1', key: '1', bubbles: true, cancelable: true })), init);
+      const k7 = { alt: await altDigit({ altKey: true }), altGr: await altDigit({ altKey: true, ctrlKey: true }) };
+      if (!k7.alt || k7.altGr) fail(`Alt+1 / AltGr+1 in Sing Khmer: ${JSON.stringify(k7)}`);
       await clearText(pc);
       return { text, tip, picked, typo };
     });
@@ -852,6 +860,24 @@ async function main() {
       await mac.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
       const ms = mac.locator('#sing');
       await ms.focus();
+      // owner decision K7: in Sing Khmer Option+1…5 type nothing (a Mac gives ¡ ™ £ ¢ ∞ there), with Shift too
+      const optionDigit = (key, code, shiftKey = false) => ms.evaluate((e, init) => !e.dispatchEvent(new KeyboardEvent('keydown',
+        { ...init, altKey: true, bubbles: true, cancelable: true })), { key, code, shiftKey });
+      await ms.pressSequentially('nh', { delay: 50 });
+      const singTaken = [await optionDigit('¡', 'Digit1'), await optionDigit('£', 'Digit3'), await optionDigit('ﬁ', 'Digit5', true)];
+      // a real Option+1 carrying its character, as a Mac sends it (Playwright's own press sends no text with Alt)
+      const cdp = await mac.context().newCDPSession(mac);
+      for (const type of ['keyDown', 'keyUp']) {
+        await cdp.send('Input.dispatchKeyEvent', { type, modifiers: 1, key: '¡', code: 'Digit1', windowsVirtualKeyCode: 49,
+          ...(type === 'keyDown' ? { text: '¡', unmodifiedText: '1' } : {}) });
+      }
+      await cdp.detach();
+      const singAfter = { field: await ms.inputValue(), text: await mac.locator('#result').evaluate((e) => e.dataset.text) };
+      if (singTaken.includes(false) || singAfter.field !== 'nh' || singAfter.text !== '') {
+        fail(`Option+digits in Sing Khmer: taken ${singTaken.join(',')}, ${JSON.stringify(singAfter)}`);
+      }
+      await ms.press('Backspace');
+      await ms.press('Backspace');
       await mac.keyboard.press('Meta+Shift+Space');
       const l = await layoutState(mac);
       if (l.id !== 'khmer-nida') fail(`⌘⇧Space: ${JSON.stringify(l)}`);
@@ -863,10 +889,13 @@ async function main() {
       const text = await mac.locator('#result').evaluate((e) => e.dataset.text);
       if (text !== 'ឱ\u200c@' || (await ms.inputValue()) !== '') fail(`Option+O, A, 1, 2: ${JSON.stringify(text)}, field "${await ms.inputValue()}"`);
       await mac.keyboard.press('Meta+Shift+Space');
+      if ((await layoutState(mac)).id !== 'english-qwerty') fail('⌘⇧Space did not go on to English');
+      // English: Option+3 is the Mac's £, English text: left to the system (not taken)
+      if (await optionDigit('£', 'Digit3')) fail('Option+3 taken in English');
       await mac.keyboard.press('Meta+Shift+Space');
       if ((await layoutState(mac)).id !== 'sing-qwerty') fail('⌘⇧Space twice more did not come back to Sing Khmer');
       await mac.close();
-      return { text };
+      return { text, singTaken };
     });
     await desk.close();
 
