@@ -1,0 +1,162 @@
+{
+  "$comment": "What the built site ships and under which licence: the Licences view (ui/licences.ts) shows it, scripts/licences.mjs checks it against a build. ships.files = globs in dist/, ships.modules = repo paths of bundled sources, ships.packages = npm packages bundled, ships.virtual = bundler helper modules, ships.fonts = font families (read from the woff2 files). text.file = its path in dist/; text.from = where its words come from (checked). Paths in from / versionFrom are relative to the repository root.",
+  "components": [
+    {
+      "id": "khmerophon",
+      "name": "Khmerophon web playground",
+      "version": "0.1.0",
+      "versionFrom": { "json": "web/package.json", "key": "version" },
+      "licence": "Apache-2.0",
+      "by": "Khmerophon, a fork of Akkhara Keyboard by Ing Muyleang",
+      "what": "This page: its code and styles, the engine worker, the offline service worker, the brand icon and the eval files. The engine and the typing rules port Akkhara Keyboard's code (Apache-2.0); see the NOTICE.",
+      "home": "https://github.com/rorpheeyah/khmerophon",
+      "texts": [
+        { "title": "Apache License 2.0", "file": "licences/LICENSE.txt", "from": { "repo": "LICENSE" } },
+        { "title": "NOTICE", "file": "licences/NOTICE.txt", "from": { "repo": "NOTICE" } }
+      ],
+      "ships": {
+        "files": ["index.html", "parity.html", "sw.js", "assets/main-*.js", "assets/main-*.css", "assets/parity-*.js",
+          "assets/licences-*.js", "assets/worker-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
+        "modules": ["web/src/**", "web/index.html", "web/parity.html", "brand/icons/svg/*.svg"]
+      }
+    },
+    {
+      "id": "akkhara-mini",
+      "name": "akkhara-mini model",
+      "version": "0670120",
+      "versionFrom": { "json": "web/dist/models/akkhara-mini/model.json", "key": "hf_sha", "length": 7 },
+      "versionNote": "Hugging Face commit",
+      "licence": "Apache-2.0",
+      "by": "Ing Muyleang",
+      "what": "The Sing Khmer to Khmer script model (char-level T5, ONNX int8) with its tokenizer and abbreviation list, served unchanged.",
+      "home": "https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX",
+      "texts": [
+        { "title": "Model NOTICE", "file": "models/akkhara-mini/NOTICE.txt" },
+        { "title": "Apache License 2.0", "file": "licences/LICENSE.txt" }
+      ],
+      "ships": {
+        "files": ["models/akkhara-mini/encoder.int8.onnx", "models/akkhara-mini/decoder.int8.onnx",
+          "models/akkhara-mini/tokenizer.json", "models/akkhara-mini/abbreviations.tsv"]
+      }
+    },
+    {
+      "id": "onnxruntime-web",
+      "name": "ONNX Runtime Web",
+      "version": "1.31.1",
+      "versionFrom": { "npm": "onnxruntime-web" },
+      "licence": "MIT",
+      "by": "Microsoft Corporation",
+      "what": "Runs the model: its JavaScript API inside the engine worker's script, and the WebAssembly runtime (.wasm, built with Emscripten). The third-party notices are the full list from the ONNX Runtime 1.31.1 release.",
+      "home": "https://onnxruntime.ai",
+      "texts": [
+        { "title": "MIT License", "file": "licences/onnxruntime-LICENSE.txt", "from": { "release": "onnxruntime" } },
+        { "title": "Third-party notices", "file": "licences/onnxruntime-ThirdPartyNotices.txt", "from": { "release": "onnxruntime" } }
+      ],
+      "ships": {
+        "files": ["assets/ort-wasm-simd-threaded-*.wasm", "assets/worker-*.js"],
+        "packages": ["onnxruntime-web"]
+      }
+    },
+    {
+      "id": "lucide",
+      "name": "Lucide icons",
+      "version": "1.61.0",
+      "versionFrom": { "text": "web/src/ui/icons.ts", "pattern": "lucide-react (\\d+\\.\\d+\\.\\d+)" },
+      "versionNote": "lucide-react",
+      "licence": "ISC AND MIT",
+      "by": "Lucide Icons and Contributors; Feather by Cole Bemis",
+      "what": "The interface icons, inlined as SVG. Some of them derive from Feather (MIT), as the licence lists.",
+      "home": "https://lucide.dev",
+      "texts": [
+        { "title": "ISC License (and MIT for the Feather icons)", "file": "licences/lucide-LICENSE.txt", "from": { "release": "lucide-react" } }
+      ],
+      "ships": {
+        "modules": ["web/src/ui/icons.ts"]
+      }
+    },
+    {
+      "id": "roboto",
+      "name": "Roboto",
+      "version": "3.015",
+      "versionFrom": { "font": "Roboto" },
+      "licence": "OFL-1.1",
+      "by": "The Roboto Project Authors",
+      "what": "The interface font (Latin), 400, 500 and 700.",
+      "home": "https://github.com/googlefonts/roboto-classic",
+      "texts": [
+        { "title": "SIL Open Font License 1.1", "file": "fonts/licenses/Roboto-OFL.txt" }
+      ],
+      "ships": {
+        "files": ["fonts/Roboto-*.woff2"],
+        "fonts": ["Roboto"]
+      }
+    },
+    {
+      "id": "kantumruy-pro",
+      "name": "Kantumruy Pro",
+      "version": "1.002",
+      "versionFrom": { "font": "Kantumruy Pro" },
+      "licence": "OFL-1.1",
+      "by": "The Kantumruy Project Authors",
+      "what": "The Khmer font, 400, 500 and 600.",
+      "home": "https://github.com/sovichet/kantumruy-pro",
+      "texts": [
+        { "title": "SIL Open Font License 1.1", "file": "fonts/licenses/KantumruyPro-OFL.txt" }
+      ],
+      "ships": {
+        "files": ["fonts/KantumruyPro-*.woff2"],
+        "fonts": ["Kantumruy Pro"]
+      }
+    },
+    {
+      "id": "geist-mono",
+      "name": "Geist Mono",
+      "version": "1.701",
+      "versionFrom": { "font": "Geist Mono" },
+      "licence": "OFL-1.1",
+      "by": "The Geist Project Authors",
+      "what": "The mono font for numbers and timings, 400 and 500.",
+      "home": "https://github.com/vercel/geist-font",
+      "texts": [
+        { "title": "SIL Open Font License 1.1", "file": "fonts/licenses/GeistMono-OFL.txt" }
+      ],
+      "ships": {
+        "files": ["fonts/GeistMono-*.woff2"],
+        "fonts": ["Geist Mono"]
+      }
+    },
+    {
+      "id": "vite",
+      "name": "Vite",
+      "version": "8.4.0",
+      "versionFrom": { "npm": "vite" },
+      "licence": "MIT",
+      "by": "VoidZero Inc. and Vite contributors",
+      "what": "The build tool. Two small helpers of its own ship in the page's script: module preload and its polyfill. Its licence file also lists the libraries inside Vite's build tooling, which do not ship.",
+      "home": "https://vite.dev",
+      "texts": [
+        { "title": "MIT License", "file": "licences/vite-LICENSE.txt", "from": { "npm": "vite", "file": "LICENSE.md" } }
+      ],
+      "ships": {
+        "virtual": ["vite/modulepreload-polyfill.js", "vite/preload-helper.js"]
+      }
+    },
+    {
+      "id": "rolldown",
+      "name": "Rolldown",
+      "version": "1.3.4",
+      "versionFrom": { "npm": "rolldown" },
+      "licence": "MIT",
+      "by": "VoidZero Inc. and contributors",
+      "what": "Vite's bundler. Its runtime helper ships in the engine worker's script; Rolldown derives parts from Rollup and esbuild (MIT), listed in its third-party licences.",
+      "home": "https://rolldown.rs",
+      "texts": [
+        { "title": "MIT License", "file": "licences/rolldown-LICENSE.txt", "from": { "npm": "rolldown", "file": "LICENSE" } },
+        { "title": "Third-party licences", "file": "licences/rolldown-THIRD-PARTY-LICENSE.txt", "from": { "npm": "rolldown", "file": "THIRD-PARTY-LICENSE" } }
+      ],
+      "ships": {
+        "virtual": ["rolldown/runtime.js"]
+      }
+    }
+  ]
+}

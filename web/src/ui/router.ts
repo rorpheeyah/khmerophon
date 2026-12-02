@@ -1,5 +1,6 @@
 /**
- * Views of the one page (index.html): Playground (the default, URL without a hash) and Parity check (#parity).
+ * Views of the one page (index.html): Playground (the default, URL without a hash), Parity check (#parity) and
+ * Licences (#licences).
  * Switching is client-side, so the page, its engine worker and the loaded model stay alive: no reload, no second
  * model load. Rail links to this page are handled here (plain clicks only: Ctrl/Cmd/Shift/middle click still open a
  * new tab or window, which is a new page with its own model). Back and forward follow the views. Old links to
@@ -8,7 +9,7 @@
  * Other hashes (the skip link's #main) are not views and leave the view as it is; their history entries remember
  * the view they were made in, so Back and forward always land in the right one.
  */
-export type View = 'playground' | 'parity';
+export type View = 'playground' | 'parity' | 'licences';
 
 interface ViewText { title: string; name: string; desc: string; skip: string }
 const TEXT: Record<View, ViewText> = {
@@ -16,6 +17,8 @@ const TEXT: Record<View, ViewText> = {
     skip: 'Skip to the playground' },
   parity: { title: 'Khmerophon parity check', name: 'Parity check',
     desc: 'The eval files typed into the browser engine, like tools/model/eval.py', skip: 'Skip to the results' },
+  licences: { title: 'Khmerophon licences', name: 'Licences', desc: 'What this site ships, and under which licence',
+    skip: 'Skip to the licences' },
 };
 
 /** Every history entry of this page remembers its view (also entries made by other hashes, like the skip link's). */
@@ -27,12 +30,13 @@ export function viewOf(url: URL): View | null {
   if (/\/parity\.html$/.test(url.pathname)) return 'parity';
   const h = url.hash.replace(/^#\/?/, '');
   if (h === 'parity') return 'parity';
+  if (h === 'licences') return 'licences';
   if (h === '' || h === 'playground') return 'playground';
   return null;
 }
 
 function urlFor(v: View): string {
-  return `${location.pathname}${location.search}${v === 'parity' ? '#parity' : ''}`;
+  return `${location.pathname}${location.search}${v === 'playground' ? '' : `#${v}`}`;
 }
 
 export interface Router {
@@ -116,8 +120,9 @@ export function startRouter(onView: (v: View) => void): Router {
   window.addEventListener('popstate', follow);
   window.addEventListener('hashchange', follow);
 
-  // the first entry remembers its view too; a plain "#/parity" becomes "#parity"
-  const first = viewOf(new URL(location.href)) === 'parity' && location.hash !== '#parity' ? urlFor('parity') : location.href;
+  // the first entry remembers its view too; a plain "#/parity" becomes "#parity" (and "#/licences" "#licences")
+  const asked = viewOf(new URL(location.href));
+  const first = asked && asked !== 'playground' && location.hash !== `#${asked}` ? urlFor(asked) : location.href;
   history.replaceState({ ...(history.state as object | null), khView: current } satisfies ViewState, '', first);
   apply(current, false);
   return router;
