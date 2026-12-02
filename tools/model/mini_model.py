@@ -116,8 +116,8 @@ class MiniModel:
         """threads = 0: ORT default intra-op threads (the app sets 4). Graph optimisation ALL.
 
         kleidiai = False: native ORT's KleidiAI int8 kernels (Apple arm64) are switched off, so Mac =
-        Linux CI = browser (wasm) to 4 decimals (docs/PLAN.md, open decision on reference numbers). On
-        machines without KleidiAI the option changes nothing.
+        Linux CI = browser (wasm) to 4 decimals; KleidiAI-off numbers are the reference (owner decision
+        2026-12-02). On machines without KleidiAI the option changes nothing.
         """
         opts = ort.SessionOptions()
         if threads > 0:
