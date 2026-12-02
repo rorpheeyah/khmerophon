@@ -13,7 +13,9 @@
  *   to frame   keydown to the end of the next frame (rAF, then a task after it: style, layout and paint done)
  * and, from the app hook, the model's #1 and top-5 times through the worker (engine side, not UI).
  * When the page has an on-screen keyboard (#kbd-toggle), the list is typed again with it shown, after a reload
- * (a fresh engine cache, so both passes time the model the same way).
+ * (a fresh engine cache, so both passes time the model the same way). When it has layouts (#kbd-layout), the same
+ * keys are typed again in Khmer (NiDA from the US keys) and English, keyboard shown: straight into the text, no model
+ * (a 250 ms pause stands in for the top-5 wait).
  *
  * Nothing typed is stored: the probe keeps timings only. Markdown on stdout; out/bench-typing.json.
  */
@@ -90,19 +92,27 @@ async function main() {
   try {
     await page.goto(siteUrl, { waitUntil: 'load' });
     const hasKeyboard = (await page.locator('#kbd-toggle').count()) > 0;
+    const hasLayouts = (await page.locator('#kbd-layout').count()) > 0;
     const modes = hasKeyboard ? ['keyboard hidden', 'keyboard shown'] : ['no on-screen keyboard'];
+    if (hasLayouts) modes.push('Khmer NiDA, shown', 'English, shown');
+    const LAYOUT = { 'Khmer NiDA, shown': 'khmer-nida', 'English, shown': 'english-qwerty' };
     const sing = page.locator('#sing');
     for (const mode of modes) {
+      const layout = LAYOUT[mode] ?? null; // null: Sing Khmer, the model
       // a fresh page per pass: the engine's cache starts empty each time
-      await page.evaluate((m) => { try { localStorage.setItem('khmerophon.keyboard', m); } catch { /* none */ } },
-        mode === 'keyboard shown' ? 'shown' : 'hidden');
+      await page.evaluate(([m, l]) => {
+        try {
+          localStorage.setItem('khmerophon.keyboard', m);
+          localStorage.setItem('khmerophon.layout', l);
+        } catch { /* none */ }
+      }, [mode === 'keyboard hidden' ? 'hidden' : 'shown', layout ?? 'sing-qwerty']);
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
       if (!result.load) {
         const load = await page.evaluate(() => window.khmerophonApp.load);
         result.load = { modelMs: load.loadTimes.totalMs + load.warmupMs, readyAfterPageOpenMs: load.readyAtMs };
       }
-      if (hasKeyboard && ((await page.locator('#kbd-toggle').getAttribute('aria-pressed')) === 'true') !== (mode === 'keyboard shown')) {
+      if (hasKeyboard && ((await page.locator('#kbd-toggle').getAttribute('aria-pressed')) === 'true') !== (mode !== 'keyboard hidden')) {
         throw new Error(`could not set "${mode}"`);
       }
       await page.evaluate(() => { window.__typingProbe.reset(); });
@@ -110,7 +120,8 @@ async function main() {
       for (let r = 0; r < rounds; r++) {
         for (const s of SENTENCES) {
           await sing.pressSequentially(s, { delay: 120 });
-          await page.waitForFunction((t) => document.getElementById('top5')?.dataset.for === t, s, { timeout: 20_000 });
+          if (layout) await page.waitForTimeout(250);
+          else await page.waitForFunction((t) => document.getElementById('top5')?.dataset.for === t, s, { timeout: 20_000 });
           await sing.press('Enter');
           await sing.press(' ');
         }

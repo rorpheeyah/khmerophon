@@ -83,7 +83,7 @@ function splitHeader(buf) {
 const STYLESHEET = /\.(css|scss|sass|less|styl|pcss|sss)(\?|$)/;
 
 /** The words that show a text is the licence it claims to be (SPDX id -> a line every copy of it has). */
-const MARKS = { 'Apache-2.0': 'Apache License', MIT: 'MIT License', ISC: 'ISC License', 'OFL-1.1': 'SIL OPEN FONT LICENSE' };
+const MARKS = { 'Apache-2.0': 'Apache License', MIT: 'MIT License', ISC: 'ISC License', 'OFL-1.1': 'SIL OPEN FONT LICENSE', 'Unicode-3.0': 'UNICODE LICENSE V3' };
 
 // ---- woff2: family and version from the font's own name table (W3C WOFF2 §5, OpenType "name") -------------------
 const WOFF2_TAGS = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep',

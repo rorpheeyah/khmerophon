@@ -1,6 +1,7 @@
 /* On-screen keyboard (docs/KEYBOARD.md §4). The rules below never change with the skin; a skin only sets the
    --kb-* properties, under .kb[data-kb-skin="<id>"]. The values here are the default skin, "media-lab": the page's
-   Media Lab tokens (docs/DESIGN.md), flat, one accent. Keys are sized in units of their row (--kb-w). */
+   Media Lab tokens (docs/DESIGN.md), flat, one accent. Keys are sized in units of their row (--kb-w).
+   Khmer layouts (lang="km" on the root) draw their labels in Kantumruy Pro, 15px at least (KEYBOARD.md §4). */
 
 .kb {
   /* tray */
@@ -31,10 +32,20 @@
   --kb-font-size: var(--text-title);
   --kb-font-weight: 400;
   --kb-label-size: var(--text-small);
+  --kb-mod-font-size: var(--text-body);
   --kb-glyph-size: 18px;
+  --kb-font-km: var(--font-khmer);
+  --kb-font-size-km: 18px;
+  --kb-label-size-km: 15px;
+  /* long-press alternatives */
+  --kb-popup-bg: var(--color-surface-raised);
+  --kb-popup-border: var(--color-border-strong);
+  --kb-popup-shadow: var(--shadow-overlay);
+  --kb-hint: var(--color-text-muted);
   /* motion: lit at once, fades out */
   --kb-release: var(--duration-fast);
 
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--kb-gap);
@@ -48,8 +59,12 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  touch-action: none; /* a finger that drifts slides to the next key; the page does not scroll and cancel it */
 }
+/* a finger that drifts slides to the next key; the page does not scroll and cancel it */
+.kb-keys, .kb-popup { touch-action: none; }
+.kb-keys, .kb-page { display: flex; flex-direction: column; gap: var(--kb-gap); }
+.kb-keys[hidden], .kb-page[hidden] { display: none; }
+.kb[lang="km"] { --kb-font: var(--kb-font-km); --kb-font-size: var(--kb-font-size-km); --kb-label-size: var(--kb-label-size-km); --kb-mod-font-size: var(--kb-label-size-km); }
 @media (pointer: coarse) {
   .kb { --kb-key-height: var(--target-coarse); }
 }
@@ -58,6 +73,7 @@
 .kb-gap { flex: var(--kb-w, 1) 1 0; min-width: 0; }
 
 .kb-key {
+  position: relative;
   display: inline-flex;
   flex: var(--kb-w, 1) 1 0;
   align-items: center;
@@ -82,6 +98,18 @@
 }
 .kb-key:not([data-kind="char"]), .kb-key[data-space] { background: var(--kb-mod-bg); color: var(--kb-mod-fg); }
 .kb-key[data-space] .kb-cap { font-size: var(--kb-label-size); }
+.kb-key[data-kind="layer"] .kb-cap { font-size: var(--kb-mod-font-size); }
+/* a key with long-press alternatives: a small mark in its corner */
+.kb-key[data-alts]::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--kb-hint);
+}
 .kb-glyph { width: var(--kb-glyph-size); height: var(--kb-glyph-size); stroke-width: var(--icon-stroke); }
 .kb-cap { pointer-events: none; }
 @media (hover: hover) {
@@ -99,6 +127,37 @@
   transition: none;
 }
 
+/* long-press alternatives: a row above the key; the one under the finger is lit like a pressed key */
+.kb-popup {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--kb-popup-bg);
+  border: var(--border-width) solid var(--kb-popup-border);
+  border-radius: var(--kb-key-radius);
+  box-shadow: var(--kb-popup-shadow);
+  pointer-events: auto;
+}
+.kb-alt {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: var(--kb-alt-w, 32px);
+  height: var(--kb-key-height);
+  padding-inline: var(--space-1);
+  border-radius: var(--kb-key-radius);
+  color: var(--kb-key-fg);
+  font-family: var(--kb-font);
+  font-size: var(--kb-font-size);
+  line-height: 1;
+  white-space: nowrap;
+}
+.kb-alt[data-layout] { padding-inline: var(--space-3); font-family: var(--font-ui), var(--font-khmer); font-size: var(--text-body); }
+.kb-alt[data-selected] { background: var(--kb-active-bg); color: var(--kb-active-fg); }
+
 @media (forced-colors: active) {
+  .kb-alt[data-selected] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .kb-key[data-pressed], .kb-key[data-shift="once"], .kb-key[data-shift="lock"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

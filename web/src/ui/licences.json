@@ -16,7 +16,7 @@
       ],
       "ships": {
         "files": ["index.html", "parity.html", "sw.js", "assets/main-*.js", "assets/main-*.css", "assets/parity-*.js",
-          "assets/licences-*.js", "assets/worker-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
+          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/worker-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
         "modules": ["web/src/**", "web/index.html", "web/parity.html", "brand/icons/svg/*.svg"]
       }
     },
@@ -72,6 +72,22 @@
       ],
       "ships": {
         "modules": ["web/src/ui/icons.ts"]
+      }
+    },
+    {
+      "id": "unicode-emoji",
+      "name": "Unicode emoji data",
+      "version": "15.1",
+      "versionFrom": { "json": "web/src/keyboard/media/emoji-data.json", "key": "unicode" },
+      "licence": "Unicode-3.0",
+      "by": "Unicode, Inc.",
+      "what": "Names and groups of the emoji in the keyboard's emoji panel, made from emoji-test.txt 15.1 by web/scripts/gen-emoji.mjs and loaded when the panel first opens. The emoji themselves are drawn with the device's own emoji font.",
+      "home": "https://unicode.org/emoji/",
+      "texts": [
+        { "title": "Unicode License v3", "file": "licences/unicode-LICENSE.txt" }
+      ],
+      "ships": {
+        "files": ["assets/emoji-data-*.js"]
       }
     },
     {

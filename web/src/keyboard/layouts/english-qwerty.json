@@ -1,0 +1,108 @@
+{
+  "format": "khmerophon-layout/1",
+  "id": "english-qwerty",
+  "name": "English",
+  "short": "EN",
+  "description": "Latin QWERTY for English, typed straight into the text (no model); accented letters on a long press",
+  "lang": "en",
+  "layers": ["base", "shift"],
+  "rows": [
+    [
+      { "id": "q", "out": { "base": "q", "shift": "Q" }, "code": "KeyQ" },
+      { "id": "w", "out": { "base": "w", "shift": "W" }, "code": "KeyW" },
+      { "id": "e", "out": { "base": "e", "shift": "E" }, "code": "KeyE", "alts": { "base": ["è", "é", "ê", "ë", "ē", "ė", "ę"], "shift": ["È", "É", "Ê", "Ë", "Ē", "Ė", "Ę"] } },
+      { "id": "r", "out": { "base": "r", "shift": "R" }, "code": "KeyR" },
+      { "id": "t", "out": { "base": "t", "shift": "T" }, "code": "KeyT" },
+      { "id": "y", "out": { "base": "y", "shift": "Y" }, "code": "KeyY", "alts": { "base": ["ÿ"], "shift": ["Ÿ"] } },
+      { "id": "u", "out": { "base": "u", "shift": "U" }, "code": "KeyU", "alts": { "base": ["û", "ü", "ù", "ú", "ū"], "shift": ["Û", "Ü", "Ù", "Ú", "Ū"] } },
+      { "id": "i", "out": { "base": "i", "shift": "I" }, "code": "KeyI", "alts": { "base": ["î", "ï", "í", "ī", "į", "ì"], "shift": ["Î", "Ï", "Í", "Ī", "Į", "Ì"] } },
+      { "id": "o", "out": { "base": "o", "shift": "O" }, "code": "KeyO", "alts": { "base": ["ô", "ö", "ò", "ó", "œ", "ø", "ō", "õ"], "shift": ["Ô", "Ö", "Ò", "Ó", "Œ", "Ø", "Ō", "Õ"] } },
+      { "id": "p", "out": { "base": "p", "shift": "P" }, "code": "KeyP" }
+    ],
+    [
+      { "id": "gap-a", "kind": "gap", "width": 0.5 },
+      { "id": "a", "out": { "base": "a", "shift": "A" }, "code": "KeyA", "alts": { "base": ["à", "á", "â", "ä", "æ", "ã", "å", "ā"], "shift": ["À", "Á", "Â", "Ä", "Æ", "Ã", "Å", "Ā"] } },
+      { "id": "s", "out": { "base": "s", "shift": "S" }, "code": "KeyS", "alts": { "base": ["ś", "š"], "shift": ["Ś", "Š"] } },
+      { "id": "d", "out": { "base": "d", "shift": "D" }, "code": "KeyD" },
+      { "id": "f", "out": { "base": "f", "shift": "F" }, "code": "KeyF" },
+      { "id": "g", "out": { "base": "g", "shift": "G" }, "code": "KeyG" },
+      { "id": "h", "out": { "base": "h", "shift": "H" }, "code": "KeyH" },
+      { "id": "j", "out": { "base": "j", "shift": "J" }, "code": "KeyJ" },
+      { "id": "k", "out": { "base": "k", "shift": "K" }, "code": "KeyK" },
+      { "id": "l", "out": { "base": "l", "shift": "L" }, "code": "KeyL" },
+      { "id": "gap-l", "kind": "gap", "width": 0.5 }
+    ],
+    [
+      { "id": "shift", "kind": "shift", "width": 1.5, "code": ["ShiftLeft", "ShiftRight"] },
+      { "id": "z", "out": { "base": "z", "shift": "Z" }, "code": "KeyZ", "alts": { "base": ["ž", "ź", "ż"], "shift": ["Ž", "Ź", "Ż"] } },
+      { "id": "x", "out": { "base": "x", "shift": "X" }, "code": "KeyX" },
+      { "id": "c", "out": { "base": "c", "shift": "C" }, "code": "KeyC", "alts": { "base": ["ç", "ć", "č"], "shift": ["Ç", "Ć", "Č"] } },
+      { "id": "v", "out": { "base": "v", "shift": "V" }, "code": "KeyV" },
+      { "id": "b", "out": { "base": "b", "shift": "B" }, "code": "KeyB" },
+      { "id": "n", "out": { "base": "n", "shift": "N" }, "code": "KeyN", "alts": { "base": ["ñ", "ń"], "shift": ["Ñ", "Ń"] } },
+      { "id": "m", "out": { "base": "m", "shift": "M" }, "code": "KeyM" },
+      { "id": "backspace", "kind": "backspace", "width": 1.5, "repeat": true, "code": "Backspace" }
+    ],
+    [
+      { "id": "symbols", "kind": "layer", "to": "sym", "label": "?123", "name": "Symbols", "width": 1.5 },
+      { "id": "layout", "kind": "layout-switch" },
+      { "id": "comma", "out": ",", "name": "Comma" },
+      { "id": "space", "out": " ", "label": "English", "name": "Space", "width": 3, "code": "Space" },
+      { "id": "period", "out": ".", "name": "Full stop", "alts": ["?", "!", "'", "\"", "…"] },
+      { "id": "emoji", "kind": "panel", "to": "emoji", "name": "Emoji" },
+      { "id": "enter", "kind": "enter", "width": 1.5, "code": ["Enter", "NumpadEnter"] }
+    ]
+  ],
+  "pages": [
+    {
+      "id": "symbols",
+      "layers": ["sym", "sym2"],
+      "rows": [
+        [
+          { "id": "d1", "out": { "sym": "1", "sym2": "~" }, "alts": { "sym": ["¹", "½", "⅓", "¼", "⅛"] } },
+          { "id": "d2", "out": { "sym": "2", "sym2": "`" }, "alts": { "sym": ["²", "⅔"] } },
+          { "id": "d3", "out": { "sym": "3", "sym2": "|" }, "alts": { "sym": ["³", "¾", "⅜"] } },
+          { "id": "d4", "out": { "sym": "4", "sym2": "•" }, "alts": { "sym": ["⁴"] } },
+          { "id": "d5", "out": { "sym": "5", "sym2": "√" }, "alts": { "sym": ["⅝"] } },
+          { "id": "d6", "out": { "sym": "6", "sym2": "π" } },
+          { "id": "d7", "out": { "sym": "7", "sym2": "÷" }, "alts": { "sym": ["⅞"] } },
+          { "id": "d8", "out": { "sym": "8", "sym2": "×" } },
+          { "id": "d9", "out": { "sym": "9", "sym2": "¶" } },
+          { "id": "d0", "out": { "sym": "0", "sym2": "∆" }, "alts": { "sym": ["ⁿ", "∅"] } }
+        ],
+        [
+          { "id": "sym-2-1", "out": { "sym": "@", "sym2": "£" } },
+          { "id": "sym-2-2", "out": { "sym": "#", "sym2": "¢" } },
+          { "id": "sym-2-3", "out": { "sym": "$", "sym2": "€" }, "alts": { "sym": ["៛", "€", "£", "¥", "¢"] } },
+          { "id": "sym-2-4", "out": { "sym": "_", "sym2": "¥" } },
+          { "id": "sym-2-5", "out": { "sym": "&", "sym2": "^" } },
+          { "id": "sym-2-6", "out": { "sym": "-", "sym2": "°" }, "alts": { "sym": ["–", "—", "·"] } },
+          { "id": "sym-2-7", "out": { "sym": "+", "sym2": "=" } },
+          { "id": "sym-2-8", "out": { "sym": "(", "sym2": "{" }, "alts": { "sym": ["<", "[", "{"] } },
+          { "id": "sym-2-9", "out": { "sym": ")", "sym2": "}" }, "alts": { "sym": [">", "]", "}"] } },
+          { "id": "sym-2-10", "out": { "sym": "/", "sym2": "\\" } }
+        ],
+        [
+          { "id": "more", "kind": "layer", "to": { "sym": "sym2", "sym2": "sym" }, "label": { "sym": "=\\<", "sym2": "?123" }, "name": "Switch symbol page", "width": 1.5 },
+          { "id": "sym-3-1", "out": { "sym": "*", "sym2": "%" }, "alts": { "sym": ["★", "†", "‡"] } },
+          { "id": "sym-3-2", "out": { "sym": "\"", "sym2": "©" }, "alts": { "sym": ["“", "”", "«", "»"] } },
+          { "id": "sym-3-3", "out": { "sym": "'", "sym2": "®" }, "alts": { "sym": ["‘", "’", "‹", "›"] } },
+          { "id": "sym-3-4", "out": { "sym": ":", "sym2": "™" } },
+          { "id": "sym-3-5", "out": { "sym": ";", "sym2": "✓" } },
+          { "id": "sym-3-6", "out": { "sym": "!", "sym2": "[" }, "alts": { "sym": ["¡"] } },
+          { "id": "sym-3-7", "out": { "sym": "?", "sym2": "]" }, "alts": { "sym": ["¿"] } },
+          { "id": "sym-backspace", "kind": "backspace", "width": 1.5, "repeat": true }
+        ],
+        [
+          { "id": "sym-symbols", "kind": "layer", "to": "base", "label": "ABC", "name": "Letters", "width": 1.5 },
+          { "id": "sym-layout", "kind": "layout-switch" },
+          { "id": "sym-comma", "out": { "sym": ",", "sym2": "<" } },
+          { "id": "sym-space", "out": " ", "label": "English", "name": "Space", "width": 3, "code": "Space" },
+          { "id": "sym-period", "out": { "sym": ".", "sym2": ">" } },
+          { "id": "sym-emoji", "kind": "panel", "to": "emoji", "name": "Emoji" },
+          { "id": "sym-enter", "kind": "enter", "width": 1.5 }
+        ]
+      ]
+    }
+  ]
+}

@@ -1,29 +1,33 @@
 # On-screen keyboard: headless core, layouts as data, skins
 
 Owner, 2026-12-01 (#10): "Keyboard can have many theme style or layout, but core still work the same. Should make it
-headless?" Yes. The web playground's keyboard (W1.1) is built on that split now; more skins and layouts come later
-(§7). Code: `web/src/keyboard/`.
+headless?" Yes. The web playground's keyboard (W1.1) is built on that split. Owner, 2026-12-02: "switch to native
+language keyboard too (Khmer) … symbol and emoji and even for future like sticker or gif": K3 + K4 below add Khmer
+(NiDA) and English next to Sing Khmer, a layout switch, symbol pages, long-press alternatives and an emoji panel in a
+media-panel frame that stickers and GIFs can plug into later (§8). Code: `web/src/keyboard/`.
 
 ## 1. The split
 
 ```
  layouts/*.json ──parseLayout()──▶ Layout ─┐
                                            ▼
- physical keys ─┐                 ┌─────────────────┐   state: layer, shift, pressed
+ physical keys ─┐                 ┌─────────────────┐   state: layout, layer, page, shift, pressed, popup
  pointer / tap ─┴──── events ────▶│  KeyboardCore    │──────────────▶ renderer (paints)
                                   │  (no DOM)        │
-                                  └─────────────────┘──────────────▶ page (types)
-                                                        actions: text, backspace, enter
+                                  └─────────────────┘──────────────▶ page (routes and types)
+                                    actions: text, backspace, enter, layout, panel
  renderer = keyboard/dom/ (browser, one <button> per key)      skin = CSS custom properties only
+ media panel = keyboard/media/ (in place of the keys; providers: emoji now, stickers / GIFs later)
 ```
 
 | Part | Where | Knows | Does not know |
 |---|---|---|---|
-| Layout | `web/src/keyboard/layouts/*.json` | rows, keys, widths, layers, labels, what each key types, which physical key it mirrors | how it looks, what happens to the text |
-| Core | `web/src/keyboard/core/` | key state (pressed, Shift off / once / lock, Caps Lock, layer), rules (type on release, slide to correct, backspace repeat, double-tap Shift lock), physical-key mirroring | the DOM, the page, the model |
-| Renderer | `web/src/keyboard/dom/` | builds the keys from the layout, paints the state, turns pointer events into core events, keeps the focus in the field | typing rules, the text |
+| Layout | `web/src/keyboard/layouts/*.json` | pages, rows, keys, widths, layers, labels, what each key types, long-press alternatives, which physical key it mirrors, what the real keys type (Khmer) | how it looks, what happens to the text |
+| Core | `web/src/keyboard/core/` | key state (pressed, Shift off / once / lock, Caps Lock, layer, popup), rules (type on release, slide to correct, backspace repeat, double-tap Shift lock, long press), physical-key mirroring and the physical map | the DOM, the page, the model |
+| Renderer | `web/src/keyboard/dom/` | builds the keys from the layout, paints the state, the long-press row, turns pointer events into core events, keeps the focus in the field | typing rules, the text |
 | Skin | CSS on `.kb[data-kb-skin="<id>"]` | colours, sizes, radius, type, motion | markup, behaviour, words, order |
-| Page glue | `web/src/ui/onscreen.ts`, `web/src/ui/typing.ts` | the toggle, storage, `inputmode`, routing actions into the same path as real keys | key geometry |
+| Media panel | `web/src/keyboard/media/` | the frame (provider tabs, ABC, backspace), the emoji provider | the keys, the model |
+| Page glue | `web/src/ui/onscreen.ts`, `web/src/ui/typing.ts` | the toggle, the layout switch, storage, `inputmode`, routing (§3.4) | key geometry |
 
 The core has no DOM and no timers it cannot be given (`Clock`), so it can run in tests, in a worker, or be ported to
 Kotlin line by line. Nothing in the keyboard stores or logs keys: `pressed` lives only while a key is down.
@@ -32,48 +36,71 @@ Kotlin line by line. Nothing in the keyboard stores or logs keys: `pressed` live
 
 | In | Meaning |
 |---|---|
-| `physicalDown(e)` / `physicalUp(e)` | a real key (code, key, modifiers, Caps Lock). Only mirrored: the browser types it. Keys held with Ctrl, Alt or ⌘ are shortcuts and do not light. |
+| `physicalDown(e)` / `physicalUp(e)` | a real key (code, key, modifiers, Caps Lock, AltGr). Mirrored; keys held with Ctrl, Alt or ⌘ are shortcuts and do not light (AltGr / Option does in a layout with a physical map) |
+| `physicalText(e)` | what the layout's physical map types for that key, or null = let the browser type it (§3.3) |
 | `pointerDown(id, key)` / `pointerMove(id, key or null)` / `pointerUp(id)` / `pointerCancel(id)` | mouse, pen or finger on an on-screen key |
+| `popupMove(id, index or null)` | the finger over the long-press row: which item (null: away from it) |
 | `tap(key)` | press and release in one go (screen reader, tests) |
+| `setLayout(layout)` | another layout: letters page, Shift off, nothing held |
 | `releaseAll()` | focus left, keyboard hidden |
 
 | Out | Meaning |
 |---|---|
-| `state.layer` | `base` or `shift` (Shift held, Caps Lock, or on-screen Shift on) |
+| `state.layout` | the layout id |
+| `state.layer` | the visible layer: `base` or `shift` on the letters page (Shift held, Caps Lock, or on-screen Shift on), or a symbol layer (`sym`, `sym2`) |
+| `state.page` | the page that layer is on (`letters`, `symbols`) |
 | `state.shift` | `off`, `once` (next character only), `lock` (two taps within 350 ms) |
 | `state.pressed` | key ids lit now; the renderer keeps a key lit at least 100 ms so a quick tap is seen |
-| action `text` | a char key typed this text (on the visible layer) |
+| `state.popup` | the long-press row open now: key, items (`{label, name, text}` or `{label, name, layout}`), the item under the finger |
+| action `text` | a char key (or a long-press item) typed this text |
 | action `backspace` | on press, then every 60 ms after 400 ms held |
 | action `enter` | |
+| action `layout` | the globe key: `to: null` = the next layout; from its long press, `to` = a layout id |
+| action `panel` | a panel key: `to` = the panel (`emoji`) |
 
 Rules: a char key types on release, the key under the finger then (slide to correct), sliding off the keyboard types
-nothing. A physical key lights the key that types the same character on the visible layer (so AZERTY or Dvorak light
-the right key), else the key whose `code` matches.
-
-In the playground the actions go to `TypingView.keyText / keyBackspace / keyEnter`: the same rules as the real key
-(`, . ? " !` and Enter insert the #1, Space in an empty field goes into the text, Backspace in an empty field deletes
-from the text), typed at the caret with `execCommand('insertText')` so undo and the `input` path stay the same.
+nothing. Held 450 ms, a key with alternatives opens them in a row above it, the first one chosen; sliding picks
+another (the row extends to both sides; the finger is held while the row is open, so sliding past its edge, even above
+the keyboard, still chooses), letting go types it, sliding well above or below the row types nothing. One row at a
+time: a second finger closes an open row without typing and cancels a long press still waiting. A layer key shows its layer until another layer key (symbol pages stay up while you type
+several symbols; Shift is reset). A physical key lights the key that types the same character on the visible page
+(so AZERTY or Dvorak light the right key; in Khmer, the character of the physical map), else the key whose `code`
+matches. Caps Lock is Latin: in a layout with a physical map it neither shows nor types the shift layer.
 
 ## 3. Layout data format, `khmerophon-layout/1`
 
-One JSON file per layout. Example (`web/src/keyboard/layouts/sing-qwerty.json`, abridged):
+One JSON file per layout. Example (`web/src/keyboard/layouts/khmer-nida.json`, abridged):
 
 ```json
 {
   "format": "khmerophon-layout/1",
-  "id": "sing-qwerty",
-  "name": "Sing Khmer",
-  "lang": "km-Latn",
+  "id": "khmer-nida",
+  "name": "Khmer (NiDA)",
+  "short": "ខ្មែរ",
+  "lang": "km",
   "layers": ["base", "shift"],
   "rows": [
-    [{ "id": "q", "out": { "base": "q", "shift": "Q" }, "code": "KeyQ" }, "…"],
-    [{ "id": "gap-a", "kind": "gap", "width": 0.5 }, "…", { "id": "gap-l", "kind": "gap", "width": 0.5 }],
-    [{ "id": "shift", "kind": "shift", "width": 1.5, "code": ["ShiftLeft", "ShiftRight"] }, "…",
-     { "id": "backspace", "kind": "backspace", "width": 1.5, "repeat": true, "code": "Backspace" }],
-    [{ "id": "comma", "out": ",", "name": "Comma" },
-     { "id": "space", "out": " ", "label": "space", "name": "Space", "width": 3.5, "code": "Space" }, "…",
+    [{ "id": "q", "out": { "base": "ឆ", "shift": "ឈ" }, "code": "KeyQ", "alts": ["ៜ"] }, "…",
+     { "id": "o", "out": { "base": "ោ", "shift": "ៅ" }, "code": "KeyO", "alts": ["ឱ", "ឲ", "ឳ"] }, "…"],
+    "…",
+    [{ "id": "symbols", "kind": "layer", "to": "sym", "label": "១២៣", "name": "Symbols", "width": 1.5 },
+     { "id": "layout", "kind": "layout-switch" },
+     { "id": "slash", "out": { "base": "៊", "shift": "?" }, "code": "Slash" },
+     { "id": "space", "out": " ", "label": "ខ្មែរ", "name": "Space", "width": 4, "code": "Space",
+       "alts": [{ "out": "​", "label": "ZWSP", "name": "Zero width space" }] },
+     { "id": "period", "out": { "base": "។", "shift": "៕" }, "code": "Period", "alts": ["៕", "៖", "ៗ", "?", "!"] },
+     { "id": "emoji", "kind": "panel", "to": "emoji", "name": "Emoji" },
      { "id": "enter", "kind": "enter", "width": 1.5, "code": ["Enter", "NumpadEnter"] }]
-  ]
+  ],
+  "pages": [
+    { "id": "symbols", "layers": ["sym", "sym2"], "rows": [
+      [{ "id": "d1", "out": { "sym": "១", "sym2": "៍" }, "alts": { "sym": ["1", "៱"] } }, "…"], "…"] }
+  ],
+  "physical": {
+    "levels": ["base", "shift", "alt", "alt-shift"],
+    "system": ["1780-17FF", "19E0-19FF"],
+    "keys": { "KeyQ": ["ឆ", "ឈ", "ៜ", "᧠"], "…": [] }
+  }
 }
 ```
 
@@ -81,44 +108,162 @@ One JSON file per layout. Example (`web/src/keyboard/layouts/sing-qwerty.json`, 
 |---|---|---|
 | `format` | yes | `khmerophon-layout/1`; a breaking change gets `/2` |
 | `id`, `name`, `lang` | yes | `lang` is what it types: `km-Latn` Sing Khmer, `km` Khmer script, `en` |
+| `short` | no (K3) | the indicator's short name (`Sing`, `ខ្មែរ`, `EN`); default `name` |
 | `description` | no | one line |
-| `layers` | yes | `layers[0]` is the base; a layer named `shift` is what Shift shows |
-| `rows` | yes | rows of keys, top to bottom |
-| key `id` | yes | unique in the layout; the renderer, tests and highlights use it |
-| key `kind` | no | `char` (default), `shift`, `backspace`, `enter`, `gap` (empty room) |
-| key `out` | char keys | text per layer (`{"base": "q", "shift": "Q"}`), or one string for every layer; a layer left out types the base text |
-| key `label` | no | what the key shows, per layer; default `out` (special keys draw a glyph) |
+| `layers` | yes | the letters page's layers; `layers[0]` is the base; a layer named `shift` is what Shift shows |
+| `rows` | yes | the letters page's rows of keys, top to bottom |
+| `pages` | no (K4) | more pages, each `{id, layers, rows}` (a symbol page); its layers share its rows, like base and shift; layer names are unique across pages |
+| `physical` | no (K3) | what the real keys type, for a layout the browser cannot type itself (§3.3) |
+| key `id` | yes | unique in the layout (all pages); the renderer, tests and highlights use it |
+| key `kind` | no | `char` (default), `shift`, `backspace`, `enter`, `gap` (empty room), `layer` (K4), `layout-switch` (K3), `panel` (§8) |
+| key `out` | char keys | text per layer (`{"base": "q", "shift": "Q"}`), or one string for every layer; a layer left out types the page's first layer's text |
+| key `label` | no | what the key shows, per layer; default `out` (special keys draw a glyph; layer keys need one) |
 | key `name` | no | accessible name when the label is a symbol or a glyph |
 | key `code` | no | `KeyboardEvent.code`(s) of the physical key it mirrors (highlight only) |
-| key `width` | no | key units, default 1; keep every row the same total (10 here) so columns line up |
+| key `width` | no | key units, default 1; keep every row of a page the same total (10 for Latin, 11 for Khmer) so columns line up |
 | key `repeat` | no | repeats while held (backspace) |
+| key `alts` | no (K4) | char keys: long-press alternatives, a list for every layer or `{layer: list}`; an item is the text, or `{out, label, name}` (an invisible character needs a label: `ZWSP`) |
+| key `to` | layer, panel keys | the layer to show (per layer: the `=\<` key on `sym` goes to `sym2`, on `sym2` back to `sym`), or the panel to open (`emoji`) |
 
-`parseLayout()` checks a file (unique ids, a base `out` on every char key, widths in (0, 10], known layers) and throws a
-`LayoutError` naming the first problem; it fills every default so readers get one shape.
+`parseLayout()` checks a file (unique ids across pages, a first-layer `out` on every char key, widths in (0, 10], known
+layers, `to` naming a known layer, alternatives only on char keys, the physical table's shape) and throws a
+`LayoutError` naming the first problem; it fills every default so readers get one shape (`Layout.pages`,
+`Layout.layerPage`, `Key.alts`, `Key.to`, `Key.page`).
 
-### Sharing with Android (`KeysView.kt` keeps its Canvas renderer)
+**Compatibility.** Every K3 / K4 addition is optional and every file written for W1.1 parses and means the same. A
+reader from before K3 rejects the new kinds with a `LayoutError` (it fails loudly, it never misreads), so the format
+stays `/1`. A change that would change the meaning of an existing file gets `/2`.
 
-| `KeysView.Key` | Layout file |
+### 3.1 The layouts shipped
+
+| Layout | `lang` | Letters page | Pages | Types into |
+|---|---|---|---|---|
+| `sing-qwerty` Sing Khmer | `km-Latn` | QWERTY 10 / 9 / 7, bottom: `?123` 🌐 `,` space `.` (long press `? ! "`) 😊 ⏎ | symbols `sym`, `sym2` (10 / 10 / 7) | the model (§3.4) |
+| `khmer-nida` Khmer (NiDA) | `km` | 11 / 11 / 8 (phone rows, §3.2), bottom: `១២៣` 🌐 ៊ space ។ 😊 ⏎ | symbols: Khmer digits ១…០ ៗ, `@ # ៛ $ % & - + ( ) /`, `៖ ៕ « » " ' ! ?`; `sym2`: the signs ៍ ៌ ័ ៏ ៎ ៑ ៈ ៙ ៚ ៜ ៝ and more Latin symbols | the text, no model |
+| `english-qwerty` English | `en` | QWERTY like Sing Khmer, accented letters on a long press (`e`: è é ê ë ē ė ę …) | as Sing Khmer | the text, no model |
+
+Bottom row on every layout: symbols, the globe (layout switch), a mark, space (its label is the layout's name: the
+indicator on the keys), a mark, emoji, Enter. The Latin symbol pages follow the common phone arrangement (digits; `@ #
+$ _ & - + ( ) /`; `* " ' : ; ! ?`; and a second page), with alternatives on digits (`¹ ½ ⅓ ¼ ⅛`), `$` (`៛ € £ ¥ ¢`),
+quotes and brackets.
+
+### 3.2 Khmer NiDA: the standard and the phone variant
+
+**Source.** The NiDA Khmer Unicode keyboard (National ICT Development Authority, Cambodia, 2005), four levels per key:
+plain, Shift, AltGr, Shift + AltGr. The table in `physical.keys` is that standard key for key; it was written for this
+repo from the standard and checked against two public implementations of it, the X.Org `symbols/kh` file (NiDA layout,
+2005) and macOS's Khmer layout as recorded in Unicode CLDR 43 (`keyboards/osx/km-t-k0-osx.xml`); nothing is copied from
+the upstream Android app (owner decision 2026-12-02). One choice where the two differ: **Space** types a space, Shift +
+Space a zero-width space (ZWSP), AltGr + Space a no-break space, as on macOS; X.Org's NiDA puts ZWSP on plain Space.
+Khmer writes no spaces between words, but a ZWSP is invisible and a keyboard where Space shows nothing reads as broken.
+Owner decision listed in the report.
+
+**Why a phone variant.** The full NiDA grid is 13 + 13 + 12 + 10 keys. On a 375 px phone the keyboard is 343 px wide
+(16 px page margins), so 13 columns would be 22 px wide, under the 24 px WCAG 2.2 minimum target. Ten columns (the Latin
+layouts) would drop ៀ ើ ់ ុំ, which are among the most typed signs. The phone rows keep **11 columns (26.6 px wide,
+44 px tall)**:
+
+| Row | Keys (NiDA position) | Shift |
+|---|---|---|
+| 1 | ឆ ឹ េ រ ត យ ុ ិ ោ ផ ៀ (Q … P, `[`) | ឈ ឺ ែ ឬ ទ ួ ូ ី ៅ ភ ឿ |
+| 2 | ា ស ដ ថ ង ហ ្ ក ល ើ ់ (A … L, `;`, `'`) | ាំ ៃ ឌ ធ អ ះ ញ គ ឡ ោះ ៉ |
+| 3 | ⇧ ឋ ខ ច វ ប ន ម ុំ ⌫ (Z … M, `,`) | ឍ ឃ ជ េះ ព ណ ំ ុះ |
+| 4 | ១២៣ 🌐 ៊ (`/`) space ។ (`.`) 😊 ⏎ | ? … ៕ |
+
+Every NiDA key keeps its place relative to the others, so a NiDA typist's fingers find the same letters, and the four
+rows match the Latin layouts' height (switching never moves the page). What did not fit moved, each to where it
+belongs:
+
+| Left out of the rows | Now |
 |---|---|
-| `Kind.TEXT`, `out`, `shiftOut` | `kind: char`, `out: {base, shift}` |
-| `Kind.SPACE` | `kind: char`, `out: " "` |
-| `Kind.SHIFT`, `BACKSPACE`, `ENTER`, `SPACER` | `shift`, `backspace`, `enter`, `gap` |
-| `weight` | `width` |
-| `alts` (long-press extras) | not yet: an `alts` field per layer, added without breaking `/1` (§7 K4) |
-| `GLOBE`, `SYMBOLS`, `PAGE`, number row, `Row.heightDp` | not yet: `kind: layout-switch`, `kind: layer` with `to`, row `height` (§7) |
+| `]` ឪ / ឧ, NiDA AltGr ឳ | long press on ុ (ឧ ឩ ឪ) and ោ (ឱ ឲ ឳ) |
+| `\` ឮ / ឭ | long press on ល (ឮ ឭ) |
+| `-` ឥ / ៌, `=` ឲ / ៎ | ឥ on ិ (ឥ ឦ), ឲ on ោ; ៌ ៎ on ់ |
+| number row: ១…០, ! ៗ " ៛ % ៍ ័ ៏ ( ) | symbol page (`១២៣`): Khmer digits (long press: the Latin digit and the lunar-date digit ៱…៰), ៗ ៛ « » ៖ ៕; the signs ៍ ៌ ័ ៏ ៎ ៑ on its second page and on ់'s long press |
+| AltGr level (ៜ ៝ ឯ ឫ ឦ ឱ ឰ ឩ ឝ ឞ ៖ ៈ …) | long press on the same key (ឯ on េ, ឫ on រ, ៖ on ើ, ៈ on ់ …) |
+| Shift + AltGr level (lunar dates ᧠…᧿) | physical keys only |
 
-Plan: the same JSON files go into `android/app/src/main/assets/layouts/`, read by a small Kotlin parser into today's
-`Key` and `Row`; `KeysView` keeps drawing them on one Canvas (the fast path). A golden test parses every file on both
-sides and compares the key list.
+ឨ (NiDA AltGr + T, an obsolete ligature) is on the physical map only.
+
+### 3.3 Physical keys (`physical`)
+
+A layout the browser cannot type itself carries its real-key table: `levels` names the columns (`base`, `shift`,
+`alt`, `alt-shift`), `keys` maps a `KeyboardEvent.code` to the text per level ("" = nothing), `system` lists code point
+ranges of its script. `KeyboardCore.physicalText(e)` returns:
+
+- null for a shortcut (⌘, or Ctrl / Alt without the third level), a key the table does not have (Enter, arrows), and a
+  key whose character is in `system` (the person has the system's own Khmer layout on: its character goes in as typed);
+- "" for a key the table has with nothing on the level held: the key is taken and types nothing (Option + A on a Mac
+  must not put "å" into Khmer text);
+- else the text at the level held: Shift, the third level = AltGr on Windows and Linux (Windows sends Ctrl + Alt) or
+  Option on a Mac, except Alt / Option + 1…5, which stays "pick suggestion" on every layout (in Khmer and English there
+  is nothing to pick yet, so on a Mac NiDA's ZWNJ @ ៑ $ € on Option + 1…5 are on the symbol page instead; owner
+  decision whether the third level should win there).
+
+Not checked on hardware: Option + E, I, U, N and ` are dead keys on a US Mac; the keydown is cancelled, but whether
+macOS still starts a composition needs a real Mac keyboard (headless tests send key events, not the system's).
+
+So a US, French or Dvorak keyboard types NiDA by position, and a system Khmer layout keeps working. Sing Khmer and
+English have no table: the browser types the system's letters.
+
+### 3.4 Switching and routing (the page)
+
+| | |
+|---|---|
+| Switch | the globe key (next layout; a long press lists them all, the one in use chosen), the layout chip in the field, or ⌘⇧Space (Mac) / Ctrl+Shift+Space (Windows, Linux). Not ⌃Space, ⌃⌥Space, Win+Space, Ctrl+Shift alone or Alt+Shift: those are the systems' own input-source switches and stay theirs |
+| Order | Sing Khmer → Khmer (NiDA) → English → Sing Khmer (`layouts/index.ts`) |
+| Indicator | the chip in the field (short name, Kantumruy Pro for ខ្មែរ), the field's label (`SING KHMER`, `KHMER (NIDA)`, `ENGLISH`), the space bar's label, a polite live-region line on a switch ("Keyboard: English") |
+| Kept | `localStorage` `khmerophon.layout` = the layout id only, read through a known-id check, every access in try / catch |
+| Applies to | the on-screen keys and the real ones, keyboard shown or hidden |
+
+Where the keys go is the page's choice (`KeyRouting.targetFor(layout)` in `ui/onscreen.ts`):
+
+| Layout `lang` | `KeyTarget` | Keys | Real keys and a phone's own keyboard |
+|---|---|---|---|
+| `km-Latn` (Sing Khmer) | `TypingView` | into the Latin field; the rules of §5 (marks and Enter insert the #1, Space in an empty field goes into the text) | the same, as W1.1 |
+| `km`, `en` | `DirectTarget` | straight into the text at its end, no model; Enter = a new line; Backspace = one code point (a Khmer cluster is typed a code point at a time), a whole emoji | Khmer: the physical map; anything typed into the field (a system layout, a phone keyboard's word, a paste) is moved into the text and the field stays empty |
+
+Leaving Sing Khmer with Latin still typed puts it in first, as its #1 (like Enter). An emoji is text from a panel:
+in Sing Khmer the Latin's #1 goes in before it, like a mark.
+
+**Word suggestions hook** (`web/src/keyboard/suggest.ts`). Khmer and English have no suggestions yet: any word list
+needs its source and licence decided first (CLAUDE.md rule 6). A later lane registers a `WordSuggester` for a language
+(`registerWordSuggester('km', s)`); after every direct key the typing view asks it for words for the word before the
+caret (`lastWord()`: the browser's word segmenter, which knows Khmer word boundaries), shows them in the suggestion row
+(dropping a late answer for older text), and a pick replaces that word. A suggester must not send, store or log what it
+is given.
+
+### 3.5 Sharing with a new Android app
+
+Owner decision 2026-12-02: the mobile app will not reuse the upstream author's Android source (`android/` is
+reference only; nothing is copied from `KeysView.kt` or any upstream file). A future Khmerophon Android keyboard is
+new code that reads **the same JSON files** from its assets:
+
+| Web | New Android app (plan) |
+|---|---|
+| `layouts/*.json`, `khmerophon-layout/1` | the same files in `app/src/main/assets/layouts/`, copied by the build from `web/src/keyboard/layouts/` (one source) |
+| `parseLayout()` | a small Kotlin parser with the same checks and defaults, into data classes (`Layout`, `Page`, `Key`, `Alt`) |
+| `KeyboardCore` (no DOM, injectable `Clock`) | a Kotlin port of the same state machine: Shift once / lock, layers and pages, long press, backspace repeat, physical map |
+| `keyboard/dom/` renderer | its own renderer (one Canvas or Compose), drawing the same rows, widths and labels |
+| `KeyRouting` | the input method service: Sing Khmer to the model, Khmer and English committed straight to the `InputConnection` |
+| media panel, providers | the same provider split (emoji now; stickers and GIFs later, Android's image-insertion API) |
+| `emoji-data.json` | the same file, or Android's own emoji list |
+
+A golden test parses every layout file on both sides and compares the parsed key lists (ids, kinds, outputs per layer,
+alternatives, widths, physical table), so the two can never drift.
 
 ## 4. Renderer and skins (`web/src/keyboard/dom/`)
 
-`new KeyboardView(host, core, { skin })` builds `.kb > .kb-row > button.kb-key[data-key][data-kind]` once, paints with
-`data-layer` on the root, `data-pressed` on lit keys and `data-shift` + `aria-pressed` on Shift. Keys are not in the tab
-order and never take the focus (mousedown is cancelled), so the Sing Khmer field keeps its caret. The tray has
-`touch-action: none`: a finger that drifts slides to the next key instead of scrolling the page and cancelling the key.
-A letter key's accessible name follows the visible layer ("Q" on shift). The special keys' glyphs
-(`dom/glyphs.ts`) are drawn for this project, no third-party source.
+`new KeyboardView(host, core, { skin })` builds `.kb > .kb-keys > .kb-page[data-page] > .kb-row >
+button.kb-key[data-key][data-kind]` (every page; only the visible layer's page is shown), and on a new layout builds
+again. It paints with `data-layer`, `data-page`, `data-layout` and `lang` on the root, `data-pressed` on lit keys,
+`data-shift` + `aria-pressed` on Shift, `data-alts` and `aria-haspopup="listbox"` on keys with alternatives, and the
+long-press row as `.kb-popup > .kb-alt[data-selected]` (`role=listbox` / `option`; the chosen one is not announced yet:
+K4b). Keys are not in the tab order and never take the
+focus (mousedown is cancelled), so the field keeps its caret. The keys have `touch-action: none`: a finger that drifts
+slides to the next key instead of scrolling the page and cancelling the key. A letter key's accessible name follows the
+visible layer ("Q" on shift). The special keys' glyphs (`dom/glyphs.ts`: shift, shift lock, backspace, enter, globe,
+emoji face) are drawn for this project, no third-party source.
 
 A skin is CSS custom properties only, scoped to its id. `keyboard.css` holds the defaults: the `media-lab` skin, made
 of the page's tokens (docs/DESIGN.md).
@@ -128,10 +273,14 @@ of the page's tokens (docs/DESIGN.md).
 | `--kb-bg`, `--kb-border`, `--kb-radius`, `--kb-pad`, `--kb-gap`, `--kb-max-width` | transparent, `--color-border`, 2px, 4px, 4px, 640px | the tray |
 | `--kb-key-height` | 40px (44px on touch) | key height |
 | `--kb-key-radius`, `--kb-key-bg`, `--kb-key-fg`, `--kb-key-border`, `--kb-key-hover-border` | 2px, `--color-surface-raised`, `--color-text`, `--color-border`, `--color-border-strong` | char keys |
-| `--kb-mod-bg`, `--kb-mod-fg` | `--color-selected`, `--color-text-secondary` | Shift, Backspace, Enter, Space |
-| `--kb-active-bg`, `--kb-active-fg`, `--kb-active-border` | accent, on-accent, accent | a lit key (finger, mouse or physical key) |
-| `--kb-on-bg`, `--kb-on-fg`, `--kb-on-border` | accent tint | Shift once / locked (locked also changes the glyph) |
-| `--kb-font`, `--kb-font-size`, `--kb-font-weight`, `--kb-label-size`, `--kb-glyph-size` | Roboto 16px 400, 12px, 18px | type |
+| `--kb-mod-bg`, `--kb-mod-fg` | `--color-selected`, `--color-text-secondary` | Shift, Backspace, Enter, Space, layer, globe, emoji |
+| `--kb-active-bg`, `--kb-active-fg`, `--kb-active-border` | accent, on-accent, accent | a lit key (finger, mouse or physical key), the chosen alternative |
+| `--kb-on-bg`, `--kb-on-fg`, `--kb-on-border` | accent tint | Shift once / locked (locked also changes the glyph), the open panel tab |
+| `--kb-font`, `--kb-font-size`, `--kb-font-weight`, `--kb-label-size`, `--kb-mod-font-size`, `--kb-glyph-size` | Roboto 16px 400, 12px, 14px, 18px | type |
+| `--kb-font-km`, `--kb-font-size-km`, `--kb-label-size-km` | Kantumruy Pro, 18px, 15px | a Khmer layout (`.kb[lang="km"]`): keys, then space / layer labels (never under 15px) |
+| `--kb-popup-bg`, `--kb-popup-border`, `--kb-popup-shadow` | `--color-surface-raised`, `--color-border-strong`, `--shadow-overlay` | the long-press row |
+| `--kb-hint` | `--color-text-muted` | the dot on a key with alternatives |
+| `--kb-media-min-height`, `--kb-emoji-size`, `--kb-emoji-cell`, `--kb-emoji-font` | 256px, 26px, the key height, the system emoji fonts | the media panel (§8) |
 | `--kb-release` | 150ms | fade after release (lighting is instant) |
 
 ### Add a skin
@@ -140,41 +289,97 @@ of the page's tokens (docs/DESIGN.md).
    `light-dark()`); no real properties, no `!important`, no `url()` or remote fonts (hard rule 1).
 2. Import it next to `keyboard.css` and pass `{ skin: '<id>' }` to `KeyboardView`.
 3. Keep the minimums: text 4.5:1 on its key, the lit key 3:1 against an unlit key, never colour alone (Shift lock has its
-   glyph), keys 44px tall on touch, reduced motion honoured (the page's rule already shortens transitions).
-4. Look at it in light and dark, desktop and phone; e2e `desktop keys` and `keyboard tap` must still pass.
+   glyph), keys 44px tall on touch, Khmer labels 15px or more, reduced motion honoured (the page's rule already shortens
+   transitions).
+4. Look at it in light and dark, desktop and phone, with each layout; e2e `desktop keys`, `keyboard tap` and `layouts`
+   must still pass.
 
-### Add a layout (ខ្មែរ NiDA, English)
+### Add a layout
 
-1. Write `web/src/keyboard/layouts/<id>.json` in the format above. NiDA first row, from `KeysView.kt`:
-   `{"id": "chha", "out": {"base": "ឆ", "shift": "ឈ"}, "code": "KeyQ"}`, … Khmer keys get `lang: "km"`, and
-   Khmer labels at 15px or more (the renderer's key text is `--kb-font-size`, 16px).
-2. Add one line to `layouts/index.ts`.
-3. The page decides where a layout's text goes: Sing Khmer keys feed the model; NiDA and English type straight into the
-   text (a different `KeyTarget`, no model). That switch (a globe key or a picker) is §7 K3.
+1. Write `web/src/keyboard/layouts/<id>.json` in the format above, from a public standard or our own design (its source
+   and licence in `docs/ATTRIBUTION.md` first, rule 6). Keep the bottom row (symbols, globe, space with the layout's name,
+   emoji, Enter), every row of a page the same width, 44px keys on a 375 px phone (11 columns at most), labels in a
+   font the page bundles.
+2. Add one line to `layouts/index.ts` (the switch order).
+3. Its `lang` decides the routing (§3.4); a script the browser cannot type gets a `physical` table.
+4. An e2e step that types a word with it.
 
-## 5. In the playground (W1.1)
+## 5. In the playground
 
 | | |
 |---|---|
-| Toggle | the keyboard button inside the Sing Khmer field (`#kbd-toggle`, `aria-pressed`, tooltip with its shortcut), or ⌘K / Ctrl+K |
-| Kept | `localStorage` `khmerophon.keyboard` = `shown` or `hidden` |
-| Default | shown on a touch-only device (`pointer: coarse` and `hover: none`): it stands in for the phone's keyboard and behaves like the Android one will (a key at a time, no autocorrect). Hidden with a mouse or trackpad: the real keyboard is faster and the room goes to the suggestions. |
+| Toggle | the keyboard button inside the field (`#kbd-toggle`, `aria-pressed`, tooltip with its shortcut), or ⌘K / Ctrl+K |
+| Layout | the chip before it (`#kbd-layout`), the globe key, or ⌘⇧Space / Ctrl+Shift+Space (§3.4) |
+| Kept | `localStorage` `khmerophon.keyboard` = `shown` or `hidden`; `khmerophon.layout` = the layout id |
+| Default | shown on a touch-only device (`pointer: coarse` and `hover: none`): it stands in for the phone's keyboard and behaves like a phone keyboard (a key at a time, no autocorrect). Hidden with a mouse or trackpad: the real keyboard is faster and the room goes to the suggestions. Layout: Sing Khmer |
 | Phones | while shown the field has `inputmode="none"`, so the phone's own keyboard stays down; hiding it gives the field back `inputmode="text"` |
-| Real keys | pressed in the field, they light their on-screen key; Shift and Caps Lock show the shift layer |
-| Shortcut keys | Mac (⌘ ⌥, Return, Delete) or Windows & Linux (Ctrl Alt, Enter, Backspace): detected from `navigator.userAgentData.platform`, then `navigator.platform`, then the user agent. The help can show the other platform's keys to compare (a view only: nothing saved, the shortcuts stay this device's). ⌥1…5 / Alt+1…5 match `e.code` (`Digit1`…), since Option+1 types "¡" on a Mac. |
+| Real keys | pressed in the field, they light their on-screen key; Shift and Caps Lock show the shift layer; in Khmer they type NiDA (§3.3) |
+| Shortcut keys | Mac (⌘ ⌥, Return, Delete) or Windows & Linux (Ctrl Alt, Enter, Backspace): detected from `navigator.userAgentData.platform`, then `navigator.platform`, then the user agent. The help can show the other platform's keys to compare (a view only: nothing saved, the shortcuts stay this device's). ⌥1…5 / Alt+1…5 match `e.code` (`Digit1`…), since Option+1 types "¡" on a Mac. The help lists the layout switch and the Khmer third level (⌥ / AltGr) |
 
-## 6. Privacy
+In Sing Khmer the keys' actions go to `TypingView.keyText / keyBackspace / keyEnter`: the same rules as the real key
+(`, . ? " !` and Enter insert the #1, Space in an empty field goes into the text, Backspace in an empty field deletes
+from the text), typed at the caret with `execCommand('insertText')` so undo and the `input` path stay the same.
 
-The keyboard never sends, stores or logs keys or text. Its only storage is shown or hidden. Layout files are bundled,
-no request.
+## 6. Privacy and Security-by-Default
 
-## 7. Phased plan (later)
+The keyboard never sends, stores or logs keys or text. What it stores: shown or hidden, and the layout id (both in
+`localStorage`, nothing else; a stored value that is not a known id is ignored). Emoji recents live in memory for the
+page session only (owner decision 2026-12-02). A media provider that needs the network is off unless the person
+switches it on (§8); none exists. Layout files are bundled and the emoji data is a file of this site, loaded when the panel first
+opens (the offline copy has it too): no request to another origin, no image set, the system's emoji font. No DOM is
+built from data with `innerHTML` (key labels, emoji and names go in through `textContent`; the glyphs are constants).
+
+## 7. Phased plan
 
 | Phase | What | Done when |
 |---|---|---|
-| K1 (W1.1, now) | headless core, `sing-qwerty` layout, DOM renderer, `media-lab` skin, toggle, physical-key mirroring | this file, e2e `keyboard tap`, `desktop keys` |
+| K1 (W1.1) ✓ | headless core, `sing-qwerty` layout, DOM renderer, `media-lab` skin, toggle, physical-key mirroring | this file, e2e `keyboard tap`, `desktop keys` |
 | K2 skins | 2–3 more skins, tokens only: *keycap* (raised keys, bottom border), *high contrast* (7:1, thick focus), *compact* (36px keys); a skin picker in the experiment panel, kept in storage | each skin passes the minimums in §4, in both themes |
-| K3 layouts | `khmer-nida` and `english-qwerty` files from `KeysView.kt`; a layout switch key (`kind: layout-switch`) and the page routing NiDA / English straight into the text | the three layouts typed in e2e; same key lists as Android |
-| K4 extras | long-press alternatives (`alts` per layer, a popup row), number row, symbol pages (`kind: layer`, `to`), row heights | NiDA extras and symbols match `KeysView.kt` |
-| K5 Android | the JSON files in Android assets, a Kotlin parser into `KeysView.Key`; golden test on both sides | `KeysView` draws from the shared files |
+| K3 layouts ✓ (2026-12-02) | `khmer-nida` (from the NiDA standard, phone rows) and `english-qwerty`; the globe key, the chip and ⌘⇧Space / Ctrl+Shift+Space; routing Khmer / English straight into the text; NiDA from physical keys | e2e `layouts`, `layout keys (Windows)`, `layout keys (Mac)` |
+| K4 extras ✓ (2026-12-02) | long-press alternatives (`alts`, the row), symbol pages (`pages`, `kind: layer`, `to`), NiDA's extra levels on long presses; emoji panel in the media frame (§8) | e2e `symbols + long press`, `emoji panel` |
+| K4b later | row `height` (a shorter number row), a number row option, skin tones and search in the emoji panel, Khmer / English word suggestions (a licensed list first), a screen-reader path to the alternatives | owner decisions in the K3 + K4 report |
+| K5 Android | a new Android keyboard (own code, §3.5) reading the same JSON files; golden test on both sides | the app draws from the shared files |
 | K6 polish | key preview bubble on touch, per-key hit areas wider than the drawn key, a sticky keyboard at the bottom on phones | measured: per-key handler time not worse (`node web/scripts/bench-typing.mjs`) |
+
+## 8. Media panel: emoji now, stickers and GIFs later (`web/src/keyboard/media/`)
+
+A panel key (`kind: panel`, `to: "emoji"`) asks the page to show the media panel in place of the keys. The panel's
+code and CSS are a separate chunk, loaded the first time; the keys' height is kept as its minimum (256 px at least,
+so a phone shows a few rows of emoji). Frame: the provider's content, then a bar with ABC (back to the keys), one tab
+per provider (`role=tablist`) and backspace (held: repeats like the key).
+
+```ts
+interface MediaProvider {
+  id: string;     // what a panel key's `to` names
+  label: string;  // the tab
+  mount(body: HTMLElement, host: MediaHost): void | Promise<void>;  // first time shown; may load data lazily
+  shown?(): void;                                                    // shown again
+  network?: boolean;  // needs the network: left out unless the person switched it on (below)
+}
+interface MediaHost { insertText(text: string): void; backspace(): void; close(): void }
+interface MediaPanelOptions { allowNetwork?: (providerId: string) => boolean }  // default: none allowed
+new MediaPanel(host, providers, { allowNetwork })   // allowedProviders(): offline ones + network ones switched on
+```
+
+**Emoji provider.** Unicode emoji 15.1 (`emoji-test.txt`), turned into `media/emoji-data.json` by
+`web/scripts/gen-emoji.mjs`, which records the source URL, the version and the file's SHA-256 and refuses any other
+file: 1,898 fully-qualified emoji in 9 groups (the `Component` group and skin-tone variants left out), CLDR order,
+with their names (accessible names and tooltips). 48 KB, 17 KB gzipped, its own chunk, fetched from this site when
+the panel first opens. Drawn with the system's emoji font (Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji): no
+bundled images, no request. Version 15.1 because the systems the owner's testers use have had it for two years; a
+newer version draws empty boxes where a system font lacks an emoji (owner decision to move). Categories in a strip
+(Recent first), the grid scrolls; a tap inserts (in Sing Khmer the Latin's #1 first). **Recents**: the last 32
+inserted, newest first, in memory for this visit only, never stored (owner decision 2026-12-02: session only; persisting
+them would store what the person typed). **Not yet**: skin tones, search.
+
+**Stickers and GIFs.** Owner, 2026-12-02: offline sticker packs first; an online GIF provider may come later, opt-in.
+Both become providers with the same interface, added next to emoji:
+
+| Provider | Network | Rules |
+|---|---|---|
+| sticker packs (first) | no | images bundled with the site (each pack's source and licence in `docs/ATTRIBUTION.md` first, rule 6) or made on the device; same-origin only |
+| online GIF search (maybe, later) | yes: `network: true` | **off by default**. The panel leaves a network provider out (`allowedProviders()`) unless the person turned it on with an explicit switch; turning it on shows its privacy notice first (what is sent where: the search words, never the text). The switch and the notice come with the provider; until then hard rule 1 holds as it is: the page makes no request to another origin, and the Content-Security-Policy (`connect-src 'self'`) would block one anyway, so enabling a GIF provider also means an owner-approved CSP change |
+
+A text field (`KeyTarget.insert`) only takes text, so stickers and GIFs need an `insertImage` on the host (the Android
+app: the platform's content-insertion API). In the playground today: the emoji provider only, `allowNetwork` answers
+no for everything, no network code.
