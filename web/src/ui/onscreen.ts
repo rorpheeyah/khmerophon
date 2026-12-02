@@ -149,6 +149,15 @@ export class OnScreenKeyboard {
     this.set(!this.shownNow, remember, true);
   }
 
+  /**
+   * The page went elsewhere (another view): every key still held, a long press waiting and an open long-press row
+   * are let go, typing nothing (a finger lifted later, even with the pointer captured, finds nothing held).
+   */
+  release(): void {
+    this.core.releaseAll();
+    this.media?.release(); // the panel's held backspace
+  }
+
   /** Use layout `id` (kept for the next visit when `remember`). */
   setLayout(id: LayoutId, remember: boolean): void {
     if (id === this.layoutId) return;

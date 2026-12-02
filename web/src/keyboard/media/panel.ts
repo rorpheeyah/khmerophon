@@ -124,6 +124,8 @@ export class MediaPanel {
       host.backspace();
       const again = (): void => { host.backspace(); this.repeat = setTimeout(again, 60); };
       this.repeat = setTimeout(again, 400);
+      // let go anywhere (the button may be gone from under the finger: the panel hidden, the view changed)
+      for (const t of ['pointerup', 'pointercancel'] as const) window.addEventListener(t, stop, { once: true, capture: true });
     });
     for (const t of ['pointerup', 'pointercancel', 'pointerleave'] as const) back.addEventListener(t, stop);
     back.addEventListener('click', (e) => { if (e.detail === 0) host.backspace(); }); // screen reader, no pointer
@@ -169,8 +171,14 @@ export class MediaPanel {
   }
 
   hide(): void {
-    clearTimeout(this.repeat);
+    this.release();
     this.root.hidden = true;
     this.current = null;
+  }
+
+  /** Let go of a held backspace (the page went to another view). */
+  release(): void {
+    clearTimeout(this.repeat);
+    this.repeat = undefined;
   }
 }

@@ -68,6 +68,9 @@
 }
 .field-btn.kbd-layout:lang(km) { font-family: var(--font-khmer); font-size: 15px; font-weight: 500; }
 
+/* the suggestion chosen with Alt / Option + ← → (Enter or a mark inserts it): an accent ring, not colour alone */
+.chips .chip[data-chosen] { outline: var(--focus-width) solid var(--color-accent); outline-offset: 1px; }
+
 /* the on-screen keyboard sits right under the field */
 .kbd-host:not([hidden]) { display: block; }
 

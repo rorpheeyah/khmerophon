@@ -36,9 +36,9 @@ export const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
   {
     title: 'Typing, in the Sing Khmer field',
     items: [
-      { combos: [[','], ['.'], ['?'], ['"'], ['!']], join: 'list', does: 'Insert the #1, then the mark' },
-      { combos: [['Enter']], does: 'Insert the #1', where: 'empty field: a new line' },
-      { combos: [['alt', '1'], ['alt', '5']], join: 'range', does: 'Pick suggestion 1 to 5' },
+      { combos: [[','], ['.'], ['?'], ['"'], ['!']], join: 'list', does: 'Insert the #1 (or the chosen one), then the mark' },
+      { combos: [['Enter']], does: 'Insert the #1 (or the chosen one)', where: 'empty field: a new line' },
+      { combos: [['alt', '←'], ['alt', '→']], join: 'or', does: 'Choose a suggestion: the one before or the next', where: 'Enter or a mark inserts the chosen one' },
       { combos: [['Space']], does: 'Keep typing: the words go to the model together', where: 'empty field: a space' },
       { combos: [['Backspace']], does: 'Delete the last Khmer letter', where: 'empty field' },
     ],
@@ -107,7 +107,7 @@ function shortcutKeys(sc: Shortcut, p: Platform): HTMLElement {
   return s;
 }
 
-/** Fill every [data-keys="alt 1"] in `root` with the combination for this platform. */
+/** Fill every [data-keys="alt ←"] in `root` with the combination for this platform. */
 export function renderKeyHints(root: ParentNode, p: Platform = keys.platform): void {
   for (const el of root.querySelectorAll<HTMLElement>('[data-keys]')) {
     el.replaceChildren(combo((el.dataset['keys'] ?? '').split(' ').filter(Boolean), p));

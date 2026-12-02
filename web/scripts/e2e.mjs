@@ -22,8 +22,9 @@
  *                   real keys (#1, a mark, backspace into the text, caret kept, focus stays, Shift once)
  *   keyboard toggle the button hides / shows it, the choice survives a reload
  *   layouts         phone: the globe key switches Sing Khmer -> Khmer (NiDA) -> English (chip, label, stored id, kept
- *                   after a reload); the Latin still typed goes in as its #1; Khmer rows fit 375 px (11 keys, 44 px,
- *                   Kantumruy Pro >= 15 px); Khmer and English taps type straight into the text, no model
+ *                   after a reload); the Latin still typed goes in as its #1; Khmer rows fit a 375 px phone (measured
+ *                   at 375 px, the other steps run at 390: 11 keys >= 24 px wide, 44 px tall, Kantumruy Pro >= 15 px);
+ *                   Khmer and English taps type straight into the text, no model
  *   symbols + long press  symbol pages (Latin digits into the Sing field, Khmer digits into the text, the second page);
  *                   a long press on ោ slides to ឲ, past the row's edge above the keyboard to ឳ; the globe's long
  *                   press lists the layouts
@@ -36,11 +37,15 @@
  *                   shortcuts by the layout's character (German Ctrl+"-" stays zoom out, Dvorak K), the physical
  *                   key only where the layout has no Latin letter (Khmer)
  *   help (Mac)      Mac keys: ⌘K, ⌥ labels, Return; viewing the Windows list changes nothing (⌘K still works,
- *                   nothing stored); Option+1 (e.key "¡", e.code Digit1) picks suggestion 1
+ *                   nothing stored); Option+→ chooses suggestion 2 (accent ring), Enter inserts it; with no
+ *                   suggestions Option+← is left to the system (word by word)
  *   layout keys (Windows)  Ctrl+Shift+Space switches; in Khmer the US keys type NiDA (K ក, Shift+J ញ, AltGr+E ឯ), a
- *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch
- *   layout keys (Mac)  ⌘⇧Space switches; Option+O types ឱ, Option+A (no NiDA third level) nothing; Option+1 stays
- *                   the pick shortcut
+ *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch;
+ *                   back in Sing Khmer, Alt+→ → → ← and a mark insert suggestion 3, the page stays (no Back / Forward);
+ *                   the choice is used up (same Latin again: Enter = #1), AltGr+→ is not taken, a typo + Backspace +
+ *                   Alt+→ + mark puts a word in before the mark
+ *   layout keys (Mac)  ⌘⇧Space switches; Option+O types ឱ, Option+A (no NiDA third level) nothing, Option+1 / 2
+ *                   NiDA's ZWNJ / @
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
@@ -49,7 +54,8 @@
  *                   sets the stored theme and accent before any module runs; the rail mark takes the accent
  *   views           rail "Parity check" and back: one page (no reload), the model loaded once; the parity run starts
  *                   on that model; typing in the playground while the run goes on still gets its #1; Back works,
- *                   also to an entry made by the skip link (#main)
+ *                   also to an entry made by the skip link (#main); a long press held on the keyboard while the view
+ *                   changes types nothing; the playground's shortcuts (help, ⌘K, ⌘⇧Space) do nothing in other views
  *   licences view   the credits' "Licences" link opens the view (no reload): one row per entry of src/ui/licences.json,
  *                   every text link a same-origin file that loads; the ONNX Runtime notices expand as plain text;
  *                   Forward into the view with the help open closes it; back to Playground keeps the text and the
@@ -449,7 +455,10 @@ async function main() {
       await page.waitForFunction((t) => document.getElementById('result').dataset.text === t, KHMER, { timeout: 10_000 })
         .catch(async () => fail(`the switch did not put in the #1: "${await resultText()}"`));
       if ((await sing.inputValue()) !== '') fail('field not empty after the switch');
-      // the phone rows: 11 keys, at least 44 px tall, inside the screen; Khmer labels in Kantumruy Pro, 15 px or more
+      // the phone rows on a 375 px phone (this test's screen is 390): 11 keys, at least 24 px wide and 44 px tall,
+      // inside the screen; Khmer labels in Kantumruy Pro, 15 px or more
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.waitForTimeout(200);
       const geo = await page.evaluate(() => {
         const keys = [...document.querySelectorAll('#kbd .kb-page:not([hidden]) .kb-key')];
         const k = document.querySelector('#kbd .kb-key[data-key="k"]');
@@ -462,8 +471,9 @@ async function main() {
           minFont: Math.min(...caps.map((c) => parseFloat(getComputedStyle(c).fontSize))), font: getComputedStyle(k).fontFamily,
         };
       });
-      if (geo.rows !== '11,11,10,7' || geo.minHeight < 44 || geo.right > geo.viewport || geo.pageWidth > geo.viewport
-        || geo.minFont < 15 || !geo.font.includes('Kantumruy Pro')) fail(`Khmer phone rows: ${JSON.stringify(geo)}`);
+      await page.setViewportSize({ width: 390, height: 844 });
+      if (geo.viewport !== 375 || geo.rows !== '11,11,10,7' || geo.minHeight < 44 || geo.keyWidth < 24 || geo.right > geo.viewport
+        || geo.pageWidth > geo.viewport || geo.minFont < 15 || !geo.font.includes('Kantumruy Pro')) fail(`Khmer phone rows: ${JSON.stringify(geo)}`);
       // ខ្ញុំ = ខ ្ ញ ុ ំ: X, J, Shift J, U, Shift M; straight into the text, no model
       await clearText(page);
       for (const id of ['x', 'j', 'shift', 'j', 'u', 'shift', 'm']) await tapKey(page, id);
@@ -641,7 +651,7 @@ async function main() {
 
     await check('help (Windows)', async () => {
       const hint = await pc.locator('#sing-hint').innerText();
-      if (!/Alt\s*\+\s*1/.test(hint) || !hint.includes('Enter')) fail(`hint: ${hint}`);
+      if (!/Alt\s*\+\s*←/.test(hint) || !/Alt\s*\+\s*→/.test(hint) || !hint.includes('Enter')) fail(`hint: ${hint}`);
       if ((await pc.locator('#kbd-toggle').getAttribute('aria-keyshortcuts')) !== 'Control+K') fail('aria-keyshortcuts');
       await pc.locator('#kbd-toggle').focus(); // out of the field, on a control
       await pc.keyboard.press('?');
@@ -740,8 +750,48 @@ async function main() {
       await pcSing.press('a'); // Latin again, into the field
       if ((await pcSing.inputValue()) !== 'a') fail(`Sing after Khmer: "${await pcSing.inputValue()}"`);
       await pcSing.press('Backspace');
+      // Alt+→ → → ← chooses suggestion 3, a mark inserts it (then the mark); the page stays (not Back / Forward)
       await clearText(pc);
-      return { text, tip };
+      await pcSing.focus();
+      await pcSing.pressSequentially('nh tv psar', { delay: 70 });
+      await pc.waitForFunction((x) => document.getElementById('top5')?.dataset.for === x, 'nh tv psar', { timeout: 20_000 });
+      const items = await pc.locator('#top5 .chip:not(.keep) .txt').allTextContents();
+      const url = pc.url();
+      for (let i = 0; i < 3; i++) await pc.keyboard.press('Alt+ArrowRight'); // #2, #3, #4
+      await pc.keyboard.press('Alt+ArrowLeft'); // back to #3
+      await pcSing.press('.');
+      const picked = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (items.length < 3 || picked !== `${items[2]}.` || pc.url() !== url) fail(`Alt+→ ×3, ←, ".": "${picked}" (items ${items.join(' ')}), url ${pc.url()}`);
+      // a choice is used up: the same Latin again has no ring and Enter inserts the #1; AltGr (Ctrl + Alt) + → is not taken
+      const topFor = (x) => pc.waitForFunction((t) => document.getElementById('top5')?.dataset.for === t, x, { timeout: 20_000 });
+      await clearText(pc);
+      await pcSing.focus();
+      await pcSing.pressSequentially('nh tv psar', { delay: 70 });
+      await topFor('nh tv psar');
+      const ringBefore = await pc.locator('#top5 .chip[data-chosen]').count();
+      const altGrTaken = await pcSing.evaluate((e) => !e.dispatchEvent(new KeyboardEvent('keydown',
+        { key: 'ArrowRight', code: 'ArrowRight', ctrlKey: true, altKey: true, bubbles: true, cancelable: true })));
+      const ringAltGr = await pc.locator('#top5 .chip[data-chosen]').count();
+      await pcSing.press('Enter');
+      const again = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (ringBefore || altGrTaken || ringAltGr || again !== items[0]) {
+        fail(`after a used choice: ring ${ringBefore}, AltGr+→ taken ${altGrTaken} (ring ${ringAltGr}), Enter gave "${again}"`);
+      }
+      // a typo and Backspace, then Alt+→ and a mark: a word goes in first, then the mark (never the mark alone)
+      await clearText(pc);
+      await pcSing.focus();
+      await pcSing.pressSequentially('nh tv psar', { delay: 70 });
+      await topFor('nh tv psar');
+      await pcSing.press('x');
+      await pcSing.press('Backspace');
+      await pc.keyboard.press('Alt+ArrowRight');
+      await pcSing.press('.');
+      await pc.waitForFunction(() => document.getElementById('sing').value === '' && (document.getElementById('result').dataset.text ?? '').endsWith('.'),
+        null, { timeout: 10_000 }).catch(() => {});
+      const typo = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (!/^[ក-៿]+\.$/.test(typo)) fail(`typo, Backspace, Alt+→, ".": "${typo}"`);
+      await clearText(pc);
+      return { text, tip, picked, typo };
     });
 
     await check('help (Mac)', async () => {
@@ -779,12 +829,20 @@ async function main() {
       await ms.focus();
       await ms.pressSequentially('nh tv psar', { delay: 70 });
       await mac.waitForFunction((x) => document.getElementById('top5')?.dataset.for === x, 'nh tv psar', { timeout: 20_000 });
-      // Option+1 on a Mac: e.key is "¡", the physical key is Digit1
-      const prevented = await ms.evaluate((e) => !e.dispatchEvent(new KeyboardEvent('keydown', { key: '¡', code: 'Digit1', altKey: true, bubbles: true, cancelable: true })));
+      // Option+→ chooses the next suggestion (an accent ring on it), Enter inserts the chosen one
+      const items = await mac.locator('#top5 .chip:not(.keep) .txt').allTextContents();
+      await mac.keyboard.press('Alt+ArrowRight');
+      const chosen = await mac.locator('#top5 .chip[data-chosen] .txt').textContent().catch(() => null);
+      const ring = await mac.locator('#top5 .chip[data-chosen]').evaluate((b) => getComputedStyle(b).outlineStyle).catch(() => null);
+      if (items.length < 2 || chosen !== items[1] || ring !== 'solid') fail(`Option+→: chosen "${chosen}" (items ${items.join(' ')}), ring ${ring}`);
+      await mac.keyboard.press('Enter');
       const text = await mac.locator('#result').evaluate((e) => e.dataset.text);
-      if (!prevented || text !== KHMER) fail(`Option+1: prevented ${prevented}, text "${text}"`);
+      if (text !== items[1]) fail(`Enter after Option+→: "${text}", want "${items[1]}"`);
+      // no suggestions on screen: Option+← is not taken (the system moves word by word)
+      const free = await ms.evaluate((e) => e.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', code: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true })));
+      if (!free) fail('Option+← taken with no suggestions on screen');
       await mac.close();
-      return { hint, optionOne: text };
+      return { hint, chosen: text };
     });
     await check('layout keys (Mac)', async () => {
       const mac = await desk.newPage();
@@ -800,9 +858,10 @@ async function main() {
       if ((await mac.locator('#kbd-layout').getAttribute('aria-keyshortcuts')) !== 'Meta+Shift+Space') fail('chip aria-keyshortcuts');
       await mac.keyboard.press('Alt+KeyO'); // Option: the third level, ឱ
       await mac.keyboard.press('Alt+KeyA'); // NiDA has no third level on A: nothing typed (not the Mac's "å")
-      await mac.keyboard.press('Alt+Digit1'); // Option+1 stays "pick suggestion 1": nothing typed
+      await mac.keyboard.press('Alt+Digit1'); // the digits' third level too: ZWNJ, @
+      await mac.keyboard.press('Alt+Digit2');
       const text = await mac.locator('#result').evaluate((e) => e.dataset.text);
-      if (text !== 'ឱ' || (await ms.inputValue()) !== '') fail(`Option+O, Option+A, Option+1: "${text}", field "${await ms.inputValue()}"`);
+      if (text !== 'ឱ\u200c@' || (await ms.inputValue()) !== '') fail(`Option+O, A, 1, 2: ${JSON.stringify(text)}, field "${await ms.inputValue()}"`);
       await mac.keyboard.press('Meta+Shift+Space');
       await mac.keyboard.press('Meta+Shift+Space');
       if ((await layoutState(mac)).id !== 'sing-qwerty') fail('⌘⇧Space twice more did not come back to Sing Khmer');
@@ -977,6 +1036,30 @@ async function main() {
       const link = (name) => page.getByRole('link', { name, exact: true }).first();
       await page.evaluate(() => document.querySelector('.skip-link').click()); // a hash that is not a view (#main)
       if (await page.evaluate(() => document.body.dataset.view) !== 'playground') fail('the skip link changed the view');
+      // a long press held on the keyboard while the view changes is let go: nothing goes into the hidden playground
+      const held = page.locator('#kbd .kb-key[data-key="period"]');
+      await held.scrollIntoViewIfNeeded();
+      const textBefore = await resultText();
+      const fieldBefore = await sing.inputValue();
+      // the field must not have the focus: leaving it lets every key go by itself, which would hide what is tested here
+      await page.evaluate(() => { if (document.activeElement?.id === 'sing') document.getElementById('main')?.focus(); });
+      if ((await page.evaluate(() => document.activeElement?.id)) === 'sing') fail('the field kept the focus');
+      const hb = await held.boundingBox();
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+      await page.mouse.down();
+      try {
+        await page.waitForSelector('#kbd .kb-popup', { timeout: 3000 }).catch(() => fail('no long-press row on "."'));
+        await page.evaluate(() => document.querySelector('a[href="#licences"]').click()); // the view changes, the button is still down
+        await page.waitForFunction(() => document.body.dataset.view === 'licences', null, { timeout: 10_000 });
+      } finally {
+        await page.mouse.up();
+      }
+      await page.goBack();
+      await page.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 10_000 });
+      const heldAfter = { text: await resultText(), field: await sing.inputValue(), popup: await page.locator('#kbd .kb-popup').count() };
+      if (heldAfter.text !== textBefore || heldAfter.field !== fieldBefore || heldAfter.popup) {
+        fail(`a key held across a view change typed: ${JSON.stringify({ textBefore, fieldBefore, ...heldAfter })}`);
+      }
       let t = Date.now();
       await link('Parity check').click();
       await page.waitForFunction(() => document.body.dataset.view === 'parity'
@@ -990,15 +1073,19 @@ async function main() {
         const main = document.getElementById('main');
         const kb = document.getElementById('kbd');
         const before = kb?.hidden ?? null;
+        const layout = () => document.getElementById('kbd-layout')?.dataset.layout ?? null;
+        const layoutBefore = layout();
         main?.focus();
         for (const init of [{ key: '?', code: 'Slash', shiftKey: true }, { key: '/', code: 'Slash', metaKey: true },
-          { key: '/', code: 'Slash', ctrlKey: true }, { key: 'k', code: 'KeyK', metaKey: true }, { key: 'k', code: 'KeyK', ctrlKey: true }]) {
+          { key: '/', code: 'Slash', ctrlKey: true }, { key: 'k', code: 'KeyK', metaKey: true }, { key: 'k', code: 'KeyK', ctrlKey: true },
+          { key: ' ', code: 'Space', metaKey: true, shiftKey: true }, { key: ' ', code: 'Space', ctrlKey: true, shiftKey: true }]) {
           main?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
         }
         await new Promise((r) => setTimeout(r, 100));
-        return { help: document.getElementById('help')?.open ?? null, keyboardSame: (kb?.hidden ?? null) === before };
+        return { help: document.getElementById('help')?.open ?? null, keyboardSame: (kb?.hidden ?? null) === before,
+          layoutSame: layout() === layoutBefore };
       });
-      if (keysHere.help || !keysHere.keyboardSame) fail(`playground shortcuts acted in the parity view: ${JSON.stringify(keysHere)}`);
+      if (keysHere.help || !keysHere.keyboardSame || !keysHere.layoutSame) fail(`playground shortcuts acted in the parity view: ${JSON.stringify(keysHere)}`);
       // the run starts on the model that is already loaded (no second load)
       await page.waitForFunction(() => /^(Typing row|Timing per key|Done)/.test(document.getElementById('run-status')?.textContent ?? ''),
         null, { timeout: 10_000 }).catch(async () => fail(`parity run did not start: ${await page.locator('#run-status').textContent()}`));

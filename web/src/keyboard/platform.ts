@@ -57,7 +57,7 @@ const LABELS: Record<Platform, Record<string, KeyLabel>> = {
   },
 };
 
-const NAMED_CHARS: Record<string, string> = { ',': 'comma', '.': 'full stop', '?': 'question mark', '"': 'quote', '!': 'exclamation mark', '[': 'left bracket', '/': 'slash' };
+const NAMED_CHARS: Record<string, string> = { ',': 'comma', '.': 'full stop', '?': 'question mark', '"': 'quote', '!': 'exclamation mark', '[': 'left bracket', '/': 'slash', '←': 'left arrow', '→': 'right arrow' };
 
 export function keyLabel(token: KeyToken, platform: Platform): KeyLabel {
   const known = LABELS[platform][token];
