@@ -43,7 +43,7 @@ import eval as evalmod  # noqa: E402  (tools/model/eval.py)
 import ktcompat as kt  # noqa: E402
 from ime_sim import PUNCT, segments  # noqa: E402
 from live_engine import LiveEngine  # noqa: E402
-from mini_model import DECODER_FILE, ENCODER_FILE, MiniModel  # noqa: E402
+from mini_model import KvMiniModel, open_model  # noqa: E402
 
 REPO = evalmod.REPO
 WARMUP = "nh jg tv sala rean"  # AkkharaIME.loadModel()
@@ -83,7 +83,8 @@ def pinned_label(model_dir: str, enc: str, dec: str) -> str:
             return f"original int8 @{hf_sha[:7]}"
     except Exception:
         pass
-    return f"{enc} {evalmod.sha256(os.path.join(model_dir, enc))[:7]}"
+    kv = "KV-cache int8" if dec.startswith("decoder_model_merged") else enc
+    return f"{kv} {evalmod.sha256(os.path.join(model_dir, dec))[:7]}"
 
 
 def pct(xs, q) -> float:
@@ -92,7 +93,8 @@ def pct(xs, q) -> float:
 
 def load_once(args) -> dict:
     t = time.perf_counter()
-    m = MiniModel(args.model, threads=args.threads, encoder_file=args.encoder, decoder_file=args.decoder)
+    m = open_model(args.model, threads=args.threads, encoder_file=args.encoder, decoder_file=args.decoder,
+                   kleidiai=args.kleidiai)
     total = (time.perf_counter() - t) * 1000
     return {"total_ms": total, **{f"{k}_ms": v for k, v in m.load_ms.items()}}
 
@@ -106,8 +108,9 @@ def main(argv=None) -> int:
     p.add_argument("--k", type=int, default=5)
     p.add_argument("--chunk", type=int, default=6)
     p.add_argument("--threads", type=int, default=0, help="ORT intra-op threads, 0 = ORT default")
-    p.add_argument("--encoder", default=ENCODER_FILE)
-    p.add_argument("--decoder", default=DECODER_FILE)
+    p.add_argument("--encoder", default=None, help="encoder file (default: from the folder)")
+    p.add_argument("--decoder", default=None, help="decoder file (default: from the folder)")
+    p.add_argument("--kleidiai", action="store_true", help="keep native ORT's KleidiAI int8 kernels on (default off)")
     p.add_argument("--repeat", type=int, default=5, help="typing passes over the sentences")
     p.add_argument("--load-runs", type=int, default=5, help="fresh processes for the load time")
     p.add_argument("--notes", default="")
@@ -120,14 +123,17 @@ def main(argv=None) -> int:
         return 0
 
     # 1. cold load in fresh processes
+    model = open_model(args.model, threads=args.threads, encoder_file=args.encoder, decoder_file=args.decoder,
+                       kleidiai=args.kleidiai)
+    args.encoder, args.decoder = model.encoder_file, model.decoder_file
     cmd = [sys.executable, os.path.abspath(__file__), "--load-only", "--model", args.model,
-           "--threads", str(args.threads), "--encoder", args.encoder, "--decoder", args.decoder]
+           "--threads", str(args.threads), "--encoder", args.encoder, "--decoder", args.decoder,
+           *(["--kleidiai"] if args.kleidiai else [])]
     loads = [json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout)
              for _ in range(max(1, args.load_runs))]
     load_ms = float(np.median([x["total_ms"] for x in loads]))
     sessions_ms = float(np.median([x["encoder_ms"] + x["decoder_ms"] for x in loads]))
 
-    model = MiniModel(args.model, threads=args.threads, encoder_file=args.encoder, decoder_file=args.decoder)
     LiveEngine(model, args.chunk, args.k, args.beams).quick(WARMUP)  # 2. warm-up, not timed
     model.decoder_stats.clear()
 
@@ -210,7 +216,7 @@ def main(argv=None) -> int:
 
     size_mb = sum(os.path.getsize(os.path.join(args.model, f)) for f in (args.encoder, args.decoder)) / 1e6
     threads = "default threads" if args.threads == 0 else f"{args.threads} thread" + ("s" if args.threads > 1 else "")
-    dev = f"{device_name()}, ORT {ort.__version__} CPU, {threads}"
+    dev = f"{device_name()}, ORT {ort.__version__} CPU, {threads}, KleidiAI {'on' if args.kleidiai else 'off'}"
     label = (f"{pinned_label(args.model, args.encoder, args.decoder)}, {args.beams} beams, top-{args.k}, "
              f"{args.chunk}-word chunks")
 
