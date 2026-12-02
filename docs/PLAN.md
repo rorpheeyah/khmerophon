@@ -23,6 +23,11 @@ Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can sa
 
 - [x] K7 Mac physical keys in Sing Khmer after the Alt + ← → change (merged-tree review, 2026-12-02): Option+1…5 now type ¡ ™ £ ¢ ∞ into the Sing field (and so into the model) instead of picking a suggestion; Option+← → no longer move word by word while the suggestion row shows (almost always when the field has text; Option+Shift+arrows still select by word). [Option+1…5 type nothing in Sing Khmer; keep Option+← → for suggestions and say so in the help] **Decided 2026-12-02 (owner): "Type nothing". Sent to `keyboard-layouts`.**
 - [ ] K8 K7 off the Mac (review of 49712cb): Alt + 1…5 are also taken in Sing Khmer on Windows and Linux, where they type nothing anyway; on Linux browsers that blocks Alt + 1…5 tab switching while the Sing field has focus (as before bfc14ea, when they picked a suggestion). [limit K7 to the Mac]
+- [ ] E2-1 Top-5 without the 200 ms wait on the KV model: compute p95 29 ms (bar 60); in the page, top-5 shows 77 / 100 ms (p50 / p95) after the last key with no wait, #1 not slower. [drop the wait for the KV model]
+- [ ] E2-2 KV #1 p50 is 11.0 ms vs the 10 ms target (p95 17 ms meets 20). [accept now; more in W3]
+- [ ] E2-3 KV model on the live site = M3 (built only with `KHMEROPHON_KV=1` today). [CI export checked against `kv.SHA256SUMS`]
+- [ ] E2-4 The old engine (default until E3) does not empty its caches on commit / page hidden; only the new one does. [accept until E3, do E3 next]
+- [ ] E3 scope (found in E2): the glue (`bench.ts`, `evalrun.ts`, `fake.ts`, `index.ts`) still imports the old derived files, and `session.ts` / `ui/composer.ts` are credited ports kept as glue by the spec. [E3 repoints the glue to the new engine and also rewrites `session.ts` / `composer.ts` from the spec, so no upstream-derived code is left in `web/`]
 - [ ] K6 Always-shown number row on the keyboard (today digits are the first row of the symbol pages; `docs/KEYBOARD.md`). [not now: it costs a row of height on phones]
 
 - [x] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built] **Decided (owner, in the keyboard session): approved.**
