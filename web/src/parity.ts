@@ -16,9 +16,9 @@
 import { EngineClient } from './engine/client';
 import type { BenchResult } from './engine/bench';
 import type { EvalDoc, EvalFile, EvalRowResult } from './engine/evalrun';
-import { segments } from './engine/ime';
-import { decodeUtf8 } from './engine/kt';
-import type { LoadTimes } from './engine/model';
+import { segments } from './engine2/keys';
+import { decodeUtf8 } from './engine2/text';
+import type { LoadTimes } from './engine2/translator';
 import { evalFileUrl } from './engine/paths';
 import type { Top5Event } from './engine/session';
 import type { EngineSettings } from './engine/settings';
@@ -96,9 +96,12 @@ const MARKUP = `
 
 type RunState = 'waiting' | 'running' | 'done' | 'error';
 
+/** A text file of this site; another origin is refused before any request (docs/SECURITY.md G4, ENGINE.md F-2). */
 async function fetchText(url: string): Promise<string> {
-  const r = await fetch(url, { credentials: 'same-origin' });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const u = new URL(url, location.href);
+  if (u.origin !== location.origin) throw new Error(`same-origin files only: ${u.origin}`);
+  const r = await fetch(u, { credentials: 'same-origin' });
+  if (!r.ok) throw new Error(`${u.pathname}: HTTP ${r.status}`);
   return decodeUtf8(new Uint8Array(await r.arrayBuffer()));
 }
 
@@ -218,7 +221,7 @@ export function mountParity(host: HTMLElement, engine: EngineClient): void {
           if (seen.error) throw seen.error;
           const got = latest();
           const top5 = got?.text === buffer ? got.items : [];
-          const direct = await client.call('direct', { text: buffer }); // a fresh LiveEngine, app settings
+          const direct = await client.call('direct', { text: buffer }); // a fresh engine, app settings
           rows.push({ buffer, quickEvents: seen.quick, top5, direct, same: JSON.stringify(top5) === JSON.stringify(direct) });
           await client.commitBest();
         }

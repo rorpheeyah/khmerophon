@@ -1,9 +1,10 @@
 /**
- * A/B engines view (#ab, docs/PLAN.md W2, docs/ENGINE.md §3): one input typed into two engines side by side.
+ * A/B view (#ab, docs/PLAN.md W2, docs/ENGINE.md §3, owner decision E-6): one input typed into the engine with
+ * two models side by side.
  *
- *   A  old engine (the port, src/engine) + original int8 model
- *   B  new engine (src/engine2) + KV-cache model; when this build has no KV model, B runs the new engine on the
- *      original model and the view says so (PLAN M3: the KV model's deploy path is not decided)
+ *   A  the engine (src/engine2) + original int8 model
+ *   B  the engine + KV-cache model; when this build has no KV model only A runs and the view says so (PLAN M3: the KV
+ *      model's deploy path is not decided)
  *
  * Each side is its own EngineClient (its own worker), started when Compare is pressed and stopped when the view is
  * left (views rule: nothing it opens stays active outside it). The two run one after the other, never at the same
@@ -53,9 +54,8 @@ export function kvInBuild(): boolean {
 function sides(): SideSpec[] {
   const kv = kvInBuild();
   return [
-    { key: 'a', title: 'A · old engine + original model', choice: { engine: 'old', model: 'original' } },
-    { key: 'b', title: kv ? 'B · new engine + KV-cache model' : 'B · new engine + original model (no KV model in this build)',
-      choice: { engine: 'new', model: kv ? 'kv' : 'original' } },
+    { key: 'a', title: 'A · original model', choice: { engine: 'new', model: 'original' } },
+    ...(kv ? [{ key: 'b' as const, title: 'B · KV-cache model', choice: { engine: 'new' as const, model: 'kv' as const } }] : []),
   ];
 }
 
@@ -174,7 +174,7 @@ let generation = 0;
 /** Rejects the waits of the run in progress when the view is left (a stopped worker answers nothing). */
 let stopRun: ((e: Error) => void) | null = null;
 
-/** Leaving the view: both engines stop (their workers and models go). Results stay on screen. */
+/** Leaving the view: its engines stop (their workers and models go). Results stay on screen. */
 export function leaveAb(): void {
   generation++;
   stopRun?.(new Error('stopped'));
@@ -216,15 +216,15 @@ export function mountAb(host: HTMLElement): void {
   run.type = 'submit';
   run.append(iconNode('gauge'), el('span', 'Compare', 'btn-label'));
   form.append(label, input, run);
-  const status = el('p', 'Press Compare: both engines load, then type the input one key at a time.', 'meta');
+  const status = el('p', 'Press Compare: each side loads its model, then types the input one key at a time.', 'meta');
   status.id = 'ab-status';
   status.setAttribute('role', 'status');
   const note = el('p', undefined, 'explainer');
   note.id = 'ab-note';
   note.append(kvInBuild()
-    ? 'A = the port with the original int8 model, B = the new engine with the KV-cache model. '
-    : 'This build has no KV-cache model (its deploy path is not decided yet, PLAN M3; locally: bash tools/model/run_export.sh, npm run model, then build with KHMEROPHON_KV=1). B runs the new engine on the original model. ',
-  'Per key = the bench method (each letter key: #1, then top-5, no pause), median of 3 passes. The two sides run one after the other. Nothing you type is stored or sent.');
+    ? 'A = the engine with the original int8 model, B = the same engine with the KV-cache model. '
+    : 'This build has no KV-cache model (its deploy path is not decided yet, PLAN M3; locally: bash tools/model/run_export.sh, npm run model, then build with KHMEROPHON_KV=1). Only A runs: the engine with the original int8 model. ',
+  'Per key = the bench method (each letter key: #1, then top-5, no pause), median of 3 passes. The sides run one after the other. Nothing you type is stored or sent.');
   head.append(form, status, note);
   const out = el('div', undefined, 'sections');
   out.id = 'ab-out';
@@ -261,29 +261,33 @@ export function mountAb(host: HTMLElement): void {
   };
 
   const render = (rs: SideResult[]): void => {
-    const [a, b] = rs as [SideResult, SideResult];
-    const sameQuick = a.row.quick === b.row.quick;
-    const sameTop1 = a.row.top1 === b.row.top1;
-    const sameTop5 = JSON.stringify(a.row.candidates) === JSON.stringify(b.row.candidates);
+    const two = rs.length === 2; // one side when the build has no KV model
+    const cols = rs.map((r) => r.spec.key.toUpperCase());
+    const same = (f: (r: SideResult) => string): boolean => rs.every((r) => f(r) === f(rs[0]!));
+    const sameQuick = same((r) => r.row.quick);
+    const sameTop1 = same((r) => r.row.top1);
+    const sameTop5 = same((r) => JSON.stringify(r.row.candidates));
+    const mark = (ok: boolean): (string | Node)[] => (two ? [verdict(ok)] : []);
     const pair = (p: { p50: number; p95: number }): string => `${ms(p.p50)} / ${ms(p.p95)}`;
-    const outputs = table(['', 'A', 'B', ''], [
-      ['#1 while typing', km(a.row.quick), km(b.row.quick), verdict(sameQuick)],
-      ['#1 after a pause', km(a.row.top1), km(b.row.top1), verdict(sameTop1)],
-      ['Top-5', list(a.row.candidates), list(b.row.candidates), verdict(sameTop5)],
-    ], ['words', 'km-cell wide', 'km-cell wide', 'mark']);
+    const outputs = table(['', ...cols, ...(two ? [''] : [])], [
+      ['#1 while typing', ...rs.map((r) => km(r.row.quick)), ...mark(sameQuick)],
+      ['#1 after a pause', ...rs.map((r) => km(r.row.top1)), ...mark(sameTop1)],
+      ['Top-5', ...rs.map((r) => list(r.row.candidates)), ...mark(sameTop5)],
+    ], ['words', ...rs.map(() => 'km-cell wide'), 'mark']);
     const load = (i: LoadedInfo): string => ms(i.loadTimes.totalMs + i.warmupMs);
     const verify = (i: LoadedInfo): string => {
       const v = (i.loadTimes as { verifyMs?: number }).verifyMs;
-      return v === undefined ? 'not checked (port)' : `${ms(v)} ms`;
+      return v === undefined ? '–' : `${ms(v)} ms`;
     };
-    const speed = table(['Per key, ms', 'A p50 / p95', 'B p50 / p95'], [
-      [`#1 (${a.bench.letter_quick.n} letter keys)`, pair(a.bench.letter_quick), pair(b.bench.letter_quick)],
-      ['Top-5', pair(a.bench.letter_top5), pair(b.bench.letter_top5)],
-      ['Model load (model thread, ms)', load(a.info), load(b.info)],
-      ['Model check (size + SHA-256)', verify(a.info), verify(b.info)],
-    ], ['words', 'num', 'num']);
+    const speed = table(['Per key, ms', ...cols.map((c) => `${c} p50 / p95`)], [
+      [`#1 (${rs[0]!.bench.letter_quick.n} letter keys)`, ...rs.map((r) => pair(r.bench.letter_quick))],
+      ['Top-5', ...rs.map((r) => pair(r.bench.letter_top5))],
+      ['Model load (model thread, ms)', ...rs.map((r) => load(r.info))],
+      ['Model check (size + SHA-256)', ...rs.map((r) => verify(r.info))],
+    ], ['words', ...rs.map(() => 'num')]);
+    const differ = [sameQuick, sameTop1, sameTop5].filter((x) => !x).length;
     out.replaceChildren(
-      section('table', 'Outputs', `${[sameQuick, sameTop1, sameTop5].filter((x) => !x).length} of 3 differ`, [outputs]),
+      section('table', 'Outputs', two ? `${differ} of 3 differ` : 'A only: no KV-cache model in this build', [outputs]),
       section('gauge', 'Speed', 'p50 / p95', [speed, chart(rs)]),
     );
     hook.sides = rs.map((r) => ({ key: r.spec.key, engine: r.spec.choice.engine, model: r.spec.choice.model,
@@ -305,7 +309,7 @@ export function mountAb(host: HTMLElement): void {
         render(results);
         stopRun = null;
         hook.error = null;
-        setStatus('done', 'Done. Both engines were stopped again.');
+        setStatus('done', 'Done. The engines were stopped again.');
       } catch (err) {
         if (gen !== generation) return; // the view was left: leaveAb() said so
         hook.error = err instanceof Error ? err.message : String(err);

@@ -12,11 +12,10 @@
  *   engine.latency.summary();                        // p50/p95 of #1 and top-5 this session
  *   await engine.retry(settings);                    // after a failed load: a fresh worker, load again
  *   await engine.call('eval', {...}, onProgress);    // parity view: eval, bench, diagnostics in the worker
- *   await engine.restart({ engine: 'new', model: 'kv' }); // another engine / model: a fresh worker, load again
+ *   await engine.restart({ engine: 'new', model: 'kv' }); // another model: a fresh worker, load again
  *
- * Which engine: the port (worker.ts, 'old', the default until step E3) or the new engine (src/engine2, 'new'),
- * with the original model or (new engine only) the KV-cache model. The visitor's choice is kept in localStorage
- * (khmerophon.engine, khmerophon.model; validated on read). Both workers speak protocol.ts.
+ * The engine is src/engine2 (since step E3 the only one; its worker speaks protocol.ts), with the original int8
+ * model or the KV-cache model. The visitor's model is kept in localStorage (khmerophon.model; validated on read).
  */
 import { KV_MODEL, MODEL_PINS, modelFolderUrl } from '../engine2/pins';
 import { defaultModelUrl } from './paths';
@@ -25,44 +24,42 @@ import type { QuickEvent, SessionListener, Top5Event } from './session';
 import { DEFAULT_SETTINGS, FORGET_WHEN_HIDDEN, KV_TOP5_DELAY_MS, type EngineSettings } from './settings';
 import { LatencyLog } from './stats';
 
-export type EngineKind = 'old' | 'new';
+/** The engine: since step E3 only the new one (src/engine2); the field stays so a choice reads the same. */
+export type EngineKind = 'new';
 export type ModelChoice = 'original' | 'kv';
 export interface EngineChoice { engine: EngineKind; model: ModelChoice }
 
-/** the build's starting choice: 'old' (until step E3); 'new' / 'new-kv' only in builds made for measurements */
-declare const __KHMEROPHON_DEFAULT_ENGINE__: 'old' | 'new' | 'new-kv';
-const ENGINE_KEY = 'khmerophon.engine';
+/** the build's starting model: 'original'; 'kv' only in builds made for measurements (KHMEROPHON_MODEL=kv) */
+declare const __KHMEROPHON_DEFAULT_MODEL__: ModelChoice;
 const MODEL_KEY = 'khmerophon.model';
+/** E2's old / new engine choice: no longer read; removed the next time a model is stored */
+const OLD_ENGINE_KEY = 'khmerophon.engine';
 
-/** The visitor's engine and model (the build's default engine and the original model when none is stored). */
+/** The visitor's model (the build's default when none is stored; the original one when the build has no KV model). */
 export function storedChoice(): EngineChoice {
-  let e: string | null = null;
   let m: string | null = null;
-  try { e = localStorage.getItem(ENGINE_KEY); m = localStorage.getItem(MODEL_KEY); } catch { /* storage blocked */ }
-  const kv = Boolean(MODEL_PINS[KV_MODEL]?.inBuild); // a KV choice on a build without it: the original model
-  if (e !== 'new' && e !== 'old') { // nothing picked yet: the build's default
-    return __KHMEROPHON_DEFAULT_ENGINE__ === 'old' ? { engine: 'old', model: 'original' }
-      : { engine: 'new', model: __KHMEROPHON_DEFAULT_ENGINE__ === 'new-kv' && kv ? 'kv' : 'original' };
-  }
-  return { engine: e, model: e === 'new' && m === 'kv' && kv ? 'kv' : 'original' };
+  try { m = localStorage.getItem(MODEL_KEY); } catch { /* storage blocked */ }
+  const kv = Boolean(MODEL_PINS[KV_MODEL]?.inBuild);
+  const want = m === 'kv' || m === 'original' ? m : __KHMEROPHON_DEFAULT_MODEL__;
+  return { engine: 'new', model: want === 'kv' && kv ? 'kv' : 'original' };
 }
 
 export function storeChoice(c: EngineChoice): void {
   try {
-    localStorage.setItem(ENGINE_KEY, c.engine);
+    localStorage.removeItem(OLD_ENGINE_KEY);
     if (c.model === 'kv') localStorage.setItem(MODEL_KEY, 'kv');
     else localStorage.removeItem(MODEL_KEY);
   } catch { /* storage blocked: the choice lasts for this page */ }
 }
 
-/** The app defaults for an engine and model: DEFAULT_SETTINGS, with no top-5 pause for the new engine + KV model. */
+/** The app defaults for a model: DEFAULT_SETTINGS, with no top-5 pause for the KV-cache model. */
 export function defaultsFor(c: EngineChoice): EngineSettings {
-  return c.engine === 'new' && c.model === 'kv' ? { ...DEFAULT_SETTINGS, top5DelayMs: KV_TOP5_DELAY_MS } : { ...DEFAULT_SETTINGS };
+  return c.model === 'kv' ? { ...DEFAULT_SETTINGS, top5DelayMs: KV_TOP5_DELAY_MS } : { ...DEFAULT_SETTINGS };
 }
 
-/** The model folder of a choice (the KV model only with the new engine). */
+/** The model folder of a choice. */
 export function modelUrlFor(c: EngineChoice): string {
-  return c.engine === 'new' && c.model === 'kv' ? modelFolderUrl(KV_MODEL) : defaultModelUrl();
+  return c.model === 'kv' ? modelFolderUrl(KV_MODEL) : defaultModelUrl();
 }
 
 export interface ClientListener extends SessionListener {
@@ -111,9 +108,7 @@ export class EngineClient {
   }
 
   private spawn(): Worker {
-    const w = this.engineChoice.engine === 'new'
-      ? new Worker(new URL('../engine2/engine2-worker.ts', import.meta.url), { type: 'module', name: 'khmerophon-engine2' })
-      : new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'khmerophon-engine' });
+    const w = new Worker(new URL('../engine2/engine2-worker.ts', import.meta.url), { type: 'module', name: 'khmerophon-engine' });
     w.onmessage = (ev: MessageEvent<FromWorker>) => this.onMessage(ev.data);
     w.onerror = (ev) => {
       const e = new Error(ev.message || 'engine worker failed');
@@ -244,7 +239,7 @@ export class EngineClient {
     return this.load(settings ?? this.lastLoad?.settings ?? {}, modelUrlFor(this.engineChoice));
   }
 
-  /** New settings = new LiveEngine (empty cache). Latency log is kept; call latency.clear() to reset. */
+  /** New settings = new engine (empty caches). Latency log is kept; call latency.clear() to reset. */
   setSettings(settings: Partial<EngineSettings>): void {
     this.send({ type: 'settings', settings });
   }

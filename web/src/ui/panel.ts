@@ -8,9 +8,9 @@
  * model load) are collapsible too; open or closed is remembered in this browser. As the inspector its left edge
  * drags wider or narrower (resize.ts).
  *
- * The Engine group (built here, first in the panel): the port or the new engine (src/engine2), and for the new
- * engine the original or the KV-cache model; a change restarts the model in a fresh worker. A link opens the A/B
- * view (#ab). The choice is kept in this browser (engine/client.ts storedChoice).
+ * The Engine group (built here, first in the panel): the model of the engine (src/engine2), original or KV cache; a
+ * change restarts the model in a fresh worker. A link opens the A/B view (#ab). The choice is kept in this browser
+ * (engine/client.ts storedChoice).
  */
 import { defaultsFor, type EngineChoice } from '../engine/client';
 import type { LoadedInfo } from '../engine/protocol';
@@ -42,7 +42,7 @@ export class Panel {
   private readonly details = $<HTMLDetailsElement>('panel');
 
   private engine: { choice: EngineChoice; onChange: (c: EngineChoice) => void } | null = null;
-  /** the app defaults of the engine and model in use (no top-5 pause for new + KV) */
+  /** the app defaults of the model in use (no top-5 pause with the KV-cache model) */
   private defaults: EngineSettings = { ...DEFAULT_SETTINGS };
 
   constructor(latency: LatencyLog, onApply: (s: EngineSettings) => void,
@@ -159,7 +159,6 @@ export class Panel {
       row.append(lg, lab, seg);
       return row;
     };
-    const engineRow = radios('engine-pick', 'Engine', [['old', 'Old (port)'], ['new', 'New']]);
     const modelRow = radios('model-pick', 'Model', [['original', 'Original'], ['kv', 'KV cache']]);
     const note = document.createElement('p');
     note.id = 'engine-note';
@@ -174,28 +173,24 @@ export class Panel {
     abLabel.textContent = 'Compare A/B';
     ab.append(iconNode('gauge'), abLabel);
     foot.append(ab);
-    body.append(engineRow, modelRow, note, foot);
+    body.append(modelRow, note, foot);
     box.append(summary, body);
 
     const render = (): void => {
       const c = this.engine!.choice;
-      for (const r of engineRow.querySelectorAll('input')) r.checked = r.value === c.engine;
       for (const r of modelRow.querySelectorAll('input')) {
         r.checked = r.value === c.model;
-        r.disabled = r.value === 'kv' && (c.engine !== 'new' || !kv);
+        r.disabled = r.value === 'kv' && !kv;
       }
-      note.textContent = c.engine === 'old'
-        ? 'The port of the upstream engine (the default until step E3). The KV-cache model needs the new engine.'
-        : `New engine, ${c.model === 'kv' ? 'KV-cache' : 'original'} model; every model file is checked (size + SHA-256) before it loads.`
-          + (kv ? '' : ' This build has no KV-cache model.');
+      note.textContent = `${c.model === 'kv' ? 'KV-cache' : 'Original'} model; every model file is checked (size + SHA-256) before it loads.`
+        + (kv ? '' : ' This build has no KV-cache model.');
     };
     const pick = (): void => {
-      const engine = engineRow.querySelector<HTMLInputElement>('input:checked')?.value === 'new' ? 'new' : 'old';
-      const model = engine === 'new' && kv && modelRow.querySelector<HTMLInputElement>('input:checked')?.value === 'kv' ? 'kv' : 'original';
-      const next: EngineChoice = { engine, model };
-      if (next.engine === this.engine!.choice.engine && next.model === this.engine!.choice.model) return;
+      const model = kv && modelRow.querySelector<HTMLInputElement>('input:checked')?.value === 'kv' ? 'kv' : 'original';
+      const next: EngineChoice = { engine: 'new', model };
+      if (next.model === this.engine!.choice.model) return;
       this.engine!.choice = next;
-      // a setting still at the old pairing's default takes the new one's (top-5 pause: 0 for new + KV, else 200);
+      // a setting still at the old model's default takes the new one's (top-5 pause: 0 with KV, else 200);
       // a value the visitor chose stays
       const before = this.defaults;
       this.defaults = defaultsFor(next);
@@ -206,7 +201,6 @@ export class Panel {
       render();
       this.engine!.onChange(next);
     };
-    engineRow.addEventListener('change', pick);
     modelRow.addEventListener('change', pick);
     render();
     return box;
@@ -317,7 +311,7 @@ export class Panel {
       return s;
     }));
     const body = $('load-table').querySelector('tbody')!;
-    // the new engine checks every model file (size + SHA-256) as it arrives, overlapping the download
+    // the engine checks every model file (size + SHA-256) as it arrives, overlapping the download
     const verifyMs = (t as { verifyMs?: number }).verifyMs;
     const check = verifyMs === undefined ? [] : [['Model check, size + SHA-256 (during fetch)', verifyMs, ''] as const];
     body.replaceChildren(...[...steps, ...check, ['Total in the model thread', total, ''] as const,

@@ -1,7 +1,8 @@
 /** Messages between EngineClient (main thread) and the engine worker. Typed text never leaves the tab. */
 import type { BenchResult } from './bench';
 import type { EvalDoc, EvalFile } from './evalrun';
-import type { LoadTimes, ModelLoadProgress } from './model';
+import type { ModelLoadProgress } from '../engine2/load';
+import type { LoadTimes } from '../engine2/translator';
 import type { EngineSettings } from './settings';
 
 /** Where the model load is. Sent by the worker while it loads (`download` at most every 50 ms), then the warm-up. */
@@ -28,20 +29,20 @@ export interface EvalCallResult {
 /** Requests answered once ('result' or 'failed' with the same req). */
 export interface Calls {
   eval: { args: EvalCall; result: EvalCallResult };
-  /** a fresh LiveEngine's top-k for `text` (the parity harness's "direct engine") */
+  /** a fresh engine's top-k for `text` (the parity harness's "direct engine") */
   direct: { args: { text: string; settings?: Partial<EngineSettings> }; result: string[] };
   topK: { args: { text: string; k: number; beams: number }; result: [string, number][] };
   greedy: { args: { text: string }; result: string };
   encode: { args: { text: string }; result: number[] };
   logProbsAfter: { args: { text: string; prefixes: number[][] }; result: number[][] };
-  /** sizes of the typing session's caches of typed text (numbers only; the new engine; the port answers null) */
+  /** sizes of the typing session's caches of typed text (numbers only; null before a model is loaded) */
   cacheInfo: { args: Record<string, never>; result: { chunks: number; sources: number } | null };
 }
 export type CallName = keyof Calls;
 export type CallRequest = { [K in CallName]: { op: K; args: Calls[K]['args'] } }[CallName];
 
 export type ToWorker =
-  | { type: 'load'; modelUrl: string; settings: Partial<EngineSettings>; /** MiniModel.load opts.runtime */ runtime: boolean }
+  | { type: 'load'; modelUrl: string; settings: Partial<EngineSettings>; /** fetch ONNX Runtime's .wasm with the model (engine2/load.ts) */ runtime: boolean }
   | { type: 'settings'; settings: Partial<EngineSettings> }
   | { type: 'update'; text: string }
   | { type: 'commit' }

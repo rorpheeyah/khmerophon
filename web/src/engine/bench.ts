@@ -1,16 +1,14 @@
 /**
  * Per-key latency like tools/model/bench.py (steps 2 and 3), in the browser:
- *   warm-up quick(WARMUP_TEXT); then for each sentence ONE LiveEngine, one character at a time with the
+ *   warm-up quick(WARMUP_TEXT); then for each sentence ONE engine, one character at a time with the
  *   keyboard's Sing-mode rules. Letter key = time quick() (#1, greedy) then candidates() (top-5). Unlike
  *   the app, top-5 runs on every key (no 200 ms pause). Spaces with text in the buffer are reported apart;
  *   , . ? " ! commit (a cache hit). Each keystroke counts once with its median over the passes; p50/p95
  *   (numpy linear) over the keystrokes of each kind.
  */
 import { direct, type Exec } from './evalrun';
-import { PUNCT } from './ime';
-import { isBlank } from './kt';
-import { LiveEngine } from './live';
-import type { MiniModel } from './model';
+import { PUNCT } from '../engine2/keys';
+import { isBlank } from '../engine2/text';
 import { DEFAULT_SETTINGS, WARMUP_TEXT, type EngineSettings } from './settings';
 import { median, p50p95, type P50P95 } from './stats';
 
@@ -26,16 +24,16 @@ export interface BenchResult {
   warmup_ms: number;
   /** batch size -> calls and mean ms per decoder call */
   decoder_steps: Record<string, { calls: number; mean_ms: number }>;
-  /** the new engine's counters over the timed passes (docs/ENGINE.md §4); absent for the port */
+  /** the engine's counters over the timed passes (docs/ENGINE.md §4) */
   engine?: { encoder_runs_per_key: number; ms_outside_decoder_per_beam_step: number;
     bytes_per_decoder_step: number; first_steps_reused: number; decoder_kind: string };
 }
 
-/** What the bench needs from an engine and its model; the port (live.ts) by default. */
+/** What the bench needs from an engine and its model. */
 export interface BenchKit {
   newEngine(settings: Partial<EngineSettings>): { quick(text: string): Promise<string>; candidates(text: string): Promise<string[]> };
   decoderStats: Map<number, [number, number]>;
-  /** the new engine's counters (src/engine2/net.ts Counters) */
+  /** the engine's counters (src/engine2/net.ts Counters) */
   counters?: { clear(): void; encoderRuns: number; beamSteps: number; beamOutsideMs: number; steps: number;
     stepBytes: number; firstStepHits: number };
   kind?: string;
@@ -44,11 +42,9 @@ export interface BenchKit {
 type Kind = 'letter' | 'space';
 
 /** `exec` runs each sentence (and the warm-up) as one piece of model work, see evalrun.ts Exec. */
-export async function benchTyping(model: MiniModel | BenchKit, sentences: readonly string[], repeat = 5,
+export async function benchTyping(kit: BenchKit, sentences: readonly string[], repeat = 5,
                                   settings: Partial<EngineSettings> = {}, exec: Exec = direct): Promise<BenchResult> {
   const s = { ...DEFAULT_SETTINGS, ...settings };
-  const kit: BenchKit = 'newEngine' in model ? model
-    : { newEngine: (x) => new LiveEngine(model, x), decoderStats: model.decoderStats };
   const warmupMs = await exec(async () => {
     const t0 = performance.now();
     await kit.newEngine(s).quick(WARMUP_TEXT); // warm-up, not timed in the per-key numbers

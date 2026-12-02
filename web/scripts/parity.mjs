@@ -9,8 +9,8 @@
  *   npm run parity -- --bench 0                     # skip the per-key timing (default: 5 passes)
  *   npm run parity -- --strict                      # real model: also fail on greedy / top-5 differences
  *   npm run parity -- --key-delay 120               # UI-path check: ms between keys (0 = skip the check)
- *   npm run parity -- --engine new                  # the new engine (src/engine2) instead of the port
- *   npm run parity -- --engine new --model kv --ref ../tools/model/out/eval-kv.json   # new engine + KV model vs
+ *   npm run parity -- --model kv                    # the KV-cache model (a KHMEROPHON_KV=1 build) vs the Python
+ *                                                   # KV loop (tools/model/out/eval-kv.json, out/eval-kv-stress.json)
  *                                                   # the Python KV loop (top-1 gated; the rest reported)
  *
  * References (default: those that exist):
@@ -54,13 +54,14 @@ const { values: args } = parseArgs({
     headed: { type: 'boolean', default: false },
     strict: { type: 'boolean', default: false },
     'key-delay': { type: 'string', default: '120' },
-    engine: { type: 'string', default: 'old' },
+    engine: { type: 'string', default: 'new' },
     model: { type: 'string', default: 'original' },
   },
 });
-if (!['old', 'new'].includes(args.engine)) throw new Error(`--engine must be old or new, got ${args.engine}`);
-if (!['original', 'kv'].includes(args.model) || (args.model === 'kv' && args.engine !== 'new')) {
-  throw new Error('--model must be original or kv (kv only with --engine new)');
+// one engine since step E3 (src/engine2); --engine new is still accepted, the port (old) is gone
+if (args.engine !== 'new') throw new Error(`--engine ${args.engine}: the only engine is "new" (the port was deleted in step E3)`);
+if (!['original', 'kv'].includes(args.model)) {
+  throw new Error('--model must be original or kv');
 }
 // the KV model goes into a build only when asked (vite.config.ts KHMEROPHON_KV)
 if (args.model === 'kv') process.env.KHMEROPHON_KV = '1';
@@ -162,11 +163,10 @@ async function main() {
 
   const browser = await chromium.launch({ headless: !args.headed });
   const context = await browser.newContext({ serviceWorkers: 'block' }); // cold load: no offline copy in the way
-  // the engine the page starts (the panel's choice, kept in localStorage; engine/client.ts storedChoice)
-  await context.addInitScript(([e, m]) => {
-    localStorage.setItem('khmerophon.engine', e);
+  // the model the page starts with (the panel's choice, kept in localStorage; engine/client.ts storedChoice)
+  await context.addInitScript((m) => {
     if (m === 'kv') localStorage.setItem('khmerophon.model', 'kv'); else localStorage.removeItem('khmerophon.model');
-  }, [args.engine, args.model]);
+  }, args.model);
   const requests = [];
   const foreign = [];
   const pageErrors = [];
@@ -263,7 +263,7 @@ async function main() {
       for (const r of bad) report.push(`- \`${r.buffer}\`: worker ${r.top5.join(' / ')} vs direct ${r.direct.join(' / ')}`);
     }
 
-    report.unshift(`Engine: ${args.engine === 'new' ? 'new (src/engine2)' : 'old (the port, src/engine)'} · model: ${args.model}`, '',
+    report.unshift(`Engine: src/engine2 · model: ${args.model}`, '',
       '## Summary', '', '| Reference | Model | Rows | Top-1 | Greedy #1 | Top-5 list | Segments | Result |',
       '|---|---|---|---|---|---|---|---|',
       ...summary.map((x) => `| ${x.ref} | ${x.fake ? `fake ${x.fake}` : args.model === 'kv' ? 'KV-cache int8' : 'original int8'} | ${x.rows} | ${x.top1}/${x.rows} | ` +

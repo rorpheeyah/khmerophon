@@ -20,8 +20,8 @@
  * order; while one is pending the new buffer is held back and sent when the queue is empty (the worker
  * session clears its buffer when commitBest finishes, so an update sent earlier would be lost).
  */
-import { PUNCT } from '../engine/ime';
-import { isBlank } from '../engine/kt';
+import { PUNCT } from '../engine2/keys';
+import { isBlank } from '../engine2/text';
 import type { QuickEvent, Top5Event } from '../engine/session';
 
 export { PUNCT };

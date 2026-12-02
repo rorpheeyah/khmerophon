@@ -1,21 +1,25 @@
 #!/usr/bin/env node
 /**
- * Golden cases for the engine contract (docs/ENGINE.md §6): what today's engine answers, as data, so an
- * independently written engine can be checked against it through the same door the page uses.
+ * Golden cases for the engine contract (docs/ENGINE.md §6): what the port of the upstream engine answered, as data,
+ * so the independently written engine (src/engine2) is checked against it through the same door the page uses.
  *
- *   node scripts/engine-golden.mjs                  # vite build, then write test/engine-golden.json
- *   node scripts/engine-golden.mjs --no-build       # use the existing dist/
- *   node scripts/engine-golden.mjs --check          # run again and compare with the fixture (exit 1 on a gated difference)
- *   node scripts/engine-golden.mjs --check --worker '^engine2-worker-.*\.js$' --model-url models/akkhara-mini-kv/ --gate top1
+ * FROZEN: test/engine-golden.json was made by the port (src/engine/{tokenizer,model,live,ime,kt}.ts and its worker,
+ * deleted in step E3). It cannot be made again, and this script refuses to overwrite it. A later intended output
+ * change is a NEW fixture file (--out), with the owner's yes and a docs/BENCHMARKS.md row (ENGINE.md §6).
+ *
+ *   node scripts/engine-golden.mjs --check          # build, run again and compare with the fixture (exit 1 on a gated difference)
+ *   node scripts/engine-golden.mjs --check --no-build   # use the existing dist/
+ *   node scripts/engine-golden.mjs --check --model-url models/akkhara-mini-kv/ --gate top1   # the KV model (KHMEROPHON_KV=1 build)
+ *   node scripts/engine-golden.mjs --out test/<new>.json  # write a NEW fixture from today's engine (owner's yes first)
  *
  * How: the built site (vite build + vite preview, base /khmerophon/), headless Chromium, the page
  * index.html?manual=1#parity (its CSP applies). The script starts its OWN engine worker from dist/assets/ and talks
  * the worker protocol of src/engine/protocol.ts to it, nothing else: 'load', then 'call' ops (encode, greedy, topK,
  * logProbsAfter, direct, eval) and the typing session ('settings', 'update' -> 'quick' / 'top5', 'commitBest').
- * A new engine that serves the same protocol is checked by the same script, unchanged (--worker picks its file).
+ * The worker is dist/assets/engine2-worker-*.js (--worker <regex> picks another file).
  * Every request to another origin is blocked and fails the run, like npm run parity.
  *
- * The fixture is data, made only from today's engine at default settings (+ one small settings section), on the
+ * A fixture is data, made only from one engine at default settings (+ one small settings section), on the
  * original int8 model in onnxruntime-web (wasm, 1 thread). No timings, no dates: two runs on the same sources
  * give the same bytes.
  *
@@ -38,6 +42,8 @@ import { chromium } from 'playwright';
 import { build, preview } from 'vite';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+/** made by the port, which step E3 deleted: compared against, never rewritten */
+const FROZEN = join(web, 'test/engine-golden.json');
 const repo = resolve(web, '..');
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'];
 /** The derived files the contract describes (their hashes go into the fixture: which code produced it). */
@@ -48,9 +54,9 @@ const { values: args } = parseArgs({
   options: {
     'no-build': { type: 'boolean', default: false },
     check: { type: 'boolean', default: false },
-    out: { type: 'string', default: join(web, 'test/engine-golden.json') },
+    out: { type: 'string', default: FROZEN },
     'check-out': { type: 'string', default: join(web, 'out/engine-golden-check.json') },
-    worker: { type: 'string', default: '^worker-[\\w-]+\\.js$' },
+    worker: { type: 'string', default: '^engine2-worker-[\\w-]+\\.js$' },
     'model-url': { type: 'string', default: 'models/akkhara-mini/' },
     gate: { type: 'string', default: 'all' },
     tol: { type: 'string', default: '0' },
@@ -555,7 +561,11 @@ async function main() {
       throw new UsageError(`web/public/models/akkhara-mini/${f} is missing: run "npm run model" in web/ first`);
     }
   }
-  if (args.check && !existsSync(args.out)) throw new UsageError(`${args.out} not found: run without --check first`);
+  if (args.check && !existsSync(args.out)) throw new UsageError(`${args.out} not found`);
+  if (!args.check && resolve(args.out) === resolve(FROZEN)) {
+    throw new UsageError(`${relative(process.cwd(), FROZEN)} is frozen (made by the port, deleted in E3) and is never rewritten: `
+      + 'use --check, or --out <new file> for a new fixture (owner\'s yes and a BENCHMARKS row first)');
+  }
   const only = args.only ? args.only.split(',').map((x) => x.trim()) : SECTIONS;
   const unknown = only.filter((x) => !SECTIONS.includes(x));
   if (unknown.length) throw new UsageError(`--only: unknown section(s) ${unknown.join(', ')} (have ${SECTIONS.join(', ')})`);
