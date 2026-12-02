@@ -1,5 +1,5 @@
-/* One page, two views (ui/router.ts): body[data-view] = "playground" (default) or "parity". The parity view lives in
-   #view-parity inside <main>; while it shows, everything else in <main> (workspace, inspector, whatever comes next to
+/* One page, several views (ui/router.ts): body[data-view] = "playground" (default), "parity" or "licences". The parity
+   view lives in #view-parity inside <main> (licences: styles/licences.css); while it shows, everything else in <main> (workspace, inspector, whatever comes next to
    them) is hidden, not removed, so the playground keeps its state and the engine keeps its model. */
 body:not([data-view="parity"]) #view-parity { display: none; }
 body[data-view="parity"] .shell-main > :not(#view-parity) { display: none !important; }

@@ -19,23 +19,25 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 - [x] Emoji recents (raised 2026-12-02): lead's default under Security-by-Default: kept in memory for the page session only; persisting them is opt-in. **Decided 2026-12-02: memory only.**
 - [ ] Word suggestions in ខ្មែរ and English modes (raised 2026-12-02): need word lists with known licences (rule 6). Lead's default: a later `web-ui` lane after the owner picks the sources (the `keyboard-layouts` lane leaves the hook).
 
-Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can say "defaults" or name the ones to change):
+Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can say "defaults" or name the ones to change). E-1 to E-6: the owner said "Take the lead's defaults on all 6 questions" in the `engine-spec` session (recorded in `docs/ENGINE.md` §8, commit 5db15b3).
 
-- [ ] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built]
-- [ ] K2 Emoji data at Unicode 15.1 so older phones show no empty boxes. [keep]
-- [ ] K3 ⌥1…5 / Alt+1…5 still pick a suggestion in ខ្មែរ and English modes, so the rare NiDA characters there are on the symbol page only. [keep]
-- [ ] K4 Sing Khmer `? ! "` moved from one tap to a long press on "." to make room for symbols, globe and emoji keys (physical keys unchanged). [keep]
+- [ ] K6 Always-shown number row on the keyboard (today digits are the first row of the symbol pages; `docs/KEYBOARD.md`). [not now: it costs a row of height on phones]
+
+- [x] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built] **Decided (owner, in the keyboard session): approved.**
+- [x] K2 Emoji data at Unicode 15.1 so older phones show no empty boxes. [keep] **Decided (owner): stay at 15.1.**
+- [x] K3 ⌥1…5 / Alt+1…5 still pick a suggestion in ខ្មែរ and English modes, so the rare NiDA characters there are on the symbol page only. [keep] **Decided (owner, changed): choosing a suggestion moves to Alt / Option + ← →; Alt+1…5 freed for NiDA's third level. Built on `claude/keyboard-layouts-866300` (bfc14ea), not merged yet.**
+- [x] K4 Sing Khmer `? ! "` moved from one tap to a long press on "." to make room for symbols, globe and emoji keys (physical keys unchanged). [keep] **Decided (owner): OK.**
 - [ ] M1 Threads: the KV gain is at 1 thread (browser, likely phone); more threads give no gain on desktop. [1 thread]
 - [ ] M2 5.4% of single dictionary words get a different top-1 with the KV export (int8 rounding; accuracy not lower, closer to fp32 754 vs 737 of 800). [accept]
 - [ ] M3 Deploy path for the KV model: export in CI and check against `tools/model/kv.SHA256SUMS` (bytes matched on the Mac only so far), or host our export on Hugging Face. [CI export; Hugging Face only if Linux bytes differ]
 - [ ] M4 Offline copy grows 33.6 -> 52.6 MB with both models. [precache only the default model; the other loads when picked]
 - [ ] M5 Parked branch `claude/model-kv-11fbae-part2-wip` (old-engine web work, unreviewed, derived from the port). [delete it; E2 must not read it]
-- [ ] E-1 Model hash check (also `docs/SECURITY.md` question 4): every load, or only on first download. [every load if it costs ≤ 40 ms]
-- [ ] E-2 Speed targets in `docs/ENGINE.md` §4: #1 p50 / p95 ≤ 10 / 20 ms (today 19.1 / 39.4), top-5 ≤ 30 / 60 ms (today 86.8 / 168.8). [accept]
-- [ ] E-3 The new engine keeps a non-KV path for the original model so "same" is proven exactly. [yes]
-- [ ] E-4 Typed text in the chunk cache. [clear on every commit and when the page is hidden]
-- [ ] E-5 Keep today's odd behaviours (listed in `docs/ENGINE.md`) for v1, change them later one by one with a benchmark. [yes]
-- [ ] E-6 A/B view stays after the old engine is deleted (new engine + original vs new engine + KV). [yes]
+- [x] E-1 Model hash check (also `docs/SECURITY.md` question 4): every load, or only on first download. [every load if it costs ≤ 40 ms]
+- [x] E-2 Speed targets in `docs/ENGINE.md` §4: #1 p50 / p95 ≤ 10 / 20 ms (today 19.1 / 39.4), top-5 ≤ 30 / 60 ms (today 86.8 / 168.8). [accept]
+- [x] E-3 The new engine keeps a non-KV path for the original model so "same" is proven exactly. [yes]
+- [x] E-4 Typed text in the chunk cache. [clear on every commit and when the page is hidden] **Decided: emptied on every commit (spec §8); "also when the page is hidden" is the lead's addition, to confirm with the E2 brief.**
+- [x] E-5 Keep today's odd behaviours (listed in `docs/ENGINE.md`) for v1, change them later one by one with a benchmark. [yes]
+- [x] E-6 A/B view stays after the old engine is deleted (new engine + original vs new engine + KV). [yes]
 - [ ] L1 ONNX Runtime licence texts taken from Microsoft's official PyPI 1.31.1 package (NuGet identical) because `github.com/microsoft/onnxruntime` returns 404 (checked 2026-12-02). [accept; re-check if the repo returns]
 - [ ] L2 Add root `LICENSE` / `NOTICE` to the Pages workflow's path triggers. [yes, at merge]
 - [ ] S1 Security contact. [GitHub private vulnerability reporting only, no email]
@@ -104,10 +106,10 @@ Owner: `web-ui` lanes in their own sub sessions (`/coordinate`, board in `docs/B
 
 Owner: `web-ui` (lane `keyboard-layouts`, `docs/BOARD.md`), `reviewer`. Plan in `docs/KEYBOARD.md` §7 K3 + K4.
 
-- [ ] Layouts `khmer-nida` (from the public NiDA standard, not from `android/`) and `english-qwerty` next to `sing-qwerty`; fits a 375 px phone.
-- [ ] Layout switch: globe key, a physical shortcut, active-layout indicator, last layout remembered (id only). Sing Khmer feeds the model; ខ្មែរ and English type straight into the text; physical keys type Khmer in ខ្មែរ mode.
-- [ ] Number row, symbol pages (Khmer digits and punctuation on the Khmer side), long-press alternatives.
-- [ ] Emoji panel from pinned Unicode data (system emoji font, lazy-loaded, no network), in a media-panel framework where stickers / GIFs plug in later.
+- [x] Layouts `khmer-nida` (from the public NiDA standard, not from `android/`) and `english-qwerty` next to `sing-qwerty`; fits a 375 px phone. (phone NiDA keeps 11 columns, the rest on long press and the symbol page; merged fc36609; merged-tree reviewer PASS 2026-12-02)
+- [x] Layout switch: globe key, a physical shortcut, active-layout indicator, last layout remembered (id only). Sing Khmer feeds the model; ខ្មែរ and English type straight into the text; physical keys type Khmer in ខ្មែរ mode. (globe / chip / ⌘⇧Space, Ctrl+Shift+Space; merged-tree reviewer PASS 2026-12-02)
+- [x] Number row, symbol pages (Khmer digits and punctuation on the Khmer side), long-press alternatives. (digits are the first row of the symbol pages; an always-shown number row is open decision K6; merged-tree reviewer PASS 2026-12-02)
+- [x] Emoji panel from pinned Unicode data (system emoji font, lazy-loaded, no network), in a media-panel framework where stickers / GIFs plug in later. (Unicode 15.1 by SHA-256, 16.7 KB loaded on first open, network providers off by default; e2e 30/30; merged-tree reviewer PASS 2026-12-02)
 
 **Accept:** build clean; e2e covers the three layouts, switching, Khmer from physical keys, symbols, a long-press alt and an emoji; parity and contrast pass; per-key handler time not worse; same-origin only; `docs/ATTRIBUTION.md` rows for the NiDA layout and the emoji data.
 
@@ -115,15 +117,15 @@ Owner: `web-ui` (lane `keyboard-layouts`, `docs/BOARD.md`), `reviewer`. Plan in 
 
 Owner: lane `security`, `reviewer`. Light now; waits for the owner's input.
 
-- [ ] `docs/SECURITY.md`: our own policy (threat model, rules per area with how each is checked), a gap audit of the repo today, proposed hard-rule and reviewer-checklist changes, open questions.
+- [x] `docs/SECURITY.md`: our own policy (threat model, rules per area with how each is checked), a gap audit of the repo today, proposed hard-rule and reviewer-checklist changes, open questions. (merged 5396dd6; merged-tree reviewer PASS 2026-12-02)
 - [ ] Owner reviews; approved rules go into `CLAUDE.md` and `.claude/agents/reviewer.md`; fixes become lanes.
 
 ## W2: Faster model, side by side
 
 Owner: `model-export` (export, lane `model-kv`, started 2026-12-02), then the new engine (E1-E3 below) for the playground items. Weights load from safetensors only (Security-by-Default); `SHA256SUMS` for every produced file.
 
-- [ ] Re-export akkhara-mini with a KV cache (Optimum, `text2text-generation-with-past`) and int8 dynamic quantisation, reproducible by `tools/model/export.py`. Exact tensor names and shapes in `docs/model-io.md`.
-- [ ] Parity vs original: top-1 matches on ≥ 99% of eval sentences; every mismatch listed.
+- [x] Re-export akkhara-mini with a KV cache (Optimum, `text2text-generation-with-past`) and int8 dynamic quantisation, reproducible by `tools/model/export.py`. Exact tensor names and shapes in `docs/model-io.md`. (`bash tools/model/run_export.sh`, safetensors only, same bytes every run on the Mac, `tools/model/kv.SHA256SUMS`; merged 978735f; merged-tree reviewer PASS 2026-12-02)
+- [x] Parity vs original: top-1 matches on ≥ 99% of eval sentences; every mismatch listed. (44/44 gated rows; decoder step 4× faster desktop, 12.5× ORT Web at 5 beams; merged-tree reviewer PASS 2026-12-02)
 - [ ] Playground (built in the new engine, E2; owner 2026-12-02 "Yes, new engine"): decoder loop with past key/values; beam search reorders the cache per beam; encoder and cross-attention computed once per input.
 - [ ] **A/B view:** original and KV-cache model side by side on the same input, with outputs and latency for each.
 
@@ -133,7 +135,7 @@ Owner: `model-export` (export, lane `model-kv`, started 2026-12-02), then the ne
 
 "The same or mirror but better": the web engine (`tokenizer.ts`, `model.ts`, `live.ts`, `ime.ts`, `kt.ts`, a credited port of the upstream Kotlin) is rewritten as our own code. Learn from the port, copy nothing. "Same" = the golden fixture and parity; "better" = `docs/BENCHMARKS.md`.
 
-- [ ] E1 spec (lane `engine-spec`): `docs/ENGINE.md` behaviour contract (interface, tokenizer, search, chunking, cache, IME rules, KV decoding, "better" targets, security) + golden fixture from today's engine. Owner reviews before E2.
+- [x] E1 spec (lane `engine-spec`): `docs/ENGINE.md` behaviour contract (interface, tokenizer, search, chunking, cache, IME rules, KV decoding, "better" targets, security) + golden fixture from today's engine. Owner reviews before E2. (108 rules, 384 golden cases, today's engine 384/384; merged 5653a7f; merged-tree reviewer PASS 2026-12-02. Owner answered its six questions in that session, commit 5db15b3 on its branch, not merged yet)
 - [ ] E2 build (fresh lane, never opens the five derived files or `android/`): new engine from the spec, `docs/model-io.md` and the fixture; KV decoder from the start; model size + SHA-256 check before load (`docs/SECURITY.md` G4); W2 A/B view (old engine + original model vs new engine + KV model).
 - [ ] E3 switch: new engine is the default, the port is deleted, credit for akkhara-mini stays (rule 3); `docs/ATTRIBUTION.md` updated for what is no longer derived.
 

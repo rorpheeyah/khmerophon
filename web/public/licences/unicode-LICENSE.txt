@@ -1,5 +1,3 @@
-[Khmerophon] Source: https://www.unicode.org/license.txt (file license.txt); release: Unicode-License v3; SHA-256 of the text below: e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96; fetched 2026-12-02. Same text as web/src/keyboard/media/LICENSE-Unicode.txt (keyboard-layouts lane), served for the emoji data.
-
 UNICODE LICENSE V3
 
 COPYRIGHT AND PERMISSION NOTICE
