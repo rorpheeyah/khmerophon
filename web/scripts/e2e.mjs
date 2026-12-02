@@ -1323,7 +1323,7 @@ async function main() {
           await p.waitForFunction((x) => window.khmerophonApp.loads > x, n, { timeout: 90_000 });
           await readyIn(p);
           const delayKv = await delayOf(); // owner: no top-5 pause with new + KV, still the app defaults
-          if (delayKv.setting !== 0 || delayKv.out !== '0 ms' || !/after 0 ms/.test(delayKv.applied) || !/app defaults/.test(delayKv.applied)) {
+          if (delayKv.setting !== 0 || delayKv.out !== '0 ms' || !/top-5 as you type/.test(delayKv.applied) || !/app defaults/.test(delayKv.applied)) {
             fail(`new + KV top-5 pause: ${JSON.stringify(delayKv)}`);
           }
           await clearText(p);

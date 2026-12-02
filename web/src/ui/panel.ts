@@ -29,7 +29,7 @@ const fmt = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : '–');
 
 export function describe(s: EngineSettings): string {
   return [`${s.beams} beam${s.beams === 1 ? '' : 's'}`, `${s.chunkWords}-word chunks`,
-    s.greedyOnly ? 'greedy only' : `top-${s.k} after ${s.top5DelayMs} ms`].join(' · ');
+    s.greedyOnly ? 'greedy only' : s.top5DelayMs === 0 ? `top-${s.k} as you type` : `top-${s.k} after ${s.top5DelayMs} ms`].join(' · ');
 }
 
 export class Panel {
