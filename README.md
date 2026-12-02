@@ -52,8 +52,8 @@ Khmerophon's web engine (`web/src/engine2/` in the
 behaviour spec ([`docs/ENGINE.md`](https://github.com/rorpheeyah/khmerophon/blob/main/docs/ENGINE.md)). It
 replaced the first web engine, a credited port of the upstream Akkhara Keyboard code, on 2026-12-02 (step E3 in
 `docs/PLAN.md`): the port is deleted and this is the playground's only engine (the public site runs it with the
-original int8 files). The typing loop around it (`session.ts`, `ui/composer.ts`) is still a credited port until it is
-rewritten in step E3b. It runs akkhara-mini by Ing Muyleang: the original int8 files (full-prefix path) or the
+original int8 files). The typing loop around it was rewritten as our own code too (E3b, 2026-12-02,
+`web/src/engine/typing-session.ts` and `web/src/ui/sing-composer.ts`). It runs akkhara-mini by Ing Muyleang: the original int8 files (full-prefix path) or the
 KV-cache export (KV path). What it does differently (the comparison was measured before the switch):
 
 | | First web engine (port, deleted in E3) | Khmerophon engine | Measured (`docs/BENCHMARKS.md` row) |

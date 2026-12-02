@@ -1,6 +1,6 @@
 # Typing loop contract (web)
 
-Status: **draft, 2026-12-02** (E3b step 1). Owner, 2026-12-02: "Yes, E3b after E3": `web/src/engine/session.ts` and `web/src/ui/composer.ts`, credited ports of the upstream typing loop (`AkkharaIME.kt`), are rewritten as our own code, the same clean-room way as the engine (E2). E3 is merged; the rewrite (E3b-2) is built from this file in the `engine-build` session (the one that did E3; owner informed), whose earlier sight of the two files is on record in §7.
+Status: **done, 2026-12-02**: E3b built from this contract and merged (0837465); the two port files are deleted, the typing loop is `web/src/engine/typing-session.ts` and `web/src/ui/sing-composer.ts`. Written as E3b step 1. Owner, 2026-12-02: "Yes, E3b after E3": `web/src/engine/session.ts` and `web/src/ui/composer.ts`, credited ports of the upstream typing loop (`AkkharaIME.kt`), are rewritten as our own code, the same clean-room way as the engine (E2). E3 is merged; the rewrite (E3b-2) is built from this file in the `engine-build` session (the one that did E3; owner informed), whose earlier sight of the two files is on record in §7.
 
 This file says **what** the typing loop does, never how today's code does it. **Same** is proven by the typing golden fixture (§6). It is the sibling of `docs/ENGINE.md` (the engine under the loop) and uses its rule names where they meet (I-*, L-*, O-*, S-*).
 
@@ -225,7 +225,7 @@ E3b is a parity rewrite: every quirk below stays (as ENGINE decision 5), so the 
 
 | Command | What |
 |---|---|
-| `node web/scripts/typing-golden.mjs --check` | Replays the fixture's own 58 scenarios on today's `session.ts` and `composer.ts` (Node + Vite's module loader, about 0.2 s, no browser, no model); table on stdout, fresh results in `web/out/typing-golden-check.json`; exit 1 on a difference |
+| `node web/scripts/typing-golden.mjs --check` | Replays the fixture's own 58 scenarios on `web/src/engine/typing-session.ts` and `web/src/ui/sing-composer.ts` (made from the old `session.ts` / `composer.ts`, deleted in E3b; Node + Vite's module loader, about 0.2 s, no browser, no model); table on stdout, fresh results in `web/out/typing-golden-check.json`; exit 1 on a difference |
 | `… --check --gate outcome` | Gates only the drawn states (without times) and the end state; every other difference is listed (diagnostic) |
 | `… --check --only ty-pick,ty-clear` | Only these scenarios |
 | `node web/scripts/typing-golden.mjs` | Rebuilds the fixture from today's code (only with the owner's yes once E3b starts; §6) |

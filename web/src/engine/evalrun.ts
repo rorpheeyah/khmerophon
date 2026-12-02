@@ -26,7 +26,7 @@ export interface EvalInputRow {
 /**
  * eval.py read_tsv(): UTF-8 TSV with one header line, blank lines skipped, cells trimmed at the ends
  * (Python strip()). The file is read in Python text mode, so \r\n and \r count as line ends.
- * `text` must be decoded with the BOM kept (kt.decodeUtf8); the header drops it like eval.py.
+ * `text` must be decoded with the BOM kept (engine2/text.ts decodeUtf8); the header drops it like eval.py.
  */
 export function readTsv(text: string, required: readonly string[], name = 'tsv'): EvalInputRow[] {
   const lines = text.replace(/\r\n|\r/g, '\n').split('\n');
