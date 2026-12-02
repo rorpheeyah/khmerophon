@@ -39,7 +39,7 @@ declare global {
   interface Window { khmerophonApp?: AppHook }
 }
 
-export function startApp(): { engine: EngineClient } {
+export function startApp(): { engine: EngineClient; leavePlayground: () => void } {
   const view = new TypingView(typingElements(), () => panel.settings);
   let offline: Offline | null = null;
   const engine = new EngineClient({
@@ -140,5 +140,6 @@ export function startApp(): { engine: EngineClient } {
   engine.load(panel.settings).catch(() => { /* shown by the subscription */ }).finally(() => {
     offline = startOffline(onOffline);
   });
-  return { engine };
+  // another view: keys held on the on-screen keyboard are let go, nothing typed into the hidden playground
+  return { engine, leavePlayground: () => view.keyboard.release() };
 }

@@ -13,7 +13,7 @@ import { initShell } from './ui/shell';
 
 initThemeToggle(document.getElementById('theme') as HTMLButtonElement);
 initShell();
-const { engine } = startApp();
+const { engine, leavePlayground } = startApp();
 
 let parityHost: HTMLElement | null = null;
 let licencesHost: HTMLElement | null = null;
@@ -31,6 +31,7 @@ function showLicences(): void {
   });
 }
 startRouter((view) => {
+  if (view !== 'playground') leavePlayground(); // a key held on the on-screen keyboard is let go, typing nothing
   if (view === 'licences') { showLicences(); return; }
   if (view !== 'parity') return;
   if (!parityHost) {

@@ -22,8 +22,9 @@
  *                   real keys (#1, a mark, backspace into the text, caret kept, focus stays, Shift once)
  *   keyboard toggle the button hides / shows it, the choice survives a reload
  *   layouts         phone: the globe key switches Sing Khmer -> Khmer (NiDA) -> English (chip, label, stored id, kept
- *                   after a reload); the Latin still typed goes in as its #1; Khmer rows fit 375 px (11 keys, 44 px,
- *                   Kantumruy Pro >= 15 px); Khmer and English taps type straight into the text, no model
+ *                   after a reload); the Latin still typed goes in as its #1; Khmer rows fit a 375 px phone (measured
+ *                   at 375 px, the other steps run at 390: 11 keys >= 24 px wide, 44 px tall, Kantumruy Pro >= 15 px);
+ *                   Khmer and English taps type straight into the text, no model
  *   symbols + long press  symbol pages (Latin digits into the Sing field, Khmer digits into the text, the second page);
  *                   a long press on ោ slides to ឲ, past the row's edge above the keyboard to ឳ; the globe's long
  *                   press lists the layouts
@@ -53,7 +54,8 @@
  *                   sets the stored theme and accent before any module runs; the rail mark takes the accent
  *   views           rail "Parity check" and back: one page (no reload), the model loaded once; the parity run starts
  *                   on that model; typing in the playground while the run goes on still gets its #1; Back works,
- *                   also to an entry made by the skip link (#main)
+ *                   also to an entry made by the skip link (#main); a long press held on the keyboard while the view
+ *                   changes types nothing; the playground's shortcuts (help, ⌘K, ⌘⇧Space) do nothing in other views
  *   licences view   the credits' "Licences" link opens the view (no reload): one row per entry of src/ui/licences.json,
  *                   every text link a same-origin file that loads; the ONNX Runtime notices expand as plain text;
  *                   Forward into the view with the help open closes it; back to Playground keeps the text and the
@@ -453,7 +455,10 @@ async function main() {
       await page.waitForFunction((t) => document.getElementById('result').dataset.text === t, KHMER, { timeout: 10_000 })
         .catch(async () => fail(`the switch did not put in the #1: "${await resultText()}"`));
       if ((await sing.inputValue()) !== '') fail('field not empty after the switch');
-      // the phone rows: 11 keys, at least 44 px tall, inside the screen; Khmer labels in Kantumruy Pro, 15 px or more
+      // the phone rows on a 375 px phone (this test's screen is 390): 11 keys, at least 24 px wide and 44 px tall,
+      // inside the screen; Khmer labels in Kantumruy Pro, 15 px or more
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.waitForTimeout(200);
       const geo = await page.evaluate(() => {
         const keys = [...document.querySelectorAll('#kbd .kb-page:not([hidden]) .kb-key')];
         const k = document.querySelector('#kbd .kb-key[data-key="k"]');
@@ -466,8 +471,9 @@ async function main() {
           minFont: Math.min(...caps.map((c) => parseFloat(getComputedStyle(c).fontSize))), font: getComputedStyle(k).fontFamily,
         };
       });
-      if (geo.rows !== '11,11,10,7' || geo.minHeight < 44 || geo.right > geo.viewport || geo.pageWidth > geo.viewport
-        || geo.minFont < 15 || !geo.font.includes('Kantumruy Pro')) fail(`Khmer phone rows: ${JSON.stringify(geo)}`);
+      await page.setViewportSize({ width: 390, height: 844 });
+      if (geo.viewport !== 375 || geo.rows !== '11,11,10,7' || geo.minHeight < 44 || geo.keyWidth < 24 || geo.right > geo.viewport
+        || geo.pageWidth > geo.viewport || geo.minFont < 15 || !geo.font.includes('Kantumruy Pro')) fail(`Khmer phone rows: ${JSON.stringify(geo)}`);
       // ខ្ញុំ = ខ ្ ញ ុ ំ: X, J, Shift J, U, Shift M; straight into the text, no model
       await clearText(page);
       for (const id of ['x', 'j', 'shift', 'j', 'u', 'shift', 'm']) await tapKey(page, id);
@@ -1030,6 +1036,30 @@ async function main() {
       const link = (name) => page.getByRole('link', { name, exact: true }).first();
       await page.evaluate(() => document.querySelector('.skip-link').click()); // a hash that is not a view (#main)
       if (await page.evaluate(() => document.body.dataset.view) !== 'playground') fail('the skip link changed the view');
+      // a long press held on the keyboard while the view changes is let go: nothing goes into the hidden playground
+      const held = page.locator('#kbd .kb-key[data-key="period"]');
+      await held.scrollIntoViewIfNeeded();
+      const textBefore = await resultText();
+      const fieldBefore = await sing.inputValue();
+      // the field must not have the focus: leaving it lets every key go by itself, which would hide what is tested here
+      await page.evaluate(() => { if (document.activeElement?.id === 'sing') document.getElementById('main')?.focus(); });
+      if ((await page.evaluate(() => document.activeElement?.id)) === 'sing') fail('the field kept the focus');
+      const hb = await held.boundingBox();
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+      await page.mouse.down();
+      try {
+        await page.waitForSelector('#kbd .kb-popup', { timeout: 3000 }).catch(() => fail('no long-press row on "."'));
+        await page.evaluate(() => document.querySelector('a[href="#licences"]').click()); // the view changes, the button is still down
+        await page.waitForFunction(() => document.body.dataset.view === 'licences', null, { timeout: 10_000 });
+      } finally {
+        await page.mouse.up();
+      }
+      await page.goBack();
+      await page.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 10_000 });
+      const heldAfter = { text: await resultText(), field: await sing.inputValue(), popup: await page.locator('#kbd .kb-popup').count() };
+      if (heldAfter.text !== textBefore || heldAfter.field !== fieldBefore || heldAfter.popup) {
+        fail(`a key held across a view change typed: ${JSON.stringify({ textBefore, fieldBefore, ...heldAfter })}`);
+      }
       let t = Date.now();
       await link('Parity check').click();
       await page.waitForFunction(() => document.body.dataset.view === 'parity'
@@ -1043,15 +1073,19 @@ async function main() {
         const main = document.getElementById('main');
         const kb = document.getElementById('kbd');
         const before = kb?.hidden ?? null;
+        const layout = () => document.getElementById('kbd-layout')?.dataset.layout ?? null;
+        const layoutBefore = layout();
         main?.focus();
         for (const init of [{ key: '?', code: 'Slash', shiftKey: true }, { key: '/', code: 'Slash', metaKey: true },
-          { key: '/', code: 'Slash', ctrlKey: true }, { key: 'k', code: 'KeyK', metaKey: true }, { key: 'k', code: 'KeyK', ctrlKey: true }]) {
+          { key: '/', code: 'Slash', ctrlKey: true }, { key: 'k', code: 'KeyK', metaKey: true }, { key: 'k', code: 'KeyK', ctrlKey: true },
+          { key: ' ', code: 'Space', metaKey: true, shiftKey: true }, { key: ' ', code: 'Space', ctrlKey: true, shiftKey: true }]) {
           main?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
         }
         await new Promise((r) => setTimeout(r, 100));
-        return { help: document.getElementById('help')?.open ?? null, keyboardSame: (kb?.hidden ?? null) === before };
+        return { help: document.getElementById('help')?.open ?? null, keyboardSame: (kb?.hidden ?? null) === before,
+          layoutSame: layout() === layoutBefore };
       });
-      if (keysHere.help || !keysHere.keyboardSame) fail(`playground shortcuts acted in the parity view: ${JSON.stringify(keysHere)}`);
+      if (keysHere.help || !keysHere.keyboardSame || !keysHere.layoutSame) fail(`playground shortcuts acted in the parity view: ${JSON.stringify(keysHere)}`);
       // the run starts on the model that is already loaded (no second load)
       await page.waitForFunction(() => /^(Typing row|Timing per key|Done)/.test(document.getElementById('run-status')?.textContent ?? ''),
         null, { timeout: 10_000 }).catch(async () => fail(`parity run did not start: ${await page.locator('#run-status').textContent()}`));
