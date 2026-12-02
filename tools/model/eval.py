@@ -3,9 +3,11 @@
 
     python tools/model/eval.py --model models/akkhara-mini/onnx [--json tools/model/out/eval.json]
     python tools/model/eval.py --model models/akkhara-mini-kv/onnx     # KV-cache export (export.py)
+    python tools/model/eval.py --model models/akkhara-byt5-small-kv/onnx   # ByT5-Small, EVAL ONLY (BYT5.md)
 
 The folder decides the model: encoder.int8.onnx + decoder.int8.onnx (original, no cache) or
-encoder_model.int8.onnx + decoder_model_merged.int8.onnx (KV cache, tools/model/export.py).
+encoder_model.int8.onnx + decoder_model_merged.int8.onnx (KV cache, tools/model/export.py); a folder with
+a ByT5 byte tokenizer (tools/model/export_byt5.py) runs byte_model.KvByteModel with the same settings.
 Native ORT's KleidiAI int8 kernels are off unless --kleidiai (Mac = Linux = browser numerics).
 
 Every row is typed into one fresh LiveEngine with the keyboard's Sing-mode rules (ime_sim.py,
@@ -35,7 +37,7 @@ import onnxruntime as ort  # noqa: E402
 
 from ime_sim import PUNCT, type_row  # noqa: E402
 from live_engine import LiveEngine  # noqa: E402
-from mini_model import MAX_IN, MAX_OUT, KvMiniModel, MiniModel, open_model  # noqa: E402
+from mini_model import MAX_IN, KvMiniModel, MiniModel, open_model  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -178,13 +180,17 @@ def main(argv=None) -> int:
         w["top1"] += int(r["top1_ok"])
     by_word = dict(sorted(by_word.items()))
 
+    byte_model = getattr(model, "byte_tokenizer", False)  # ByT5 (eval only); False for akkhara-mini
+    tokenizer_files = getattr(model, "tokenizer_files", ("tokenizer.json",))
     files = {f: sha256(os.path.join(args.model, f))
-             for f in (args.encoder, args.decoder, "tokenizer.json", "abbreviations.tsv")
+             for f in (args.encoder, args.decoder, *tokenizer_files, "abbreviations.tsv")
              if os.path.exists(os.path.join(args.model, f))}
     settings = {"beams": args.beams, "k": args.k, "chunk_words": args.chunk, "threads": args.threads,
                 "graph_optimization": "ALL", "provider": "CPUExecutionProvider", "kleidiai": args.kleidiai,
                 "kv_cache": isinstance(model, KvMiniModel),
-                "max_in": MAX_IN, "max_out": MAX_OUT, "punct": "".join(sorted(PUNCT))}
+                "max_in": MAX_IN, "max_out": model.max_out, "punct": "".join(sorted(PUNCT))}
+    if byte_model:
+        settings["tokenizer"] = f"bytes (ByT5, offset {model.tokenizer.offset})"
     threads = "default threads" if args.threads == 0 else f"{args.threads} thread(s)"
 
     o = []
@@ -194,7 +200,9 @@ def main(argv=None) -> int:
              f"{files.get(args.decoder, '?')[:12]} (sha256) · ORT {ort.__version__} CPU, {threads}, "
              f"KleidiAI {'on' if args.kleidiai else 'off'} · "
              f"{args.beams} beams, top-{args.k}, {args.chunk}-word chunks · "
-             f"{len(model.abbreviations)} abbreviations · keyboard marks `, . ? \" !` go in as typed")
+             f"{len(model.abbreviations)} abbreviations · keyboard marks `, . ? \" !` go in as typed"
+             + (f" · byte tokenizer (ByT5, offset {model.tokenizer.offset}), at most {model.max_out} bytes out, "
+                "EVAL ONLY (docs/eval/BYT5.md)" if byte_model else ""))
     o.append("")
     o.append("| File | Rows | Top-1 | Top-5 | #1 while typing (greedy) | CER top-1 | CER greedy |")
     o.append("|---|---|---|---|---|---|---|")

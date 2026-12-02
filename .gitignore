@@ -12,6 +12,10 @@ tools/model/out/
 *.onnx
 *.onnx.data
 *.ort
+# ByT5-Small eval (docs/eval/BYT5.md, EVAL ONLY): download in tools/model/out/byt5-hf-*/ and export in
+# models/akkhara-byt5-small-kv/ (both ignored above); weights never go in git
+*.safetensors
+*.onnx_data
 # web/ (W1): dependencies, build output, parity results, and the model folder filled by `npm run model`
 web/node_modules/
 web/dist/
