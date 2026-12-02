@@ -1,6 +1,6 @@
 # Khmerophon security policy (draft)
 
-Status: **draft for the owner, 2026-12-02.** Nothing here is enforced until the owner approves section 5. Sections 1-3 are the policy; section 4 is a gap audit of the repo at `fec0051`; sections 5-6 wait for the owner.
+Status: **draft for the owner, 2026-12-02.** Nothing here is enforced until the owner approves section 5. Owner decisions of 2026-12-02 are folded in (emoji recents, stickers / GIFs, licences page, engine rewrite). Sections 1-3 are the policy; section 4 is a gap audit of the repo at `fec0051`; sections 5-6 wait for the owner.
 
 GitHub shows this file as the repository's security policy (it reads `SECURITY.md` in `docs/`). The "Reporting a problem" section at the end is a placeholder until the owner picks a contact (question 1).
 
@@ -32,7 +32,7 @@ GitHub shows this file as the repository's security policy (it reads `SECURITY.m
 | T10 | Repo | A5, A6 | Leaked secret in a commit; direct push to `main` | Hard rule 7; branch protection; secret scanning | Open (no scanning, `main` unprotected) |
 | T11 | Android (future) | A1, A2 | Keyboard gets network access, reads clipboard, learns passwords / OTPs | No `INTERNET` permission; sensitive input types skip model, clipboard and history | Not built yet (owner chose not to reuse `android/`) |
 | T12 | Desktop / iOS (future) | A1, A6 | Same as T11 on other platforms; secrets in plain files | Same rules; OS secure storage only | Placeholder |
-| T13 | Media: emoji / stickers / GIFs (future) | A1 | GIF search sends the typed query to a third party; recents reveal history | Offline packs by default; online search only as an owner decision, opt-in, labelled | Placeholder (question 3) |
+| T13 | Media: emoji / stickers / GIFs (future) | A1 | GIF search sends the typed query to a third party; recents reveal history | Owner decision 2026-12-02: emoji recents in memory only for the page session; offline sticker packs first; online GIF later, off by default, rules in 3.9 | Decided, not built |
 | T14 | v2 training data | A7 | Secrets or personal data in the corpus; poisoned scraped text; data without a licence | Scan, filter, licence first (hard rule 6), build in a clean CI environment | Placeholder (`docs/OWN_MODEL.md`) |
 | T15 | AI agent features (future, if ever) | A1, A2, A6 | Prompt injection through typed, selected or clipboard text causes side effects | Text is data, never instructions; no side effect without a UI confirmation; schema-checked tool output | Placeholder |
 
@@ -110,7 +110,34 @@ Each rule has a check. **CI** = a step in `.github/workflows/`; **test** = a scr
 | AG2. No side effect (network, files, messages) without an explicit confirmation in the UI. | review |
 | AG3. Tool output is validated against a strict schema before it reaches native code. | test |
 
-### 3.8 Code hygiene
+### 3.8 Media (emoji, stickers, GIFs)
+
+| Rule | Check |
+|---|---|
+| E1. Emoji recents live in memory only for the page session (owner decision 2026-12-02): never in `localStorage`, Cache, IndexedDB or a file. | test (e2e sentinel, G9) |
+| E2. Sticker packs ship with the app / site (same origin), each with source and licence in `docs/ATTRIBUTION.md` first (hard rule 6). | review |
+
+### 3.9 Opt-in network features (online GIF search, later)
+
+Owner decision 2026-12-02: online GIF search comes later, **off by default**, behind an explicit switch and a privacy notice. Any future opt-in network feature follows the same rules. Draft only; nothing is built.
+
+| Rule | Check |
+|---|---|
+| N1. **Off by default.** A fresh install / first visit makes no request to the provider. Turning it on is a user action in settings, never a prompt that defaults to yes, never turned on by an update. | test (e2e: default state = same-origin requests only) |
+| N2. **Notice before the switch works.** The first time the user turns it on: a plain notice naming the provider, exactly what is sent, and a link to the provider's privacy policy. "Cancel" leaves it off. | review, UI test |
+| N3. **What may be sent:** only the search words the user types into the GIF search box (not the text field they were typing in), plus what the provider's API strictly needs (an app key and a content-rating setting). Never the typed text of the main field, clipboard, recents, device ids, locale beyond the language, or a user id. | test (request log: body and URL contain only the search term) |
+| N4. **Never in sensitive fields.** In a password / PIN / OTP / card / no-personalised-learning field the GIF panel and its search are not available at all (Android: whole media panel hidden; web: n/a). | test (Android, `EditorInfo` cases) |
+| N5. **One named origin.** Only the provider's API and media hosts are allowed, listed by name (web: a separate `connect-src` / `img-src` entry added only when the switch is on, or a separate page; Android: the network code lives in a separate module, see N7). Everything else stays blocked. | CI (e2e allowlist), review |
+| N6. **Visible while on.** The GIF panel shows a small "online" label; turning the switch off stops all requests at once and clears any GIF cache. | test |
+| N7. **Android: the keyboard itself keeps no `INTERNET` permission.** The GIF fetch must run in a separate component the user opts into (e.g. a companion app or a separate, optional module), so the IME process can never reach the network. Exact design is an open decision before the Android media phase. | CI (merged manifest of the IME), review |
+| N8. **No API secret in the repo or the client bundle beyond a public, restricted app key** (hard rule 7); the key is rate- and referrer-restricted at the provider. | CI (secret scan) |
+
+**Proposed hard-rule 1 wording (proposal only, owner decides):**
+
+> 1. **Nothing typed leaves the device.** The keyboard (IME) never declares `android.permission.INTERNET`. The web playground makes no third-party requests at runtime (only its own files). Never send typed text, clipboard, or usage anywhere. No analytics, no crash SDKs.
+> **One exception, opt-in only:** an online media search (GIFs) the user turns on in settings after a privacy notice. It is off by default, sends only the words typed into its own search box to one named provider, never runs in sensitive fields, and never gives the keyboard process itself network access. Rules: `docs/SECURITY.md` §3.9.
+
+### 3.10 Code hygiene
 
 | Rule | Check |
 |---|---|
@@ -161,7 +188,11 @@ Each rule has a check. **CI** = a step in `.github/workflows/`; **test** = a scr
 | G13 | C1 | Repo Actions setting `allowed_actions: all`, `sha_pinning_required: false` (`gh api .../actions/permissions`, 2026-12-02); pins are kept by review only | A new workflow step with a tag (`@v7`) would run | Require SHA pinning and allow only selected actions in the repo settings | S | owner (setting) |
 | G14 | W1 | CI only checks that the CSP tag exists (`pages.yml:163-165`, `:271`), not its content | A weakened policy (e.g. no `connect-src 'self'`) would still pass | Also assert `default-src 'self'`, `connect-src 'self'`, `object-src 'none'`, `form-action 'none'` in `web/dist` and on the live site | S | web-ui |
 
-**Count:** S = 11 (G1, G2, G3, G5, G7, G8, G9, G10, G12, G13, G14) · M = 2 (G4, G6) · L = 0 · accepted = 1 (G11).
+| G15 | Hard rule 3 | The deployed site ships no Apache `LICENSE` / `NOTICE` text and no third-party notices (`docs/ATTRIBUTION.md:70`) | Attribution incomplete in the distributed site | Web Licences view with `LICENSE`, `NOTICE` and third-party notices | M | `licences-page` lane: **in progress** (2026-12-02) |
+
+**Count:** S = 11 (G1, G2, G3, G5, G7, G8, G9, G10, G12, G13, G14) · M = 2 open (G4, G6) + 1 in progress (G15) · L = 0 · accepted = 1 (G11).
+
+Note (owner decision 2026-12-02): the web engine (`web/src/engine/`, a credited port of the upstream Kotlin) will later be rewritten as our own code. G4 (hash and size check at load) can be built into that rewrite if it comes first; rules W3, W7 and R1 apply to the new engine unchanged.
 
 ## 5. Proposed changes (text only, for the owner to approve)
 
@@ -189,7 +220,7 @@ Change rule 2 and add rules 8-10:
 | 2 | Approve and add the `CLAUDE.md` rules and reviewer line | G8 | S | now |
 | 3 | CI: gitleaks job, `npm audit`, `pip-audit`, pip `--require-hashes`, CSP content check | G1, G3, G7, G14 | S | now (web track) |
 | 4 | e2e sentinel test (storage + console) and frame check | G9, G10 | S | now (web track) |
-| 5 | Browser model hash + size check at load | G4 | M | after question 4; with or after `model-kv` lands (it changes the model files) |
+| 5 | Browser model hash + size check at load | G4 | M | after question 4; with or after `model-kv` lands (it changes the model files), or inside the engine rewrite |
 | 6 | Trusted Types in the CSP | G6, G11 | M | next web phase |
 | 7 | Android security spec (A1-A5) before the new app starts | G12 | S | when the mobile track starts |
 | 8 | Model release pipeline: export in CI, `SHA256SUMS`, bundled hashes | M3 | M | with the first own export |
@@ -198,8 +229,8 @@ Change rule 2 and add rules 8-10:
 ## 6. Open questions for the owner
 
 1. **Security contact.** Use GitHub private vulnerability reporting only, or also an email address in this file?
-2. **Emoji recents.** Keep a recents list (stored on the device, cleared from settings), or no recents at all?
-3. **GIFs / stickers.** Offline sticker packs only, or online GIF search as an opt-in (the search query leaves the device, against hard rule 1 unless you make an exception)?
+2. ~~Emoji recents~~ **Decided 2026-12-02:** memory only for the page session (rule E1).
+3. ~~GIFs / stickers~~ **Decided 2026-12-02:** offline packs first, online GIF later and opt-in (§3.9). Still open: approve the hard-rule 1 wording in §3.9, and on Android choose how the GIF fetch runs outside the keyboard process (rule N7: companion app vs optional module).
 4. **Model hash check in the browser** (G4). Check every load (about 20-40 ms extra on 18.5 MB, to be measured), or only on first download into the offline cache?
 5. **Repo settings** (G1, G2, G3, G5). May the `release` lane prepare the settings checklist, with you clicking the switches yourself?
 6. **`style-src 'unsafe-inline'`** (G11). Accept as known risk for the playground?
