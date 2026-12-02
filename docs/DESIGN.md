@@ -205,21 +205,21 @@ status bar, `height: 100dvh`, main scrolls inside.
      and (pointer: coarse)`) has no shortcut keys, so no Shortcuts button there (`?` and ⌘/ / Ctrl+/ still open the
      help with a hardware keyboard).
      The label follows the keyboard layout (docs/KEYBOARD.md §3.4): `SING KHMER`, `KHMER (NIDA)` or `ENGLISH`; in
-     Khmer and English the meta reads "no model: straight into the text", the placeholder "Straight into the text",
-     the #1 slot "No model: these keys type as they are" and the Sing Khmer hints are hidden (their rules do not
-     apply).
+     Khmer and English the meta reads "straight into the text", the placeholder "Straight into the text", the #1
+     slot "Khmer suggestions work in Sing Khmer", the empty suggestion row a secondary compact button "Switch to
+     Sing Khmer" (one tap back; 44px on touch) followed, with a hardware keyboard, by "or ⌘⇧Space" ("twice" from
+     Khmer; Ctrl+Shift+Space off a Mac) in key caps, and the Sing Khmer hints are hidden (their rules do not apply).
+     Every visit opens in Sing Khmer (owner bug report 2026-12-02: no suggestions on a Mac / PC).
   Order: the text flows up, like a chat composer: what you type (bottom, next to the keys), the choices above it,
   the document on top.
   The settings glance and the model and offline states live in the status bar, not in the workspace.
 - **Status bar** (Kalofon `StatusBar`, 32px, `--color-surface`, top border, `--text-small`, cells split by
   1px borders): model status (dot + words), offline status, the settings glance in mono, a flexible fill,
-  lock icon + "Nothing you type leaves this page." (`--color-text`, 500), and the credits, one line:
-  "akkhara-mini by Ing Muyleang (Apache-2.0)" (a visually hidden "Model: " before it for screen readers), the model's
-  name linked to its Hugging Face page (accent, `external-link` 12px), "Model: akkhara-mini by Ing Muyleang
-  (Apache-2.0)" as the cell's `title`, then "· Licences", a plain link to the Licences view (`#licences`); one line
-  at 375px. Since E3b no shipped web code comes from Akkhara Keyboard, so the bar credits the model only; the
-  project's history (a fork of Akkhara Keyboard) is in the Licences view and the repository's NOTICE. Narrow screens drop the glance first;
-  the privacy line and the credits never go away (hard rule 3). On phones it is in normal flow at the page
+  lock icon + "Nothing you type leaves this page." (`--color-text`, 500), then, in the same cell after a 1px
+  divider, "Licences", a plain link to the Licences view (`#licences`). No model line: the owner moved the model's
+  credit to the Licences view (2026-12-02, "Move it to Licences only"), where it comes first; hard rule 3 is met
+  there, and the link that leads to it never goes away. Narrow screens drop the glance first; the privacy note and
+  the Licences link never go away and stay on one row, down to 375px. On phones it is in normal flow at the page
   end and wraps; never fixed over the on-screen keyboard.
   As built: `#model-status` (a long error is cut at 40% of the bar from 768px; its `title` has it all; on phones the
   cell takes what it needs, so "Model ready in 571 ms" stays on one line), `#offline-status`
@@ -228,9 +228,8 @@ status bar, `height: 100dvh`, main scrolls inside.
   settings, "5 beams · 6-word chunks · top-5 after 200 ms") then `#latency-glance` ("p50 #1 20.6 ms · top-5
   142.8 ms", once there are samples), two items, each shown whole or not at all, never cut, the latency first to go,
   so typing never takes the settings away (the inspector's "In use" line says the same; gone under 1024px),
-  privacy, credits. From 1024px the bar is one 32px row (the credits only wrap inside
-  their cell if the bar is narrower than its cells); 768–1023px: the credits take a second row; phones: model +
-  offline, then privacy, then credits, one row each.
+  privacy and Licences. From 768px the bar is one 32px row; phones: model + offline, then privacy and Licences,
+  one row each.
 - **Parity check view** (`./#parity`; the old `parity.html` redirects there): the same page with Parity check
   active; no inspector, no toggle, no settings glance. It runs in the page's engine worker on the loaded model and
   the run starts the first time the view opens ("Run again" in the run row; `?manual=1` waits for the scripts).
@@ -241,8 +240,8 @@ status bar, `height: 100dvh`, main scrolls inside.
   rows, a short label + its words in sentence case: "LOAD the page's model, loaded once", "PER KEY p50 / p95",
   "DECODER CALLS mean"; row names in `--text-small`, like the other tables' cells) and JSON (`braces`, collapsed,
   `#parity-json`). `#run-status` in the badge is the run's live region; the status bar keeps the page's model status
-  (`#model-status`), then privacy and credits.
-- **Licences view** (`./#licences`, linked from the status bar's credits; no rail item, so none is active there): the
+  (`#model-status`), then privacy and Licences.
+- **Licences view** (`./#licences`, linked from the status bar; no rail item, so none is active there): the
   same page, like the Parity check: no inspector, no toggle, no settings glance; the playground's dialogs close with
   their view. Main (the parity page's frame, max 1200px): an intro (`--text-body`, at most 72ch) and an explainer line
   naming the build check, then two sections with text-only heads (`.label` + mono meta). *Components* ("9 parts this

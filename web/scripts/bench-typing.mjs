@@ -100,14 +100,18 @@ async function main() {
     for (const mode of modes) {
       const layout = LAYOUT[mode] ?? null; // null: Sing Khmer, the model
       // a fresh page per pass: the engine's cache starts empty each time
-      await page.evaluate(([m, l]) => {
+      await page.evaluate((m) => {
         try {
           localStorage.setItem('khmerophon.keyboard', m);
-          localStorage.setItem('khmerophon.layout', l);
         } catch { /* none */ }
-      }, [mode === 'keyboard hidden' ? 'hidden' : 'shown', layout ?? 'sing-qwerty']);
+      }, mode === 'keyboard hidden' ? 'hidden' : 'shown');
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
+      // every visit opens in Sing Khmer (the layout is not stored): the layout chip goes round to the one wanted
+      for (let i = 0; layout && i < 3 && (await page.locator('#kbd-layout').getAttribute('data-layout')) !== layout; i++) {
+        await page.locator('#kbd-layout').click();
+      }
+      if (layout && (await page.locator('#kbd-layout').getAttribute('data-layout')) !== layout) throw new Error(`could not set "${mode}"`);
       if (!result.load) {
         const load = await page.evaluate(() => window.khmerophonApp.load);
         result.load = { modelMs: load.loadTimes.totalMs + load.warmupMs, readyAfterPageOpenMs: load.readyAtMs };

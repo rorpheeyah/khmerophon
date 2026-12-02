@@ -220,7 +220,8 @@ Khmer, owner decision K7, §5).
 | Switch | the globe key (next layout; a long press lists them all, the one in use chosen), the layout chip in the field, or ⌘⇧Space (Mac) / Ctrl+Shift+Space (Windows, Linux). Not ⌃Space, ⌃⌥Space, Win+Space, Ctrl+Shift alone or Alt+Shift: those are the systems' own input-source switches and stay theirs |
 | Order | Sing Khmer → Khmer (NiDA) → English → Sing Khmer (`layouts/index.ts`) |
 | Indicator | the chip in the field (short name, Kantumruy Pro for ខ្មែរ), the field's label (`SING KHMER`, `KHMER (NIDA)`, `ENGLISH`), the space bar's label, a polite live-region line on a switch ("Keyboard: English") |
-| Kept | `localStorage` `khmerophon.layout` = the layout id only, read through a known-id check, every access in try / catch |
+| Kept | for this page only, in memory: every visit opens in Sing Khmer (owner bug report 2026-12-02: a Khmer or English layout kept across visits opened the next visit without Khmer suggestions, and on a Mac or PC that read as a broken keyboard). Nothing is stored; `localStorage` `khmerophon.layout`, where earlier versions kept the id, is removed at start (try / catch) |
+| Way back | in Khmer and English the #1 slot says "Khmer suggestions work in Sing Khmer" and the empty suggestion row has a "Switch to Sing Khmer" button (`#to-sing`, one tap from either layout; the field keeps the focus) and, with a hardware keyboard, the shortcut: "or ⌘⇧Space" from English, "or ⌘⇧Space twice" from Khmer |
 | Applies to | the on-screen keys and the real ones, keyboard shown or hidden |
 
 Where the keys go is the page's choice (`KeyRouting.targetFor(layout)` in `ui/onscreen.ts`):
@@ -317,7 +318,7 @@ of the page's tokens (docs/DESIGN.md).
 |---|---|
 | Toggle | the keyboard button inside the field (`#kbd-toggle`, `aria-pressed`, tooltip with its shortcut), or ⌘K / Ctrl+K |
 | Layout | the chip before it (`#kbd-layout`), the globe key, or ⌘⇧Space / Ctrl+Shift+Space (§3.4) |
-| Kept | `localStorage` `khmerophon.keyboard` = `shown` or `hidden`; `khmerophon.layout` = the layout id |
+| Kept | `localStorage` `khmerophon.keyboard` = `shown` or `hidden`; the layout only for the page (§3.4) |
 | Default | shown on a touch-only device (`pointer: coarse` and `hover: none`): it stands in for the phone's keyboard and behaves like a phone keyboard (a key at a time, no autocorrect). Hidden with a mouse or trackpad: the real keyboard is faster and the room goes to the suggestions. Layout: Sing Khmer |
 | Phones | while shown the field has `inputmode="none"`, so the phone's own keyboard stays down; hiding it gives the field back `inputmode="text"` |
 | Real keys | pressed in the field, they light their on-screen key; Shift and Caps Lock show the shift layer; in Khmer they type NiDA (§3.3) |
@@ -331,8 +332,8 @@ from the text), typed at the caret with `execCommand('insertText')` so undo and 
 
 ## 6. Privacy and Security-by-Default
 
-The keyboard never sends, stores or logs keys or text. What it stores: shown or hidden, and the layout id (both in
-`localStorage`, nothing else; a stored value that is not a known id is ignored). Emoji recents live in memory for the
+The keyboard never sends, stores or logs keys or text. What it stores: shown or hidden (`localStorage`, nothing
+else; a stored value that is not known is ignored). The layout is kept in memory for the page only (§3.4). Emoji recents live in memory for the
 page session only (owner decision 2026-12-02). A media provider that needs the network is off unless the person
 switches it on (§8); none exists. Layout files are bundled and the emoji data is a file of this site, loaded when the panel first
 opens (the offline copy has it too): no request to another origin, no image set, the system's emoji font. No DOM is
