@@ -1,6 +1,6 @@
 # Engine contract (web)
 
-Status: **draft, 2026-12-02. The owner answered all six questions of §8 (lead's defaults) the same day.** Step 2 (the new engine) starts on the owner's go.
+Status: **2026-12-02. The owner answered all six questions of §8 (lead's defaults) the same day.** Step 2 (E2, the new engine in `web/src/engine2/`) and step 3 (E3, the port deleted) are merged into main; the typing loop's rewrite (E3b) has its own contract, `docs/TYPING.md`.
 
 The web engine turns Sing Khmer into Khmer script with **akkhara-mini** by **Ing Muyleang** (18M char-level T5, int8 ONNX, Apache-2.0, `muyleanging/Akkhara-Mini-Khmer-ONNX` @ `0670120`). The new engine still runs his model; the credit in `NOTICE`, `docs/ATTRIBUTION.md` and the page stays (hard rule 3).
 
@@ -12,7 +12,7 @@ How to read the rule tables:
 |---|---|
 | Rule | What the engine must do. Behaviour only. |
 | Example | Input -> output. Values marked (fixture) are in `web/test/engine-golden.json`. |
-| Learned from | `file:line` in today's code. For the reviewer only: the implementer must **not** open these files (§7). Paths are under `web/src/` unless shown. |
+| Learned from | `file:line` at `5250993` (before E3; the port files were deleted in E3, see git history). For the reviewer only: the implementer must **not** open these files (§7). Paths are under `web/src/` unless shown. |
 | Parity | **Keep** = must stay exactly; the fixture checks it. **Keep (quirk)** = odd, but kept for parity; a later change needs a measurement and the owner's yes (hard rule 5). **Improve** = the new engine changes how, never what (no output change). **May improve** = a later, measured change (method given). |
 
 ---
@@ -425,7 +425,7 @@ Inputs: `docs/eval/real_chat.tsv` and `context.tsv` (4 rows), `web/parity/stress
 | G-kv | new + KV model | `tokenize` and `ime_fake` identical; `ime` top-1 ≥ 99% (PLAN W2), every other difference listed (`--gate top1`). Also compare, as data, with the Python KV loop's eval output that `model-io.md` names as its parity reference (native ORT vs wasm differences reported, like `npm run parity`) |
 | G-glue | new engine in the page | `npm run parity` PASS and `npm run e2e` PASS, unchanged scripts |
 
-The fixture is frozen at the port's last commit (`meta.engine_sources` holds the SHA-256 of the files that produced it). After step 3 it cannot be rebuilt from the old engine; a later intended output change (W3 overlap, P-1, P-2) is a new fixture file with the owner's approval and a `docs/BENCHMARKS.md` row, never an output change in this one. Determinism: same sources + same model + same browser build -> same bytes (two runs on 2026-12-02 compared with `cmp`: identical). The row `k1/i-abbr-k1` (E3b, 2026-12-02) came in through the fixture itself: its input was added, `--check` typed it on today's port and the fresh results (`--check-out`) became the fixture, every other row unchanged. The generator's lists do not have it (the generator is E3's to change), so a rebuild from the lists leaves it out; after step 3 the fixture is not rebuilt anyway. A run takes about 2.5-3.5 minutes. Produced on Apple M4; other CPUs are expected to give the same WebAssembly results, which the first `--check` on another machine confirms.
+The fixture is frozen at the port's last commit (`meta.engine_sources` holds the SHA-256 of the files that produced it). One exception: its `settings.ts` hash is `5250993`'s (`eb3152a3`), the version that typed the row `k1/i-abbr-k1`, while the other 384 rows were made with `eb29fcfd` (`e9b8c63`); `DEFAULT_SETTINGS` and `WARMUP_TEXT` are the same in both, so no output changes. After step 3 it cannot be rebuilt from the old engine; a later intended output change (W3 overlap, P-1, P-2) is a new fixture file with the owner's approval and a `docs/BENCHMARKS.md` row, never an output change in this one. Determinism: same sources + same model + same browser build -> same bytes (two runs on 2026-12-02 compared with `cmp`: identical). The row `k1/i-abbr-k1` (E3b, 2026-12-02) came in through the fixture itself: its input was added, `--check` typed it on today's port and the fresh results (`--check-out`) became the fixture, every other row unchanged. The generator's lists do not have it (the generator is E3's to change), so a rebuild from the lists leaves it out; after step 3 the fixture is not rebuilt anyway. A run takes about 2.5-3.5 minutes. Produced on Apple M4; other CPUs are expected to give the same WebAssembly results, which the first `--check` on another machine confirms.
 
 ---
 
