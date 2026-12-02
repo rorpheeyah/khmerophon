@@ -60,9 +60,9 @@ function data() {
     'new engine + original');
   const newKv = one(rows, '7104144', (r) => web(r) && r.model.startsWith('KV-cache int8 1bdca49'), 'new engine + KV');
   const perKey = [
-    { label: 'First engine (port) · original model', row: oldOrig },
-    { label: 'Khmerophon engine · original model', row: newOrig },
-    { label: 'Khmerophon engine · KV-cache model', row: newKv, strong: true },
+    { label: 'First engine (deleted in E3) · original', row: oldOrig },
+    { label: 'Khmerophon engine · original', row: newOrig },
+    { label: 'Khmerophon engine · KV export', row: newKv, strong: true },
   ].map((s) => ({ ...s, top1: pair(s.row.top1, s.label), top5: pair(s.row.top5, s.label) }));
 
   const step = one(rows, 'a365681', (r) => r.model.startsWith('decoder step only'), 'decoder step');
