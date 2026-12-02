@@ -34,6 +34,8 @@ export interface Calls {
   greedy: { args: { text: string }; result: string };
   encode: { args: { text: string }; result: number[] };
   logProbsAfter: { args: { text: string; prefixes: number[][] }; result: number[][] };
+  /** sizes of the typing session's caches of typed text (numbers only; the new engine; the port answers null) */
+  cacheInfo: { args: Record<string, never>; result: { chunks: number; sources: number } | null };
 }
 export type CallName = keyof Calls;
 export type CallRequest = { [K in CallName]: { op: K; args: Calls[K]['args'] } }[CallName];
@@ -44,6 +46,8 @@ export type ToWorker =
   | { type: 'update'; text: string }
   | { type: 'commit' }
   | { type: 'commitBest'; req: number }
+  /** the page was hidden: empty the engine's caches of typed text, keep the buffer (docs/ENGINE.md S-6) */
+  | { type: 'forget' }
   | { type: 'call'; req: number; call: CallRequest };
 
 export interface LoadedInfo {

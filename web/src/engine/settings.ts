@@ -25,3 +25,11 @@ export const DEFAULT_SETTINGS: Readonly<EngineSettings> = Object.freeze({
 
 /** Warm-up text of AkkharaIME.loadModel(): the first run is slower. */
 export const WARMUP_TEXT = 'nh jg tv sala rean';
+
+/**
+ * Security-by-Default (docs/ENGINE.md S-6, PLAN E-4; owner 2026-12-02: "Yes, clear when hidden"): when the page is
+ * hidden, the engine's caches of typed text are emptied (the buffer itself stays), as at every commit. Required
+ * behaviour, not a setting the page offers; this constant is only the one place it is wired. The port
+ * (src/engine/worker.ts, deleted in step E3) has no such cache clear and ignores the message.
+ */
+export const FORGET_WHEN_HIDDEN = true;

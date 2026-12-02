@@ -9,6 +9,9 @@
  *   npm run parity -- --bench 0                     # skip the per-key timing (default: 5 passes)
  *   npm run parity -- --strict                      # real model: also fail on greedy / top-5 differences
  *   npm run parity -- --key-delay 120               # UI-path check: ms between keys (0 = skip the check)
+ *   npm run parity -- --engine new                  # the new engine (src/engine2) instead of the port
+ *   npm run parity -- --engine new --model kv --ref ../tools/model/out/eval-kv.json   # new engine + KV model vs
+ *                                                   # the Python KV loop (top-1 gated; the rest reported)
  *
  * References (default: those that exist):
  *   ../tools/model/out/eval.json      eval.py, real model, docs/eval/*.tsv           (required)
@@ -51,10 +54,21 @@ const { values: args } = parseArgs({
     headed: { type: 'boolean', default: false },
     strict: { type: 'boolean', default: false },
     'key-delay': { type: 'string', default: '120' },
+    engine: { type: 'string', default: 'old' },
+    model: { type: 'string', default: 'original' },
   },
 });
-const DEFAULT_REFS = [join(repo, 'tools/model/out/eval.json'), join(web, 'out/eval-stress.json'),
-  join(web, 'out/eval-fake.json'), join(web, 'out/eval-fake-b3c4.json')];
+if (!['old', 'new'].includes(args.engine)) throw new Error(`--engine must be old or new, got ${args.engine}`);
+if (!['original', 'kv'].includes(args.model) || (args.model === 'kv' && args.engine !== 'new')) {
+  throw new Error('--model must be original or kv (kv only with --engine new)');
+}
+// the KV model goes into a build only when asked (vite.config.ts KHMEROPHON_KV)
+if (args.model === 'kv') process.env.KHMEROPHON_KV = '1';
+const DEFAULT_REFS = args.model === 'kv'
+  ? [join(repo, 'tools/model/out/eval-kv.json'), join(web, 'out/eval-kv-stress.json'), // eval.py --model <kv folder>
+    join(web, 'out/eval-fake.json'), join(web, 'out/eval-fake-b3c4.json')]
+  : [join(repo, 'tools/model/out/eval.json'), join(web, 'out/eval-stress.json'),
+    join(web, 'out/eval-fake.json'), join(web, 'out/eval-fake-b3c4.json')];
 const refs = args.ref?.length ? args.ref.map((p) => resolve(p)) : DEFAULT_REFS.filter((p, i) => i === 0 || existsSync(p));
 const benchRepeat = Number(args.bench);
 
@@ -148,6 +162,11 @@ async function main() {
 
   const browser = await chromium.launch({ headless: !args.headed });
   const context = await browser.newContext({ serviceWorkers: 'block' }); // cold load: no offline copy in the way
+  // the engine the page starts (the panel's choice, kept in localStorage; engine/client.ts storedChoice)
+  await context.addInitScript(([e, m]) => {
+    localStorage.setItem('khmerophon.engine', e);
+    if (m === 'kv') localStorage.setItem('khmerophon.model', 'kv'); else localStorage.removeItem('khmerophon.model');
+  }, [args.engine, args.model]);
   const requests = [];
   const foreign = [];
   const pageErrors = [];
@@ -244,9 +263,10 @@ async function main() {
       for (const r of bad) report.push(`- \`${r.buffer}\`: worker ${r.top5.join(' / ')} vs direct ${r.direct.join(' / ')}`);
     }
 
-    report.unshift('## Summary', '', '| Reference | Model | Rows | Top-1 | Greedy #1 | Top-5 list | Segments | Result |',
+    report.unshift(`Engine: ${args.engine === 'new' ? 'new (src/engine2)' : 'old (the port, src/engine)'} · model: ${args.model}`, '',
+      '## Summary', '', '| Reference | Model | Rows | Top-1 | Greedy #1 | Top-5 list | Segments | Result |',
       '|---|---|---|---|---|---|---|---|',
-      ...summary.map((x) => `| ${x.ref} | ${x.fake ? `fake ${x.fake}` : 'original int8'} | ${x.rows} | ${x.top1}/${x.rows} | ` +
+      ...summary.map((x) => `| ${x.ref} | ${x.fake ? `fake ${x.fake}` : args.model === 'kv' ? 'KV-cache int8' : 'original int8'} | ${x.rows} | ${x.top1}/${x.rows} | ` +
         `${x.quick}/${x.rows} | ${x.top5}/${x.rows} | ${x.segments}/${x.rows} | ${x.pass ? 'PASS' : '**FAIL**'} |`), '');
 
     // timing (first real-model run)
@@ -265,6 +285,14 @@ async function main() {
           `| space key #1, ${b.space_quick.n} keys, p50 / p95 | ${ms(b.space_quick.p50)} / ${ms(b.space_quick.p95)} |`,
           `| space key top-5, ${b.space_top5.n} keys, p50 / p95 | ${ms(b.space_top5.p50)} / ${ms(b.space_top5.p95)} |`,
           ...Object.entries(b.decoder_steps).map(([k, v]) => `| decoder call, batch ${k} (mean of ${v.calls}) | ${ms(v.mean_ms)} |`),
+          ...(b.engine ? [
+            `| engine: decoder path | ${b.engine.decoder_kind} |`,
+            `| engine: encoder runs per timed key | ${b.engine.encoder_runs_per_key.toFixed(2)} |`,
+            `| engine: ms per beam step outside the decoder call | ${b.engine.ms_outside_decoder_per_beam_step.toFixed(3)} |`,
+            `| engine: typed-array bytes it allocates per decoder step | ${b.engine.bytes_per_decoder_step.toFixed(0)} |`,
+            `| engine: first decoder steps reused (no call) | ${b.engine.first_steps_reused} |`,
+            ...(l.verifyMs !== undefined ? [`| load: size + SHA-256 check of the model files | ${ms(l.verifyMs)} |`] : []),
+          ] : []),
           '', `Per key: median of ${b.repeat} passes over ${b.sentences} real_chat sentences, top-5 on every key (method of tools/model/bench.py).`);
       }
       report.push('');

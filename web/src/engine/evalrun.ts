@@ -3,7 +3,7 @@
  * (ime.ts typeRow on a fresh LiveEngine per row), same metrics and the same JSON shape as eval.json.
  * Used by the parity view (index.html#parity, in the engine worker) and, later, the in-browser eval page (W3).
  */
-import { PUNCT, typeRow, type SegmentResult } from './ime';
+import { PUNCT, typeRow, type SegmentResult, type TypedRow } from './ime';
 import { LiveEngine } from './live';
 import type { MiniModel } from './model';
 import { DEFAULT_SETTINGS, type EngineSettings } from './settings';
@@ -105,19 +105,33 @@ export interface EvalSummary {
 export type Exec = <T>(work: () => Promise<T>) => Promise<T>;
 export const direct: Exec = (work) => work();
 
+/**
+ * Types one row on a fresh engine with the given settings (ime.ts typeRow on a new LiveEngine by default). The new
+ * engine (src/engine2) passes its own, so the same eval runs on either engine.
+ */
+export type RowTyper = (settings: Partial<EngineSettings>) => (sing: string) => Promise<TypedRow>;
+const portTyper = (model: MiniModel): RowTyper => (settings) => {
+  const engine = new LiveEngine(model, settings);
+  return (sing) => typeRow(engine, sing);
+};
+
+/** What the eval reads from a model besides typing rows. */
+export interface EvalModel { abbreviations: { size: number }; loadTimes?: unknown }
+
 /** `onRow(i)` is called before row i (1-based) is typed: progress for the page, results do not depend on it. */
-export async function runRows(model: MiniModel, rows: readonly EvalInputRow[],
+export async function runRows(model: MiniModel | null, rows: readonly EvalInputRow[],
                               settings: Partial<EngineSettings> = {},
-                              onRow?: (i: number) => void, exec: Exec = direct): Promise<EvalRowResult[]> {
+                              onRow?: (i: number) => void, exec: Exec = direct,
+                              typer: RowTyper = portTyper(model!)): Promise<EvalRowResult[]> {
   const out: EvalRowResult[] = [];
   for (const row of rows) {
     onRow?.(out.length + 1);
-    const engine = new LiveEngine(model, settings);
+    const type = typer(settings);
     const sing = row.cells['sing']!;
     const exp = row.cells['expected']!;
     const { typed, ms } = await exec(async () => {
       const t = performance.now();
-      const typed = await typeRow(engine, sing);
+      const typed = await type(sing);
       return { typed, ms: performance.now() - t };
     });
     const r: EvalRowResult = {
@@ -180,8 +194,10 @@ export interface EvalDoc {
 }
 
 /** eval.py main(): both files, summaries, by-ambiguous table; JSON in the shape of eval.json. */
-export async function runEval(model: MiniModel, files: { realChat: EvalFile; context: EvalFile },
+export async function runEval(model: MiniModel | EvalModel, files: { realChat: EvalFile; context: EvalFile },
                               opts: { settings?: Partial<EngineSettings>; modelDir: string;
+                                /** the engine rows are typed on (default: the port, on `model`) */
+                                typer?: RowTyper;
                                 sha256: Record<string, string>; runtime: Record<string, string>;
                                 /** progress only: row i of n (both files) is about to be typed */
                                 onRow?: (i: number, n: number) => void;
@@ -192,8 +208,9 @@ export async function runEval(model: MiniModel, files: { realChat: EvalFile; con
   const ctx = readTsv(files.context.text, ['sing', 'expected', 'ambiguous'], files.context.file);
   const t0 = performance.now();
   const n = real.length + ctx.length;
-  const realRes = await runRows(model, real, s, (i) => opts.onRow?.(i, n), opts.exec);
-  const ctxRes = await runRows(model, ctx, s, (i) => opts.onRow?.(real.length + i, n), opts.exec);
+  const typer = opts.typer ?? portTyper(model as MiniModel);
+  const realRes = await runRows(null, real, s, (i) => opts.onRow?.(i, n), opts.exec, typer);
+  const ctxRes = await runRows(null, ctx, s, (i) => opts.onRow?.(real.length + i, n), opts.exec, typer);
   const runMs = performance.now() - t0;
   const byWord: Record<string, { rows: number; top1: number }> = {};
   const tmp = new Map<string, { rows: number; top1: number }>();

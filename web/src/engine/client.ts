@@ -12,12 +12,53 @@
  *   engine.latency.summary();                        // p50/p95 of #1 and top-5 this session
  *   await engine.retry(settings);                    // after a failed load: a fresh worker, load again
  *   await engine.call('eval', {...}, onProgress);    // parity view: eval, bench, diagnostics in the worker
+ *   await engine.restart({ engine: 'new', model: 'kv' }); // another engine / model: a fresh worker, load again
+ *
+ * Which engine: the port (worker.ts, 'old', the default until step E3) or the new engine (src/engine2, 'new'),
+ * with the original model or (new engine only) the KV-cache model. The visitor's choice is kept in localStorage
+ * (khmerophon.engine, khmerophon.model; validated on read). Both workers speak protocol.ts.
  */
+import { KV_MODEL, MODEL_PINS, modelFolderUrl } from '../engine2/pins';
 import { defaultModelUrl } from './paths';
 import type { CallName, Calls, FromWorker, LoadedInfo, LoadProgress, ToWorker } from './protocol';
 import type { QuickEvent, SessionListener, Top5Event } from './session';
-import type { EngineSettings } from './settings';
+import { FORGET_WHEN_HIDDEN, type EngineSettings } from './settings';
 import { LatencyLog } from './stats';
+
+export type EngineKind = 'old' | 'new';
+export type ModelChoice = 'original' | 'kv';
+export interface EngineChoice { engine: EngineKind; model: ModelChoice }
+
+/** the build's starting choice: 'old' (until step E3); 'new' / 'new-kv' only in builds made for measurements */
+declare const __KHMEROPHON_DEFAULT_ENGINE__: 'old' | 'new' | 'new-kv';
+const ENGINE_KEY = 'khmerophon.engine';
+const MODEL_KEY = 'khmerophon.model';
+
+/** The visitor's engine and model (the build's default engine and the original model when none is stored). */
+export function storedChoice(): EngineChoice {
+  let e: string | null = null;
+  let m: string | null = null;
+  try { e = localStorage.getItem(ENGINE_KEY); m = localStorage.getItem(MODEL_KEY); } catch { /* storage blocked */ }
+  const kv = Boolean(MODEL_PINS[KV_MODEL]?.inBuild); // a KV choice on a build without it: the original model
+  if (e !== 'new' && e !== 'old') { // nothing picked yet: the build's default
+    return __KHMEROPHON_DEFAULT_ENGINE__ === 'old' ? { engine: 'old', model: 'original' }
+      : { engine: 'new', model: __KHMEROPHON_DEFAULT_ENGINE__ === 'new-kv' && kv ? 'kv' : 'original' };
+  }
+  return { engine: e, model: e === 'new' && m === 'kv' && kv ? 'kv' : 'original' };
+}
+
+export function storeChoice(c: EngineChoice): void {
+  try {
+    localStorage.setItem(ENGINE_KEY, c.engine);
+    if (c.model === 'kv') localStorage.setItem(MODEL_KEY, 'kv');
+    else localStorage.removeItem(MODEL_KEY);
+  } catch { /* storage blocked: the choice lasts for this page */ }
+}
+
+/** The model folder of a choice (the KV model only with the new engine). */
+export function modelUrlFor(c: EngineChoice): string {
+  return c.engine === 'new' && c.model === 'kv' ? modelFolderUrl(KV_MODEL) : defaultModelUrl();
+}
 
 export interface ClientListener extends SessionListener {
   onSettings?(s: EngineSettings): void;
@@ -47,14 +88,27 @@ export class EngineClient {
   private nextReq = 0;
   private readonly pending = new Map<number, (best: string) => void>();
   private readonly calls = new Map<number, PendingCall>();
+  private engineChoice: EngineChoice;
+  private readonly onVisibility = (): void => {
+    if (FORGET_WHEN_HIDDEN && document.visibilityState === 'hidden') this.send({ type: 'forget' });
+  };
 
-  constructor(listener: ClientListener = {}) {
+  constructor(listener: ClientListener = {}, choice: EngineChoice = storedChoice()) {
     this.listener = listener;
+    this.engineChoice = { ...choice };
     this.worker = this.spawn();
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  /** The engine and model this client runs. */
+  get choice(): EngineChoice {
+    return { ...this.engineChoice };
   }
 
   private spawn(): Worker {
-    const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'khmerophon-engine' });
+    const w = this.engineChoice.engine === 'new'
+      ? new Worker(new URL('../engine2/engine2-worker.ts', import.meta.url), { type: 'module', name: 'khmerophon-engine2' })
+      : new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'khmerophon-engine' });
     w.onmessage = (ev: MessageEvent<FromWorker>) => this.onMessage(ev.data);
     w.onerror = (ev) => {
       const e = new Error(ev.message || 'engine worker failed');
@@ -142,7 +196,7 @@ export class EngineClient {
   }
 
   /** Load the model in the worker, then the app's warm-up. Resolves with load times. */
-  load(settings: Partial<EngineSettings> = {}, modelUrl = defaultModelUrl()): Promise<LoadedInfo> {
+  load(settings: Partial<EngineSettings> = {}, modelUrl = modelUrlFor(this.engineChoice)): Promise<LoadedInfo> {
     if (this.current.kind === 'loading' || this.current.kind === 'ready') return this.ready();
     if (this.current.kind === 'failed') { // a failed ORT start stays failed in that worker: start a fresh one
       this.lastLoad = { settings, modelUrl };
@@ -167,7 +221,21 @@ export class EngineClient {
     this.settleCommits();
     this.worker = this.spawn();
     this.current = { kind: 'idle' };
-    return this.load(settings ?? this.lastLoad?.settings ?? {}, this.lastLoad?.modelUrl ?? defaultModelUrl());
+    return this.load(settings ?? this.lastLoad?.settings ?? {}, this.lastLoad?.modelUrl ?? modelUrlFor(this.engineChoice));
+  }
+
+  /**
+   * Another engine or model: the worker is replaced (pending calls fail, waiting commits get ''), then the load
+   * runs again with the last settings. The latency log is kept.
+   */
+  restart(choice: EngineChoice, settings?: Partial<EngineSettings>): Promise<LoadedInfo> {
+    this.engineChoice = { ...choice };
+    this.worker.terminate();
+    this.failCalls(new Error('the engine restarted'));
+    this.settleCommits();
+    this.worker = this.spawn();
+    this.set({ kind: 'idle' });
+    return this.load(settings ?? this.lastLoad?.settings ?? {}, modelUrlFor(this.engineChoice));
   }
 
   /** New settings = new LiveEngine (empty cache). Latency log is kept; call latency.clear() to reset. */
@@ -207,6 +275,7 @@ export class EngineClient {
   }
 
   terminate(): void {
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisibility);
     this.worker.terminate();
     this.failCalls(new Error('the engine was stopped'));
     this.settleCommits();

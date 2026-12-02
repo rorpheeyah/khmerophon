@@ -1,0 +1,44 @@
+/* The A/B engines view (ui/ab.ts): body[data-view="ab"]. Like the Parity check and Licences, it lives in #view-ab
+   inside <main>; while it shows, everything else in <main> is hidden, not removed. Page frame, sections and tables
+   are the Parity check's (style.css). */
+body:not([data-view="ab"]) #view-ab { display: none; }
+body[data-view="ab"] .shell-main > :not(#view-ab) { display: none !important; }
+body[data-view="ab"] .shell-main { display: block; }
+body[data-view="ab"] #panel-toggle { display: none; } /* no inspector here */
+body[data-view="ab"] .sb-glance { display: none; }
+body[data-view="ab"] .sb-glance + .sb-fill { display: block; }
+@media (min-width: 1024px) {
+  body[data-view="ab"] .shell-main { overflow: auto; }
+}
+
+.ab-form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.ab-input {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: var(--control-height-compact);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-family: var(--font-mono);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.ab-input:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: 0; }
+
+.ab-figure { margin: 0; padding: var(--space-3) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+.ab-chart { width: 100%; max-width: 440px; height: auto; }
+.ab-chart-label { font-family: var(--font-mono); font-size: 11px; fill: var(--color-text-secondary); }
+.ab-bar-quick { fill: var(--chart-1); }
+.ab-bar-top5 { fill: var(--chart-2); }
+.ab-bar-p95 { fill: var(--color-text-muted); }
+.ab-axis { stroke: var(--color-border); stroke-width: 1; }
+.swatch.ab-key-quick { background: var(--chart-1); }
+.swatch.ab-key-top5 { background: var(--chart-2); }
+.swatch.ab-key-p95 { background: var(--color-text-muted); }
+
+/* the engine group of the experiment panel (ui/panel.ts): each row is a fieldset in the .setting layout */
+fieldset.engine-row { margin: 0; padding-inline: 0; border: 0; min-inline-size: 0; }
+.engine-pick { flex-wrap: wrap; justify-self: auto; }
+.engine-note { margin: 0; }
+a.btn { color: var(--color-text); text-decoration: none; }

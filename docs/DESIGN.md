@@ -256,6 +256,23 @@ status bar, `height: 100dvh`, main scrolls inside.
   with its column name as a `.label`; then the links), so nothing hides behind a sideways scroll; the header row
   stays for screen readers and explicit table roles keep it a table. Coarse pointer: the links are 44px targets.
   `web/scripts/licences.mjs` checks the list against every build (CI).
+- **A/B engines view** (`./#ab`, linked from the inspector's Engine group "Compare A/B"; no rail item): the same
+  page, like the Parity check: no inspector, no toggle, no settings glance. Main (the parity page's frame): a `.run`
+  head with the `.label` "Sing Khmer", a mono text input (compact height, 1px border, radius 2px, focus ring) and the
+  primary compact button Compare (`gauge`); a status line (`role="status"`, muted) and an explainer saying what A
+  and B are (A = the port + original int8, B = the new engine + the KV-cache model; when the build has no KV model,
+  B = the new engine + original and the line says so in words). Results, two sections with icon heads: *Outputs*
+  (`table`; meta "n of 3 differ"): rows #1 while typing, #1 after a pause, Top-5 (the `.cands` list), columns A, B
+  and Same / Differs as a pill (icon + word, never colour alone); *Speed* (`gauge`; "p50 / p95"): a mono number table
+  per letter key (#1, top-5), model load and model check, then a horizontal bar chart (inline SVG, one scale, 0 to a
+  1-2-5 axis): per side #1 p50 in `--chart-1`, top-5 p50 in `--chart-2`, p95 as a thin `--color-text-muted` bar under
+  each, labels in mono 11px secondary, a legend with swatches. Both engines run one after the other and stop when the
+  run ends; leaving the view stops a run (views rule).
+- **Inspector Engine group** (first group, `cpu`, meta "restarts the model"): two rows of the segmented control
+  (Old (port) | New; Original | KV cache, KV disabled with the old engine or when the build has no KV model), a
+  muted note in words, and a compact secondary link button "Compare A/B" (`gauge`) to `#ab`. A change restarts the
+  model in a fresh worker (the loading card and status bar show it); the choice is kept in `localStorage`
+  `khmerophon.engine` / `khmerophon.model`.
 
 ## 6. Components
 
