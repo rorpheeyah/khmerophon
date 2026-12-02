@@ -1,6 +1,6 @@
 # Typing loop contract (web)
 
-Status: **draft, 2026-12-02** (E3b step 1). Owner, 2026-12-02: "Yes, E3b after E3": `web/src/engine/session.ts` and `web/src/ui/composer.ts`, credited ports of the upstream typing loop (`AkkharaIME.kt`), are rewritten as our own code, the same clean-room way as the engine (E2). A fresh session builds from this file after E3 merges.
+Status: **draft, 2026-12-02** (E3b step 1). Owner, 2026-12-02: "Yes, E3b after E3": `web/src/engine/session.ts` and `web/src/ui/composer.ts`, credited ports of the upstream typing loop (`AkkharaIME.kt`), are rewritten as our own code, the same clean-room way as the engine (E2). E3 is merged; the rewrite (E3b-2) is built from this file in the `engine-build` session (the one that did E3; owner informed), whose earlier sight of the two files is on record in §7.
 
 This file says **what** the typing loop does, never how today's code does it. **Same** is proven by the typing golden fixture (§6). It is the sibling of `docs/ENGINE.md` (the engine under the loop) and uses its rule names where they meet (I-*, L-*, O-*, S-*).
 
@@ -10,7 +10,7 @@ How to read the rule tables:
 |---|---|
 | Rule | What the code must do. Behaviour only. |
 | Example / pinned by | What happens, and the scenarios of `web/test/typing-golden.json` (`ty-*`) or e2e steps (`e2e "…"`) that check it. |
-| Learned from | `file:line` in today's code (main at `5250993`, before E3; the "Used by" column of §1.2 and §1.3 too: E3 moved some lines of `client.ts` and `engine2-worker.ts`, not what they do), for the reviewer only: the implementer must **not** open `session.ts` or `composer.ts` (§7). Paths are under `web/src/` unless shown. |
+| Learned from | `file:line` on main at `a3cdf68` (after E3), like the "Used by" column of §1.2 and §1.3. `session.ts` and `composer.ts` have the same line numbers there as at `5250993` (E3 swapped their import lines one for one); refs into files E3 deleted (`engine/worker.ts`) are at `5250993`, see git history. For the reviewer only: the implementer must **not** open `session.ts` or `composer.ts` (§7). Paths are under `web/src/` unless shown. |
 | Kept as | **Keep** = must stay exactly; the fixture checks it. **Keep (quirk)** = odd, kept for parity (§4); a later fix is its own change with the owner's yes. **Context** = owned by a file that stays (`ui/typing.ts`, the keyboard lane's); listed so the rewrite fits it, not to be rewritten. |
 
 ---
@@ -32,24 +32,24 @@ E3 (merged into main as `a091021`, 2026-12-02) deleted the five engine port file
 
 | Export | Signature (TypeScript) | Used by | Learned from |
 |---|---|---|---|
-| IF-1 `QuickEvent` | `{ id: number; text: string; first: string; ms: number }` | `engine/client.ts:24`, `:168-172`; `engine/index.ts:13`; the composer | `session.ts:17` |
-| IF-2 `Top5Event` | `{ id: number; text: string; items: string[]; ms: number }` | `engine/client.ts:24`, `:174-178`; `engine/index.ts:13`; `parity.ts:23`, `:197-198` (type only); the composer | `session.ts:18` |
-| IF-3 `SessionListener` | `{ onQuick?(e: QuickEvent): void; onTop5?(e: Top5Event): void; onIdle?(): void; onError?(e: unknown): void }` (all optional) | `engine/client.ts:68-70` (`ClientListener extends SessionListener`); `engine2-worker.ts:49-54` | `session.ts:20-28` |
-| IF-4 `SerialQueue` | `class { run<T>(task: () => Promise<T>): Promise<T> }`, no constructor arguments | `engine2-worker.ts:37`, `:43` (typing and parity calls share one queue) | `session.ts:30-39` |
-| IF-5 `macrotask` | `(): Promise<void>` | `engine2-worker.ts:42` | `session.ts:41-48` |
-| IF-6 `TypingSession` constructor | `new TypingSession(engine, listener = {}, opts: { queue?: SerialQueue; yieldEveryMs?: number } = {})`; `yieldEveryMs` default **8**; no queue -> its own | `engine2-worker.ts:46-55` (passes `{ queue }`) | `session.ts:63-69` |
-| IF-7 the engine it drives | Any object with `quick(text: string, cancelled?: Cancelled): Promise<string>`, `candidates(text: string, cancelled?: Cancelled): Promise<string[]>` and `settings: { greedyOnly: boolean; top5DelayMs: number }` (read on every use). `Cancelled` = `() => boolean \| Promise<boolean>` (`engine2/search.ts:17`). Type it structurally: the worker's call (`engine2-worker.ts`, which passes its `Engine`) must keep compiling | `engine2-worker.ts:49`, `engine2/engine.ts:97`, `:108` | `session.ts:13-14`, `:51`, `:100`, `:106-107`, `:120` |
-| IF-8 methods | `update(text: string): void`, `commit(): void`, `commitBest(): Promise<string>`, `warmUp(text: string): Promise<string>` | `engine2-worker.ts:78`, `:197`, `:203`, `:206`, `:212` | `session.ts:91`, `:136`, `:148`, `:161` |
-| IF-9 members nothing outside reads (after E3) | `readonly engine` (the engine given), `readonly latency: LatencyLog` (`engine/stats.ts`), `get text(): string` (the buffer), `get shown(): { items: readonly string[]; forText: string }`. Keep them with this meaning (cheap, and `index.ts` exports the class) | before E3 only the port's worker (`engine/worker.ts:78`, `:222`), deleted in E3 | `session.ts:51-52`, `:71-78` |
+| IF-1 `QuickEvent` | `{ id: number; text: string; first: string; ms: number }` | `engine/client.ts:23`, `:163-167`; `engine/index.ts:17`; the composer | `session.ts:17` |
+| IF-2 `Top5Event` | `{ id: number; text: string; items: string[]; ms: number }` | `engine/client.ts:23`, `:169-173`; `engine/index.ts:17`; `parity.ts:23`, `:200-201` (type only); the composer | `session.ts:18` |
+| IF-3 `SessionListener` | `{ onQuick?(e: QuickEvent): void; onTop5?(e: Top5Event): void; onIdle?(): void; onError?(e: unknown): void }` (all optional) | `engine/client.ts:65-67` (`ClientListener extends SessionListener`); `engine2-worker.ts:48-53` | `session.ts:20-28` |
+| IF-4 `SerialQueue` | `class { run<T>(task: () => Promise<T>): Promise<T> }`, no constructor arguments | `engine2-worker.ts:36`, `:42` (typing and parity calls share one queue) | `session.ts:30-39` |
+| IF-5 `macrotask` | `(): Promise<void>` | `engine2-worker.ts:41` | `session.ts:41-48` |
+| IF-6 `TypingSession` constructor | `new TypingSession(engine, listener = {}, opts: { queue?: SerialQueue; yieldEveryMs?: number } = {})`; `yieldEveryMs` default **8**; no queue -> its own | `engine2-worker.ts:45-54` (passes `{ queue }`) | `session.ts:63-69` |
+| IF-7 the engine it drives | Any object with `quick(text: string, cancelled?: Cancelled): Promise<string>`, `candidates(text: string, cancelled?: Cancelled): Promise<string[]>` and `settings: { greedyOnly: boolean; top5DelayMs: number }` (read on every use). `Cancelled` = `() => boolean \| Promise<boolean>` (`engine2/search.ts:17`). Type it structurally: the worker's call (`engine2-worker.ts`, which passes its `Engine`) must keep compiling | `engine2-worker.ts:48`, `engine2/engine.ts:97`, `:108` | `session.ts:13-14`, `:51`, `:100`, `:106-107`, `:120` |
+| IF-8 methods | `update(text: string): void`, `commit(): void`, `commitBest(): Promise<string>`, `warmUp(text: string): Promise<string>` | `engine2-worker.ts:77`, `:196`, `:202`, `:205`, `:211` | `session.ts:91`, `:136`, `:148`, `:161` |
+| IF-9 members nothing outside reads (after E3) | `readonly engine` (the engine given), `readonly latency: LatencyLog` (`engine/stats.ts`), `get text(): string` (the buffer), `get shown(): { items: readonly string[]; forText: string }`. Keep them with this meaning (cheap, and `index.ts` exports the class) | before E3 only the port's worker (`engine/worker.ts:78`, `:222` at `5250993`), deleted in E3 | `session.ts:51-52`, `:71-78` |
 
-`engine/index.ts:13` re-exports `TypingSession`, `SerialQueue`, `SessionListener`, `QuickEvent`, `Top5Event`: the names stay.
+`engine/index.ts:17` re-exports `TypingSession`, `SerialQueue`, `SessionListener`, `QuickEvent`, `Top5Event`: the names stay.
 
 ### 1.3 `ui/composer.ts`: what must stay
 
 | Export | Signature | Used by | Learned from |
 |---|---|---|---|
 | IF-10 `PUNCT` | re-export of the engine's set of the five marks `, . ? " !` (ENGINE I-1) | `ui/typing.ts:18`, `:376` | `composer.ts:23`, `:27` |
-| IF-11 `ComposerEngine` | `{ update(text: string): void; commit(): void; commitBest(): Promise<string> }`; `EngineClient` is one (`client.ts:253-269`) | `ui/app.ts:59` | `composer.ts:30-34` |
+| IF-11 `ComposerEngine` | `{ update(text: string): void; commit(): void; commitBest(): Promise<string> }`; `EngineClient` is one (`client.ts:248-264`) | `ui/app.ts:59` | `composer.ts:30-34` |
 | IF-12 `Suggestions` | `{ forText: string; items: string[]; kind: 'quick' \| 'top5'; ms: number }` | `ui/typing.ts:500-517`, `:554-605` (reads `forText`, `items`, `kind`, `ms`) | `composer.ts:36-42` |
 | IF-13 `dropLast` | `(s: string): string`: `s` without its last code point (a surrogate pair is one) | `ui/typing.ts:18`, `:276` | `composer.ts:51-55` |
 | IF-14 `Composer` constructor | `new Composer(engine: ComposerEngine, onChange: () => void)` | `ui/app.ts:59` (`onChange` = `view.render()`) | `composer.ts:75-78` |
@@ -66,10 +66,10 @@ The composer runs on the page, the session in the engine worker; `EngineClient` 
 
 | Page -> worker | Sent when (composer) | Worker does (glue + session) |
 |---|---|---|
-| `update {text}` | The Latin changed and no commit waits (H-3, H-4); before a waiting commit's `commitBest` (H-2); after a drain (H-5); after `setReady` / `settingsChanged` (R-15, R-17) | `engine.resume()`, `session.update(text)` (`engine2-worker.ts:201-204`) |
-| `commit` | Every commit done on the page without the worker (R-4, R-11), a clear or a drain when the last Latin sent is not `''` (H-4, R-12, H-5) | `session.commit()`, then the engine's caches emptied (`engine2-worker.ts:205-208`, ENGINE S-6) |
-| `commitBest {req}` | A commit that needs the worker's #1 (R-5, H-2) | `session.commitBest()` -> `committed {req, best}`; no session -> `best: ''`; an error -> `best: ''` then `error`; the caches emptied after (`engine2-worker.ts:209-220`) |
-| `forget` | Not the composer: `EngineClient` when the page is hidden (`client.ts:97-99`, `:105`) | The engine's caches emptied, nothing kept until the next `update` (SEC-3) |
+| `update {text}` | The Latin changed and no commit waits (H-3, H-4); before a waiting commit's `commitBest` (H-2); after a drain (H-5); after `setReady` / `settingsChanged` (R-15, R-17) | `engine.resume()`, `session.update(text)` (`engine2-worker.ts:200-203`) |
+| `commit` | Every commit done on the page without the worker (R-4, R-11), a clear or a drain when the last Latin sent is not `''` (H-4, R-12, H-5) | `session.commit()`, then the engine's caches emptied (`engine2-worker.ts:204-207`, ENGINE S-6) |
+| `commitBest {req}` | A commit that needs the worker's #1 (R-5, H-2) | `session.commitBest()` -> `committed {req, best}`; no session -> `best: ''`; an error -> `best: ''` then `error`; the caches emptied after (`engine2-worker.ts:208-219`) |
+| `forget` | Not the composer: `EngineClient` when the page is hidden (`client.ts:94-96`, `:102`) | The engine's caches emptied, nothing kept until the next `update` (SEC-3) |
 | `settings {settings}` | Not the composer: the experiment panel (`app.ts:60`) | `session.commit()`, a new engine and session on the same queue, reply `settings` (W-8) |
 
 | Worker -> page | Session event | Page does (client + app) |
@@ -78,10 +78,10 @@ The composer runs on the page, the session in the engine worker; `EngineClient` 
 | `top5 {id, text, items, ms}` | `onTop5` (W-3) | `composer.onTop5(e)` (`app.ts:51`) |
 | `idle` | `onIdle` (W-1) | `composer.onIdle()` (`app.ts:52`) |
 | `error {message}` | `onError` (Q-5) | `composer.onError()` (`app.ts:53-56`) |
-| `committed {req, best}` | the answer to `commitBest` | resolves that `commitBest()` promise (`client.ts:181`) |
+| `committed {req, best}` | the answer to `commitBest` | resolves that `commitBest()` promise (`client.ts:176`) |
 | `settings`, `loaded`, `loadFailed` | glue | `composer.settingsChanged()` (`app.ts:57`); `failed = false` then `setReady()` / `setFailed()` (`app.ts:143-147`) |
 
-`EngineClient` also answers every waiting `commitBest()` with `''` when it replaces or loses the worker (`restart`, `retry`, `terminate`, a worker error: `client.ts:154-158`, `:122`, `:227`, `:241`, `:287`). See H-6.
+`EngineClient` also answers every waiting `commitBest()` with `''` when it replaces or loses the worker (`restart`, `retry`, `terminate`, a worker error: `client.ts:149-153`, `:117`, `:222`, `:236`, `:282`). See H-6.
 
 ---
 
@@ -95,7 +95,7 @@ The composer runs on the page, the session in the engine worker; `EngineClient` 
 | Q-2. `macrotask()`: resolves after one macrotask: one message through a fresh `MessageChannel`, whose port is closed after. | Every yield in the traces | `session.ts:41-48` | Keep |
 | Q-3. The cancel check handed to the engine for a #1 or a top-5 task is async: if at least `yieldEveryMs` ms (default 8) have passed since the last yield, it awaits one `macrotask()` (so waiting messages, i.e. newer keys, are handled) and notes the time; then it answers **outdated** = a newer request exists. The "last yield" time is set when each #1 or top-5 task starts. Work shorter than `yieldEveryMs` never yields, so it is never cancelled. The engine calls the check before every decoder step (ENGINE O-1). Yielding never changes a result. | Keys 1 ms apart: `quick "nh j"` cancelled at step 4, after one yield at 8 ms (`ty-type-fast`); a pick or new settings stop a running top-5 at its next check (`ty-commit-during-top5`, `ty-settings-during-top5`) | `session.ts:56`, `:68`, `:80-88`, `:98`, `:118` | Keep |
 | Q-4. A task already outdated when it starts does nothing (no engine call); a result outdated when it comes back is dropped (no event, not shown). Outdated = `update`, `commit` or `commitBest` was called after the task's request. | `ty-type-fast` (17 of the 22 texts typed never reach the engine), `ty-late-events` | `session.ts:58`, `:93`, `:97`, `:101`, `:117`, `:121`, `:140`, `:152` | Keep (ENGINE O-3) |
-| Q-5. An engine error in a #1 or top-5 task -> `onError(error)`, nothing shown, no top-5 timer; the queue goes on. This holds for an outdated task too, and for an error thrown by a listener inside the task. An error in `commitBest`'s own #1 rejects `commitBest()` (the worker answers `committed ''`, then `error`). Error messages are the engine's fixed words (ENGINE S-5). | `ty-error-update`, `ty-error-while-waiting` | `session.ts:109`, `:126`, `:155`; `engine2-worker.ts:214-217` | Keep |
+| Q-5. An engine error in a #1 or top-5 task -> `onError(error)`, nothing shown, no top-5 timer; the queue goes on. This holds for an outdated task too, and for an error thrown by a listener inside the task. An error in `commitBest`'s own #1 rejects `commitBest()` (the worker answers `committed ''`, then `error`). Error messages are the engine's fixed words (ENGINE S-5). | `ty-error-update`, `ty-error-while-waiting` | `session.ts:109`, `:126`, `:155`; `engine2-worker.ts:213-216` | Keep |
 | Q-6. Time and timers: the session looks up `setTimeout`, `clearTimeout`, `MessageChannel` and `performance.now` in the global scope each time it uses them (never keeps them from module load) and uses no other clock, timer or yield (no `Date.now`, `requestAnimationFrame`, `requestIdleCallback`, `scheduler`). The composer uses none at all (SEC-6). | The fixture's harness swaps exactly these four for its virtual clock after loading the files (§6) | `session.ts:42-47`, `:82-84`, `:94`, `:98-99`, `:102`, `:107`, `:118-119`, `:122`, `:141`, `:151` | Keep |
 
 ### 2.2 The worker-side session (`TypingSession`)
@@ -108,9 +108,9 @@ The composer runs on the page, the session in the engine worker; `EngineClient` 
 | W-4. "Shown" (what the worker believes is on screen): the last #1 or top-5 list, kept only if it belongs to the buffer at that moment, with the text it belongs to. `update()` does **not** clear it: back to the same Latin, the old list is the shown one again. | `ty-mark-in-flight`: the page has not drawn the #1 yet, the worker answers the commit with it; `ty-back-to-shown`: `abcdefghi`, Backspace, `.` -> the earlier top-5 #1 `A[abcdefgh]` at once | `session.ts:59-60`, `:129-133` | Keep |
 | W-5. `commit()`: buffer and shown emptied, a new request (running work stops at its next check, queued work is skipped), the timer cancelled. Sends nothing. | `ty-commit-during-top5` | `session.ts:136-142` | Keep |
 | W-6. `commitBest()`: empty buffer -> `''`. Else: timer cancelled, a new request (background work for this text stops); `best` = the first item of the shown list if that list belongs to exactly this buffer and has at least one item (a `''` item counts), else `engine.quick(buffer)` queued behind running work **without** a cancel check (new settings or a commit meanwhile do not stop it); then `commit()`; resolve `best`. | `ty-mark-before-quick` (queued #1), `ty-mark-in-flight`, `ty-keep-busy`, `ty-back-to-shown` (the shown #1, no engine call), `ty-settings-during-commit` (no cancel), `ty-empty-first-in-flight` (a `''` #1 answered from the shown list) | `session.ts:148-158` | Keep (ENGINE I-10) |
-| W-7. `warmUp(text)`: `engine.quick(text)` queued, no cancel check, no event, not in the latency log; the buffer is not touched. | Every scenario with a load: the warm-up #1 runs first, typing waits behind it (`ty-before-ready`) | `session.ts:160-163`; `engine2-worker.ts:76-78` | Keep |
-| W-8. One session per engine (settings). On new settings the worker calls the old session's `commit()` (its work stops), builds a new engine and session on the **same** queue, and replies `settings`. | `ty-settings` (k = 3 -> 3 items), `ty-settings-during-top5` | `engine2-worker.ts:46-55`, `:195-200` | Keep (glue) |
-| W-9. `ms` in an event = the engine time of that result: from the task's start (after the outdated check) to the result; queue waiting not included. The page shows it ("#1 greedy 6.0 ms", "top-5 · 36 ms") and the panel's latency log comes from it (`client.ts:170`, `:176`). | Virtual ms in every `quick` / `top5` event of the fixture | `session.ts:99-103`, `:119-123` | Keep |
+| W-7. `warmUp(text)`: `engine.quick(text)` queued, no cancel check, no event, not in the latency log; the buffer is not touched. | Every scenario with a load: the warm-up #1 runs first, typing waits behind it (`ty-before-ready`) | `session.ts:160-163`; `engine2-worker.ts:75-77` | Keep |
+| W-8. One session per engine (settings). On new settings the worker calls the old session's `commit()` (its work stops), builds a new engine and session on the **same** queue, and replies `settings`. | `ty-settings` (k = 3 -> 3 items), `ty-settings-during-top5` | `engine2-worker.ts:45-54`, `:194-199` | Keep (glue) |
+| W-9. `ms` in an event = the engine time of that result: from the task's start (after the outdated check) to the result; queue waiting not included. The page shows it ("#1 greedy 6.0 ms", "top-5 · 36 ms") and the panel's latency log comes from it (`client.ts:165`, `:171`). | Virtual ms in every `quick` / `top5` event of the fixture | `session.ts:99-103`, `:119-123` | Keep |
 | W-10. `id` in an event = the request it answers (rises with every `update`, `commit` and `commitBest`). Nothing reads it today; the fixture does not pin it. | — | `session.ts:58`, `:93`, `:105`, `:125` | Keep (informative) |
 
 ### 2.3 The composer's state (`Composer`, on the page)
@@ -158,7 +158,7 @@ The composer runs on the page, the session in the engine worker; `EngineClient` 
 | H-3. While busy, a changed Latin is **not** sent (an `update` sent now would be emptied by the worker's `commitBest`); it is held back and sent once the queue is empty (H-5). | Typing `sok` while `tos nham bay.` waits: `update "sok"` only after the commit (`ty-type-on-after-mark`) | `composer.ts:19-21`, `:142` | Keep |
 | H-4. The composer remembers the last Latin it sent, `''` meaning none. It sends the Latin only when it differs from that, and then remembers it. The memory is reset to `''` after every commit (R-4, R-11, H-2, H-5), `setReady()` and `settingsChanged()`, so the next non-empty Latin always goes out. Sending `''` (Latin deleted to empty) also leaves `''`: from then on R-12 and H-5 see nothing to tell the worker. | The same Latin twice: one `update` (`ty-update-dedupe`); `ty-delete-then-clear` | `composer.ts:71`, `:226-230` | Keep (quirk K-7) |
 | H-5. When the queue is empty again: Latin typed meanwhile -> sent (its suggestions resume); none, but the last Latin sent (H-4) is not `''` -> the worker is told `commit`. Then every `finish()` waiting resolves, and `onChange()`. | `ty-type-on-after-mark`, `ty-keep-busy`, `ty-before-ready` (`commit` after a Basic-mode mark) | `composer.ts:283-286` | Keep |
-| H-6. Abort: `setFailed()` or `onError()` while a commit op waits -> that commit takes its Latin as typed. An answer from the worker that arrives first wins, even `''`: `''` comes when the worker has no session (a mark while a new engine loads), when the commit's own #1 failed, or from `EngineClient` when it replaces or loses the worker. Then only the mark goes in and **the Latin is lost**. An error from other work aborts a commit the worker would still have answered. | `ty-restart-waiting`, `ty-restart-type-mark`, `ty-error-update` (only `.` goes in); `ty-error-while-waiting` (`ab%.` as typed); `ty-failed-while-waiting` | `composer.ts:72`, `:101`, `:124`, `:268-272`; `client.ts:154-158`; `engine2-worker.ts:210`, `:214-217` | Keep (quirk K-1, K-2; owner question 1) |
+| H-6. Abort: `setFailed()` or `onError()` while a commit op waits -> that commit takes its Latin as typed. An answer from the worker that arrives first wins, even `''`: `''` comes when the worker has no session (a mark while a new engine loads), when the commit's own #1 failed, or from `EngineClient` when it replaces or loses the worker. Then only the mark goes in and **the Latin is lost**. An error from other work aborts a commit the worker would still have answered. | `ty-restart-waiting`, `ty-restart-type-mark`, `ty-error-update` (only `.` goes in); `ty-error-while-waiting` (`ab%.` as typed); `ty-failed-while-waiting` | `composer.ts:72`, `:101`, `:124`, `:268-272`; `client.ts:149-153`; `engine2-worker.ts:209`, `:213-216` | Keep (quirk K-1, K-2; owner question 1) |
 | H-7. While ops remain after one is applied, `onChange()` runs (pending shrinks step by step); and once at the end. | `ty-keep-busy`: `Q[ab].` drawn with `cd` pending, then `Q[ab].cd` | `composer.ts:278`, `:286` | Keep |
 
 ### 2.6 The view around it (`ui/typing.ts`, stays: context for the rewrite)
@@ -185,7 +185,7 @@ The composer runs on the page, the session in the engine worker; `EngineClient` 
 |---|---|
 | SEC-1. No typed text (Latin, Khmer, suggestions) in logs, `console`, error messages, storage, URLs or `performance` marks. Neither file logs anything; errors passed on are the engine's fixed words (ENGINE S-5). | review, `grep -n console` on both files; e2e sentinel (SECURITY G9) |
 | SEC-2. Every commit of Latin reaches the worker as `commit` or `commitBest` (R-4, R-11, R-12, H-2, H-5), so the worker empties the engine's caches of typed text each time (ENGINE S-6, owner decision 4, `docs/PLAN.md` E-4). The gap (K-7): Latin deleted to empty is not a commit, and nothing after it (a literal, a mark with no Latin, Clear) tells the worker, so its chunks stay in the caches until Latin is typed and committed again or the page is hidden. | `final.engineCache` is `[]` after every committing scenario (`ty-commit-clears`: pick, keep, mark); the gap: `ty-delete-to-empty`, `ty-delete-then-clear`; e2e "new engine: commit / hide during #1, k = 1" |
-| SEC-3. Page hidden: `EngineClient` sends `forget` (`client.ts:97-99`, `FORGET_WHEN_HIDDEN` in `settings.ts:36-42`); the engine's caches are emptied and keep nothing until the next `update` (owner: "Yes, clear when hidden"). The Latin, the session's buffer and the composer's queue stay: typing goes on. | `ty-hidden`, `ty-hidden-during-quick` (cache `[]` though the #1 and top-5 finished after it); e2e cache size 0 after hidden |
+| SEC-3. Page hidden: `EngineClient` sends `forget` (`client.ts:94-96`, `FORGET_WHEN_HIDDEN` in `settings.ts:36-41`); the engine's caches are emptied and keep nothing until the next `update` (owner: "Yes, clear when hidden"). The Latin, the session's buffer and the composer's queue stay: typing goes on. | `ty-hidden`, `ty-hidden-during-quick` (cache `[]` though the #1 and top-5 finished after it); e2e cache size 0 after hidden |
 | SEC-4. Across the worker boundary (§1.4) only the Latin buffer goes to the worker, and only the Latin it belongs to plus suggestions come back; no typed text goes anywhere else (hard rule 1). | review; e2e and parity block foreign requests |
 | SEC-5. Typed text lives only in memory: the composer's `committed`, `buffer`, `live`, `top5`, queue; the session's buffer and shown list; the engine's caches (SEC-2, SEC-3). Never persisted. | review, e2e storage check ("layouts") |
 | SEC-6. Neither file touches the DOM, storage, the network or `eval`; the composer uses no timers and no `MessageChannel` (it is driven by calls and promises only); the session's only timers are the top-5 pause and `macrotask()`. Typed text reaches the page only through the view's `textContent` (V-8). | review, `grep`; the fixture's harness runs both files without a DOM |
@@ -267,6 +267,15 @@ The fixture is frozen at today's code (`meta.sources` holds the SHA-256 of the t
 ---
 
 ## 7. Clean-room note (for E3b)
+
+The E3b-2 implementer is the `engine-build` session, which did E3 and so has seen parts of the two files. Its known exposure, for the E3b-2 reviewer to check against (the new files may share with the old ones only what this file specifies and this list):
+
+| File | Seen in E3 |
+|---|---|
+| `engine/session.ts` | The doc header (`:1-11`); the import lines it edited (`:12-14`); the exported names and signatures (IF-1 to IF-9); the 7-line `macrotask` helper (`:42-48`; Q-2 specifies the same `MessageChannel` round trip); one top-5 timer line (`:107`) |
+| `ui/composer.ts` | `:20-24`: the end of the doc header and the import lines it edited (`:23-24`) |
+
+From now on, for the E3b-2 implementer as for anyone else:
 
 | The implementer may read | Must not open |
 |---|---|
