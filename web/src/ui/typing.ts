@@ -93,6 +93,14 @@ export class TypingView implements KeyTarget, KeyRouting {
   private readonly directTarget = new DirectTarget(this);
   private words: WordList | null = null;
   private dropComposition = false;
+  /** the suggestion chosen with Alt / Option + ← →: which list (its id) and which chip; null = the #1. It lives only
+   *  as long as that list is on screen and fresh, and is used up when it goes in. */
+  private chosen: { list: string; index: number } | null = null;
+  /** an id per suggestion list drawn (never the typed text): a new list, a new id */
+  private readonly listIds = new WeakMap<object, string>();
+  private nextListId = 1;
+  /** a polite live region for the choice (made at start: a region that appears and speaks at once is often missed) */
+  private readonly choiceSaid: HTMLElement = document.createElement('p');
   /** while > 0, render() only notes that it is due (one draw for several composer changes in one key) */
   private holdRender = 0;
   private renderDue = false;
@@ -145,6 +153,10 @@ export class TypingView implements KeyTarget, KeyRouting {
     });
 
     this.help = new ShortcutHelp();
+    this.choiceSaid.className = 'sr-only';
+    this.choiceSaid.setAttribute('aria-live', 'polite');
+    this.choiceSaid.lang = 'en';
+    this.el.announce.after(this.choiceSaid);
     this.fieldLabel = document.querySelector<HTMLElement>('label[for="sing"]');
     this.fieldMeta = this.fieldLabel?.nextElementSibling instanceof HTMLElement ? this.fieldLabel.nextElementSibling : null;
     this.keyboard = new OnScreenKeyboard({ host: $('kbd'), toggle: $('kbd-toggle'), field: sing }, this);
@@ -171,7 +183,7 @@ export class TypingView implements KeyTarget, KeyRouting {
     else sing.lang = direct;
     if (this.fieldLabel) this.fieldLabel.textContent = layout.name;
     if (this.fieldMeta) this.fieldMeta.textContent = direct === null ? 'type here, in Latin letters' : 'no model: straight into the text';
-    this.el.hint.hidden = direct !== null; // its rules (marks insert the #1, Alt+1…5) are Sing Khmer's
+    this.el.hint.hidden = direct !== null; // its rules (marks insert the #1) are Sing Khmer's
     document.body.dataset['typing'] = direct === null ? 'sing' : 'direct';
     this.render();
   }
@@ -224,13 +236,14 @@ export class TypingView implements KeyTarget, KeyRouting {
     if (had) this.render();
   }
 
-  private pickWord(i: number): void {
+  private pickWord(i: number): boolean {
     const w = this.words;
     const item = w?.items[i];
-    if (!w || item === undefined || this.composer.busy || this.composer.committed !== w.forText) return;
+    if (!w || item === undefined || this.composer.busy || this.composer.committed !== w.forText) return false;
     this.words = null;
     for (let n = [...w.word].length; n > 0; n--) this.composer.backspace();
     this.composer.literal(item);
+    return true;
   }
 
   // ---- keys of the on-screen keyboard: the same rules as the real keys ------------------------------------
@@ -268,8 +281,87 @@ export class TypingView implements KeyTarget, KeyRouting {
   keyEnter(): void {
     this.focusField();
     if (this.composing) return;
+    if (this.useChosen(null)) return;
     this.composer.enter();
     this.suggestWords();
+  }
+
+  /** The chip chosen with Alt / Option + ← → for the list on screen (null: none chosen, or the list changed). */
+  private chosenChip(): HTMLButtonElement | null {
+    const ch = this.chosen;
+    if (!ch || ch.list !== (this.el.top5.dataset['list'] ?? '')) return null;
+    const b = this.el.top5.querySelectorAll<HTMLButtonElement>('button')[ch.index];
+    return b && !b.disabled ? b : null;
+  }
+
+  /**
+   * Insert the chosen suggestion (then `mark`), if one is chosen and it can go in; false = nothing chosen or it could
+   * not (the composer refused: the caller does what it would without a choice, the #1). The choice is used up either way.
+   */
+  private useChosen(mark: string | null): boolean {
+    const chip = this.chosenChip();
+    this.chosen = null;
+    if (!chip) return false;
+    const c = this.composer;
+    let ok: boolean;
+    if (chip.dataset['word'] !== undefined) ok = this.pickWord(Number(chip.dataset['word']));
+    else if (chip.dataset['keep'] !== undefined) { ok = c.buffer.length > 0 && !c.busy; if (ok) c.keepLatin(); }
+    else ok = c.pick(Number(chip.dataset['i']));
+    if (ok && mark) c.literal(mark);
+    return ok;
+  }
+
+  /**
+   * Alt / Option + ← →: move the choice through the suggestion row. true = the key is taken: whenever the row shows
+   * chips, fresh or not (on Windows Alt + ← is Back: never let it leave the page while suggestions are up); the
+   * choice moves only on a fresh row. false = no row: the key keeps its own meaning.
+   */
+  private moveChoice(step: number): boolean {
+    const chips = [...this.el.top5.querySelectorAll<HTMLButtonElement>('button')];
+    if (chips.length === 0) return false;
+    const list = this.el.top5.dataset['list'] ?? '';
+    if (!list || chips.some((b) => b.disabled)) return true;
+    const from = this.chosen?.list === list ? this.chosen.index : 0;
+    const index = Math.min(chips.length - 1, Math.max(0, from + step));
+    this.chosen = { list, index };
+    this.markChosen();
+    const chip = chips[index]!;
+    chip.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // a phone's one-line row scrolls sideways
+    this.sayChoice(chip, index, chips.length);
+    return true;
+  }
+
+  /** Screen readers: "2 of 6: <the suggestion>", the suggestion in its own language. */
+  private sayChoice(chip: HTMLButtonElement, index: number, count: number): void {
+    const txt = chip.querySelector<HTMLElement>('.txt');
+    const word = document.createElement('span');
+    word.lang = txt?.lang || 'und';
+    word.textContent = txt?.textContent ?? '';
+    const keep = chip.dataset['keep'] !== undefined ? 'keep as typed: ' : '';
+    this.choiceSaid.replaceChildren(`${index + 1} of ${count}: ${keep}`, word);
+  }
+
+  /** The id of a suggestion list (an object the composer or the word suggester made): a new list, a new id. */
+  private listId(list: object): string {
+    let id = this.listIds.get(list);
+    if (!id) {
+      id = String(this.nextListId++);
+      this.listIds.set(list, id);
+    }
+    return id;
+  }
+
+  /** Draw the choice on the chips; a choice for a list no longer on screen (or gone stale) is dropped. */
+  private markChosen(): void {
+    const list = this.el.top5.dataset['list'] ?? '';
+    if (this.chosen && this.chosen.list !== list) this.chosen = null;
+    const ch = this.chosen;
+    this.el.top5.querySelectorAll<HTMLButtonElement>('button').forEach((b, i) => {
+      const on = ch !== null && ch.index === i;
+      if (b.hasAttribute('data-chosen') !== on) b.toggleAttribute('data-chosen', on);
+      if (on) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    });
   }
 
   /** Back to the input after a tap, or after Enter / Space on a focused chip (detail 0: no pointer). */
@@ -281,7 +373,10 @@ export class TypingView implements KeyTarget, KeyRouting {
   /** The rules for a typed character before it reaches the field; true = taken (not typed into the field). */
   private rule(data: string): boolean {
     const c = this.composer;
-    if (data.length === 1 && PUNCT.has(data)) { c.commitBest(data); return true; }
+    if (data.length === 1 && PUNCT.has(data)) {
+      if (!this.useChosen(data)) c.commitBest(data); // the one chosen with Alt + ← →, then the mark; else the #1
+      return true;
+    }
     if (data === ' ' && c.buffer.length === 0) { c.literal(' '); return true; }
     return false;
   }
@@ -298,19 +393,18 @@ export class TypingView implements KeyTarget, KeyRouting {
       if (this.rule(e.data)) e.preventDefault();
     } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
       e.preventDefault();
-      this.composer.enter();
+      this.keyEnter(); // the chosen suggestion, else the #1 (a phone keyboard's Enter)
     }
   }
 
   private keyDown(e: KeyboardEvent): void {
     if (e.isComposing || this.composing || e.keyCode === 229) return;
-    const c = this.composer;
-    if (e.key === 'Enter') { e.preventDefault(); c.enter(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); this.keyEnter(); return; }
     if (e.key === 'Backspace' && this.el.sing.value.length === 0) { e.preventDefault(); this.deleteBack(); return; }
-    if (e.altKey && !e.ctrlKey && !e.metaKey) {
-      // by the physical key (e.code): on a Mac, Option+1 types "¡" (e.key), and other layouts differ too
-      const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
-      if (m) { e.preventDefault(); c.pick(Number(m[1]) - 1); }
+    // Alt / Option + ← →: choose a suggestion (only while there is a row: otherwise the key keeps its own meaning,
+    // word by word on a Mac, Back / Forward in a Windows browser)
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      if (this.moveChoice(e.key === 'ArrowRight' ? 1 : -1)) e.preventDefault();
     }
   }
 
@@ -434,6 +528,9 @@ export class TypingView implements KeyTarget, KeyRouting {
     if (items.length > 0 || top5.childElementCount > 0) top5.replaceChildren(...items);
     if (top5.classList.contains('stale')) top5.classList.remove('stale');
     if (top5.dataset['for'] !== '') top5.dataset['for'] = '';
+    const id = w ? `w${this.listId(w)}` : '';
+    if (top5.dataset['list'] !== id) top5.dataset['list'] = id;
+    this.markChosen();
     if (top5Meta.textContent !== '') top5Meta.textContent = '';
     if (bestMeta.textContent !== '') bestMeta.textContent = '';
     const hint = 'No word suggestions for these keys yet.';
@@ -490,6 +587,8 @@ export class TypingView implements KeyTarget, KeyRouting {
     this.el.top5.replaceChildren(...items);
     this.el.top5.classList.toggle('stale', !fresh);
     this.el.top5.dataset['for'] = fresh ? list.forText : '';
+    this.el.top5.dataset['list'] = fresh && items.length > 0 ? `s${this.listId(list)}` : '';
+    this.markChosen();
     this.el.top5Meta.textContent = s.greedyOnly ? 'top-5 off (greedy only)'
       : fresh ? `top-5 · ${ms(list.ms)}`
       : c.ready && c.buffer.trim() ? `top-5 after ${s.top5DelayMs} ms`

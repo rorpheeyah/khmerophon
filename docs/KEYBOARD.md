@@ -138,7 +138,7 @@ stays `/1`. A change that would change the meaning of an existing file gets `/2`
 
 | Layout | `lang` | Letters page | Pages | Types into |
 |---|---|---|---|---|
-| `sing-qwerty` Sing Khmer | `km-Latn` | QWERTY 10 / 9 / 7, bottom: `?123` 🌐 `,` space `.` (long press `? ! "`) 😊 ⏎ | symbols `sym`, `sym2` (10 / 10 / 7) | the model (§3.4) |
+| `sing-qwerty` Sing Khmer | `km-Latn` | QWERTY 10 / 9 / 7, bottom: `?123` 🌐 `,` space `.` (long press `? ! "`, owner ok 2026-12-02) 😊 ⏎ | symbols `sym`, `sym2` (10 / 10 / 7) | the model (§3.4) |
 | `khmer-nida` Khmer (NiDA) | `km` | 11 / 11 / 8 (phone rows, §3.2), bottom: `១២៣` 🌐 ៊ space ។ 😊 ⏎ | symbols: Khmer digits ១…០ ៗ, `@ # ៛ $ % & - + ( ) /`, `៖ ៕ « » " ' ! ?`; `sym2`: the signs ៍ ៌ ័ ៏ ៎ ៑ ៈ ៙ ៚ ៜ ៝ and more Latin symbols | the text, no model |
 | `english-qwerty` English | `en` | QWERTY like Sing Khmer, accented letters on a long press (`e`: è é ê ë ē ė ę …) | as Sing Khmer | the text, no model |
 
@@ -156,7 +156,7 @@ repo from the standard and checked against two public implementations of it, the
 the upstream Android app (owner decision 2026-12-02). One choice where the two differ: **Space** types a space, Shift +
 Space a zero-width space (ZWSP), AltGr + Space a no-break space, as on macOS; X.Org's NiDA puts ZWSP on plain Space.
 Khmer writes no spaces between words, but a ZWSP is invisible and a keyboard where Space shows nothing reads as broken.
-Owner decision listed in the report.
+Owner approved, 2026-12-02.
 
 **Why a phone variant.** The full NiDA grid is 13 + 13 + 12 + 10 keys. On a 375 px phone the keyboard is 343 px wide
 (16 px page margins), so 13 columns would be 22 px wide, under the 24 px WCAG 2.2 minimum target. Ten columns (the Latin
@@ -196,9 +196,8 @@ ranges of its script. `KeyboardCore.physicalText(e)` returns:
 - "" for a key the table has with nothing on the level held: the key is taken and types nothing (Option + A on a Mac
   must not put "å" into Khmer text);
 - else the text at the level held: Shift, the third level = AltGr on Windows and Linux (Windows sends Ctrl + Alt) or
-  Option on a Mac, except Alt / Option + 1…5, which stays "pick suggestion" on every layout (in Khmer and English there
-  is nothing to pick yet, so on a Mac NiDA's ZWNJ @ ៑ $ € on Option + 1…5 are on the symbol page instead; owner
-  decision whether the third level should win there).
+  Option on a Mac, on every key, digits too (Option / AltGr + 1…5 = ZWNJ @ ៑ $ €). Choosing a suggestion moved to Alt /
+  Option + ← → (owner, 2026-12-02), so nothing else claims those keys.
 
 Not checked on hardware: Option + E, I, U, N and ` are dead keys on a US Mac; the keydown is cancelled, but whether
 macOS still starts a composition needs a real Mac keyboard (headless tests send key events, not the system's).
@@ -220,7 +219,7 @@ Where the keys go is the page's choice (`KeyRouting.targetFor(layout)` in `ui/on
 
 | Layout `lang` | `KeyTarget` | Keys | Real keys and a phone's own keyboard |
 |---|---|---|---|
-| `km-Latn` (Sing Khmer) | `TypingView` | into the Latin field; the rules of §5 (marks and Enter insert the #1, Space in an empty field goes into the text) | the same, as W1.1 |
+| `km-Latn` (Sing Khmer) | `TypingView` | into the Latin field; the rules of §5 (marks and Enter insert the #1 or the one chosen with Alt + ← →, Space in an empty field goes into the text) | the same, as W1.1 |
 | `km`, `en` | `DirectTarget` | straight into the text at its end, no model; Enter = a new line; Backspace = one code point (a Khmer cluster is typed a code point at a time), a whole emoji | Khmer: the physical map; anything typed into the field (a system layout, a phone keyboard's word, a paste) is moved into the text and the field stays empty |
 
 Leaving Sing Khmer with Latin still typed puts it in first, as its #1 (like Enter). An emoji is text from a panel:
@@ -314,10 +313,10 @@ of the page's tokens (docs/DESIGN.md).
 | Default | shown on a touch-only device (`pointer: coarse` and `hover: none`): it stands in for the phone's keyboard and behaves like a phone keyboard (a key at a time, no autocorrect). Hidden with a mouse or trackpad: the real keyboard is faster and the room goes to the suggestions. Layout: Sing Khmer |
 | Phones | while shown the field has `inputmode="none"`, so the phone's own keyboard stays down; hiding it gives the field back `inputmode="text"` |
 | Real keys | pressed in the field, they light their on-screen key; Shift and Caps Lock show the shift layer; in Khmer they type NiDA (§3.3) |
-| Shortcut keys | Mac (⌘ ⌥, Return, Delete) or Windows & Linux (Ctrl Alt, Enter, Backspace): detected from `navigator.userAgentData.platform`, then `navigator.platform`, then the user agent. The help can show the other platform's keys to compare (a view only: nothing saved, the shortcuts stay this device's). ⌥1…5 / Alt+1…5 match `e.code` (`Digit1`…), since Option+1 types "¡" on a Mac. The help lists the layout switch and the Khmer third level (⌥ / AltGr) |
+| Shortcut keys | Mac (⌘ ⌥, Return, Delete) or Windows & Linux (Ctrl Alt, Enter, Backspace): detected from `navigator.userAgentData.platform`, then `navigator.platform`, then the user agent. The help can show the other platform's keys to compare (a view only: nothing saved, the shortcuts stay this device's). Alt / Option + ← → choose a suggestion (the chosen chip gets an accent ring and is read out as "2 of 6: …"; Enter or a mark inserts it; a new list, a stale one or an insert drops the choice, and a choice the model can no longer give falls back to the #1), taken while the suggestion row shows chips (fresh or not: on Windows Alt + ← is Back), so word-by-word moves (Mac) and Back / Forward keep working when there is no row; they replaced Alt+1…5 (owner, 2026-12-02) so Option / AltGr + 1…5 type NiDA's third level in Khmer. The help lists the layout switch and the Khmer third level (⌥ / AltGr) |
 
 In Sing Khmer the keys' actions go to `TypingView.keyText / keyBackspace / keyEnter`: the same rules as the real key
-(`, . ? " !` and Enter insert the #1, Space in an empty field goes into the text, Backspace in an empty field deletes
+(`, . ? " !` and Enter insert the #1, or the one chosen with Alt / Option + ← →, Space in an empty field goes into the text, Backspace in an empty field deletes
 from the text), typed at the caret with `execCommand('insertText')` so undo and the `input` path stay the same.
 
 ## 6. Privacy and Security-by-Default
@@ -367,12 +366,13 @@ file: 1,898 fully-qualified emoji in 9 groups (the `Component` group and skin-to
 with their names (accessible names and tooltips). 48 KB, 17 KB gzipped, its own chunk, fetched from this site when
 the panel first opens. Drawn with the system's emoji font (Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji): no
 bundled images, no request. Version 15.1 because the systems the owner's testers use have had it for two years; a
-newer version draws empty boxes where a system font lacks an emoji (owner decision to move). Categories in a strip
+newer version draws empty boxes where a system font lacks an emoji (owner, 2026-12-02: keep 15.1). Categories in a strip
 (Recent first), the grid scrolls; a tap inserts (in Sing Khmer the Latin's #1 first). **Recents**: the last 32
 inserted, newest first, in memory for this visit only, never stored (owner decision 2026-12-02: session only; persisting
 them would store what the person typed). **Not yet**: skin tones, search.
 
-**Stickers and GIFs.** Owner, 2026-12-02: offline sticker packs first; an online GIF provider may come later, opt-in.
+**Stickers and GIFs.** Owner, 2026-12-02: offline sticker packs first; an online GIF provider may come later, opt-in
+(and with it the CLAUDE.md rule 1 and CSP change: decided later).
 Both become providers with the same interface, added next to emoji:
 
 | Provider | Network | Rules |

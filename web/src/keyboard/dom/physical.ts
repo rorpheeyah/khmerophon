@@ -8,13 +8,11 @@ import type { KeyboardCore, PhysicalKey } from '../core';
 import { detectPlatform } from '../platform';
 
 const mac = detectPlatform() === 'mac';
-/** Alt / Option + 1…5 picks a suggestion (docs/KEYBOARD.md §5): never the third level, on any layout. */
-const PICK = /^(?:Digit|Numpad)[1-5]$/;
 
 /** The parts of a KeyboardEvent the core reads. The third level: AltGr (Windows sends Ctrl + Alt), Option on a Mac. */
 export function physicalKey(e: KeyboardEvent): PhysicalKey {
   const altGraph = e.getModifierState?.('AltGraph') === true
-    || (!PICK.test(e.code) && (mac ? e.altKey && !e.ctrlKey && !e.metaKey : e.ctrlKey && e.altKey && !e.metaKey));
+    || (mac ? e.altKey && !e.ctrlKey && !e.metaKey : e.ctrlKey && e.altKey && !e.metaKey);
   return {
     code: e.code, key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey,
     capsLock: e.getModifierState?.('CapsLock'), altGraph,

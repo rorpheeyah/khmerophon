@@ -34,7 +34,7 @@ Khmer output; the #1 updates on every key (greedy), the top-5 after a 200 ms pau
 | letters, space inside the Latin | the Latin grows; the model runs |
 | space with an empty input | a literal space goes into the text |
 | `, . ? " !` or Enter | the #1 for the Latin goes in (computed now if not on screen yet), then the mark; Enter with an empty input = new line |
-| tap a suggestion (or Alt+1…5) | it replaces the Latin; "keep as typed" puts the Latin in as it is |
+| tap a suggestion (or Alt / Option + ← → to choose, then Enter) | it replaces the Latin; "keep as typed" puts the Latin in as it is |
 | Backspace with an empty input | deletes the last character of the text |
 | paste | the same rules, character by character |
 | Copy | puts the Latin still typed in as its #1, then copies the whole text ("Copied" for 1.6 s) |

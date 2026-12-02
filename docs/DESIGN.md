@@ -267,7 +267,8 @@ status bar, `height: 100dvh`, main scrolls inside.
   hover border = accent. Placeholder: dashed border, muted, `--text-body`.
 - **Top-5 chips:** border 1px, radius 3px, transparent, `--text-khmer`. Rank = mono 11px in an 18px square,
   radius 2px, `--color-selected`. First chip = tint-accent fill and border, accent text; its rank is solid
-  accent with on-accent text. "Keep as typed" = dashed border, Roboto 14px. Phones: one swipe row. No chips yet (an
+  accent with on-accent text. "Keep as typed" = dashed border, Roboto 14px. The chip chosen with Alt / Option + ← →
+  (Enter or a mark inserts it) = a 2px accent ring, 1px off the chip (`aria-current`). Phones: one swipe row. No chips yet (an
   empty field, the model loading, Basic mode, greedy only): the row keeps the chips' height and shows `#top5-hint`
   instead, `--text-small` muted ("The top-5 appears here after a 200 ms pause in typing.", "… once the model is
   ready.", "The top-5 is off: greedy only, in the experiment panel.", "No suggestions in Basic mode.").

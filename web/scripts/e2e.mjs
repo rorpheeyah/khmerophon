@@ -36,11 +36,15 @@
  *                   shortcuts by the layout's character (German Ctrl+"-" stays zoom out, Dvorak K), the physical
  *                   key only where the layout has no Latin letter (Khmer)
  *   help (Mac)      Mac keys: ⌘K, ⌥ labels, Return; viewing the Windows list changes nothing (⌘K still works,
- *                   nothing stored); Option+1 (e.key "¡", e.code Digit1) picks suggestion 1
+ *                   nothing stored); Option+→ chooses suggestion 2 (accent ring), Enter inserts it; with no
+ *                   suggestions Option+← is left to the system (word by word)
  *   layout keys (Windows)  Ctrl+Shift+Space switches; in Khmer the US keys type NiDA (K ក, Shift+J ញ, AltGr+E ឯ), a
- *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch
- *   layout keys (Mac)  ⌘⇧Space switches; Option+O types ឱ, Option+A (no NiDA third level) nothing; Option+1 stays
- *                   the pick shortcut
+ *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch;
+ *                   back in Sing Khmer, Alt+→ → → ← and a mark insert suggestion 3, the page stays (no Back / Forward);
+ *                   the choice is used up (same Latin again: Enter = #1), AltGr+→ is not taken, a typo + Backspace +
+ *                   Alt+→ + mark puts a word in before the mark
+ *   layout keys (Mac)  ⌘⇧Space switches; Option+O types ឱ, Option+A (no NiDA third level) nothing, Option+1 / 2
+ *                   NiDA's ZWNJ / @
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
@@ -636,7 +640,7 @@ async function main() {
 
     await check('help (Windows)', async () => {
       const hint = await pc.locator('#sing-hint').innerText();
-      if (!/Alt\s*\+\s*1/.test(hint) || !hint.includes('Enter')) fail(`hint: ${hint}`);
+      if (!/Alt\s*\+\s*←/.test(hint) || !/Alt\s*\+\s*→/.test(hint) || !hint.includes('Enter')) fail(`hint: ${hint}`);
       if ((await pc.locator('#kbd-toggle').getAttribute('aria-keyshortcuts')) !== 'Control+K') fail('aria-keyshortcuts');
       await pc.locator('#kbd-toggle').focus(); // out of the field, on a control
       await pc.keyboard.press('?');
@@ -735,8 +739,48 @@ async function main() {
       await pcSing.press('a'); // Latin again, into the field
       if ((await pcSing.inputValue()) !== 'a') fail(`Sing after Khmer: "${await pcSing.inputValue()}"`);
       await pcSing.press('Backspace');
+      // Alt+→ → → ← chooses suggestion 3, a mark inserts it (then the mark); the page stays (not Back / Forward)
       await clearText(pc);
-      return { text, tip };
+      await pcSing.focus();
+      await pcSing.pressSequentially('nh tv psar', { delay: 70 });
+      await pc.waitForFunction((x) => document.getElementById('top5')?.dataset.for === x, 'nh tv psar', { timeout: 20_000 });
+      const items = await pc.locator('#top5 .chip:not(.keep) .txt').allTextContents();
+      const url = pc.url();
+      for (let i = 0; i < 3; i++) await pc.keyboard.press('Alt+ArrowRight'); // #2, #3, #4
+      await pc.keyboard.press('Alt+ArrowLeft'); // back to #3
+      await pcSing.press('.');
+      const picked = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (items.length < 3 || picked !== `${items[2]}.` || pc.url() !== url) fail(`Alt+→ ×3, ←, ".": "${picked}" (items ${items.join(' ')}), url ${pc.url()}`);
+      // a choice is used up: the same Latin again has no ring and Enter inserts the #1; AltGr (Ctrl + Alt) + → is not taken
+      const topFor = (x) => pc.waitForFunction((t) => document.getElementById('top5')?.dataset.for === t, x, { timeout: 20_000 });
+      await clearText(pc);
+      await pcSing.focus();
+      await pcSing.pressSequentially('nh tv psar', { delay: 70 });
+      await topFor('nh tv psar');
+      const ringBefore = await pc.locator('#top5 .chip[data-chosen]').count();
+      const altGrTaken = await pcSing.evaluate((e) => !e.dispatchEvent(new KeyboardEvent('keydown',
+        { key: 'ArrowRight', code: 'ArrowRight', ctrlKey: true, altKey: true, bubbles: true, cancelable: true })));
+      const ringAltGr = await pc.locator('#top5 .chip[data-chosen]').count();
+      await pcSing.press('Enter');
+      const again = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (ringBefore || altGrTaken || ringAltGr || again !== items[0]) {
+        fail(`after a used choice: ring ${ringBefore}, AltGr+→ taken ${altGrTaken} (ring ${ringAltGr}), Enter gave "${again}"`);
+      }
+      // a typo and Backspace, then Alt+→ and a mark: a word goes in first, then the mark (never the mark alone)
+      await clearText(pc);
+      await pcSing.focus();
+      await pcSing.pressSequentially('nh tv psar', { delay: 70 });
+      await topFor('nh tv psar');
+      await pcSing.press('x');
+      await pcSing.press('Backspace');
+      await pc.keyboard.press('Alt+ArrowRight');
+      await pcSing.press('.');
+      await pc.waitForFunction(() => document.getElementById('sing').value === '' && (document.getElementById('result').dataset.text ?? '').endsWith('.'),
+        null, { timeout: 10_000 }).catch(() => {});
+      const typo = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (!/^[ក-៿]+\.$/.test(typo)) fail(`typo, Backspace, Alt+→, ".": "${typo}"`);
+      await clearText(pc);
+      return { text, tip, picked, typo };
     });
 
     await check('help (Mac)', async () => {
@@ -774,12 +818,20 @@ async function main() {
       await ms.focus();
       await ms.pressSequentially('nh tv psar', { delay: 70 });
       await mac.waitForFunction((x) => document.getElementById('top5')?.dataset.for === x, 'nh tv psar', { timeout: 20_000 });
-      // Option+1 on a Mac: e.key is "¡", the physical key is Digit1
-      const prevented = await ms.evaluate((e) => !e.dispatchEvent(new KeyboardEvent('keydown', { key: '¡', code: 'Digit1', altKey: true, bubbles: true, cancelable: true })));
+      // Option+→ chooses the next suggestion (an accent ring on it), Enter inserts the chosen one
+      const items = await mac.locator('#top5 .chip:not(.keep) .txt').allTextContents();
+      await mac.keyboard.press('Alt+ArrowRight');
+      const chosen = await mac.locator('#top5 .chip[data-chosen] .txt').textContent().catch(() => null);
+      const ring = await mac.locator('#top5 .chip[data-chosen]').evaluate((b) => getComputedStyle(b).outlineStyle).catch(() => null);
+      if (items.length < 2 || chosen !== items[1] || ring !== 'solid') fail(`Option+→: chosen "${chosen}" (items ${items.join(' ')}), ring ${ring}`);
+      await mac.keyboard.press('Enter');
       const text = await mac.locator('#result').evaluate((e) => e.dataset.text);
-      if (!prevented || text !== KHMER) fail(`Option+1: prevented ${prevented}, text "${text}"`);
+      if (text !== items[1]) fail(`Enter after Option+→: "${text}", want "${items[1]}"`);
+      // no suggestions on screen: Option+← is not taken (the system moves word by word)
+      const free = await ms.evaluate((e) => e.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', code: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true })));
+      if (!free) fail('Option+← taken with no suggestions on screen');
       await mac.close();
-      return { hint, optionOne: text };
+      return { hint, chosen: text };
     });
     await check('layout keys (Mac)', async () => {
       const mac = await desk.newPage();
@@ -795,9 +847,10 @@ async function main() {
       if ((await mac.locator('#kbd-layout').getAttribute('aria-keyshortcuts')) !== 'Meta+Shift+Space') fail('chip aria-keyshortcuts');
       await mac.keyboard.press('Alt+KeyO'); // Option: the third level, ឱ
       await mac.keyboard.press('Alt+KeyA'); // NiDA has no third level on A: nothing typed (not the Mac's "å")
-      await mac.keyboard.press('Alt+Digit1'); // Option+1 stays "pick suggestion 1": nothing typed
+      await mac.keyboard.press('Alt+Digit1'); // the digits' third level too: ZWNJ, @
+      await mac.keyboard.press('Alt+Digit2');
       const text = await mac.locator('#result').evaluate((e) => e.dataset.text);
-      if (text !== 'ឱ' || (await ms.inputValue()) !== '') fail(`Option+O, Option+A, Option+1: "${text}", field "${await ms.inputValue()}"`);
+      if (text !== 'ឱ\u200c@' || (await ms.inputValue()) !== '') fail(`Option+O, A, 1, 2: ${JSON.stringify(text)}, field "${await ms.inputValue()}"`);
       await mac.keyboard.press('Meta+Shift+Space');
       await mac.keyboard.press('Meta+Shift+Space');
       if ((await layoutState(mac)).id !== 'sing-qwerty') fail('⌘⇧Space twice more did not come back to Sing Khmer');
