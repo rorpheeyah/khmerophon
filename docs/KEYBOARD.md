@@ -199,8 +199,15 @@ ranges of its script. `KeyboardCore.physicalText(e)` returns:
   Option on a Mac, on every key, digits too (Option / AltGr + 1…5 = ZWNJ @ ៑ $ €). Choosing a suggestion moved to Alt /
   Option + ← → (owner, 2026-12-02), so nothing else claims those keys.
 
-Not checked on hardware: Option + E, I, U, N and ` are dead keys on a US Mac; the keydown is cancelled, but whether
-macOS still starts a composition needs a real Mac keyboard (headless tests send key events, not the system's).
+Not checked on hardware (headless tests send key events, not the system's, and never trigger browser shortcuts):
+- Option + E, I, U, N and ` are dead keys on a US Mac; the keydown is cancelled, but whether macOS still starts a
+  composition needs a real Mac keyboard.
+- Alt + ← on Windows and Linux: while no suggestion chips show, the page leaves it alone, so the browser goes Back:
+  to an earlier view of this page (Parity check, Licences: the text is kept) or off the page (the text lives only in
+  memory and is lost); while chips show, the page cancels it to choose a suggestion. That the cancel really stops
+  Back, and that Alt + ← with no chips reaches the browser, needs a real Windows or Linux browser.
+- Firefox on a Mac reports every Option press as AltGr: Option + ← → and the Khmer third level are written for that
+  (the AltGr check applies off the Mac only), but e2e runs Chromium only.
 
 So a US, French or Dvorak keyboard types NiDA by position, and a system Khmer layout keeps working. Sing Khmer and
 English have no table: the browser types the system's letters.
@@ -314,6 +321,7 @@ of the page's tokens (docs/DESIGN.md).
 | Phones | while shown the field has `inputmode="none"`, so the phone's own keyboard stays down; hiding it gives the field back `inputmode="text"` |
 | Real keys | pressed in the field, they light their on-screen key; Shift and Caps Lock show the shift layer; in Khmer they type NiDA (§3.3) |
 | Shortcut keys | Mac (⌘ ⌥, Return, Delete) or Windows & Linux (Ctrl Alt, Enter, Backspace): detected from `navigator.userAgentData.platform`, then `navigator.platform`, then the user agent. The help can show the other platform's keys to compare (a view only: nothing saved, the shortcuts stay this device's). Alt / Option + ← → choose a suggestion (the chosen chip gets an accent ring and is read out as "2 of 6: …"; Enter or a mark inserts it; a new list, a stale one or an insert drops the choice, and a choice the model can no longer give falls back to the #1), taken while the suggestion row shows chips (fresh or not: on Windows Alt + ← is Back), so word-by-word moves (Mac) and Back / Forward keep working when there is no row; they replaced Alt+1…5 (owner, 2026-12-02) so Option / AltGr + 1…5 type NiDA's third level in Khmer. The help lists the layout switch and the Khmer third level (⌥ / AltGr) |
+| Mac keyboard in Sing Khmer (since the Alt + ← → change) | Option + 1…5 type what macOS gives them (¡ ™ £ ¢ ∞ on the US layout; other layouts differ, e.g. # on a UK Mac's Option + 3) into the Sing field, so the model gets them too; before, they picked a suggestion and typed nothing. Whether they should type nothing in Sing Khmer is owner decision K7 (`docs/PLAN.md`). Option + ← → choose a suggestion while the row shows chips, which is almost always while the field has text (the "keep as typed" chip is there), so they no longer move the caret word by word then; Option + Shift + ← → still select word by word |
 
 In Sing Khmer the keys' actions go to `TypingView.keyText / keyBackspace / keyEnter`: the same rules as the real key
 (`, . ? " !` and Enter insert the #1, or the one chosen with Alt / Option + ← →, Space in an empty field goes into the text, Backspace in an empty field deletes
