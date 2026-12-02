@@ -1,0 +1,97 @@
+/* The media panel in place of the keys (docs/KEYBOARD.md §8), with the keyboard's skin tokens (--kb-*), so a skin
+   restyles it too. At least --kb-media-min-height tall (the keys' height when that is more): room for a few rows. */
+
+.kb {
+  --kb-media-min-height: 256px;
+  --kb-emoji-size: 26px;
+  --kb-emoji-cell: var(--kb-key-height);
+  --kb-emoji-font: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", "Segoe UI Symbol", sans-serif;
+}
+
+.kb-media {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kb-gap);
+  height: max(var(--kb-media-min-height), var(--kb-keys-height, 0px));
+  min-height: 0;
+}
+.kb-media[hidden] { display: none; }
+.kb-media-body { flex: 1 1 auto; min-height: 0; display: flex; }
+.kb-media-tab { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
+.kb-media-tab[hidden] { display: none; }
+
+.kb-media-bar { display: flex; flex: none; align-items: stretch; gap: var(--kb-gap); height: var(--kb-key-height); }
+.kb-media-tabs { display: flex; gap: var(--kb-gap); min-width: 0; }
+.kb-media-spacer { flex: 1 1 auto; }
+.kb-media-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--kb-key-height) * 1.5);
+  margin: 0;
+  padding: 0 var(--space-3);
+  background: var(--kb-mod-bg);
+  color: var(--kb-mod-fg);
+  border: var(--border-width) solid var(--kb-key-border);
+  border-radius: var(--kb-key-radius);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+.kb-media-btn:active { background: var(--kb-active-bg); color: var(--kb-active-fg); border-color: var(--kb-active-border); }
+.kb-media-tab-btn[aria-selected="true"] { background: var(--kb-on-bg); color: var(--kb-on-fg); border-color: var(--kb-on-border); }
+.kb-media-backspace .kb-glyph { width: var(--kb-glyph-size); height: var(--kb-glyph-size); stroke-width: var(--icon-stroke); }
+.kb-media-note { margin: auto; padding: var(--space-3); color: var(--color-text-secondary); font-size: var(--text-body); text-align: center; }
+
+/* emoji: the categories in a strip that scrolls sideways, the emoji in a grid that scrolls down */
+.emoji { display: flex; flex-direction: column; gap: var(--kb-gap); flex: 1 1 auto; min-width: 0; min-height: 0; }
+.emoji-cats { position: relative; display: flex; flex: none; gap: 2px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.emoji-cats::-webkit-scrollbar { display: none; }
+.emoji-cat {
+  flex: 1 1 0;
+  min-width: 30px; /* the 10 tabs fit a 375 px phone; narrower, the strip scrolls */
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--kb-key-radius);
+  font-family: var(--kb-emoji-font);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.emoji-cat[aria-selected="true"] { background: var(--kb-on-bg); border-color: var(--kb-on-border); }
+.emoji-grid {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(auto-fill, minmax(var(--kb-emoji-cell), 1fr));
+  grid-auto-rows: var(--kb-emoji-cell);
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.emoji-key {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--kb-key-radius);
+  font-family: var(--kb-emoji-font);
+  font-size: var(--kb-emoji-size);
+  line-height: 1;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .emoji-key:hover, .emoji-cat:hover { background: var(--color-hover); }
+}
+.emoji-key:active { background: var(--kb-active-bg); }
+@media (forced-colors: active) {
+  .emoji-cat[aria-selected="true"], .kb-media-tab-btn[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

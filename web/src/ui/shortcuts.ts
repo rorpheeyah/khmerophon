@@ -47,6 +47,11 @@ export const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
     title: 'Page',
     items: [
       { combos: [['mod', 'k']], does: 'Show or hide the on-screen keyboard' },
+      {
+        combos: [['mod', 'shift', 'Space']], does: 'Next layout: Sing Khmer, Khmer (NiDA), English',
+        where: 'the system\'s own switch (⌃Space on a Mac, Win+Space on Windows) stays the system\'s',
+      },
+      { combos: [['altgr']], does: 'Khmer (NiDA): the third level of a key (ឯ ឱ ៖ ៈ …)', where: 'held with the key' },
       { combos: [['?'], ['mod', '/']], join: 'or', does: 'Show these shortcuts', where: '? outside a text field' },
       { combos: [['[']], does: 'Collapse or expand the side rail', where: 'wide screens, outside a text field' },
       { combos: [['Escape']], does: 'Close this help' },
@@ -55,6 +60,8 @@ export const SHORTCUT_GROUPS: { title: string; items: Shortcut[] }[] = [
 ];
 
 export const KEYBOARD_SHORTCUT: KeyToken[] = ['mod', 'k'];
+/** next layout; not ⌃Space / Ctrl+Space, Win+Space or ⌃⌥Space: the systems' own input-source switches */
+export const LAYOUT_SHORTCUT: KeyToken[] = ['mod', 'shift', 'Space'];
 
 // ---- Kbd ------------------------------------------------------------------------------------------------------------
 /** One key cap; a symbol carries its name for screen readers. */

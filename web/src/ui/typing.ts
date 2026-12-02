@@ -4,14 +4,21 @@
  * onto them and draws. A key of the on-screen keyboard (keyText / keyBackspace / keyEnter) takes the same path as
  * the same key on the real keyboard.
  *
+ * Layouts (docs/KEYBOARD.md §3.4): in Sing Khmer the keys feed the model (this view is the KeyTarget); in Khmer and
+ * English they type straight into the text, no model (DirectTarget), and so do the real keys and a phone's own
+ * keyboard: the field stays empty and every character goes into the text. Switching away from Sing Khmer puts the
+ * Latin still typed in first, as its #1. A word-suggestion hook (keyboard/suggest.ts) is asked after each direct key.
+ *
  * Typed text is only ever put into the page with textContent (never as HTML) and never sent anywhere.
  */
 import type { EngineSettings } from '../engine/settings';
+import type { Layout } from '../keyboard/core';
+import { lastWord, wordSuggester } from '../keyboard/suggest';
 import '../styles/typing.css';
 import { Composer, dropLast, PUNCT } from './composer';
 import { $, copyText } from './dom';
 import { swapIcon } from './icon-dom';
-import { OnScreenKeyboard, type KeyTarget } from './onscreen';
+import { OnScreenKeyboard, type KeyRouting, type KeyTarget } from './onscreen';
 import { keys, renderKeyHints, ShortcutHelp } from './shortcuts';
 
 export interface TypingElements {
@@ -38,7 +45,39 @@ export function typingElements(): TypingElements {
 
 const ms = (x: number): string => `${x < 10 ? x.toFixed(1) : x.toFixed(0)} ms`;
 
-export class TypingView implements KeyTarget {
+const PICTOGRAPHIC = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+let graphemes: Intl.Segmenter | null = null;
+
+/**
+ * Code points Backspace deletes at the end of `text`: a whole emoji (a ZWJ sequence, a flag, a keycap), else one
+ * (a Khmer cluster is typed a code point at a time, so it is deleted that way too).
+ */
+export function deleteCount(text: string): number {
+  graphemes ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  let last = '';
+  for (const g of graphemes.segment(text.slice(-48))) last = g.segment;
+  return PICTOGRAPHIC.test(last) ? Math.max(1, [...last].length) : 1;
+}
+
+/** Khmer and English keys: straight into the text, no model (the field stays empty). */
+class DirectTarget implements KeyTarget {
+  private readonly view: TypingView;
+  constructor(view: TypingView) { this.view = view; }
+  keyText(text: string): void { this.view.insert(text); }
+  keyBackspace(): void { this.view.keyBackspace(); }
+  keyEnter(): void { this.view.keyEnter(); }
+  insert(text: string): void { this.view.insert(text); }
+}
+
+/** Word suggestions in a direct layout (from a registered WordSuggester; none ship yet). */
+interface WordList {
+  /** the text they belong to, the word they replace */
+  forText: string;
+  word: string;
+  items: readonly string[];
+}
+
+export class TypingView implements KeyTarget, KeyRouting {
   private readonly el: TypingElements;
   private readonly settings: () => EngineSettings;
   composer!: Composer;
@@ -49,6 +88,16 @@ export class TypingView implements KeyTarget {
   private refocus = false;
   keyboard!: OnScreenKeyboard;
   help!: ShortcutHelp;
+  /** null: Sing Khmer (keys feed the model); else the language of a layout typing straight into the text */
+  private direct: string | null = null;
+  private readonly directTarget = new DirectTarget(this);
+  private words: WordList | null = null;
+  private dropComposition = false;
+  /** while > 0, render() only notes that it is due (one draw for several composer changes in one key) */
+  private holdRender = 0;
+  private renderDue = false;
+  private fieldLabel: HTMLElement | null = null;
+  private fieldMeta: HTMLElement | null = null;
 
   constructor(el: TypingElements, settings: () => EngineSettings) {
     this.el = el;
@@ -59,11 +108,16 @@ export class TypingView implements KeyTarget {
     this.composer = composer;
     const { sing } = this.el;
     sing.addEventListener('compositionstart', () => { this.composing = true; });
-    sing.addEventListener('compositionend', () => { this.composing = false; this.fromInput(); });
+    sing.addEventListener('compositionend', () => {
+      this.composing = false;
+      // the layout changed while composing: that Latin went in already (its #1), the field just empties
+      if (this.dropComposition) { this.dropComposition = false; sing.value = ''; this.render(); return; }
+      this.fromInput();
+    });
     sing.addEventListener('beforeinput', (e) => this.beforeInput(e));
     sing.addEventListener('keydown', (e) => this.keyDown(e));
     sing.addEventListener('input', () => {
-      if (this.composing) composer.input(sing.value); // a phone keyboard's word in progress: as is
+      if (this.composing) { if (this.direct === null) composer.input(sing.value); } // a phone keyboard's word in progress: as is
       else this.fromInput();
     });
 
@@ -75,7 +129,8 @@ export class TypingView implements KeyTarget {
     this.el.top5.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button');
       if (!b || b.disabled) return;
-      if (b.dataset['keep'] !== undefined) composer.keepLatin();
+      if (b.dataset['word'] !== undefined) this.pickWord(Number(b.dataset['word']));
+      else if (b.dataset['keep'] !== undefined) composer.keepLatin();
       else composer.pick(Number(b.dataset['i']));
       this.afterTap(e);
     });
@@ -90,8 +145,92 @@ export class TypingView implements KeyTarget {
     });
 
     this.help = new ShortcutHelp();
+    this.fieldLabel = document.querySelector<HTMLElement>('label[for="sing"]');
+    this.fieldMeta = this.fieldLabel?.nextElementSibling instanceof HTMLElement ? this.fieldLabel.nextElementSibling : null;
     this.keyboard = new OnScreenKeyboard({ host: $('kbd'), toggle: $('kbd-toggle'), field: sing }, this);
     keys.watch((p) => renderKeyHints(this.el.hint, p));
+  }
+
+  // ---- layouts: where the keys go ------------------------------------------------------------------------------
+  targetFor(layout: Layout): KeyTarget {
+    return layout.lang === 'km-Latn' ? this : this.directTarget;
+  }
+
+  layoutChanged(layout: Layout): void {
+    const direct = layout.lang === 'km-Latn' ? null : layout.lang;
+    const { sing } = this.el;
+    // out of Sing Khmer: the Latin still typed goes in as its #1 (like Enter), the field is the direct one's now
+    if (direct !== null && this.direct === null && this.composer.buffer.length > 0) {
+      this.composer.commitBest('');
+      if (this.composing) this.dropComposition = true;
+    }
+    this.direct = direct;
+    this.words = null;
+    sing.placeholder = direct === null ? 'Type Sing Khmer, e.g. nh tv psar' : 'Straight into the text';
+    if (direct === null) sing.removeAttribute('lang');
+    else sing.lang = direct;
+    if (this.fieldLabel) this.fieldLabel.textContent = layout.name;
+    if (this.fieldMeta) this.fieldMeta.textContent = direct === null ? 'type here, in Latin letters' : 'no model: straight into the text';
+    this.el.hint.hidden = direct !== null; // its rules (marks insert the #1, Alt+1…5) are Sing Khmer's
+    document.body.dataset['typing'] = direct === null ? 'sing' : 'direct';
+    this.render();
+  }
+
+  /** Text straight into the text (a Khmer or English key, an emoji). In Sing Khmer the Latin's #1 goes in first. */
+  insert(text: string): void {
+    this.focusField();
+    if (this.composing || text.length === 0) return;
+    this.batch(() => this.composer.commitBest(text)); // nothing typed in the field: the text as it is
+    this.suggestWords();
+  }
+
+  /** Run composer changes and draw once after them (the composer draws on each change). */
+  private batch(fn: () => void): void {
+    this.holdRender++;
+    try {
+      fn();
+    } finally {
+      this.holdRender--;
+    }
+    if (this.holdRender === 0 && this.renderDue) {
+      this.renderDue = false;
+      this.render();
+    }
+  }
+
+  /** Backspace with nothing in the field: from the text, a whole emoji or one code point. */
+  private deleteBack(): void {
+    const c = this.composer;
+    const n = c.busy ? 1 : deleteCount(c.committed);
+    this.batch(() => { for (let i = 0; i < n; i++) c.backspace(); });
+    this.suggestWords();
+  }
+
+  /** Ask the language's word suggester (if any) about the word before the caret; draw its answer if still current. */
+  private suggestWords(): void {
+    const lang = this.direct;
+    const s = lang === null ? null : wordSuggester(lang);
+    const had = this.words !== null;
+    this.words = null;
+    const text = this.composer.committed;
+    const word = s && lang !== null && !this.composer.busy ? lastWord(text, lang) : '';
+    if (s && word) {
+      void Promise.resolve(s.suggest(word, text, 5)).then((items) => {
+        if (this.direct !== lang || this.composer.committed !== text || items.length === 0) return;
+        this.words = { forText: text, word, items: items.slice(0, 5) };
+        this.render();
+      }, () => { /* a suggester that fails shows nothing */ });
+    }
+    if (had) this.render();
+  }
+
+  private pickWord(i: number): void {
+    const w = this.words;
+    const item = w?.items[i];
+    if (!w || item === undefined || this.composer.busy || this.composer.committed !== w.forText) return;
+    this.words = null;
+    for (let n = [...w.word].length; n > 0; n--) this.composer.backspace();
+    this.composer.literal(item);
   }
 
   // ---- keys of the on-screen keyboard: the same rules as the real keys ------------------------------------
@@ -103,6 +242,7 @@ export class TypingView implements KeyTarget {
 
   /** A character key: the rule a real key would meet (beforeinput), else typed at the caret (input). */
   keyText(text: string): void {
+    if (this.direct !== null) { this.insert(text); return; }
     const sing = this.focusField();
     if (this.composing || this.rule(text)) return;
     // execCommand types like a key (selection replaced, caret after it, undo kept) and fires input
@@ -116,7 +256,7 @@ export class TypingView implements KeyTarget {
   keyBackspace(): void {
     const sing = this.focusField();
     if (this.composing) return;
-    if (sing.value.length === 0) { this.composer.backspace(); return; }
+    if (sing.value.length === 0) { this.deleteBack(); return; }
     if (!document.execCommand('delete', false)) {
       const { selectionStart: a, selectionEnd: b, value } = sing;
       if (a !== b) sing.setRangeText('', a, b, 'end');
@@ -127,7 +267,9 @@ export class TypingView implements KeyTarget {
 
   keyEnter(): void {
     this.focusField();
-    if (!this.composing) this.composer.enter();
+    if (this.composing) return;
+    this.composer.enter();
+    this.suggestWords();
   }
 
   /** Back to the input after a tap, or after Enter / Space on a focused chip (detail 0: no pointer). */
@@ -146,6 +288,12 @@ export class TypingView implements KeyTarget {
 
   private beforeInput(e: InputEvent): void {
     if (e.isComposing || this.composing) return;
+    if (this.direct !== null) {
+      // a real key or a phone keyboard in Khmer / English: the character goes into the text, not the field
+      if (e.inputType === 'insertText' && e.data !== null) { e.preventDefault(); this.insert(e.data); }
+      else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { e.preventDefault(); this.keyEnter(); }
+      return;
+    }
     if (e.inputType === 'insertText' && e.data !== null) {
       if (this.rule(e.data)) e.preventDefault();
     } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
@@ -158,7 +306,7 @@ export class TypingView implements KeyTarget {
     if (e.isComposing || this.composing || e.keyCode === 229) return;
     const c = this.composer;
     if (e.key === 'Enter') { e.preventDefault(); c.enter(); return; }
-    if (e.key === 'Backspace' && this.el.sing.value.length === 0) { e.preventDefault(); c.backspace(); return; }
+    if (e.key === 'Backspace' && this.el.sing.value.length === 0) { e.preventDefault(); this.deleteBack(); return; }
     if (e.altKey && !e.ctrlKey && !e.metaKey) {
       // by the physical key (e.code): on a Mac, Option+1 types "¡" (e.key), and other layouts differ too
       const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
@@ -169,6 +317,11 @@ export class TypingView implements KeyTarget {
   /** The input changed: marks, new lines or a leading space (paste, phone keyboards) go through the rules. */
   private fromInput(): void {
     const v = this.el.sing.value;
+    if (this.direct !== null) {
+      // pasted, or a phone keyboard's finished word: into the text as it is, the field empty again
+      if (v.length > 0) { this.el.sing.value = ''; this.insert(v.replaceAll('\r', '')); }
+      return;
+    }
     if (/[,.?"!\n\r]/.test(v) || (this.composer.buffer.length === 0 && v.startsWith(' '))) this.composer.typeText(v);
     else this.composer.input(v);
   }
@@ -188,6 +341,7 @@ export class TypingView implements KeyTarget {
 
   // ---- drawing ------------------------------------------------------------------------------------
   render(): void {
+    if (this.holdRender > 0) { this.renderDue = true; return; }
     const c = this.composer;
     const { sing } = this.el;
     if (!this.composing && sing.value !== c.buffer) {
@@ -241,20 +395,49 @@ export class TypingView implements KeyTarget {
     const fresh = c.live !== null && c.live.forText === c.buffer && !c.busy;
     let text = '';
     let placeholder = '';
-    if (c.failed) placeholder = 'Basic mode: the model did not load, Latin goes in as typed';
+    if (this.direct !== null) { placeholder = 'No model: these keys type as they are'; this.lastBest = ''; }
+    else if (c.failed) placeholder = 'Basic mode: the model did not load, Latin goes in as typed';
     else if (c.buffer.trim().length === 0) { placeholder = c.ready ? 'Type Sing Khmer below' : 'Loading model…'; this.lastBest = ''; }
     else if (fresh) text = this.lastBest = c.live!.items[0] ?? '';
     else if (!c.ready) placeholder = 'Loading model…';
     else text = this.lastBest; // the previous #1, dimmed until the new one arrives
     b.classList.toggle('placeholder', text.length === 0);
     b.classList.toggle('stale', text.length > 0 && !fresh);
-    b.disabled = !fresh;
+    b.disabled = !fresh || this.direct !== null;
     b.lang = text ? 'km' : 'en';
-    b.textContent = text || placeholder;
+    if (b.textContent !== (text || placeholder)) b.textContent = text || placeholder;
     b.dataset['for'] = fresh ? c.live!.forText : '';
     // short: the row never wraps (it would move the field while typing); a #1 from the top-5 has the top-5's time
     this.el.bestMeta.textContent = fresh ? (c.live!.kind === 'top5' ? '#1 from top-5' : `#1 greedy ${ms(c.live!.ms)}`)
       : c.buffer.trim() && c.ready ? '#1 computing…' : '';
+  }
+
+  /** A direct layout's suggestion row: the word suggester's words (none ship yet), else a line saying so. */
+  private renderWords(): void {
+    const w = this.words?.forText === this.composer.committed ? this.words : null;
+    const items = (w?.items ?? []).map((t, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = i === 0 ? 'chip first' : 'chip';
+      b.dataset['word'] = String(i);
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.lang = this.direct ?? 'und';
+      txt.textContent = t;
+      b.append(txt);
+      const li = document.createElement('li');
+      li.append(b);
+      return li;
+    });
+    // no DOM write when nothing changed: this runs on every key
+    const { top5, top5Meta, bestMeta } = this.el;
+    if (items.length > 0 || top5.childElementCount > 0) top5.replaceChildren(...items);
+    if (top5.classList.contains('stale')) top5.classList.remove('stale');
+    if (top5.dataset['for'] !== '') top5.dataset['for'] = '';
+    if (top5Meta.textContent !== '') top5Meta.textContent = '';
+    if (bestMeta.textContent !== '') bestMeta.textContent = '';
+    const hint = 'No word suggestions for these keys yet.';
+    if (this.el.top5Hint.textContent !== hint) this.el.top5Hint.textContent = hint;
   }
 
   private renderTop5(): void {
@@ -263,6 +446,10 @@ export class TypingView implements KeyTarget {
     const list = c.top5;
     const fresh = list !== null && list.forText === c.buffer && !c.busy;
     const items: HTMLLIElement[] = [];
+    if (this.direct !== null) {
+      this.renderWords();
+      return;
+    }
     if (list && c.buffer.trim()) {
       list.items.forEach((t, i) => {
         const b = document.createElement('button');

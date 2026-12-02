@@ -21,6 +21,14 @@
  *   keyboard tap    phone: the on-screen keyboard is shown by default (inputmode none); tapping its keys types like
  *                   real keys (#1, a mark, backspace into the text, caret kept, focus stays, Shift once)
  *   keyboard toggle the button hides / shows it, the choice survives a reload
+ *   layouts         phone: the globe key switches Sing Khmer -> Khmer (NiDA) -> English (chip, label, stored id, kept
+ *                   after a reload); the Latin still typed goes in as its #1; Khmer rows fit 375 px (11 keys, 44 px,
+ *                   Kantumruy Pro >= 15 px); Khmer and English taps type straight into the text, no model
+ *   symbols + long press  symbol pages (Latin digits into the Sing field, Khmer digits into the text, the second page);
+ *                   a long press on ោ slides to ឲ, past the row's edge above the keyboard to ឳ; the globe's long
+ *                   press lists the layouts
+ *   emoji panel     its data loads only when the panel opens; an emoji after Latin puts the #1 in first; a flag is
+ *                   deleted whole; recents for this visit (nothing stored)
  *   desktop keys    desktop (Windows keys): hidden by default, Ctrl+K shows it, a held physical key and Shift light
  *                   their on-screen key and layer
  *   help (Windows)  "?" outside the field and Ctrl+/ in it open the shortcut help with Ctrl / Alt labels; "?" typed
@@ -29,6 +37,10 @@
  *                   key only where the layout has no Latin letter (Khmer)
  *   help (Mac)      Mac keys: ⌘K, ⌥ labels, Return; viewing the Windows list changes nothing (⌘K still works,
  *                   nothing stored); Option+1 (e.key "¡", e.code Digit1) picks suggestion 1
+ *   layout keys (Windows)  Ctrl+Shift+Space switches; in Khmer the US keys type NiDA (K ក, Shift+J ញ, AltGr+E ឯ), a
+ *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch
+ *   layout keys (Mac)  ⌘⇧Space switches; Option+O types ឱ, Option+A (no NiDA third level) nothing; Option+1 stays
+ *                   the pick shortcut
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
@@ -199,6 +211,33 @@ async function main() {
     lit: [...document.querySelectorAll('#kbd .kb-key[data-pressed]')].map((e) => e.dataset.key),
     focus: document.activeElement?.id ?? null,
   }));
+  /** The layout in use, as the page shows it. */
+  const layoutState = (p) => p.evaluate(() => ({
+    id: document.getElementById('kbd-layout')?.dataset.layout ?? null, keys: document.getElementById('kbd').dataset.layout ?? null,
+    chip: document.getElementById('kbd-layout')?.textContent ?? null,
+    label: document.querySelector('label[for="sing"]')?.textContent ?? null, stored: localStorage.getItem('khmerophon.layout'),
+    space: document.querySelector('#kbd .kb-page:not([hidden]) .kb-key[data-space] .kb-cap')?.textContent ?? null,
+  }));
+  /** Hold a key until its alternatives open, slide to item `pick` (default: stay), let go. */
+  const longPress = async (p, id, pick = null, shotName = null) => {
+    const box = await p.locator(`#kbd .kb-key[data-key="${id}"]`).boundingBox();
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await p.mouse.down();
+    await p.waitForSelector('#kbd .kb-popup', { timeout: 3000 }).catch(() => fail(`no popup on a long press of "${id}"`));
+    const items = await p.locator('#kbd .kb-popup .kb-alt').allTextContents();
+    if (pick !== null) {
+      const ib = await p.locator('#kbd .kb-popup .kb-alt').nth(pick).boundingBox();
+      await p.mouse.move(ib.x + ib.width / 2, ib.y + ib.height / 2, { steps: 5 });
+    }
+    const selected = await p.locator('#kbd .kb-popup .kb-alt[data-selected]').textContent();
+    if (shotName) {
+      out.screenshots.push(relative(web, join(args.shots, `${shotName}.png`)));
+      await p.screenshot({ path: join(args.shots, `${shotName}.png`) });
+    }
+    await p.mouse.up();
+    if (await p.locator('#kbd .kb-popup').count()) fail('the popup stayed after letting go');
+    return { items, selected };
+  };
   /** Pretend to be a Mac or a Windows PC (navigator.platform and userAgentData), before the page's scripts run. */
   const asPlatform = (p) => {
     const mac = p === 'mac';
@@ -390,6 +429,163 @@ async function main() {
       return st;
     });
 
+    await check('layouts', async () => {
+      await clearText(page);
+      let l = await layoutState(page);
+      if (l.id !== 'sing-qwerty' || l.chip !== 'Sing' || l.stored !== null || l.space !== 'Sing Khmer') fail(`start: ${JSON.stringify(l)}`);
+      // Sing Khmer typed, then the globe: the Latin goes in as its #1 (like Enter), the field is empty again
+      for (const ch of 'nh tv psar') await tapKey(page, keyId(ch));
+      await waitBest('nh tv psar');
+      await tapKey(page, 'layout');
+      l = await layoutState(page);
+      if (l.id !== 'khmer-nida' || l.keys !== l.id || l.chip !== 'ខ្មែរ' || l.label !== 'Khmer (NiDA)' || l.stored !== 'khmer-nida' || l.space !== 'ខ្មែរ') {
+        fail(`globe -> ${JSON.stringify(l)}`);
+      }
+      await page.waitForFunction((t) => document.getElementById('result').dataset.text === t, KHMER, { timeout: 10_000 })
+        .catch(async () => fail(`the switch did not put in the #1: "${await resultText()}"`));
+      if ((await sing.inputValue()) !== '') fail('field not empty after the switch');
+      // the phone rows: 11 keys, at least 44 px tall, inside the screen; Khmer labels in Kantumruy Pro, 15 px or more
+      const geo = await page.evaluate(() => {
+        const keys = [...document.querySelectorAll('#kbd .kb-page:not([hidden]) .kb-key')];
+        const k = document.querySelector('#kbd .kb-key[data-key="k"]');
+        const caps = [...document.querySelectorAll('#kbd .kb-page:not([hidden]) .kb-cap')].filter((c) => /[ក-៿]/.test(c.textContent));
+        return {
+          rows: [...document.querySelectorAll('#kbd .kb-page:not([hidden]) .kb-row')].map((r) => r.children.length).join(','),
+          minHeight: Math.min(...keys.map((e) => e.getBoundingClientRect().height)), keyWidth: k.getBoundingClientRect().width,
+          right: Math.max(...keys.map((e) => e.getBoundingClientRect().right)), viewport: innerWidth,
+          pageWidth: document.documentElement.scrollWidth,
+          minFont: Math.min(...caps.map((c) => parseFloat(getComputedStyle(c).fontSize))), font: getComputedStyle(k).fontFamily,
+        };
+      });
+      if (geo.rows !== '11,11,10,7' || geo.minHeight < 44 || geo.right > geo.viewport || geo.pageWidth > geo.viewport
+        || geo.minFont < 15 || !geo.font.includes('Kantumruy Pro')) fail(`Khmer phone rows: ${JSON.stringify(geo)}`);
+      // ខ្ញុំ = ខ ្ ញ ុ ំ: X, J, Shift J, U, Shift M; straight into the text, no model
+      await clearText(page);
+      for (const id of ['x', 'j', 'shift', 'j', 'u', 'shift', 'm']) await tapKey(page, id);
+      if ((await resultText()) !== 'ខ្ញុំ') fail(`Khmer taps: "${await resultText()}"`);
+      if ((await sing.inputValue()) !== '') fail('Khmer taps went into the field');
+      const best = await page.locator('#best').textContent();
+      if (hasKhmer(best)) fail(`a #1 in Khmer: "${best}"`);
+      await tapKey(page, 'backspace'); // one code point (ំ), the way it was typed
+      if ((await resultText()) !== 'ខ្ញុ') fail(`Khmer backspace: "${await resultText()}"`);
+      await tapKey(page, 'shift');
+      await tapKey(page, 'm');
+      await shot('phone-khmer-light', '.input-block');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await shot('phone-khmer-dark', '.input-block');
+      await page.emulateMedia({ colorScheme: 'light' });
+      // English: straight into the text as well; its marks are only marks
+      await tapKey(page, 'layout');
+      l = await layoutState(page);
+      if (l.id !== 'english-qwerty' || l.chip !== 'EN' || l.label !== 'English') fail(`globe -> ${JSON.stringify(l)}`);
+      for (const id of ['space', 'shift', 'h', 'i', 'period']) await tapKey(page, id);
+      if ((await resultText()) !== 'ខ្ញុំ Hi.') fail(`English taps: "${await resultText()}"`);
+      await shot('phone-english-light', '.input-block');
+      // the layout id (only that) is kept for the next visit
+      await page.reload({ waitUntil: 'load' });
+      await waitReady();
+      l = await layoutState(page);
+      if (l.id !== 'english-qwerty') fail(`after a reload: ${JSON.stringify(l)}`);
+      const stored = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+      if (Object.values(stored).some((v) => /Hi|ខ/.test(v ?? ''))) fail(`typed text in storage: ${JSON.stringify(stored)}`);
+      await tapKey(page, 'layout'); // back to Sing Khmer
+      if ((await layoutState(page)).id !== 'sing-qwerty') fail('globe from English does not go to Sing Khmer');
+      return { geo, stored };
+    });
+
+    await check('symbols + long press', async () => {
+      await clearText(page);
+      await tapKey(page, 'symbols');
+      let st = await kbState(page);
+      if (st.layer !== 'sym') fail(`?123: layer ${st.layer}`);
+      await tapKey(page, 'd1');
+      await tapKey(page, 'sym-2-1');
+      if ((await sing.inputValue()) !== '1@') fail(`Sing symbols go into the field: "${await sing.inputValue()}"`);
+      await tapKey(page, 'more');
+      st = await kbState(page);
+      const cap = await page.locator('#kbd .kb-key[data-key="d1"] .kb-cap').textContent();
+      if (st.layer !== 'sym2' || cap !== '~') fail(`=\\<: layer ${st.layer}, first key "${cap}"`);
+      await tapKey(page, 'sym-symbols');
+      if ((await kbState(page)).layer !== 'base') fail('ABC did not go back to the letters');
+      await clearText(page);
+      // Khmer: digits ១…០ and Khmer punctuation on the symbol page, into the text
+      await tapKey(page, 'layout');
+      await tapKey(page, 'symbols');
+      for (const id of ['d1', 'd0', 'sym-3-1']) await tapKey(page, id);
+      if ((await resultText()) !== '១០៖') fail(`Khmer symbols: "${await resultText()}"`);
+      await tapKey(page, 'sym-symbols');
+      // long press: ោ offers ឱ ឲ ឳ (NiDA's AltGr ឱ, and ឲ ឳ from the keys the phone rows leave out); slide to ឲ
+      const lp = await longPress(page, 'o', 1, 'phone-longpress-light');
+      if (lp.items.join(' ') !== 'ឱ ឲ ឳ' || lp.selected !== 'ឲ') fail(`long press ោ: ${JSON.stringify(lp)}`);
+      if ((await resultText()) !== '១០៖ឲ') fail(`after the long press: "${await resultText()}"`);
+      // past the row's right edge, above the keyboard: still a choice (the finger is held while its row is open)
+      const kbox = await page.locator('#kbd .kb-key[data-key="o"]').boundingBox();
+      await page.mouse.move(kbox.x + kbox.width / 2, kbox.y + kbox.height / 2);
+      await page.mouse.down();
+      await page.waitForSelector('#kbd .kb-popup', { timeout: 3000 });
+      const pb = await page.locator('#kbd .kb-popup').boundingBox();
+      const tray = await page.locator('#kbd').boundingBox();
+      const past = { x: Math.min(pb.x + pb.width + 12, 389), y: pb.y + pb.height / 2 };
+      await page.mouse.move(past.x, past.y, { steps: 5 });
+      const edgeSel = await page.locator('#kbd .kb-popup .kb-alt[data-selected]').textContent().catch(() => null);
+      await page.mouse.up();
+      if (!(past.y < tray.y) || edgeSel !== 'ឳ' || (await resultText()) !== '១០៖ឲឳ') {
+        fail(`past the row's edge: above the tray ${past.y < tray.y}, chosen ${edgeSel}, text "${await resultText()}"`);
+      }
+      // the globe's long press: every layout, the one in use chosen; slide to English
+      const g = await longPress(page, 'layout', 2);
+      if (g.items.join('|') !== 'Sing Khmer|Khmer (NiDA)|English' || g.selected !== 'English') fail(`globe long press: ${JSON.stringify(g)}`);
+      if ((await layoutState(page)).id !== 'english-qwerty') fail('the globe list did not switch');
+      // English e: accents on a long press, shift gives the capitals
+      const e = await longPress(page, 'e');
+      if (e.items[0] !== 'è' || e.selected !== 'è' || !(await resultText()).endsWith('è')) fail(`long press e: ${JSON.stringify(e)}`);
+      await tapKey(page, 'layout'); // English -> Sing Khmer
+      await clearText(page);
+      return { khmer: lp, globe: g.items };
+    });
+
+    await check('emoji panel', async () => {
+      const emojiRequests = () => requests.filter((r) => !r.sw && /emoji-data/.test(r.url)).length;
+      const before = emojiRequests();
+      await clearText(page);
+      for (const ch of 'nh tv psar') await tapKey(page, keyId(ch));
+      await waitBest('nh tv psar');
+      await tapKey(page, 'emoji');
+      await page.waitForSelector('#kbd .emoji-key', { timeout: 10_000 });
+      const after = emojiRequests();
+      if (before !== 0 || after < 1) fail(`emoji data requests: ${before} before the panel opened, ${after} after`);
+      const p = await page.evaluate(() => ({
+        keys: document.querySelector('#kbd .kb-keys').hidden, cats: document.querySelectorAll('#kbd .emoji-cat').length,
+        n: document.querySelectorAll('#kbd .emoji-key').length, font: getComputedStyle(document.querySelector('#kbd .emoji-key')).fontFamily,
+        height: document.querySelector('#kbd .kb-media').getBoundingClientRect().height,
+      }));
+      if (!p.keys || p.cats !== 10 || p.n < 100) fail(`panel: ${JSON.stringify(p)}`);
+      await page.locator('#kbd .emoji-key').first().tap(); // 😀 after Latin: the #1 goes in first, like a mark
+      await page.waitForFunction((t) => document.getElementById('result').dataset.text === t, `${KHMER}😀`, { timeout: 10_000 })
+        .catch(async () => fail(`emoji after Latin: "${await resultText()}"`));
+      await page.locator('#kbd .emoji-cat[data-cat="flags"]').tap();
+      await page.locator('#kbd .emoji-key[aria-label="flag: Cambodia"]').tap();
+      if ((await resultText()) !== `${KHMER}😀🇰🇭`) fail(`flag: "${await resultText()}"`);
+      await page.locator('#kbd .kb-media-backspace').tap(); // a flag is two code points: deleted whole
+      if ((await resultText()) !== `${KHMER}😀`) fail(`backspace after a flag: "${await resultText()}"`);
+      await page.locator('#kbd .emoji-key[aria-label="flag: Cambodia"]').tap();
+      await page.locator('#kbd .kb-media-abc').tap();
+      if (await page.locator('#kbd .kb-keys').isHidden()) fail('ABC did not bring the keys back');
+      await tapKey(page, 'emoji'); // opens on the recents: newest first, this visit only
+      const recent = await page.locator('#kbd .emoji-key').evaluateAll((b) => b.slice(0, 2).map((x) => x.textContent));
+      const tab = await page.locator('#kbd .emoji-cat[aria-selected="true"]').getAttribute('data-cat');
+      if (tab !== 'recent' || recent.join('') !== '🇰🇭😀') fail(`recents: tab ${tab}, ${recent.join(' ')}`);
+      await shot('phone-emoji-light', '.input-block');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await shot('phone-emoji-dark', '.input-block');
+      await page.emulateMedia({ colorScheme: 'light' });
+      const stored = await page.evaluate(() => Object.keys(localStorage).filter((k) => /emoji|recent/i.test(k) || /😀|🇰🇭/.test(localStorage.getItem(k) ?? '')));
+      if (stored.length) fail(`emoji stored: ${stored.join(', ')}`);
+      await page.locator('#kbd .kb-media-abc').tap();
+      await clearText(page);
+      return { panel: p, requests: after, recent };
+    });
+
     // desktop: a mouse, a physical keyboard; Windows keys first, then a Mac
     const desk = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light', serviceWorkers: 'block' });
     await watchContext(desk);
@@ -500,6 +696,49 @@ async function main() {
       return { hint, layouts };
     });
 
+    await check('layout keys (Windows)', async () => {
+      await pcSing.focus();
+      await clearText(pc);
+      await pcSing.focus();
+      await pc.keyboard.press('Control+Shift+Space');
+      let l = await layoutState(pc);
+      if (l.id !== 'khmer-nida' || l.stored !== 'khmer-nida' || l.chip !== 'ខ្មែរ') fail(`Ctrl+Shift+Space: ${JSON.stringify(l)}`);
+      await pcSing.press('k'); // US keys, NiDA out: K ក, Shift+J ញ, A ា
+      await pcSing.press('Shift+KeyJ');
+      await pcSing.press('a');
+      await pc.keyboard.press('Control+Alt+KeyE'); // AltGr (Windows sends Ctrl + Alt): the third level, ឯ
+      await pc.keyboard.insertText('ក'); // a system Khmer layout typed it itself: straight into the text
+      await pc.keyboard.down('x');
+      const st = await kbState(pc);
+      await pc.keyboard.up('x');
+      const text = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (text !== 'កញាឯកខ' || (await pcSing.inputValue()) !== '') fail(`physical Khmer: "${text}", field "${await pcSing.inputValue()}"`);
+      if (!st.lit.includes('x')) fail(`held X lights ${JSON.stringify(st.lit)}`);
+      await pcSing.press('Backspace');
+      if ((await pc.locator('#result').evaluate((e) => e.dataset.text)) !== 'កញាឯក') fail('Backspace in Khmer');
+      await pc.locator('#kbd-layout').hover();
+      await pc.waitForTimeout(700);
+      const tip = await pc.locator('#tooltip').textContent().catch(() => '');
+      if (!tip.includes('Khmer (NiDA)') || !tip.includes('Ctrl+Shift+Space')) fail(`chip tooltip: "${tip}"`);
+      await pc.locator('#help-open').click();
+      const t = await helpText(pc);
+      // innerText has each cap's screen-reader name too ("Ctrl Control + Shift + Space")
+      if (!/Ctrl\s*(?:Control\s*)?\+\s*Shift\s*\+\s*Space/.test(t) || !t.includes('AltGr') || !t.includes('Next layout')) {
+        fail(`the help does not list the layout keys: ${t.slice(t.indexOf('keyboard'), t.indexOf('Show these'))}`);
+      }
+      await pc.keyboard.press('Escape');
+      await pcSing.focus();
+      await pc.keyboard.press('Control+Shift+Space');
+      await pc.keyboard.press('Control+Shift+Space');
+      l = await layoutState(pc);
+      if (l.id !== 'sing-qwerty' || l.stored !== 'sing-qwerty') fail(`back to Sing Khmer: ${JSON.stringify(l)}`);
+      await pcSing.press('a'); // Latin again, into the field
+      if ((await pcSing.inputValue()) !== 'a') fail(`Sing after Khmer: "${await pcSing.inputValue()}"`);
+      await pcSing.press('Backspace');
+      await clearText(pc);
+      return { text, tip };
+    });
+
     await check('help (Mac)', async () => {
       const mac = await desk.newPage();
       watch(mac, 'index.html (desktop, Mac keys)');
@@ -541,6 +780,29 @@ async function main() {
       if (!prevented || text !== KHMER) fail(`Option+1: prevented ${prevented}, text "${text}"`);
       await mac.close();
       return { hint, optionOne: text };
+    });
+    await check('layout keys (Mac)', async () => {
+      const mac = await desk.newPage();
+      watch(mac, 'index.html (desktop, Mac keys, layouts)');
+      await mac.addInitScript(asPlatform, 'mac');
+      await mac.goto(siteUrl, { waitUntil: 'load' });
+      await mac.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
+      const ms = mac.locator('#sing');
+      await ms.focus();
+      await mac.keyboard.press('Meta+Shift+Space');
+      const l = await layoutState(mac);
+      if (l.id !== 'khmer-nida') fail(`⌘⇧Space: ${JSON.stringify(l)}`);
+      if ((await mac.locator('#kbd-layout').getAttribute('aria-keyshortcuts')) !== 'Meta+Shift+Space') fail('chip aria-keyshortcuts');
+      await mac.keyboard.press('Alt+KeyO'); // Option: the third level, ឱ
+      await mac.keyboard.press('Alt+KeyA'); // NiDA has no third level on A: nothing typed (not the Mac's "å")
+      await mac.keyboard.press('Alt+Digit1'); // Option+1 stays "pick suggestion 1": nothing typed
+      const text = await mac.locator('#result').evaluate((e) => e.dataset.text);
+      if (text !== 'ឱ' || (await ms.inputValue()) !== '') fail(`Option+O, Option+A, Option+1: "${text}", field "${await ms.inputValue()}"`);
+      await mac.keyboard.press('Meta+Shift+Space');
+      await mac.keyboard.press('Meta+Shift+Space');
+      if ((await layoutState(mac)).id !== 'sing-qwerty') fail('⌘⇧Space twice more did not come back to Sing Khmer');
+      await mac.close();
+      return { text };
     });
     await desk.close();
 

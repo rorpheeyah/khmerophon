@@ -204,6 +204,10 @@ status bar, `height: 100dvh`, main scrolls inside.
      label on the first hint line, its text flush with the field's right edge. A touch-only screen (`(hover: none)
      and (pointer: coarse)`) has no shortcut keys, so no Shortcuts button there (`?` and ⌘/ / Ctrl+/ still open the
      help with a hardware keyboard).
+     The label follows the keyboard layout (docs/KEYBOARD.md §3.4): `SING KHMER`, `KHMER (NIDA)` or `ENGLISH`; in
+     Khmer and English the meta reads "no model: straight into the text", the placeholder "Straight into the text",
+     the #1 slot "No model: these keys type as they are" and the Sing Khmer hints are hidden (their rules do not
+     apply).
   Order: the text flows up, like a chat composer: what you type (bottom, next to the keys), the choices above it,
   the document on top.
   The settings glance and the model and offline states live in the status bar, not in the workspace.
@@ -271,8 +275,19 @@ status bar, `height: 100dvh`, main scrolls inside.
   `--color-text-muted`), radius 2px; the textarea inside has no border, padding 6px 10px, `--text-body` (16px on a
   coarse pointer), accent caret. Focus = accent border + 1px accent ring on the box (field focus). Trailing inside
   it: the on-screen keyboard button (32px, 44px coarse; ghost; `keyboard` icon; `aria-pressed`; on = accent tint;
-  tooltip "Show / Hide the on-screen keyboard (⌘K / Ctrl+K)"). Other focusable things: 2px accent outline, 2px offset.
-- **On-screen keyboard:** docs/KEYBOARD.md §4 (headless core, a skin = `--kb-*` tokens; default `media-lab`).
+  tooltip "Show / Hide the on-screen keyboard (⌘K / Ctrl+K)"). Before it, the layout chip: the active layout's short
+  name ("Sing", "ខ្មែរ" in Kantumruy Pro 15px, "EN"), 12px / 600 Latin, same height, 1px `--color-border` outline so it
+  reads as a button on touch too; a click switches to the next layout; tooltip "Keyboard: Khmer (NiDA). Next: English
+  (⌘⇧Space)". Other focusable things: 2px accent outline, 2px offset.
+- **On-screen keyboard:** docs/KEYBOARD.md §4 (headless core, a skin = `--kb-*` tokens; default `media-lab`). Bottom
+  row on every layout: symbols (`?123`, `១២៣` in Khmer), globe, a mark, space (it shows the layout's name: the
+  indicator), a mark, emoji, Enter. Khmer keys: Kantumruy Pro 18px, space and symbol labels 15px. A key with long-press
+  alternatives has a 3px `--color-text-muted` dot in its top-right corner; the alternatives open in a row above the key
+  (`--color-surface-raised`, strong border, `--shadow-overlay`), the one under the finger lit like a pressed key.
+- **Media panel** (emoji, docs/KEYBOARD.md §8): in place of the keys, at least 256px tall (the page grows by the
+  difference on a phone); a category strip (emoji as icons, 36px, the chosen one accent tint), the grid (44px cells on
+  touch, 40px with a mouse, emoji 26px in the system's emoji font), a bottom bar with ABC, the provider tabs and
+  backspace (mod keys' colours).
 - **Shortcut help** (Kalofon Dialog): native modal `<dialog>`, 520px, `--color-surface-raised`, strong border, radius
   2px, `--shadow-overlay`, scrim; title 16/600 + ghost close (`x`); a segmented control Mac | Windows & Linux to view
   either list (opens on this device's, "this device: …" beside it; a view only, nothing saved or rebound; the chosen
