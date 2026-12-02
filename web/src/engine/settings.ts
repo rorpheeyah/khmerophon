@@ -1,17 +1,17 @@
-/** Engine settings. Defaults = the Android app (and tools/model/eval.py). */
+/** Engine settings (docs/ENGINE.md §1.4). The defaults are the upstream defaults (also tools/model/eval.py's). */
 export interface EngineSettings {
-  /** beam size of the top-k search (MiniModel.topK default: 5) */
+  /** beam size of the top-k search (upstream default 5) */
   beams: number;
-  /** candidates returned (MiniModel.topK default k = 5; LiveEngine.candidates uses 5) */
+  /** candidates returned (upstream default 5) */
   k: number;
-  /** words per chunk (LiveEngine default chunkWords = 6) */
+  /** words per chunk (upstream default 6; ENGINE.md C-1) */
   chunkWords: number;
   /**
    * Experiment, not in the app: never run the beam search. #1 is greedy, the candidate list is that one
    * greedy result, and finished chunks are also greedy. false = app behaviour.
    */
   greedyOnly: boolean;
-  /** typing pause before the top-k search runs (AkkharaIME.TOP5_DELAY_MS = 200) */
+  /** typing pause before the top-k search runs (upstream default 200 ms; docs/TYPING.md W-2) */
   top5DelayMs: number;
 }
 
@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS: Readonly<EngineSettings> = Object.freeze({
  */
 export const KV_TOP5_DELAY_MS = 0;
 
-/** Warm-up text of AkkharaIME.loadModel(): the first run is slower. */
+/** Warm-up text (upstream default; ENGINE.md §1.4, TYPING.md W-7): one #1 after a load, the first run is slower. */
 export const WARMUP_TEXT = 'nh jg tv sala rean';
 
 /**
