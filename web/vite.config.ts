@@ -15,7 +15,10 @@
  *  - web fonts: public/fonts/*.woff2 (+ licenses/), copied to dist/fonts/; style.css points at /fonts/...,
  *    which Vite prefixes with the base in the build
  *  - the built pages carry a Content-Security-Policy that only allows our own origin
- *  - dist/sw.js (offline): precaches every file of dist/, cache versioned by a hash of the build
+ *  - dist/sw.js (offline): precaches every file of dist/ except models/akkhara-mini-kv/ (the KV model loads only
+ *    when picked, PLAN M4), cache versioned by a hash of the build
+ *  - model pins (__KHMEROPHON_MODEL_PINS__, src/engine2/pins.ts): size and SHA-256 of every model file, from
+ *    scripts/get_model.sh and tools/model/kv.SHA256SUMS, checked by the new engine before any session is built
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -31,6 +34,43 @@ const evalDir = resolve(repo, 'docs/eval');
 const brandDir = resolve(repo, 'brand/icons/svg');
 /** ONNX Runtime's .wasm: its size goes into the bundle (the loading progress needs it when the server compresses). */
 const ortWasm = createRequire(import.meta.url).resolve('onnxruntime-web/ort-wasm-simd-threaded.wasm');
+
+/**
+ * Pins of the model files the new engine may load (docs/ENGINE.md S-1): hashes from the repository's pin files,
+ * never from model.json. A size is baked only when the file is in web/public/models/<id>/ with the pinned hash
+ * (then `inBuild`); otherwise the hash alone is checked and the model is reported as not in this build.
+ */
+function modelPins(): Record<string, unknown> {
+  const sha = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
+  const getModel = readFileSync(resolve(repo, 'scripts/get_model.sh'), 'utf8');
+  const original = Object.fromEntries([...getModel.matchAll(/^(\S+\.(?:onnx|json|tsv)) ([0-9a-f]{64})$/gm)]
+    .map((m) => [m[1]!, m[2]!]));
+  const kv = Object.fromEntries(readFileSync(resolve(repo, 'tools/model/kv.SHA256SUMS'), 'utf8').split('\n')
+    .map((l) => /^([0-9a-f]{64})\s+\*?(\S+)$/.exec(l.trim())).filter((m) => m !== null).map((m) => [m[2]!, m[1]!]));
+  const models = [
+    { id: 'akkhara-mini', label: 'original int8', sums: original,
+      files: ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'] },
+    { id: 'akkhara-mini-kv', label: 'KV-cache int8', sums: kv,
+      files: ['encoder_model.int8.onnx', 'decoder_model_merged.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'] },
+  ];
+  const out: Record<string, unknown> = {};
+  for (const m of models) {
+    let inBuild = true;
+    const pins = m.files.map((name) => {
+      const want = m.sums[name];
+      if (!want) throw new Error(`model pins: no SHA-256 for ${m.id}/${name}`);
+      const file = resolve(here, 'public/models', m.id, name);
+      let bytes: number | null = null;
+      try { if (sha(file) === want) bytes = statSync(file).size; } catch { /* not in this build */ }
+      if (bytes === null) inBuild = false;
+      return { name, sha256: want, bytes };
+    });
+    out[m.id] = { id: m.id, label: m.label, encoder: pins[0], decoder: pins[1], tokenizer: pins[2], abbreviations: pins[3], inBuild };
+  }
+  return out;
+}
+/** The KV model is never precached (it loads when picked, PLAN M4). */
+const NOT_PRECACHED = /^models\/akkhara-mini-kv\//;
 
 /**
  * docs/eval/*.tsv at <base>eval/ (dev server) and in dist/eval/ (build, then preview / Pages).
@@ -155,7 +195,7 @@ function serviceWorker(): Plugin {
         const p = resolve(dir, e.name);
         return e.isDirectory() ? walk(p) : [relative(outDir, p).split(sep).join('/')];
       });
-      const files = walk(outDir).filter((f) => f !== 'sw.js').sort();
+      const files = walk(outDir).filter((f) => f !== 'sw.js' && !NOT_PRECACHED.test(f)).sort();
       if (!files.includes('index.html')) throw new Error(`khmerophon-sw: ${outDir} has no index.html`);
       const all = createHash('sha256');
       const precache = files.map((path) => {
@@ -182,6 +222,9 @@ export default defineConfig(({ command, isPreview }) => ({
   plugins: [repoFiles(), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
   define: {
     __ORT_WASM_BYTES__: JSON.stringify(statSync(ortWasm).size),
+    __KHMEROPHON_MODEL_PINS__: JSON.stringify(modelPins()),
+    // the engine a page starts with until the visitor picks one: old until step E3 (KHMEROPHON_ENGINE=new: measurements)
+    __KHMEROPHON_DEFAULT_ENGINE__: JSON.stringify(process.env.KHMEROPHON_ENGINE === 'new' ? 'new' : 'old'),
   },
   optimizeDeps: {
     exclude: ['onnxruntime-web'],

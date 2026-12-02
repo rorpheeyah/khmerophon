@@ -25,3 +25,10 @@ export const DEFAULT_SETTINGS: Readonly<EngineSettings> = Object.freeze({
 
 /** Warm-up text of AkkharaIME.loadModel(): the first run is slower. */
 export const WARMUP_TEXT = 'nh jg tv sala rean';
+
+/**
+ * Security-by-Default switch (docs/ENGINE.md S-6, PLAN E-4): when the page is hidden, the engine's caches of typed
+ * text are emptied (the buffer itself stays). ON by default; the owner's final answer is pending. One place to turn
+ * it off. The port (src/engine/worker.ts) has no such cache clear and ignores the message.
+ */
+export const FORGET_WHEN_HIDDEN = true;

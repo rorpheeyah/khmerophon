@@ -44,6 +44,8 @@ export type ToWorker =
   | { type: 'update'; text: string }
   | { type: 'commit' }
   | { type: 'commitBest'; req: number }
+  /** the page was hidden: empty the engine's caches of typed text, keep the buffer (docs/ENGINE.md S-6) */
+  | { type: 'forget' }
   | { type: 'call'; req: number; call: CallRequest };
 
 export interface LoadedInfo {

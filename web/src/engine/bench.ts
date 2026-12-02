@@ -26,21 +26,37 @@ export interface BenchResult {
   warmup_ms: number;
   /** batch size -> calls and mean ms per decoder call */
   decoder_steps: Record<string, { calls: number; mean_ms: number }>;
+  /** the new engine's counters over the timed passes (docs/ENGINE.md §4); absent for the port */
+  engine?: { encoder_runs_per_key: number; ms_outside_decoder_per_beam_step: number;
+    bytes_per_decoder_step: number; first_steps_reused: number; decoder_kind: string };
+}
+
+/** What the bench needs from an engine and its model; the port (live.ts) by default. */
+export interface BenchKit {
+  newEngine(settings: Partial<EngineSettings>): { quick(text: string): Promise<string>; candidates(text: string): Promise<string[]> };
+  decoderStats: Map<number, [number, number]>;
+  /** the new engine's counters (src/engine2/net.ts Counters) */
+  counters?: { clear(): void; encoderRuns: number; beamSteps: number; beamOutsideMs: number; steps: number;
+    stepBytes: number; firstStepHits: number };
+  kind?: string;
 }
 
 type Kind = 'letter' | 'space';
 
 /** `exec` runs each sentence (and the warm-up) as one piece of model work, see evalrun.ts Exec. */
-export async function benchTyping(model: MiniModel, sentences: readonly string[], repeat = 5,
+export async function benchTyping(model: MiniModel | BenchKit, sentences: readonly string[], repeat = 5,
                                   settings: Partial<EngineSettings> = {}, exec: Exec = direct): Promise<BenchResult> {
   const s = { ...DEFAULT_SETTINGS, ...settings };
+  const kit: BenchKit = 'newEngine' in model ? model
+    : { newEngine: (x) => new LiveEngine(model, x), decoderStats: model.decoderStats };
   const warmupMs = await exec(async () => {
     const t0 = performance.now();
-    await new LiveEngine(model, s).quick(WARMUP_TEXT); // warm-up, not timed in the per-key numbers
+    await kit.newEngine(s).quick(WARMUP_TEXT); // warm-up, not timed in the per-key numbers
     return performance.now() - t0;
   });
   let t = 0;
-  model.decoderStats.clear();
+  kit.decoderStats.clear();
+  kit.counters?.clear();
 
   // [pass][keystroke]
   const runs: Record<Kind, { quick: number[][]; top5: number[][] }> = {
@@ -54,7 +70,7 @@ export async function benchTyping(model: MiniModel, sentences: readonly string[]
     counts = { letter: 0, space: 0, punct: 0, space_empty: 0, punct_empty: 0, other: 0 };
     for (const sentence of sentences) {
       await exec(async () => { // one sentence = one piece of model work
-        const engine = new LiveEngine(model, s);
+        const engine = kit.newEngine(s);
         let buf = '';
         for (const ch of sentence) {
           if (PUNCT.has(ch)) { // onText(): commitBest(), then the mark as typed
@@ -88,10 +104,18 @@ export async function benchTyping(model: MiniModel, sentences: readonly string[]
     return Array.from({ length: n }, (_, i) => median(series.map((p) => p[i]!)));
   };
   const steps: BenchResult['decoder_steps'] = {};
-  for (const [b, [calls, ms]] of [...model.decoderStats.entries()].sort((x, y) => x[0] - y[0])) {
+  for (const [b, [calls, ms]] of [...kit.decoderStats.entries()].sort((x, y) => x[0] - y[0])) {
     steps[String(b)] = { calls, mean_ms: ms / calls };
   }
+  const c = kit.counters;
+  const keys = repeat * (counts.letter + counts.space + counts.punct); // the timed keys
   return {
+    ...(c ? { engine: {
+      encoder_runs_per_key: keys ? c.encoderRuns / keys : 0,
+      ms_outside_decoder_per_beam_step: c.beamSteps ? c.beamOutsideMs / c.beamSteps : 0,
+      bytes_per_decoder_step: c.steps ? c.stepBytes / c.steps : 0,
+      first_steps_reused: c.firstStepHits, decoder_kind: kit.kind ?? '?',
+    } } : {}),
     repeat, sentences: sentences.length, counts,
     letter_quick: p50p95(perKey(runs.letter.quick)), letter_top5: p50p95(perKey(runs.letter.top5)),
     space_quick: p50p95(perKey(runs.space.quick)), space_top5: p50p95(perKey(runs.space.top5)),
