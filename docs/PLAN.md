@@ -31,7 +31,7 @@ Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can sa
 - [ ] M2 5.4% of single dictionary words get a different top-1 with the KV export (int8 rounding; accuracy not lower, closer to fp32 754 vs 737 of 800). [accept]
 - [ ] M3 Deploy path for the KV model: export in CI and check against `tools/model/kv.SHA256SUMS` (bytes matched on the Mac only so far), or host our export on Hugging Face. [CI export; Hugging Face only if Linux bytes differ]
 - [ ] M4 Offline copy grows 33.6 -> 52.6 MB with both models. [precache only the default model; the other loads when picked]
-- [ ] M5 Parked branch `claude/model-kv-11fbae-part2-wip` (old-engine web work, unreviewed, derived from the port). [delete it; E2 must not read it]
+- [x] M5 Parked branch `claude/model-kv-11fbae-part2-wip` (old-engine web work, unreviewed, derived from the port). [delete it; E2 must not read it] **Done 2026-12-02: deleted in the `model-kv` session (481ada5, never pushed).**
 - [x] E-1 Model hash check (also `docs/SECURITY.md` question 4): every load, or only on first download. [every load if it costs ≤ 40 ms]
 - [x] E-2 Speed targets in `docs/ENGINE.md` §4: #1 p50 / p95 ≤ 10 / 20 ms (today 19.1 / 39.4), top-5 ≤ 30 / 60 ms (today 86.8 / 168.8). [accept]
 - [x] E-3 The new engine keeps a non-KV path for the original model so "same" is proven exactly. [yes]
