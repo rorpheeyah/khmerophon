@@ -10,7 +10,7 @@
    "web/src/engine/live.ts": "6bc08b09cd6cefe402be021f3306a02be7bad446e1ee589b0583bd614c0cbc22",
    "web/src/engine/ime.ts": "510ffc89aa77f97047ac045a6cf031b7901e1ef229c6e4aba8a77873fa68e527",
    "web/src/engine/kt.ts": "65d8056c35e07619717c32e96783772c93ca28d8120137f7dfee684f78a4de86",
-   "web/src/engine/settings.ts": "eb29fcfd80785e8c8c896732d3b0e42f9b2feb54847b242854f30de4b0204d69"
+   "web/src/engine/settings.ts": "eb3152a323a021999c073fed19752e6d1b0972ae123586cd9c6c57f3ae46a713"
   },
   "model": {
    "name": "akkhara-mini",
@@ -48,7 +48,7 @@
   "live": 33,
   "ime": 117,
   "ime_fake": 117,
-  "ime_settings": 40
+  "ime_settings": 41
  },
  "tokenize": [
   {"id":"t-empty","text":"","ids":[1]},
@@ -446,6 +446,7 @@
   {"id":"greedy/i-number-small","group":"extra","sing":"nh mean 3 nak","quick":"ខ្ញុំមាន៣នាក់","top1":"ខ្ញុំមាន៣នាក់","candidates":["ខ្ញុំមាន៣នាក់"],"segments":[{"kind":"model","sing":"nh mean 3 nak","quick":"ខ្ញុំមាន៣នាក់","top1":"ខ្ញុំមាន៣នាក់","candidates":["ខ្ញុំមាន៣នាក់"]}],"settings":{"greedyOnly":true}},
   {"id":"greedy/i-latin-mixed","group":"extra","sing":"nh chhob work","quick":"ខ្ញុំឈប់ work","top1":"ខ្ញុំឈប់ work","candidates":["ខ្ញុំឈប់ work"],"segments":[{"kind":"model","sing":"nh chhob work","quick":"ខ្ញុំឈប់ work","top1":"ខ្ញុំឈប់ work","candidates":["ខ្ញុំឈប់ work"]}],"settings":{"greedyOnly":true}},
   {"id":"greedy/i-case-title","group":"extra","sing":"Nh Tv Psar","quick":"ខ្ញុំទៅផ្សារ","top1":"ខ្ញុំទៅផ្សារ","candidates":["ខ្ញុំទៅផ្សារ"],"segments":[{"kind":"model","sing":"Nh Tv Psar","quick":"ខ្ញុំទៅផ្សារ","top1":"ខ្ញុំទៅផ្សារ","candidates":["ខ្ញុំទៅផ្សារ"]}],"settings":{"greedyOnly":true}},
-  {"id":"greedy/i-unknown-emoji","group":"extra","sing":"nh 😀 tv","quick":"ខ្ញុំ ទៅ","top1":"ខ្ញុំ ទៅ","candidates":["ខ្ញុំ ទៅ"],"segments":[{"kind":"model","sing":"nh 😀 tv","quick":"ខ្ញុំ ទៅ","top1":"ខ្ញុំ ទៅ","candidates":["ខ្ញុំ ទៅ"]}],"settings":{"greedyOnly":true}}
+  {"id":"greedy/i-unknown-emoji","group":"extra","sing":"nh 😀 tv","quick":"ខ្ញុំ ទៅ","top1":"ខ្ញុំ ទៅ","candidates":["ខ្ញុំ ទៅ"],"segments":[{"kind":"model","sing":"nh 😀 tv","quick":"ខ្ញុំ ទៅ","top1":"ខ្ញុំ ទៅ","candidates":["ខ្ញុំ ទៅ"]}],"settings":{"greedyOnly":true}},
+  {"id":"k1/i-abbr-k1","group":"extra","sing":"nh aba","quick":"ខ្ញុំ aba","top1":"ខ្ញុំ aba","candidates":["ខ្ញុំ aba"],"segments":[{"kind":"model","sing":"nh aba","quick":"ខ្ញុំ aba","top1":"ខ្ញុំ aba","candidates":["ខ្ញុំ aba"]}],"settings":{"k":1}}
  ]
 }

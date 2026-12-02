@@ -23,29 +23,32 @@ How to read the rule tables:
 
 | File (`web/src/engine/`) | Today | After the rewrite |
 |---|---|---|
-| `tokenizer.ts`, `model.ts`, `live.ts`, `ime.ts`, `kt.ts` | Credited port of upstream Kotlin (`MiniModel.kt`, `LiveEngine.kt`, `AkkharaIME.kt`) | **Replaced** by the new engine, then deleted (step 3) |
-| `worker.ts`, `client.ts`, `protocol.ts`, `session.ts`, `settings.ts`, `bench.ts`, `stats.ts`, `evalrun.ts`, `fake.ts`, `ort.ts`, `paths.ts`, `index.ts` | Our own glue | **Stay.** Only their imports from the five files above are re-pointed to the new engine. |
+| `tokenizer.ts`, `model.ts`, `live.ts`, `ime.ts`, `kt.ts` | Credited port of upstream Kotlin (`MiniModel.kt`, `LiveEngine.kt`, `AkkharaIME.kt`) | **Replaced** by the new engine (`web/src/engine2/`), deleted in E3 (2026-12-02) |
+| `worker.ts` | Our own: the port's worker | Deleted in E3 (2026-12-02); `web/src/engine2/engine2-worker.ts` speaks the same protocol |
+| `client.ts`, `protocol.ts`, `settings.ts`, `bench.ts`, `stats.ts`, `evalrun.ts`, `fake.ts`, `ort.ts`, `paths.ts`, `index.ts` | Our own glue | **Stay.** Only their imports from the five files above are re-pointed to the new engine (E3). |
+| `session.ts`, `web/src/ui/composer.ts` | Credited ports of `AkkharaIME.kt`'s typing loop, **not** our own glue | Kept until E3b, which rewrites them as our own code from `docs/TYPING.md` (owner 2026-12-02) |
 | `web/src/ui/*`, `web/src/parity.ts` | Page | Stay; the UI keeps using the worker protocol (§1.2) and `PUNCT` / `isBlank` / `segments` / `decodeUtf8` (§1.5). |
 
 ### 1.2 Worker protocol (the door the page uses)
 
-Messages to the worker (`protocol.ts:41-47`):
+Messages to the worker (`protocol.ts:43-51`):
 
 | Message | Fields | What happens | Sent by |
 |---|---|---|---|
-| `load` | `modelUrl`, `settings`, `runtime` | Fetch the four model files (and ONNX Runtime's `.wasm` when `runtime`), build both sessions, start a typing session, warm up with `WARMUP_TEXT`; posts `progress` then `loaded` or `loadFailed`. A second `load` while loading or loaded is ignored. (`worker.ts:65-88`) | `client.ts:145-157` |
-| `settings` | partial `EngineSettings` | Ends the old session, starts a new engine with an **empty cache**, replies `settings` with the full settings. Ignored before a model is loaded. (`worker.ts:217-222`) | `client.ts:174-176` |
-| `update` | `text` | The Latin buffer changed: blank -> `idle`; else `quick` as soon as the queue reaches it, then a timer of `top5DelayMs` starts (after the #1 is posted) and `top5` follows; never `top5` with `greedyOnly`. Ignored without a session. (`session.ts:91-110`, `worker.ts:223-225`) | `client.ts:179-181`, `ui/composer.ts:226-230` |
-| `commit` | — | A candidate was inserted: clear the buffer, stop its pending work, and (new, decision 4) empty the engine's caches of typed text (C-4, K-1). Ignored without a session. (`session.ts:136-142`, `worker.ts:226-228`) | `client.ts:184-186` |
-| `commitBest` | `req` | #1 on screen for this exact buffer, else `quick(buffer)` queued behind running work (no cancel); replies `committed`; `''` when no session; on an error `committed ''` and then `error`. Like `commit`, it empties the engine's caches of typed text (decision 4, S-6). (`session.ts:148-158`, `worker.ts:229-237`) | `client.ts:189-195`, `ui/composer.ts:263-273` |
-| `call` | `req`, `{op, args}` | One of the ops in §1.3; replies `result` or `failed`. A call waits for a load that is running; with no load asked for or a failed one it fails. (`worker.ts:91-95`, `:186-209`, `:238-243`) | `client.ts:201-207`, `parity.ts:175`, `:221`, `:236-239` |
+| `load` | `modelUrl`, `settings`, `runtime` | Fetch the four model files (and ONNX Runtime's `.wasm` when `runtime`), build both sessions, start a typing session, warm up with `WARMUP_TEXT`; posts `progress` then `loaded` or `loadFailed`. A second `load` while loading or loaded is ignored. (`worker.ts:65-88`) | `client.ts:204-217` |
+| `settings` | partial `EngineSettings` | Ends the old session, starts a new engine with an **empty cache**, replies `settings` with the full settings. Ignored before a model is loaded. (`worker.ts:218-223`) | `client.ts:248-250` |
+| `update` | `text` | The Latin buffer changed: blank -> `idle`; else `quick` as soon as the queue reaches it, then a timer of `top5DelayMs` starts (after the #1 is posted) and `top5` follows; never `top5` with `greedyOnly`. Ignored without a session. (`session.ts:91-110`, `worker.ts:224-226`) | `client.ts:253-255`, `ui/composer.ts:226-230` |
+| `commit` | — | A candidate was inserted: clear the buffer, stop its pending work, and (new, decision 4) empty the engine's caches of typed text (C-4, K-1). Ignored without a session. (`session.ts:136-142`, `worker.ts:227-229`; the cache clear: `engine2-worker.ts:205-208`) | `client.ts:258-260`, `ui/composer.ts:160`, `:194`, `:242`, `:284` |
+| `commitBest` | `req` | #1 on screen for this exact buffer, else `quick(buffer)` queued behind running work (no cancel); replies `committed`; `''` when no session; on an error `committed ''` and then `error`. Like `commit`, it empties the engine's caches of typed text (decision 4, S-6). (`session.ts:148-158`, `worker.ts:230-238`; the cache clear after the #1 is known: `engine2-worker.ts:209-220`) | `client.ts:263-269`, `ui/composer.ts:263-273` |
+| `forget` | — | The page was hidden: empty the engine's caches of typed text (C-4, K-1) and keep nothing new in them until the next `update`; the buffer and the work in the queue stay. No reply. New in E2 (decision 4, S-6); the port ignores it. (`protocol.ts:49-50`, `engine2-worker.ts:221-223`, `:201-202`) | `client.ts:97-99`, `:105` (`visibilitychange` to `hidden`, `FORGET_WHEN_HIDDEN` in `settings.ts:36-42`) |
+| `call` | `req`, `{op, args}` | One of the ops in §1.3; replies `result` or `failed`. A call waits for a load that is running; with no load asked for or a failed one it fails. (`worker.ts:91-95`, `:186-210`, `:239-244`) | `client.ts:275-281`, `parity.ts:175`, `:221`, `:236-239` |
 
-Messages from the worker (`protocol.ts:57-69`):
+Messages from the worker (`protocol.ts:61-73`):
 
 | Message | Fields | Meaning |
 |---|---|---|
 | `progress` | `download {loaded, total \| null}` · `build {part}` · `warmup` | Load stages; bytes at most every 50 ms (`worker.ts:54-63`, `protocol.ts:8`, `model.ts:43-45`) |
-| `loaded` | `info {loadTimes, warmupMs, abbreviations, ortVersion, settings}` | Model ready (`protocol.ts:49-55`, `worker.ts:75-79`) |
+| `loaded` | `info {loadTimes, warmupMs, abbreviations, ortVersion, settings}` | Model ready (`protocol.ts:53-59`, `worker.ts:75-79`) |
 | `loadFailed` | `message` | Load failed; a new `load` may try again (`worker.ts:82-87`) |
 | `settings` | full `EngineSettings` | New session in use |
 | `quick` | `id, text, first, ms` | #1 for `text` (`session.ts:105`) |
@@ -56,7 +59,7 @@ Messages from the worker (`protocol.ts:57-69`):
 | `result` / `failed` | `req, value` / `req, message` | Answer to `call` |
 | `error` | `message` | Session error (never contains typed text, §5) |
 
-### 1.3 Call ops (`protocol.ts:29-37`, `worker.ts:186-209`)
+### 1.3 Call ops (`protocol.ts:29-39`, `worker.ts:186-210`)
 
 | Op | Args -> result | Engine behaviour it needs |
 |---|---|---|
@@ -66,6 +69,7 @@ Messages from the worker (`protocol.ts:57-69`):
 | `greedy` | `{text}` -> `string` | Model-level greedy (§2.6) |
 | `encode` | `{text}` -> `number[]` | Tokenizer ids incl. the final `</s>` (§2.3) |
 | `logProbsAfter` | `{text, prefixes}` -> `number[][]` | Log-probabilities of the next token after each prefix (PAD first; all prefixes the same length) (`model.ts:335-337`) |
+| `cacheInfo` | `{}` -> `{chunks, sources}` or `null` | Sizes of the typing session's caches of typed text, numbers only (S-5, S-6); the new engine answers, the port answers `null`. Added in E2 for the e2e cache checks (`protocol.ts:37-38`, `engine2-worker.ts:185`, `worker.ts:208`, `ui/app.ts:76`) |
 
 ### 1.4 Settings (`settings.ts:1-27`)
 
@@ -81,7 +85,7 @@ Messages from the worker (`protocol.ts:57-69`):
 | Rule | Learned from | Parity |
 |---|---|---|
 | ST-1. `beams`, `k`, `chunkWords` below 1 -> the engine refuses to start (error). | `live.ts:96-101` | Keep |
-| ST-2. New settings = new engine = empty chunk cache. | `worker.ts:43-44`, `:217-221` | Keep |
+| ST-2. New settings = new engine = empty chunk cache. | `worker.ts:43-44`, `:218-222` | Keep |
 | ST-3. Settings arrive partial (`load`, `settings`, `direct`, `eval`); a missing field takes the **default** of this table, not the value in use before. | `live.ts:97`; `evalrun.ts:190`; `bench.ts:36` | Keep |
 
 ### 1.5 What the glue imports from the engine today
@@ -125,7 +129,7 @@ The new engine must offer the same capabilities (names may change; the glue's im
 | F-1. Four files from one folder URL: `encoder.int8.onnx`, `decoder.int8.onnx`, `tokenizer.json` (required), `abbreviations.tsv` (optional: missing, unreadable or unparsable -> no abbreviations). | `model.ts:23-26`, `:47-53`, `:172-180`, `:232-237` | Keep |
 | F-2. Same origin only: a folder or file on another origin is refused with an error before any request. | `model.ts:134-139`, `:258`; `worker.ts:98-100` | Keep (security W3) |
 | F-3. All files are fetched in parallel; progress = bytes loaded and total. A file's size = its `Content-Length` (ignored when the response is compressed), else its size in `model.json` (the `.wasm`: the size built into the bundle), else `null`: then bytes only, never a made-up percentage. | `model.ts:88-92`, `:128-170`, `:260-272` | Keep |
-| F-4. With `runtime`, ONNX Runtime's `.wasm` is downloaded with the model files (one progress) and handed to ORT as bytes, then released once both sessions are built. Without `runtime` (offline copy), ORT fetches it itself. | `model.ts:250-281`, `ort.ts:11-15`, `:44-56`, `client.ts:153-155` | Keep |
+| F-4. With `runtime`, ONNX Runtime's `.wasm` is downloaded with the model files (one progress) and handed to ORT as bytes, then released once both sessions are built. Without `runtime` (offline copy), ORT fetches it itself. | `model.ts:250-281`, `ort.ts:11-15`, `:44-56`, `client.ts:213-215` | Keep |
 | F-5. Sessions: WebAssembly CPU, 1 thread, no proxy worker, graph optimisation `all`, log level error. | `ort.ts:22-31`, `:59-70` | Keep; may improve: a saved optimised model (load time, §4) |
 | F-6. `loadTimes` = fetch, encoder session, decoder session, parse, total ms, model bytes, download bytes. | `model.ts:28-40`, `:241-245`, `:279-280` | Keep (panel and BENCHMARKS read it) |
 | F-7. The model files are **not** hash-checked in the browser today. | `model.ts:255-277`; `docs/SECURITY.md` G4 | **Improve** (§5) |
@@ -211,7 +215,7 @@ Tensor names below are the **original** export's, from `model.ts` and confirmed 
 | C-1. Text -> words (X-4) -> consecutive groups of `chunkWords` words, each joined with one space. The last chunk may be shorter. | 13 words -> 6 + 6 + 1 (fixture `l-words-13`, `i-chunk-13`) | `live.ts:120-126` | Keep; may improve: overlap (§4, W3) |
 | C-2. Several spaces or tabs between words collapse into one space before the model (the model-level calls in §1.3 do **not** collapse). | `"nh  tv   psar"`: live = model of `"nh tv psar"` (fixture `i-chunk-double-spaces`, `m-spaces`) | `live.ts:124`, `kt.ts:45-47` | Keep |
 | C-3. Every chunk but the last is a **finished** chunk: its top-k is computed (never cancelled) and cached; its #1 is used. | | `live.ts:144-151` | Keep |
-| C-4. Cache: key = chunk text, value = its top-k list with scores; least recently used is dropped above 500 entries; a read counts as a use; an empty (cancelled) result is never stored. One cache per engine (per settings), kept across the keystrokes of one buffer. Today it also lives across commits for the page's life; **decision 4: emptied on every commit and when the page is hidden** (S-6). | | `live.ts:14`, `:92-113`, `:129-142`; `worker.ts:43-51` | Keep within a buffer; **change** at commit (owner 2026-12-02). The fixture is unaffected (every case starts fresh); measured: UI path #1 p50 / p95 not worse (§4) |
+| C-4. Cache: key = chunk text, value = its top-k list with scores; least recently used is dropped above 500 entries; a read counts as a use; an empty (cancelled) result is never stored. One cache per engine (per settings), kept across the keystrokes of one buffer. In the port it also lives across commits for the page's life; **decision 4: emptied on every commit and when the page is hidden** (S-6). | | `live.ts:14`, `:92-113`, `:129-142`; `worker.ts:43-51`; new engine: `engine2-worker.ts:205-223` | Keep within a buffer; **change**: emptied at every commit and when the page is hidden (decision 4, owner 2026-12-02). The fixture is unaffected (every case starts fresh); measured: UI path #1 p50 / p95 not worse (§4) |
 | C-5. `greedyOnly`: a chunk's "top-k" is the one greedy result (score NaN); cancelled or blank -> empty. | | `live.ts:133-136` | Keep |
 
 ### 2.9 Joining pieces
@@ -248,7 +252,7 @@ The file today: 46 entries (two comment lines, one header), e.g. `aba` -> `ធ�
 
 ### 2.12 IME rules (Sing mode)
 
-What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies the same rules key by key (`ui/composer.ts`, `ui/typing.ts`, glue that stays). The rules apply in the **Sing** layout only: in the ខ្មែរ (NiDA) and English layouts keys go straight into the text and the model never runs; switching away from Sing first commits the buffer's #1, like Enter (`ui/typing.ts:167-179`, `:386-391`, `:414-418`).
+What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies the same rules key by key (`ui/composer.ts`, `ui/typing.ts`, glue that stays). The rules apply in the **Sing** layout only: in the ខ្មែរ (NiDA) and English layouts keys go straight into the text and the model never runs; switching away from Sing first commits the buffer's #1, like Enter (`ui/typing.ts:167-189`, `:386-391`, `:425-428`).
 
 | Rule | Example | Learned from | Parity |
 |---|---|---|---|
@@ -262,7 +266,7 @@ What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies t
 | I-8. **Enter**: buffer not empty -> insert the chosen suggestion, else the #1 (no newline); empty -> a newline. Pasted text with a newline commits the #1 and adds the newline. | | `ui/composer.ts:168-171`, `:202-209`; `ui/typing.ts:281-287`, `:394-396`, `:402` | Keep (UI) |
 | I-9. **Backspace**: buffer not empty -> edits the Latin; empty -> deletes the last code point of the committed text, or a whole emoji (ZWJ sequence, flag, keycap) when the text ends in one (a Khmer cluster goes one code point at a time). | | `ui/typing.ts:48-60`, `:214-219`, `:269-279`, `:403`; `ui/composer.ts:51-55`, `:174-176` | Keep (UI) |
 | I-10. `commitBest`: the #1 on screen if it belongs to this exact buffer (greedy #1 or top-5 #1, whichever arrived last), else `quick(buffer)` queued behind running work (no cancel). | | `session.ts:144-158` | Keep (glue) |
-| I-11. Tap on candidate i commits it; Alt / Option + ← → move a choice through the suggestion row (only while it shows chips) and Enter or a mark inserts the chosen one (I-2, I-8); "keep as typed" commits the Latin; model not loaded or failed -> a commit puts the Latin in as typed. | | `ui/composer.ts:157`, `:179-189`; `ui/typing.ts:289-312`, `:404-408` | Keep (UI) |
+| I-11. Tap on candidate i commits it; Alt / Option + ← → move a choice through the suggestion row (only while it shows chips) and Enter or a mark inserts the chosen one (I-2, I-8); "keep as typed" commits the Latin; model not loaded or failed -> a commit puts the Latin in as typed. In Sing Khmer, Alt / Option + 1…5 type nothing (owner K7). | | `ui/composer.ts:157`, `:179-189`; `ui/typing.ts:289-332`, `:404-411`, `:412-419` | Keep (UI) |
 
 ### 2.13 Numbers, Latin, symbols, unknown characters
 
@@ -386,8 +390,8 @@ From `docs/SECURITY.md` (on main; a draft until the owner approves its section 5
 | `live` | 33 (7 blank -> `idle`) | X-1 to X-4, C-1 to C-4, J-1, A-1 to A-9, L-1 to L-4, I-10 |
 | `ime` | 117 (4 eval + 40 stress + 73 own) | I-1 to I-7 and, through them, §2.8 to §2.13 |
 | `ime_fake` | 117 | the same rows on the fake model: order and tie rules without ONNX numerics |
-| `ime_settings` | 40 | §1.4 settings, C-5 |
-| **Total** | **384** | |
+| `ime_settings` | 41 | §1.4 settings, C-5; A-6 and L-2 at k 1 (`k1/i-abbr-k1`) |
+| **Total** | **385** | |
 
 Own IME rows by kind: punctuation 16, chunk boundaries 13, abbreviations 12 (+ 2 look-alikes), numbers 10, Latin 8, case 3, Khmer input 2, unknown / special / symbols 6, one 168-character word.
 
@@ -401,7 +405,7 @@ What each section holds (one case per line, ids are stable names):
 | `live` | text -> fresh engine's candidates; fresh session's #1, top-5 after the pause, `commitBest` (or `idle`) | `direct`; `settings`, `update`, `commitBest` |
 | `ime` | TSV row -> quick, top1, top-5, segments (eval.py procedure, fresh engine per row) | `eval` |
 | `ime_fake` | the same rows on the fake model `fnv1a-v1` (ties everywhere: tests order and tie rules without ONNX numerics) | `eval` with `fake` |
-| `ime_settings` | 10 rows × 4 settings (3 beams + 4-word chunks, 1 beam, k 3, greedy only) | `eval` with `settings` |
+| `ime_settings` | 10 rows × 4 settings (3 beams + 4-word chunks, 1 beam, k 3, greedy only), and `nh aba` at k 1 (an abbreviation with one candidate) | `eval` with `settings` |
 
 Inputs: `docs/eval/real_chat.tsv` and `context.tsv` (4 rows), `web/parity/stress.tsv` (40 rows; 41 with the context row, the parity stress set), and our own cases in the generator: punctuation commits, chunk boundaries at 1/5/6/7/11/12/13/18/19/24/25/60 words, abbreviations, numbers, Latin, case, Khmer input, unknown characters, empty, blank, edge whitespace and a 168-character word. TSV cells are trimmed, so IME rows cannot start or end with whitespace; those inputs are in `live`.
 
@@ -421,7 +425,7 @@ Inputs: `docs/eval/real_chat.tsv` and `context.tsv` (4 rows), `web/parity/stress
 | G-kv | new + KV model | `tokenize` and `ime_fake` identical; `ime` top-1 ≥ 99% (PLAN W2), every other difference listed (`--gate top1`). Also compare, as data, with the Python KV loop's eval output that `model-io.md` names as its parity reference (native ORT vs wasm differences reported, like `npm run parity`) |
 | G-glue | new engine in the page | `npm run parity` PASS and `npm run e2e` PASS, unchanged scripts |
 
-The fixture is frozen at the port's last commit (`meta.engine_sources` holds the SHA-256 of the files that produced it). After step 3 it cannot be rebuilt from the old engine; a later intended output change (W3 overlap, P-1, P-2) is a new fixture file with the owner's approval and a `docs/BENCHMARKS.md` row, never an edit of this one. Determinism: same sources + same model + same browser build -> same bytes (two runs on 2026-12-02 compared with `cmp`: identical). A run takes about 2.5-3.5 minutes. Produced on Apple M4; other CPUs are expected to give the same WebAssembly results, which the first `--check` on another machine confirms.
+The fixture is frozen at the port's last commit (`meta.engine_sources` holds the SHA-256 of the files that produced it). After step 3 it cannot be rebuilt from the old engine; a later intended output change (W3 overlap, P-1, P-2) is a new fixture file with the owner's approval and a `docs/BENCHMARKS.md` row, never an output change in this one. Determinism: same sources + same model + same browser build -> same bytes (two runs on 2026-12-02 compared with `cmp`: identical). The row `k1/i-abbr-k1` (E3b, 2026-12-02) came in through the fixture itself: its input was added, `--check` typed it on today's port and the fresh results (`--check-out`) became the fixture, every other row unchanged. The generator's lists do not have it (the generator is E3's to change), so a rebuild from the lists leaves it out; after step 3 the fixture is not rebuilt anyway. A run takes about 2.5-3.5 minutes. Produced on Apple M4; other CPUs are expected to give the same WebAssembly results, which the first `--check` on another machine confirms.
 
 ---
 
@@ -448,6 +452,6 @@ The owner took the lead's defaults on all six questions ("Take the lead's defaul
 | 1 | Model hash check: every load, or first download only? | Every load if step 2 measures it at ≤ 40 ms, else first download only | S-4; `docs/SECURITY.md` question 4 / G4 |
 | 2 | The "better" targets in §4 | Accepted as written | §4 |
 | 3 | Keep a full-prefix path for the original model | Yes: exact "same" proof and the A/B view | K-10, §6 G-same |
-| 4 | Typed text in the caches | Emptied on every commit, when the page is hidden (owner: "Yes, clear when hidden", E-4) and on new settings | C-4, S-6, §1.2 `commit`, `commitBest` |
+| 4 | Typed text in the caches | Emptied on every commit, when the page is hidden (owner: "Yes, clear when hidden", PLAN E-4) and on new settings | C-4, S-6, §1.2 `commit`, `commitBest`, `forget` |
 | 5 | Quirks of §2.15 | All kept in v1; any fix later is its own measured change | §2.15 |
-| 6 | A/B view after step 3 | Stays after the old engine is deleted, as (new engine + original) vs (new engine + KV) (E-6) | §3 |
+| 6 | A/B view after step 3 | Stays after the old engine is deleted, as (new engine + original) vs (new engine + KV) (PLAN E-6) | §3 |
