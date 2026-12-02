@@ -33,6 +33,7 @@ Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can sa
 - [ ] B4 List "ByT5 as a teacher for v2" next to `docs/OWN_MODEL.md` decision 5, no use before the lawyer answers (L2, L3, L6, L9). [list it, decide later]
 - [ ] B2 Real eval data (W0, still open): our accuracy numbers rest on 3 example rows + a 41-row stress set + 800 dictionary words; no model comparison means much until `docs/eval/real_chat.tsv` has 100+ real sentences. [owner fills it first]
 - [ ] HF1 Publishing the model card (`docs/hf/`, lane `model-card`, draft done 4ded4e7): repo name, model name, publish the engine too; and whether the KV export's `NOTICE.txt` lists the changed files (Apache §4(b); changes its hash). Same as M3 / `docs/OWN_MODEL.md` decision 8. [draft now, publish after the owner decides]
+- [x] C1 Model credit in the web (owner 2026-12-02): the site still ships akkhara-mini by Ing Muyleang (our KV export is his weights re-exported; our own trained model is v2), so Apache-2.0 and hard rule 3 keep his credit. Owner chose "Move it to Licences only": the status bar shows a Licences link; the Licences view puts the model credit first with its full texts. Lane `web-fixes`.
 - [ ] K6 Always-shown number row on the keyboard (today digits are the first row of the symbol pages; `docs/KEYBOARD.md`). [not now: it costs a row of height on phones]
 
 - [x] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built] **Decided (owner, in the keyboard session): approved.**
