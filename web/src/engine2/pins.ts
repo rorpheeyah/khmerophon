@@ -6,8 +6,8 @@
  *   akkhara-mini-kv   tools/model/kv.SHA256SUMS (our KV-cache export)
  *
  * never from model.json next to the files (same origin as the files, so it would prove nothing). A size is known
- * when the file was in web/public/models at build time with the pinned hash (`inBuild`); else null and only the
- * hash is checked. A model folder without pins is refused.
+ * when the file was in web/public/models at build time with the pinned hash (`inBuild`); else null, and loading
+ * that model fails closed (load.ts). A model folder without pins is refused.
  *
  * Our own code.
  */

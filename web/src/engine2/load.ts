@@ -76,6 +76,7 @@ async function download(d: Download, onBytes: (delta: number) => void, onTotal: 
   const name = d.pin?.name ?? path;
   if (limit !== null && declared !== null && declared !== limit) {
     await res.body?.cancel();
+    await dropFromOfflineCopy(d.url); // S-3
     throw new ModelCheckError(`${name}: ${declared} bytes, this build expects ${limit}`);
   }
   onTotal(limit ?? declared);
@@ -93,6 +94,7 @@ async function download(d: Download, onBytes: (delta: number) => void, onTotal: 
     if (done) break;
     if (limit !== null && n + value.byteLength > limit) {
       await reader.cancel();
+      await dropFromOfflineCopy(d.url); // S-3
       throw new ModelCheckError(`${name}: larger than the ${limit} bytes this build expects`);
     }
     if (n + value.byteLength > buf.byteLength) {
@@ -120,6 +122,9 @@ export async function loadModel(folderUrl: string, onProgress: (p: ModelLoadProg
   if (!pins) throw new ModelCheckError(`no pins for the model folder ${folder.pathname} in this build`);
   if (!globalThis.crypto?.subtle) await sha256Hex(new Uint8Array(0)); // S-4a: fail before any download
   const files = [pins.encoder, pins.decoder, pins.tokenizer, pins.abbreviations];
+  // S-1, S-2: every file needs its size pin too (it is baked only for files that were in the build); else fail closed
+  const unsized = files.find((f) => f.bytes === null);
+  if (unsized) throw new ModelCheckError(`${unsized.name}: this build has no size pin for it (the model was not in web/public/models when it was built)`);
   const jobs: Download[] = files.map((pin, i) => ({ url: new URL(pin.name, folder).href, pin, optional: i === 3 }));
   if (opts.runtime) jobs.push({ url: wasmFileUrl(), pin: { name: 'ort-wasm-simd-threaded.wasm', sha256: '', bytes: WASM_BYTES }, optional: false });
   for (const j of jobs) if (new URL(j.url).origin !== self.location.origin) throw new Error('same-origin files only');

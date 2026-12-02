@@ -20,24 +20,29 @@ export type Segment = readonly ['model' | 'text', string];
  * into the buffer); a blank but non-empty buffer commits nothing.
  */
 export function segments(text: string): Segment[] {
-  const out: ['model' | 'text', string][] = [];
-  let buf = '';
-  const literal = (s: string): void => {
-    const last = out[out.length - 1];
-    if (last && last[0] === 'text') last[1] += s;
-    else out.push(['text', s]);
-  };
-  const commit = (): void => {
-    if (buf.length > 0 && !isBlank(buf)) out.push(['model', buf]);
-    buf = '';
-  };
+  // pass 1, the keys as events: a buffer handed to the model (maybe blank), or a character that goes in as typed
+  const events: { toModel: boolean; s: string }[] = [];
+  let typing = '';
   for (const ch of text) {
-    if (PUNCT.has(ch)) { commit(); literal(ch); }
-    else if (ch === ' ' && buf.length === 0) literal(ch);
-    else buf += ch;
+    const mark = PUNCT.has(ch);
+    if (!mark && !(ch === ' ' && typing === '')) { typing += ch; continue; }
+    if (mark) { // I-2: the mark commits what was typed before it
+      events.push({ toModel: true, s: typing });
+      typing = '';
+    }
+    events.push({ toModel: false, s: ch });
   }
-  commit();
-  return out;
+  events.push({ toModel: true, s: typing });
+  // pass 2: a blank buffer gives nothing (I-5); characters in a row become one literal piece (I-6)
+  const pieces: ['model' | 'text', string][] = [];
+  for (const e of events) {
+    const prev = pieces.at(-1);
+    if (e.toModel) {
+      if (!isBlank(e.s)) pieces.push(['model', e.s]);
+    } else if (prev?.[0] === 'text') prev[1] += e.s;
+    else pieces.push(['text', e.s]);
+  }
+  return pieces;
 }
 
 /** One piece of a typed row with what the engine gave for it (the eval.json shape). */

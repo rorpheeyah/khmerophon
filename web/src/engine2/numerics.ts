@@ -22,19 +22,27 @@ export function logSoftmax(src: Float32Array, from: number, n: number, dst: Floa
   for (let i = 0; i < n; i++) dst[to + i] = f32(src[from + i]! - lse);
 }
 
+const word = new Int32Array(1);
+const single = new Float32Array(word.buffer);
+/** float32 bits of the canonical NaN */
+const NAN_BITS = 0x7fc00000;
+
+/**
+ * A whole number that orders float32 values the way N-3 does: the IEEE bits, with negative values' magnitude bits
+ * flipped, so -0 lands just below +0 and every NaN (one canonical pattern) above +Infinity.
+ */
+function totalOrderKey(x: number): number {
+  single[0] = x;
+  const bits = Number.isNaN(x) ? NAN_BITS : word[0]!;
+  return bits < 0 ? bits ^ 0x7fffffff : bits;
+}
+
 /** N-3 (Java's Float.compare): -1, 0 or 1; NaN is above everything and equal to itself; -0 is below +0. */
 export function floatCompare(a: number, b: number): number {
   if (a < b) return -1;
   if (a > b) return 1;
-  const na = a !== a;
-  const nb = b !== b;
-  if (na || nb) return na === nb ? 0 : na ? 1 : -1;
-  if (a === 0 && b === 0) {
-    const za = Object.is(a, -0);
-    const zb = Object.is(b, -0);
-    return za === zb ? 0 : za ? -1 : 1;
-  }
-  return 0;
+  // equal, signed zeros or NaN: decided by the total order of the bit patterns
+  return Math.sign(totalOrderKey(a) - totalOrderKey(b));
 }
 
 /** True when score `a` ranks strictly above `b` in the descending order of N-3. */

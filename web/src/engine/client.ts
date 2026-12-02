@@ -18,7 +18,7 @@
  * with the original model or (new engine only) the KV-cache model. The visitor's choice is kept in localStorage
  * (khmerophon.engine, khmerophon.model; validated on read). Both workers speak protocol.ts.
  */
-import { KV_MODEL, modelFolderUrl } from '../engine2/pins';
+import { KV_MODEL, MODEL_PINS, modelFolderUrl } from '../engine2/pins';
 import { defaultModelUrl } from './paths';
 import type { CallName, Calls, FromWorker, LoadedInfo, LoadProgress, ToWorker } from './protocol';
 import type { QuickEvent, SessionListener, Top5Event } from './session';
@@ -39,11 +39,12 @@ export function storedChoice(): EngineChoice {
   let e: string | null = null;
   let m: string | null = null;
   try { e = localStorage.getItem(ENGINE_KEY); m = localStorage.getItem(MODEL_KEY); } catch { /* storage blocked */ }
+  const kv = Boolean(MODEL_PINS[KV_MODEL]?.inBuild); // a KV choice on a build without it: the original model
   if (e !== 'new' && e !== 'old') { // nothing picked yet: the build's default
     return __KHMEROPHON_DEFAULT_ENGINE__ === 'old' ? { engine: 'old', model: 'original' }
-      : { engine: 'new', model: __KHMEROPHON_DEFAULT_ENGINE__ === 'new-kv' ? 'kv' : 'original' };
+      : { engine: 'new', model: __KHMEROPHON_DEFAULT_ENGINE__ === 'new-kv' && kv ? 'kv' : 'original' };
   }
-  return { engine: e, model: e === 'new' && m === 'kv' ? 'kv' : 'original' };
+  return { engine: e, model: e === 'new' && m === 'kv' && kv ? 'kv' : 'original' };
 }
 
 export function storeChoice(c: EngineChoice): void {

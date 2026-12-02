@@ -72,19 +72,18 @@ export class Engine {
   async quick(text: string, cancelled?: Cancelled): Promise<string> {
     const ws = words(text);
     const pieces = this.pieces(ws);
-    if (pieces) {
-      let out = '';
-      for (const p of pieces) out = p.kind === 'plain' ? join(out, await this.quickPlain(p.text, cancelled)) : join(out, p.word);
-      return out;
-    }
-    return this.quickPlain(text, cancelled);
+    if (!pieces) return this.fastBest(text, cancelled);
+    // A-6 candidate 1 with every plain piece's fast #1 (L-1)
+    const parts: string[] = [];
+    for (const p of pieces) parts.push(p.kind === 'plain' ? await this.fastBest(p.text, cancelled) : p.word);
+    return parts.reduce(join, '');
   }
 
   /** L-2: up to k candidates for `text`, best first. */
   async candidates(text: string, cancelled?: Cancelled): Promise<string[]> {
     const ws = words(text);
     const pieces = this.pieces(ws);
-    return pieces ? this.withAbbreviations(pieces, cancelled) : this.candidatesPlain(text, cancelled);
+    return pieces ? this.withAbbreviations(pieces, cancelled) : this.rankedTexts(text, cancelled);
   }
 
   /** C-1, C-2: words in groups of `chunkWords`, each joined by one space. */
@@ -129,23 +128,32 @@ export class Engine {
     return out;
   }
 
-  /** L-1 without abbreviations. The chunk being typed goes first: that is the cache's use order. */
-  private async quickPlain(text: string, cancelled?: Cancelled): Promise<string> {
-    const chunks = this.chunksOf(text);
-    if (chunks.length === 0) return '';
-    const last = chunks[chunks.length - 1]!;
-    const hit = this.cached(last);
-    const lastBest = hit ? hit[0]![0] : await this.model.greedy(last, cancelled, this.sources);
-    return join(await this.finishedPrefix(chunks.slice(0, -1)), lastBest);
+  /** C-3: the finished chunks and the chunk being typed; null when the text has no words. */
+  private layout(text: string): { finished: string[]; typing: string } | null {
+    const finished = this.chunksOf(text);
+    const typing = finished.pop();
+    return typing === undefined ? null : { finished, typing };
   }
 
-  /** L-2 without abbreviations: the last chunk varies, finished chunks show their #1 (L-3). */
-  private async candidatesPlain(text: string, cancelled?: Cancelled): Promise<string[]> {
-    const chunks = this.chunksOf(text);
-    if (chunks.length === 0) return [];
-    const prefix = await this.finishedPrefix(chunks.slice(0, -1));
-    const last = await this.ranked(chunks[chunks.length - 1]!, cancelled);
-    return last.map(([t]) => join(prefix, t));
+  /**
+   * L-1 for a text without abbreviations. The chunk being typed is looked at first (that sets the cache's use
+   * order): its cached beam #1, or greedy.
+   */
+  private async fastBest(text: string, cancelled?: Cancelled): Promise<string> {
+    const l = this.layout(text);
+    if (!l) return '';
+    const known = this.cached(l.typing);
+    const head = known ? known[0]![0] : await this.model.greedy(l.typing, cancelled, this.sources);
+    return join(await this.finishedPrefix(l.finished), head);
+  }
+
+  /** L-2 for a text without abbreviations: only the chunk being typed varies, finished chunks show their #1 (L-3). */
+  private async rankedTexts(text: string, cancelled?: Cancelled): Promise<string[]> {
+    const l = this.layout(text);
+    if (!l) return [];
+    const prefix = await this.finishedPrefix(l.finished);
+    const tail = await this.ranked(l.typing, cancelled);
+    return tail.map((scored) => join(prefix, scored[0]));
   }
 
   /** A-3: the word as an abbreviation (trailing marks removed, lower case), or null. */
@@ -182,26 +190,23 @@ export class Engine {
    * of the last plain piece with abbreviations as typed]; no duplicates after the first two; at most k.
    */
   private async withAbbreviations(pieces: readonly Piece[], cancelled?: Cancelled): Promise<string[]> {
-    const lists = new Map<number, string[]>();
-    for (const [i, p] of pieces.entries()) if (p.kind === 'plain') lists.set(i, await this.candidatesPlain(p.text, cancelled));
-    const best = (i: number, p: { text: string }): string => lists.get(i)![0] ?? p.text; // A-8
-    const build = (alt: { at: number; text: string } | null, names: boolean): string => {
-      let out = '';
-      for (const [i, p] of pieces.entries()) {
-        if (p.kind === 'plain') out = join(out, alt?.at === i ? alt.text : best(i, p));
-        else out = names ? withName(out, p.name + p.marks) : join(out, p.word);
-      }
-      return out;
-    };
-    const result = [build(null, false), build(null, true)];
-    const lastPlain = [...lists.keys()].pop();
-    if (lastPlain === undefined) return result;
-    const alts = lists.get(lastPlain)!;
-    for (let j = 1; j < alts.length && result.length < this.settings.k; j++) {
-      const c = build({ at: lastPlain, text: alts[j]! }, false);
-      if (!result.includes(c)) result.push(c);
+    // every plain piece's candidates (L-2), in order; abbreviations have none
+    const options: string[][] = [];
+    for (const p of pieces) options.push(p.kind === 'plain' ? await this.rankedTexts(p.text, cancelled) : []);
+    // each piece as candidate 1 shows it: a plain piece's #1 (A-8: its Latin when it has none), a word as typed
+    const asTyped = pieces.map((p, i) => (p.kind === 'plain' ? options[i]![0] ?? p.text : p.word));
+    const withNames = pieces.reduce((acc, p, i) => (p.kind === 'abbr' ? withName(acc, p.name + p.marks) : join(acc, asTyped[i]!)), '');
+    const shown = [asTyped.reduce(join, ''), withNames];
+    const lastPlain = pieces.map((p) => p.kind).lastIndexOf('plain');
+    if (lastPlain < 0) return shown;
+    for (const alt of options[lastPlain]!.slice(1)) {
+      if (shown.length >= this.settings.k) break;
+      const parts = asTyped.slice();
+      parts[lastPlain] = alt;
+      const variant = parts.reduce(join, '');
+      if (!shown.includes(variant)) shown.push(variant);
     }
-    return result;
+    return shown;
   }
 }
 
