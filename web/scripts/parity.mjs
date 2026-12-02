@@ -254,12 +254,12 @@ async function main() {
       const bad = sc.rows.filter((r) => !r.same);
       if (bad.length) exit = 1;
       report.push('## UI path: EngineClient (model in a Web Worker), typed key by key', '',
-        `${sc.rows.length} buffers, ${sc.keyDelayMs} ms between keys, top-5 after the 200 ms pause · ` +
+        `${sc.rows.length} buffers, ${sc.keyDelayMs} ms between keys, ${args.model === 'kv' ? 'top-5 with no pause (new + KV default)' : 'top-5 after the 200 ms pause'} · ` +
         `worker load ${ms(sc.load.totalMs)} ms + warm-up ${ms(sc.load.warmupMs)} ms · ` +
         `top-5 equal to the direct engine: ${sc.rows.length - bad.length}/${sc.rows.length} ${bad.length ? '**FAIL**' : 'PASS'}`, '',
         '| Per key (this session) | Results | p50 / p95 ms |', '|---|---|---|',
         `| #1 (quick) | ${sc.latency.quick.n} | ${ms(sc.latency.quick.p50)} / ${ms(sc.latency.quick.p95)} |`,
-        `| top-5 (after the pause) | ${sc.latency.top5.n} | ${ms(sc.latency.top5.p50)} / ${ms(sc.latency.top5.p95)} |`, '');
+        `| top-5 (${args.model === 'kv' ? 'every key, no pause' : 'after the pause'}) | ${sc.latency.top5.n} | ${ms(sc.latency.top5.p50)} / ${ms(sc.latency.top5.p95)} |`, '');
       for (const r of bad) report.push(`- \`${r.buffer}\`: worker ${r.top5.join(' / ')} vs direct ${r.direct.join(' / ')}`);
     }
 

@@ -22,7 +22,7 @@ import { KV_MODEL, MODEL_PINS, modelFolderUrl } from '../engine2/pins';
 import { defaultModelUrl } from './paths';
 import type { CallName, Calls, FromWorker, LoadedInfo, LoadProgress, ToWorker } from './protocol';
 import type { QuickEvent, SessionListener, Top5Event } from './session';
-import { FORGET_WHEN_HIDDEN, type EngineSettings } from './settings';
+import { DEFAULT_SETTINGS, FORGET_WHEN_HIDDEN, KV_TOP5_DELAY_MS, type EngineSettings } from './settings';
 import { LatencyLog } from './stats';
 
 export type EngineKind = 'old' | 'new';
@@ -53,6 +53,11 @@ export function storeChoice(c: EngineChoice): void {
     if (c.model === 'kv') localStorage.setItem(MODEL_KEY, 'kv');
     else localStorage.removeItem(MODEL_KEY);
   } catch { /* storage blocked: the choice lasts for this page */ }
+}
+
+/** The app defaults for an engine and model: DEFAULT_SETTINGS, with no top-5 pause for the new engine + KV model. */
+export function defaultsFor(c: EngineChoice): EngineSettings {
+  return c.engine === 'new' && c.model === 'kv' ? { ...DEFAULT_SETTINGS, top5DelayMs: KV_TOP5_DELAY_MS } : { ...DEFAULT_SETTINGS };
 }
 
 /** The model folder of a choice (the KV model only with the new engine). */
@@ -204,6 +209,7 @@ export class EngineClient {
     }
     this.lastLoad = { settings, modelUrl };
     this.set({ kind: 'loading', progress: null, attempt: ++this.attempts });
+    settings = { ...defaultsFor(this.engineChoice), ...settings }; // a field left out = this engine + model's app default
     // first visit: ORT's .wasm is downloaded with the model (one progress); offline copy: ORT streams it (ort.ts)
     const runtime = !(typeof navigator !== 'undefined' && navigator.serviceWorker?.controller);
     this.send({ type: 'load', modelUrl, settings, runtime });

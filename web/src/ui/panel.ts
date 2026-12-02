@@ -12,7 +12,7 @@
  * engine the original or the KV-cache model; a change restarts the model in a fresh worker. A link opens the A/B
  * view (#ab). The choice is kept in this browser (engine/client.ts storedChoice).
  */
-import type { EngineChoice } from '../engine/client';
+import { defaultsFor, type EngineChoice } from '../engine/client';
 import type { LoadedInfo } from '../engine/protocol';
 import { KV_MODEL, MODEL_PINS } from '../engine2/pins';
 import { DEFAULT_SETTINGS, type EngineSettings } from '../engine/settings';
@@ -29,7 +29,7 @@ const fmt = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : '–');
 
 export function describe(s: EngineSettings): string {
   return [`${s.beams} beam${s.beams === 1 ? '' : 's'}`, `${s.chunkWords}-word chunks`,
-    s.greedyOnly ? 'greedy only' : `top-${s.k} after ${s.top5DelayMs} ms`].join(' · ');
+    s.greedyOnly ? 'greedy only' : s.top5DelayMs === 0 ? `top-${s.k} as you type` : `top-${s.k} after ${s.top5DelayMs} ms`].join(' · ');
 }
 
 export class Panel {
@@ -42,6 +42,8 @@ export class Panel {
   private readonly details = $<HTMLDetailsElement>('panel');
 
   private engine: { choice: EngineChoice; onChange: (c: EngineChoice) => void } | null = null;
+  /** the app defaults of the engine and model in use (no top-5 pause for new + KV) */
+  private defaults: EngineSettings = { ...DEFAULT_SETTINGS };
 
   constructor(latency: LatencyLog, onApply: (s: EngineSettings) => void,
               engine?: { choice: EngineChoice; onChange: (c: EngineChoice) => void }) {
@@ -49,6 +51,8 @@ export class Panel {
     this.onApply = onApply;
     if (engine) {
       this.engine = engine;
+      this.defaults = defaultsFor(engine.choice);
+      this.settings = { ...this.defaults };
       this.details.querySelector('.panel-body')?.prepend(this.engineGroup());
     }
 
@@ -100,7 +104,7 @@ export class Panel {
     delay.addEventListener('change', () => this.change({ top5DelayMs: Number(delay.value) }, 0));
     const greedy = $<HTMLInputElement>('greedy');
     greedy.addEventListener('change', () => this.change({ greedyOnly: greedy.checked }, 0));
-    $('defaults').addEventListener('click', () => this.change({ ...DEFAULT_SETTINGS }, 0));
+    $('defaults').addEventListener('click', () => this.change({ ...this.defaults }, 0));
     $('lat-reset').addEventListener('click', () => {
       this.latency.clear();
       this.marks.quick.length = 0;
@@ -191,6 +195,14 @@ export class Panel {
       const next: EngineChoice = { engine, model };
       if (next.engine === this.engine!.choice.engine && next.model === this.engine!.choice.model) return;
       this.engine!.choice = next;
+      // a setting still at the old pairing's default takes the new one's (top-5 pause: 0 for new + KV, else 200);
+      // a value the visitor chose stays
+      const before = this.defaults;
+      this.defaults = defaultsFor(next);
+      for (const k of Object.keys(before) as (keyof EngineSettings)[]) {
+        if (this.settings[k] === before[k]) (this.settings as unknown as Record<string, unknown>)[k] = this.defaults[k];
+      }
+      this.renderSettings();
       render();
       this.engine!.onChange(next);
     };
@@ -220,7 +232,7 @@ export class Panel {
       const [minus, plus] = st.querySelectorAll('button');
       minus!.disabled = v <= Number(st.dataset['min']) || (key === 'beams' && s.greedyOnly);
       plus!.disabled = v >= Number(st.dataset['max']) || (key === 'beams' && s.greedyOnly);
-      st.classList.toggle('changed', v !== DEFAULT_SETTINGS[key]);
+      st.classList.toggle('changed', v !== this.defaults[key]);
     }
     const delay = $<HTMLInputElement>('delay');
     delay.value = String(s.top5DelayMs);
@@ -232,7 +244,7 @@ export class Panel {
 
   /** The worker confirmed the settings (new session). */
   applied(s: EngineSettings): void {
-    const isDefault = (Object.keys(DEFAULT_SETTINGS) as (keyof EngineSettings)[]).every((k) => s[k] === DEFAULT_SETTINGS[k]);
+    const isDefault = (Object.keys(this.defaults) as (keyof EngineSettings)[]).every((k) => s[k] === this.defaults[k]);
     const a = $('applied');
     a.textContent = `In use: ${describe(s)}${isDefault ? ' (app defaults)' : ''}`;
     a.classList.toggle('changed', !isDefault);

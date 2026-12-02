@@ -3,8 +3,8 @@
  * topK, logProbsAfter; §2.6, §2.7, K-9). No chunking and no abbreviations here: that is engine.ts.
  *
  * The encoder side of an input (encoder output, first decoder step, KV cross-attention cache) can be kept in a
- * SourceCache owned by the caller, so #1 and top-5 of one chunk text run the encoder once (K-1). The cache holds
- * data derived from typed text: its owner empties it on every commit (S-6).
+ * SourceCache owned by the caller (handed over as a SourceStore), so #1 and top-5 of one chunk text run the encoder
+ * once (K-1). The cache holds data derived from typed text: its owner empties it on every commit (S-6).
  *
  * Our own code, written from the spec. The model is akkhara-mini by Ing Muyleang (Apache-2.0).
  */
@@ -30,19 +30,14 @@ export interface LoadTimes {
   verifyMs?: number;
 }
 
-/** Recently used inputs' encoder sides; a small LRU. clear() also stops a running search from adding to it. */
+/** Recently used inputs' encoder sides; a small LRU. */
 export class SourceCache {
   private readonly map = new Map<string, Source>();
-  private epoch = 0;
 
   constructor(private readonly capacity = 4) {}
 
   get size(): number {
     return this.map.size;
-  }
-
-  get stamp(): number {
-    return this.epoch;
   }
 
   take(text: string): Source | undefined {
@@ -51,9 +46,7 @@ export class SourceCache {
     return s;
   }
 
-  /** Kept only if nothing cleared the cache since `stamp` was read. */
-  put(text: string, src: Source, stamp: number): void {
-    if (stamp !== this.epoch) return;
+  put(text: string, src: Source): void {
     this.map.set(text, src);
     if (this.map.size > this.capacity) this.map.delete(this.map.keys().next().value!);
   }
@@ -61,8 +54,17 @@ export class SourceCache {
   /** Drop every entry (no dispose: a search that is still running may hold one). */
   clear(): void {
     this.map.clear();
-    this.epoch++;
   }
+}
+
+/**
+ * Where a search may keep the encoder side of its input: in `cache`, but only while `keep()` says so. The engine
+ * makes `keep` once per typed text (quick / candidates), so nothing computed for a text that was committed or
+ * hidden meanwhile is put back (S-6).
+ */
+export interface SourceStore {
+  readonly cache: SourceCache;
+  keep(): boolean;
 }
 
 export class Translator {
@@ -93,13 +95,12 @@ export class Translator {
     return this.vocab.encode(text);
   }
 
-  private async source(text: string, cache?: SourceCache): Promise<Source> {
-    const hit = cache?.take(text);
+  private async source(text: string, store?: SourceStore): Promise<Source> {
+    const hit = store?.cache.take(text);
     if (hit) return hit;
-    const stamp = cache?.stamp ?? 0;
     const ids = this.vocab.encode(text);
     const src: Source = { ids, hidden: await this.net.encode(ids, this.counters), first: null };
-    cache?.put(text, src, stamp);
+    if (store?.keep()) store.cache.put(text, src);
     return src;
   }
 
@@ -109,19 +110,19 @@ export class Translator {
   }
 
   /** §2.6 with the cancel flag: blank text -> '' without a model call (G-1). */
-  async greedyRun(text: string, cancelled?: Cancelled, cache?: SourceCache): Promise<{ text: string; cancelled: boolean }> {
+  async greedyRun(text: string, cancelled?: Cancelled, cache?: SourceStore): Promise<{ text: string; cancelled: boolean }> {
     if (isBlank(text)) return { text: '', cancelled: false };
     const r = await greedySearch(this.context(await this.source(text, cache)), cancelled);
     return { text: this.vocab.decode(r.ids), cancelled: r.cancelled };
   }
 
   /** §2.6: #1 by greedy decoding (what is decoded so far when cancelled; the caller drops it). */
-  async greedy(text: string, cancelled?: Cancelled, cache?: SourceCache): Promise<string> {
+  async greedy(text: string, cancelled?: Cancelled, cache?: SourceStore): Promise<string> {
     return (await this.greedyRun(text, cancelled, cache)).text;
   }
 
   /** §2.7: up to k texts with their scores, best first; [] for blank text or when cancelled (B-1, B-7, B-10). */
-  async topK(text: string, k = 5, beams = 5, cancelled?: Cancelled, cache?: SourceCache): Promise<Scored[]> {
+  async topK(text: string, k = 5, beams = 5, cancelled?: Cancelled, cache?: SourceStore): Promise<Scored[]> {
     if (isBlank(text)) return [];
     const found = await beamSearch(this.context(await this.source(text, cache)), k, beams, cancelled);
     if (!found) return [];

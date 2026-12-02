@@ -5,16 +5,18 @@
  *
  * Chunk cache (C-4): chunk text -> its top-k, least recently used dropped above 500, never an empty result. With it
  * a small cache of encoder sides (translator.ts SourceCache), so #1 and top-5 of the chunk being typed encode once.
- * Both hold data derived from typed text, only in memory: clear() empties both (every commit, new settings and,
- * with the switch on, when the page is hidden; S-6, decision 4). A search still running when clear() is called
- * finishes, but its result is not stored.
+ * Both hold data derived from typed text, only in memory: clear() empties both (every commit, new settings) and
+ * forget() too (the page was hidden; S-6, owner decision E-4). Every quick() / candidates() takes one keep-check at
+ * its start and every store goes through it, so work that was running when the caches were emptied finishes but
+ * stores nothing; after forget() nothing is stored until the next typed text (resume()), also not a top-5 that a
+ * timer starts while the page is hidden.
  *
  * Our own code, written from the spec. The model is akkhara-mini by Ing Muyleang (Apache-2.0).
  */
 import { DEFAULT_SETTINGS, type EngineSettings } from '../engine/settings';
 import type { Cancelled, Scored } from './search';
 import { join, lower, words } from './text';
-import { SourceCache, type Translator } from './translator';
+import { SourceCache, type SourceStore, type Translator } from './translator';
 
 /** C-4: chunks kept between keys. */
 export const CHUNK_CACHE_SIZE = 500;
@@ -43,7 +45,10 @@ export class Engine {
   readonly settings: EngineSettings;
   private readonly chunks = new Map<string, Scored[]>();
   private readonly sources = new SourceCache(SOURCE_CACHE_SIZE);
+  /** counts clear() calls: a keep-check made before one is no longer valid */
   private epoch = 0;
+  /** forget() was called and no new text was typed since: nothing is stored */
+  private hidden = false;
 
   constructor(readonly model: Translator, settings: Partial<EngineSettings> = {}) {
     this.settings = fullSettings(settings);
@@ -61,29 +66,49 @@ export class Engine {
     return this.sources.size;
   }
 
-  /** Forget every typed text this engine holds (S-6). */
+  /** Forget every typed text this engine holds (S-6): a commit or new settings. */
   clear(): void {
     this.chunks.clear();
     this.sources.clear();
     this.epoch++;
   }
 
+  /** The page was hidden: clear(), and store nothing until resume() (S-6, E-4). */
+  forget(): void {
+    this.clear();
+    this.hidden = true;
+  }
+
+  /** Text is typed again (the page is in use): results may be stored again. */
+  resume(): void {
+    this.hidden = false;
+  }
+
+  /**
+   * One check per typed text: false once clear() or forget() came after it was made, and while the page is hidden
+   * (forget() without a resume() since; read when a result would be stored).
+   */
+  private keepCheck(): SourceStore {
+    const at = this.epoch;
+    return { cache: this.sources, keep: () => at === this.epoch && !this.hidden };
+  }
+
   /** L-1: the #1 for `text`, as fast as possible (greedy for the chunk being typed unless it is cached). */
   async quick(text: string, cancelled?: Cancelled): Promise<string> {
-    const ws = words(text);
-    const pieces = this.pieces(ws);
-    if (!pieces) return this.fastBest(text, cancelled);
+    const store = this.keepCheck();
+    const pieces = this.pieces(words(text));
+    if (!pieces) return this.fastBest(text, store, cancelled);
     // A-6 candidate 1 with every plain piece's fast #1 (L-1)
     const parts: string[] = [];
-    for (const p of pieces) parts.push(p.kind === 'plain' ? await this.fastBest(p.text, cancelled) : p.word);
+    for (const p of pieces) parts.push(p.kind === 'plain' ? await this.fastBest(p.text, store, cancelled) : p.word);
     return parts.reduce(join, '');
   }
 
   /** L-2: up to k candidates for `text`, best first. */
   async candidates(text: string, cancelled?: Cancelled): Promise<string[]> {
-    const ws = words(text);
-    const pieces = this.pieces(ws);
-    return pieces ? this.withAbbreviations(pieces, cancelled) : this.rankedTexts(text, cancelled);
+    const store = this.keepCheck();
+    const pieces = this.pieces(words(text));
+    return pieces ? this.withAbbreviations(pieces, store, cancelled) : this.rankedTexts(text, store, cancelled);
   }
 
   /** C-1, C-2: words in groups of `chunkWords`, each joined by one space. */
@@ -101,20 +126,19 @@ export class Engine {
     return hit;
   }
 
-  /** C-3 to C-5: a chunk's top-k (from the cache, else the model; stored unless empty or cleared meanwhile). */
-  private async ranked(chunk: string, cancelled?: Cancelled): Promise<Scored[]> {
+  /** C-3 to C-5: a chunk's top-k (from the cache, else the model; stored unless empty or `store` says no). */
+  private async ranked(chunk: string, store: SourceStore, cancelled?: Cancelled): Promise<Scored[]> {
     const hit = this.cached(chunk);
     if (hit) return hit;
-    const stamp = this.epoch;
     const { k, beams, greedyOnly } = this.settings;
     let list: Scored[];
     if (greedyOnly) {
-      const g = await this.model.greedyRun(chunk, cancelled, this.sources);
+      const g = await this.model.greedyRun(chunk, cancelled, store);
       list = g.cancelled ? [] : [[g.text, Number.NaN]];
     } else {
-      list = await this.model.topK(chunk, k, beams, cancelled, this.sources);
+      list = await this.model.topK(chunk, k, beams, cancelled, store);
     }
-    if (list.length > 0 && stamp === this.epoch) {
+    if (list.length > 0 && store.keep()) {
       this.chunks.set(chunk, list);
       if (this.chunks.size > CHUNK_CACHE_SIZE) this.chunks.delete(this.chunks.keys().next().value!);
     }
@@ -122,9 +146,9 @@ export class Engine {
   }
 
   /** #1s of the finished chunks, joined (O-4: never cancelled, they serve the next keys too). */
-  private async finishedPrefix(chunks: readonly string[]): Promise<string> {
+  private async finishedPrefix(chunks: readonly string[], store: SourceStore): Promise<string> {
     let out = '';
-    for (const c of chunks) out = join(out, (await this.ranked(c))[0]?.[0] ?? '');
+    for (const c of chunks) out = join(out, (await this.ranked(c, store))[0]?.[0] ?? '');
     return out;
   }
 
@@ -139,20 +163,20 @@ export class Engine {
    * L-1 for a text without abbreviations. The chunk being typed is looked at first (that sets the cache's use
    * order): its cached beam #1, or greedy.
    */
-  private async fastBest(text: string, cancelled?: Cancelled): Promise<string> {
+  private async fastBest(text: string, store: SourceStore, cancelled?: Cancelled): Promise<string> {
     const l = this.layout(text);
     if (!l) return '';
     const known = this.cached(l.typing);
-    const head = known ? known[0]![0] : await this.model.greedy(l.typing, cancelled, this.sources);
-    return join(await this.finishedPrefix(l.finished), head);
+    const head = known ? known[0]![0] : await this.model.greedy(l.typing, cancelled, store);
+    return join(await this.finishedPrefix(l.finished, store), head);
   }
 
   /** L-2 for a text without abbreviations: only the chunk being typed varies, finished chunks show their #1 (L-3). */
-  private async rankedTexts(text: string, cancelled?: Cancelled): Promise<string[]> {
+  private async rankedTexts(text: string, store: SourceStore, cancelled?: Cancelled): Promise<string[]> {
     const l = this.layout(text);
     if (!l) return [];
-    const prefix = await this.finishedPrefix(l.finished);
-    const tail = await this.ranked(l.typing, cancelled);
+    const prefix = await this.finishedPrefix(l.finished, store);
+    const tail = await this.ranked(l.typing, store, cancelled);
     return tail.map((scored) => join(prefix, scored[0]));
   }
 
@@ -189,24 +213,25 @@ export class Engine {
    * A-6: [every piece's #1 with abbreviations as typed, the same with their Khmer names, then the other candidates
    * of the last plain piece with abbreviations as typed]; no duplicates after the first two; at most k.
    */
-  private async withAbbreviations(pieces: readonly Piece[], cancelled?: Cancelled): Promise<string[]> {
+  private async withAbbreviations(pieces: readonly Piece[], store: SourceStore, cancelled?: Cancelled): Promise<string[]> {
+    const k = this.settings.k;
     // every plain piece's candidates (L-2), in order; abbreviations have none
     const options: string[][] = [];
-    for (const p of pieces) options.push(p.kind === 'plain' ? await this.rankedTexts(p.text, cancelled) : []);
+    for (const p of pieces) options.push(p.kind === 'plain' ? await this.rankedTexts(p.text, store, cancelled) : []);
     // each piece as candidate 1 shows it: a plain piece's #1 (A-8: its Latin when it has none), a word as typed
     const asTyped = pieces.map((p, i) => (p.kind === 'plain' ? options[i]![0] ?? p.text : p.word));
     const withNames = pieces.reduce((acc, p, i) => (p.kind === 'abbr' ? withName(acc, p.name + p.marks) : join(acc, asTyped[i]!)), '');
     const shown = [asTyped.reduce(join, ''), withNames];
     const lastPlain = pieces.map((p) => p.kind).lastIndexOf('plain');
-    if (lastPlain < 0) return shown;
+    if (lastPlain < 0) return shown.slice(0, k); // L-2: up to k, also with k = 1
     for (const alt of options[lastPlain]!.slice(1)) {
-      if (shown.length >= this.settings.k) break;
+      if (shown.length >= k) break;
       const parts = asTyped.slice();
       parts[lastPlain] = alt;
       const variant = parts.reduce(join, '');
       if (!shown.includes(variant)) shown.push(variant);
     }
-    return shown;
+    return shown.slice(0, k);
   }
 }
 

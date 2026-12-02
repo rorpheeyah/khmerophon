@@ -23,6 +23,13 @@ export const DEFAULT_SETTINGS: Readonly<EngineSettings> = Object.freeze({
   top5DelayMs: 200,
 });
 
+/**
+ * Top-5 pause with the new engine and the KV-cache model: none (owner 2026-12-02, "turn off the 200 ms wait for new +
+ * KV"; its top-5 p95 is 29.4 ms per key, docs/BENCHMARKS.md). The port and the original model keep 200 ms. The page
+ * applies it as that pairing's app default (engine/client.ts defaultsFor); the engine's own default stays 200 (ST-3).
+ */
+export const KV_TOP5_DELAY_MS = 0;
+
 /** Warm-up text of AkkharaIME.loadModel(): the first run is slower. */
 export const WARMUP_TEXT = 'nh jg tv sala rean';
 
