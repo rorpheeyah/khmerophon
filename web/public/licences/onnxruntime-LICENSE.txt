@@ -1,0 +1,23 @@
+[Khmerophon] Source: https://files.pythonhosted.org/packages/b2/93/d2b855793302ef57d55cc0583b72a00a8dcb01d9bdb3adac380f09b050e8/onnxruntime-1.31.1-cp313-cp313-macosx_14_0_arm64.whl (file onnxruntime/LICENSE); release: onnxruntime 1.31.1; SHA-256 of the text below: 2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c; fetched 2026-12-02. Wheel SHA-256 e4ad067d36e2220218e085d7223283b2ee1bc73d887e811fd14d21cf901a11ee, as PyPI lists it. The same text is in NuGet Microsoft.ML.OnnxRuntime.Managed 1.31.1 (LICENSE.txt, CRLF line ends). The release tag v1.31.1 could not be read: github.com/microsoft/onnxruntime answers 404 (checked 2026-12-02).
+
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

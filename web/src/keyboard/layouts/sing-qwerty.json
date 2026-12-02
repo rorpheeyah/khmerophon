@@ -2,7 +2,8 @@
   "format": "khmerophon-layout/1",
   "id": "sing-qwerty",
   "name": "Sing Khmer",
-  "description": "Latin QWERTY for Sing Khmer, with the marks that insert the #1: , . ? \" !",
+  "short": "Sing",
+  "description": "Latin QWERTY for Sing Khmer; the marks , . ? \" ! insert the #1 (? ! \" on a long press of the full stop)",
   "lang": "km-Latn",
   "layers": ["base", "shift"],
   "rows": [
@@ -43,13 +44,65 @@
       { "id": "backspace", "kind": "backspace", "width": 1.5, "repeat": true, "code": "Backspace" }
     ],
     [
-      { "id": "quote", "out": "\"", "name": "Quote" },
-      { "id": "exclam", "out": "!", "name": "Exclamation mark" },
+      { "id": "symbols", "kind": "layer", "to": "sym", "label": "?123", "name": "Symbols", "width": 1.5 },
+      { "id": "layout", "kind": "layout-switch" },
       { "id": "comma", "out": ",", "name": "Comma" },
-      { "id": "space", "out": " ", "label": "space", "name": "Space", "width": 3.5, "code": "Space" },
-      { "id": "period", "out": ".", "name": "Full stop" },
-      { "id": "question", "out": "?", "name": "Question mark" },
+      { "id": "space", "out": " ", "label": "Sing Khmer", "name": "Space", "width": 3, "code": "Space" },
+      { "id": "period", "out": ".", "name": "Full stop", "alts": ["?", "!", "\""] },
+      { "id": "emoji", "kind": "panel", "to": "emoji", "name": "Emoji" },
       { "id": "enter", "kind": "enter", "width": 1.5, "code": ["Enter", "NumpadEnter"] }
     ]
+  ],
+  "pages": [
+    {
+      "id": "symbols",
+      "layers": ["sym", "sym2"],
+      "rows": [
+        [
+          { "id": "d1", "out": { "sym": "1", "sym2": "~" }, "alts": { "sym": ["¹", "½", "⅓", "¼", "⅛"] } },
+          { "id": "d2", "out": { "sym": "2", "sym2": "`" }, "alts": { "sym": ["²", "⅔"] } },
+          { "id": "d3", "out": { "sym": "3", "sym2": "|" }, "alts": { "sym": ["³", "¾", "⅜"] } },
+          { "id": "d4", "out": { "sym": "4", "sym2": "•" }, "alts": { "sym": ["⁴"] } },
+          { "id": "d5", "out": { "sym": "5", "sym2": "√" }, "alts": { "sym": ["⅝"] } },
+          { "id": "d6", "out": { "sym": "6", "sym2": "π" } },
+          { "id": "d7", "out": { "sym": "7", "sym2": "÷" }, "alts": { "sym": ["⅞"] } },
+          { "id": "d8", "out": { "sym": "8", "sym2": "×" } },
+          { "id": "d9", "out": { "sym": "9", "sym2": "¶" } },
+          { "id": "d0", "out": { "sym": "0", "sym2": "∆" }, "alts": { "sym": ["ⁿ", "∅"] } }
+        ],
+        [
+          { "id": "sym-2-1", "out": { "sym": "@", "sym2": "£" } },
+          { "id": "sym-2-2", "out": { "sym": "#", "sym2": "¢" } },
+          { "id": "sym-2-3", "out": { "sym": "$", "sym2": "€" }, "alts": { "sym": ["៛", "€", "£", "¥", "¢"] } },
+          { "id": "sym-2-4", "out": { "sym": "_", "sym2": "¥" } },
+          { "id": "sym-2-5", "out": { "sym": "&", "sym2": "^" } },
+          { "id": "sym-2-6", "out": { "sym": "-", "sym2": "°" }, "alts": { "sym": ["–", "—", "·"] } },
+          { "id": "sym-2-7", "out": { "sym": "+", "sym2": "=" } },
+          { "id": "sym-2-8", "out": { "sym": "(", "sym2": "{" }, "alts": { "sym": ["<", "[", "{"] } },
+          { "id": "sym-2-9", "out": { "sym": ")", "sym2": "}" }, "alts": { "sym": [">", "]", "}"] } },
+          { "id": "sym-2-10", "out": { "sym": "/", "sym2": "\\" } }
+        ],
+        [
+          { "id": "more", "kind": "layer", "to": { "sym": "sym2", "sym2": "sym" }, "label": { "sym": "=\\<", "sym2": "?123" }, "name": "Switch symbol page", "width": 1.5 },
+          { "id": "sym-3-1", "out": { "sym": "*", "sym2": "%" }, "alts": { "sym": ["★", "†", "‡"] } },
+          { "id": "sym-3-2", "out": { "sym": "\"", "sym2": "©" }, "alts": { "sym": ["“", "”", "«", "»"] } },
+          { "id": "sym-3-3", "out": { "sym": "'", "sym2": "®" }, "alts": { "sym": ["‘", "’", "‹", "›"] } },
+          { "id": "sym-3-4", "out": { "sym": ":", "sym2": "™" } },
+          { "id": "sym-3-5", "out": { "sym": ";", "sym2": "✓" } },
+          { "id": "sym-3-6", "out": { "sym": "!", "sym2": "[" }, "alts": { "sym": ["¡"] } },
+          { "id": "sym-3-7", "out": { "sym": "?", "sym2": "]" }, "alts": { "sym": ["¿"] } },
+          { "id": "sym-backspace", "kind": "backspace", "width": 1.5, "repeat": true }
+        ],
+        [
+          { "id": "sym-symbols", "kind": "layer", "to": "base", "label": "ABC", "name": "Letters", "width": 1.5 },
+          { "id": "sym-layout", "kind": "layout-switch" },
+          { "id": "sym-comma", "out": { "sym": ",", "sym2": "<" } },
+          { "id": "sym-space", "out": " ", "label": "Sing Khmer", "name": "Space", "width": 3, "code": "Space" },
+          { "id": "sym-period", "out": { "sym": ".", "sym2": ">" } },
+          { "id": "sym-emoji", "kind": "panel", "to": "emoji", "name": "Emoji" },
+          { "id": "sym-enter", "kind": "enter", "width": 1.5 }
+        ]
+      ]
+    }
   ]
 }

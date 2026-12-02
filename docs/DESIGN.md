@@ -204,6 +204,10 @@ status bar, `height: 100dvh`, main scrolls inside.
      label on the first hint line, its text flush with the field's right edge. A touch-only screen (`(hover: none)
      and (pointer: coarse)`) has no shortcut keys, so no Shortcuts button there (`?` and ⌘/ / Ctrl+/ still open the
      help with a hardware keyboard).
+     The label follows the keyboard layout (docs/KEYBOARD.md §3.4): `SING KHMER`, `KHMER (NIDA)` or `ENGLISH`; in
+     Khmer and English the meta reads "no model: straight into the text", the placeholder "Straight into the text",
+     the #1 slot "No model: these keys type as they are" and the Sing Khmer hints are hidden (their rules do not
+     apply).
   Order: the text flows up, like a chat composer: what you type (bottom, next to the keys), the choices above it,
   the document on top.
   The settings glance and the model and offline states live in the status bar, not in the workspace.
@@ -212,7 +216,7 @@ status bar, `height: 100dvh`, main scrolls inside.
   lock icon + "Nothing you type leaves this page." (`--color-text`, 500), and the credits, one line:
   "akkhara-mini and Akkhara Keyboard by Ing Muyleang (Apache-2.0)", both names linked (accent, `external-link`
   12px), the long form ("Model: akkhara-mini … Khmerophon is a fork of Akkhara Keyboard …") as the cell's
-  `title`. Narrow screens drop the glance first;
+  `title`, then "· Licences", a plain link to the Licences view (`#licences`). Narrow screens drop the glance first;
   the privacy line and the credits never go away (hard rule 3). On phones it is in normal flow at the page
   end and wraps; never fixed over the on-screen keyboard.
   As built: `#model-status` (a long error is cut at 40% of the bar from 768px; its `title` has it all; on phones the
@@ -236,6 +240,22 @@ status bar, `height: 100dvh`, main scrolls inside.
   "DECODER CALLS mean"; row names in `--text-small`, like the other tables' cells) and JSON (`braces`, collapsed,
   `#parity-json`). `#run-status` in the badge is the run's live region; the status bar keeps the page's model status
   (`#model-status`), then privacy and credits.
+- **Licences view** (`./#licences`, linked from the status bar's credits; no rail item, so none is active there): the
+  same page, like the Parity check: no inspector, no toggle, no settings glance; the playground's dialogs close with
+  their view. Main (the parity page's frame, max 1200px): an intro (`--text-body`, at most 72ch) and an explainer line
+  naming the build check, then two sections with text-only heads (`.label` + mono meta). *Components* ("9 parts this
+  site ships"): a data table, one row per entry of `web/src/ui/licences.json`; Component = the name linked to its
+  home (accent, `external-link` 12px), "by" in secondary and what it is in muted `--text-small`, wrapping (column
+  from 240px); Version (+ a secondary note: "Hugging Face commit", "lucide-react") and Licence (SPDX) in mono; Full
+  text = links to the texts, files of this site opened in a new tab. *Full texts* ("12 files · open one to read it
+  here"): one collapsible row per file (a file several parts share, like the Apache licence, once): "Part: title"
+  14/500 + the path as mono meta + the turning chevron, rows split by hairlines, 40px (44 coarse); open = "Open as a
+  text file", then the text in mono 12/16 in a `--color-bg` well with a hairline border, radius 2px, its own scroll
+  up to `--pre-max`; fetched the first time it opens and shown as plain text ("Loading…" muted; a failure in danger
+  with words). Phones (< 768px): each table row is a card (name and words; Version and Licence side by side, each
+  with its column name as a `.label`; then the links), so nothing hides behind a sideways scroll; the header row
+  stays for screen readers and explicit table roles keep it a table. Coarse pointer: the links are 44px targets.
+  `web/scripts/licences.mjs` checks the list against every build (CI).
 
 ## 6. Components
 
@@ -271,8 +291,19 @@ status bar, `height: 100dvh`, main scrolls inside.
   `--color-text-muted`), radius 2px; the textarea inside has no border, padding 6px 10px, `--text-body` (16px on a
   coarse pointer), accent caret. Focus = accent border + 1px accent ring on the box (field focus). Trailing inside
   it: the on-screen keyboard button (32px, 44px coarse; ghost; `keyboard` icon; `aria-pressed`; on = accent tint;
-  tooltip "Show / Hide the on-screen keyboard (⌘K / Ctrl+K)"). Other focusable things: 2px accent outline, 2px offset.
-- **On-screen keyboard:** docs/KEYBOARD.md §4 (headless core, a skin = `--kb-*` tokens; default `media-lab`).
+  tooltip "Show / Hide the on-screen keyboard (⌘K / Ctrl+K)"). Before it, the layout chip: the active layout's short
+  name ("Sing", "ខ្មែរ" in Kantumruy Pro 15px, "EN"), 12px / 600 Latin, same height, 1px `--color-border` outline so it
+  reads as a button on touch too; a click switches to the next layout; tooltip "Keyboard: Khmer (NiDA). Next: English
+  (⌘⇧Space)". Other focusable things: 2px accent outline, 2px offset.
+- **On-screen keyboard:** docs/KEYBOARD.md §4 (headless core, a skin = `--kb-*` tokens; default `media-lab`). Bottom
+  row on every layout: symbols (`?123`, `១២៣` in Khmer), globe, a mark, space (it shows the layout's name: the
+  indicator), a mark, emoji, Enter. Khmer keys: Kantumruy Pro 18px, space and symbol labels 15px. A key with long-press
+  alternatives has a 3px `--color-text-muted` dot in its top-right corner; the alternatives open in a row above the key
+  (`--color-surface-raised`, strong border, `--shadow-overlay`), the one under the finger lit like a pressed key.
+- **Media panel** (emoji, docs/KEYBOARD.md §8): in place of the keys, at least 256px tall (the page grows by the
+  difference on a phone); a category strip (emoji as icons, 36px, the chosen one accent tint), the grid (44px cells on
+  touch, 40px with a mouse, emoji 26px in the system's emoji font), a bottom bar with ABC, the provider tabs and
+  backspace (mod keys' colours).
 - **Shortcut help** (Kalofon Dialog): native modal `<dialog>`, 520px, `--color-surface-raised`, strong border, radius
   2px, `--shadow-overlay`, scrim; title 16/600 + ghost close (`x`); a segmented control Mac | Windows & Linux to view
   either list (opens on this device's, "this device: …" beside it; a view only, nothing saved or rebound; the chosen

@@ -1,14 +1,23 @@
 /**
- * Mirror the real keyboard on the on-screen one: keys pressed while typing in `field` light up, Shift and Caps Lock
- * show the shift layer. Only state goes to the core (which key is down), nothing is kept or logged; a key held while
- * the page loses focus is let go.
+ * The real keyboard and the on-screen one: keys pressed while typing in `field` light their on-screen key, Shift and
+ * Caps Lock show the shift layer (mirrorPhysicalKeys); in a layout with its own physical map (Khmer) the keys type
+ * that layout on any system keyboard (typePhysicalKeys). Only state goes to the core (which key is down), nothing is
+ * kept or logged; a key held while the page loses focus is let go.
  */
 import type { KeyboardCore, PhysicalKey } from '../core';
+import { detectPlatform } from '../platform';
 
-function physical(e: KeyboardEvent): PhysicalKey {
+const mac = detectPlatform() === 'mac';
+/** Alt / Option + 1…5 picks a suggestion (docs/KEYBOARD.md §5): never the third level, on any layout. */
+const PICK = /^(?:Digit|Numpad)[1-5]$/;
+
+/** The parts of a KeyboardEvent the core reads. The third level: AltGr (Windows sends Ctrl + Alt), Option on a Mac. */
+export function physicalKey(e: KeyboardEvent): PhysicalKey {
+  const altGraph = e.getModifierState?.('AltGraph') === true
+    || (!PICK.test(e.code) && (mac ? e.altKey && !e.ctrlKey && !e.metaKey : e.ctrlKey && e.altKey && !e.metaKey));
   return {
     code: e.code, key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey,
-    capsLock: e.getModifierState?.('CapsLock'),
+    capsLock: e.getModifierState?.('CapsLock'), altGraph,
   };
 }
 
@@ -16,11 +25,11 @@ function physical(e: KeyboardEvent): PhysicalKey {
 export function mirrorPhysicalKeys(field: HTMLElement, core: KeyboardCore, active: () => boolean): () => void {
   const down = (e: KeyboardEvent): void => {
     if (e.isComposing || !active()) return; // a phone keyboard's composition is not a key
-    core.physicalDown(physical(e));
+    core.physicalDown(physicalKey(e));
   };
   const up = (e: KeyboardEvent): void => {
     if (e.isComposing) return;
-    core.physicalUp(physical(e)); // wherever the focus went meanwhile
+    core.physicalUp(physicalKey(e)); // wherever the focus went meanwhile
   };
   const release = (): void => core.releaseAll();
   field.addEventListener('keydown', down);
@@ -33,4 +42,21 @@ export function mirrorPhysicalKeys(field: HTMLElement, core: KeyboardCore, activ
     field.removeEventListener('blur', release);
     window.removeEventListener('blur', release);
   };
+}
+
+/**
+ * Real keys in `field` type the core's layout where it has a physical map (Khmer NiDA on a US keyboard): the key is
+ * taken (preventDefault) and its text goes to `type`. Keys the map does not take (shortcuts, Enter, Backspace, a
+ * system Khmer layout's own characters) go on as usual. Returns a function that stops it.
+ */
+export function typePhysicalKeys(field: HTMLElement, core: KeyboardCore, type: (text: string) => void): () => void {
+  const down = (e: KeyboardEvent): void => {
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+    const text = core.physicalText(physicalKey(e));
+    if (text === null) return;
+    e.preventDefault();
+    if (text) type(text); // "": the layout has nothing on that level, the key types nothing
+  };
+  field.addEventListener('keydown', down);
+  return () => field.removeEventListener('keydown', down);
 }

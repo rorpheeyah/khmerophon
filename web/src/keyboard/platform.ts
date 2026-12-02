@@ -22,7 +22,8 @@ export function detectPlatform(nav: NavigatorLike | undefined = globalThis.navig
 }
 
 /**
- * A key in a shortcut: "mod" (⌘ / Ctrl), "alt", "shift", "Enter", "Backspace", "Escape", "Space", or the character.
+ * A key in a shortcut: "mod" (⌘ / Ctrl), "alt", "altgr" (the third level: ⌥ / AltGr), "shift", "Enter", "Backspace",
+ * "Escape", "Space", or the character.
  */
 export type KeyToken = string;
 
@@ -37,6 +38,7 @@ const LABELS: Record<Platform, Record<string, KeyLabel>> = {
   mac: {
     mod: { text: '⌘', name: 'Command' },
     alt: { text: '⌥', name: 'Option' },
+    altgr: { text: '⌥', name: 'Option' },
     shift: { text: '⇧', name: 'Shift' },
     Enter: { text: 'Return', name: 'Return' },
     Backspace: { text: 'Delete', name: 'Delete' },
@@ -46,6 +48,7 @@ const LABELS: Record<Platform, Record<string, KeyLabel>> = {
   pc: {
     mod: { text: 'Ctrl', name: 'Control' },
     alt: { text: 'Alt', name: 'Alt' },
+    altgr: { text: 'AltGr', name: 'AltGr' },
     shift: { text: 'Shift', name: 'Shift' },
     Enter: { text: 'Enter', name: 'Enter' },
     Backspace: { text: 'Backspace', name: 'Backspace' },
@@ -86,7 +89,7 @@ export function isShortcutKey(e: { readonly key: string; readonly code: string }
 
 /** aria-keyshortcuts value ("Meta+K" / "Control+K"). */
 export function ariaShortcut(tokens: readonly KeyToken[], platform: Platform): string {
-  const aria: Record<string, string> = { mod: platform === 'mac' ? 'Meta' : 'Control', alt: 'Alt', shift: 'Shift' };
+  const aria: Record<string, string> = { mod: platform === 'mac' ? 'Meta' : 'Control', alt: 'Alt', altgr: platform === 'mac' ? 'Alt' : 'AltGraph', shift: 'Shift' };
   return tokens.map((t) => aria[t] ?? (t.length === 1 ? t.toUpperCase() : t)).join('+');
 }
 

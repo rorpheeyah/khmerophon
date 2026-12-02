@@ -8,12 +8,46 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 
 - [x] Enable GitHub Pages for this repo with "GitHub Actions" as the source (needed for W1). Already on, checked 2026-11-30: `rorpheeyah.github.io/khmerophon`, HTTPS enforced.
 - [ ] Final brand colour (then `cd brand/icons && python3 build_icons.py --accent "#......"`). Until then the brand icon uses the placeholder `#1D4ED8`. Since the Media Lab redesign (2026-11-30) the web page's accent is separate: `#1d5bd0` light / `#74aaff` dark (`docs/DESIGN.md`).
-- [ ] Which numbers count as the reference (found in W1, 2026-11-30). On Apple arm64, native ONNX Runtime 1.32 uses KleidiAI int8 kernels that shift scores by up to 1.9 nats. The browser (wasm) and native ORT with KleidiAI off agree to 4 decimals. With KleidiAI off, the Mac Python eval matches the browser greedy 41/41 (40/41 with it on); top-1 is 41/41 either way. Lead's default: `tools/model` turns KleidiAI off (`mlas.disable_kleidiai=1`) so Mac = Linux CI = browser, and the W0 baseline rows are rerun. Still to check: whether Android's `onnxruntime-android:1.20.0` uses KleidiAI. Also: two Linux CI runs on the same commit gave different top-5 orders on 2 of 4 rows (top-1 and greedy identical), so only top-1 is a stable reference across machines.
+- [x] Which numbers count as the reference (found in W1, 2026-11-30). **Decided 2026-12-02: lead's default (KleidiAI off).** On Apple arm64, native ONNX Runtime 1.32 uses KleidiAI int8 kernels that shift scores by up to 1.9 nats. The browser (wasm) and native ORT with KleidiAI off agree to 4 decimals. With KleidiAI off, the Mac Python eval matches the browser greedy 41/41 (40/41 with it on); top-1 is 41/41 either way. Lead's default: `tools/model` turns KleidiAI off (`mlas.disable_kleidiai=1`) so Mac = Linux CI = browser, and the W0 baseline rows are rerun. Still to check: whether Android's `onnxruntime-android:1.20.0` uses KleidiAI. Also: two Linux CI runs on the same commit gave different top-5 orders on 2 of 4 rows (top-1 and greedy identical), so only top-1 is a stable reference across machines.
 - [ ] Own model (v2): 13 decisions with the lead's defaults in `docs/OWN_MODEL.md` (recommended: option (b), train from scratch on our own licensed data; rule 4 changes only after the decision point). Not urgent: v2 starts after the decision point.
-- [ ] Licences page (found 2026-12-01, `docs/OWN_MODEL.md` decision 13): neither the site nor the APK ships the Apache `LICENSE` / `NOTICE` text or the ONNX Runtime notices. Lead's default: a licences page in the web playground now (`web-ui`), the APK screen in M0 (`release`).
-- [ ] Virtual keyboard defaults (merged 535369e): on phones the on-screen keyboard is shown by default and the OS keyboard stays down; with a mouse it is hidden. Toggle shortcut ⌘K / Ctrl+K.
-- [ ] Parity check on one page (merged 80be332): it still runs on its own the first time the Parity tab opens (about 11 s in the background, the page stays usable). Lead's default: keep that; the other option is to run only on "Run again".
+- [x] Licences page (found 2026-12-01, `docs/OWN_MODEL.md` decision 13): neither the site nor the APK ships the Apache `LICENSE` / `NOTICE` text or the ONNX Runtime notices. Lead's default: a licences page in the web playground now (`web-ui`), the APK screen in M0 (`release`). **Decided 2026-12-02: start now; lane `licences-page`.**
+- [x] Virtual keyboard defaults (merged 535369e): on phones the on-screen keyboard is shown by default and the OS keyboard stays down; with a mouse it is hidden. Toggle shortcut ⌘K / Ctrl+K. **Decided 2026-12-02: keep.**
+- [x] Parity check on one page (merged 80be332): it still runs on its own the first time the Parity tab opens (about 11 s in the background, the page stays usable). Lead's default: keep that; the other option is to run only on "Run again". **Decided 2026-12-02: keep.**
 - Mobile-only decisions (package ID, reference phone, Play account, privacy policy host) wait for the decision point.
+- [x] Web engine origin (raised 2026-12-02): the playground's tokenizer, beam search and chunking (`web/src/engine/`) are a port of the upstream `MiniModel.kt` / `LiveEngine.kt` (Apache-2.0, credited). The owner's "no upstream Android source" decision covers the mobile app. Lead's default: keep the web port (credited) for now; a clean-room engine is `docs/OWN_MODEL.md` option (c), later. **Decided 2026-12-02 (owner): rewrite it as our own code, "the same or mirror but better": learn from the port, copy nothing; parity is the proof of "same", `docs/BENCHMARKS.md` the proof of "better". How (spec first, KV decoder written once in the new engine) is the lead's proposal to the owner.**
+- [x] Stickers and GIFs (raised 2026-12-02): online GIF search sends the search text to a third party and breaks hard rule 1. Lead's default: offline sticker packs bundled with the app (licensed, rule 6) only; any online provider is a separate, off-by-default owner decision. **Decided 2026-12-02 (owner): offline packs first; an online GIF provider later, off by default, behind an explicit switch and a privacy notice. It needs a hard-rule 1 change, drafted in `docs/SECURITY.md` for the owner.**
+- [x] Emoji recents (raised 2026-12-02): lead's default under Security-by-Default: kept in memory for the page session only; persisting them is opt-in. **Decided 2026-12-02: memory only.**
+- [ ] Word suggestions in ខ្មែរ and English modes (raised 2026-12-02): need word lists with known licences (rule 6). Lead's default: a later `web-ui` lane after the owner picks the sources (the `keyboard-layouts` lane leaves the hook).
+
+Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can say "defaults" or name the ones to change):
+
+- [ ] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built]
+- [ ] K2 Emoji data at Unicode 15.1 so older phones show no empty boxes. [keep]
+- [ ] K3 ⌥1…5 / Alt+1…5 still pick a suggestion in ខ្មែរ and English modes, so the rare NiDA characters there are on the symbol page only. [keep]
+- [ ] K4 Sing Khmer `? ! "` moved from one tap to a long press on "." to make room for symbols, globe and emoji keys (physical keys unchanged). [keep]
+- [ ] M1 Threads: the KV gain is at 1 thread (browser, likely phone); more threads give no gain on desktop. [1 thread]
+- [ ] M2 5.4% of single dictionary words get a different top-1 with the KV export (int8 rounding; accuracy not lower, closer to fp32 754 vs 737 of 800). [accept]
+- [ ] M3 Deploy path for the KV model: export in CI and check against `tools/model/kv.SHA256SUMS` (bytes matched on the Mac only so far), or host our export on Hugging Face. [CI export; Hugging Face only if Linux bytes differ]
+- [ ] M4 Offline copy grows 33.6 -> 52.6 MB with both models. [precache only the default model; the other loads when picked]
+- [ ] M5 Parked branch `claude/model-kv-11fbae-part2-wip` (old-engine web work, unreviewed, derived from the port). [delete it; E2 must not read it]
+- [ ] E-1 Model hash check (also `docs/SECURITY.md` question 4): every load, or only on first download. [every load if it costs ≤ 40 ms]
+- [ ] E-2 Speed targets in `docs/ENGINE.md` §4: #1 p50 / p95 ≤ 10 / 20 ms (today 19.1 / 39.4), top-5 ≤ 30 / 60 ms (today 86.8 / 168.8). [accept]
+- [ ] E-3 The new engine keeps a non-KV path for the original model so "same" is proven exactly. [yes]
+- [ ] E-4 Typed text in the chunk cache. [clear on every commit and when the page is hidden]
+- [ ] E-5 Keep today's odd behaviours (listed in `docs/ENGINE.md`) for v1, change them later one by one with a benchmark. [yes]
+- [ ] E-6 A/B view stays after the old engine is deleted (new engine + original vs new engine + KV). [yes]
+- [ ] L1 ONNX Runtime licence texts taken from Microsoft's official PyPI 1.31.1 package (NuGet identical) because `github.com/microsoft/onnxruntime` returns 404 (checked 2026-12-02). [accept; re-check if the repo returns]
+- [ ] L2 Add root `LICENSE` / `NOTICE` to the Pages workflow's path triggers. [yes, at merge]
+- [ ] S1 Security contact. [GitHub private vulnerability reporting only, no email]
+- [ ] S2 Online GIF: hard-rule 1 wording (`docs/SECURITY.md` §3.9) and, on Android, companion app vs optional module for the fetch. [decide when GIF work starts]
+- [ ] S3 Repo settings (secret scanning, push protection, Dependabot, `main` protection, private reports, required SHA pinning): `release` writes the checklist, the owner clicks. [yes]
+- [ ] S4 `style-src 'unsafe-inline'` in the playground. [accept as known risk until Trusted Types]
+- [ ] S5 New hard rules 8-10 and the reviewer security line (`docs/SECURITY.md` §5.1, §5.2). [approve]
+
+Decided 2026-12-02 (owner):
+- **Security-by-Default** for every track: the safe choice is the default and needs no setting. Policy draft in `docs/SECURITY.md` (lane `security`); its rules become hard rules only after the owner approves them.
+- The mobile app will **not** reuse the upstream author's Android source. `android/` stays as reference only; nothing is copied from it (also not the NiDA layout: built from the public standard). The mobile track (M0-M3) is re-planned at the decision point, after the owner has confirmed the web playground.
+- Keyboard scope: Sing Khmer (Latin, model) **and** ខ្មែរ (NiDA) **and** English layouts with a switch, symbol pages, emoji; stickers / GIFs later as plug-in providers (W1.2). Keyboard first; security waits for the owner's input.
 
 Decided 2026-11-30 (owner took the lead's defaults):
 - W0 baseline is **provisional** on the example rows until the owner fills the eval files; a real baseline row follows.
@@ -66,16 +100,44 @@ Owner: `web-ui` lanes in their own sub sessions (`/coordinate`, board in `docs/B
 
 **Accept:** each lane: build clean, `npm run e2e` and parity pass, reviewer PASS; merged tree passes the same; network log still same-origin only.
 
+## W1.2: Multi-language keyboard (owner, 2026-12-02)
+
+Owner: `web-ui` (lane `keyboard-layouts`, `docs/BOARD.md`), `reviewer`. Plan in `docs/KEYBOARD.md` §7 K3 + K4.
+
+- [ ] Layouts `khmer-nida` (from the public NiDA standard, not from `android/`) and `english-qwerty` next to `sing-qwerty`; fits a 375 px phone.
+- [ ] Layout switch: globe key, a physical shortcut, active-layout indicator, last layout remembered (id only). Sing Khmer feeds the model; ខ្មែរ and English type straight into the text; physical keys type Khmer in ខ្មែរ mode.
+- [ ] Number row, symbol pages (Khmer digits and punctuation on the Khmer side), long-press alternatives.
+- [ ] Emoji panel from pinned Unicode data (system emoji font, lazy-loaded, no network), in a media-panel framework where stickers / GIFs plug in later.
+
+**Accept:** build clean; e2e covers the three layouts, switching, Khmer from physical keys, symbols, a long-press alt and an emoji; parity and contrast pass; per-key handler time not worse; same-origin only; `docs/ATTRIBUTION.md` rows for the NiDA layout and the emoji data.
+
+## S0: Security-by-Default (owner, 2026-12-02)
+
+Owner: lane `security`, `reviewer`. Light now; waits for the owner's input.
+
+- [ ] `docs/SECURITY.md`: our own policy (threat model, rules per area with how each is checked), a gap audit of the repo today, proposed hard-rule and reviewer-checklist changes, open questions.
+- [ ] Owner reviews; approved rules go into `CLAUDE.md` and `.claude/agents/reviewer.md`; fixes become lanes.
+
 ## W2: Faster model, side by side
 
-Owner: `model-export` (export), `web-ui` (playground).
+Owner: `model-export` (export, lane `model-kv`, started 2026-12-02), then the new engine (E1-E3 below) for the playground items. Weights load from safetensors only (Security-by-Default); `SHA256SUMS` for every produced file.
 
 - [ ] Re-export akkhara-mini with a KV cache (Optimum, `text2text-generation-with-past`) and int8 dynamic quantisation, reproducible by `tools/model/export.py`. Exact tensor names and shapes in `docs/model-io.md`.
 - [ ] Parity vs original: top-1 matches on ≥ 99% of eval sentences; every mismatch listed.
-- [ ] Playground: decoder loop with past key/values; beam search reorders the cache per beam; encoder and cross-attention computed once per input.
+- [ ] Playground (built in the new engine, E2; owner 2026-12-02 "Yes, new engine"): decoder loop with past key/values; beam search reorders the cache per beam; encoder and cross-attention computed once per input.
 - [ ] **A/B view:** original and KV-cache model side by side on the same input, with outputs and latency for each.
 
 **Accept:** A/B view live; per-key latency of the new model clearly lower in the benchmark table; accuracy not lower.
+
+## E: Own engine (owner, 2026-12-02)
+
+"The same or mirror but better": the web engine (`tokenizer.ts`, `model.ts`, `live.ts`, `ime.ts`, `kt.ts`, a credited port of the upstream Kotlin) is rewritten as our own code. Learn from the port, copy nothing. "Same" = the golden fixture and parity; "better" = `docs/BENCHMARKS.md`.
+
+- [ ] E1 spec (lane `engine-spec`): `docs/ENGINE.md` behaviour contract (interface, tokenizer, search, chunking, cache, IME rules, KV decoding, "better" targets, security) + golden fixture from today's engine. Owner reviews before E2.
+- [ ] E2 build (fresh lane, never opens the five derived files or `android/`): new engine from the spec, `docs/model-io.md` and the fixture; KV decoder from the start; model size + SHA-256 check before load (`docs/SECURITY.md` G4); W2 A/B view (old engine + original model vs new engine + KV model).
+- [ ] E3 switch: new engine is the default, the port is deleted, credit for akkhara-mini stays (rule 3); `docs/ATTRIBUTION.md` updated for what is no longer derived.
+
+**Accept:** golden fixture and parity pass on the original model; KV model per-key latency clearly lower; accuracy not lower; reviewer PASS.
 
 ## W3: Experiments
 
@@ -95,6 +157,8 @@ The lead writes `docs/DECISION.md`: one page with the W2/W3 tables, a recommende
 ---
 
 # Mobile track (after the decision)
+
+> **Re-plan pending (owner, 2026-12-02):** the mobile app will be new code, not the upstream Android source. M0-M3 below were written for a fork and get rewritten at the decision point.
 
 ## M0: Rebrand Android
 

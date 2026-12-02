@@ -55,6 +55,19 @@
   .field-btn { margin: 0; }
 }
 
+/* the layout chip (the active layout's short name; a click switches): a quiet outlined button before the keyboard one */
+.field-btn.kbd-layout {
+  width: auto;
+  min-width: var(--field-btn);
+  padding: 0 var(--space-2);
+  border-color: var(--color-border);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.field-btn.kbd-layout:lang(km) { font-family: var(--font-khmer); font-size: 15px; font-weight: 500; }
+
 /* the on-screen keyboard sits right under the field */
 .kbd-host:not([hidden]) { display: block; }
 
@@ -72,6 +85,7 @@
   color: var(--color-text-secondary);
 }
 .hint-row .btn kbd { min-width: var(--kbd-height); }
+.hint-row .hint[hidden] + .btn { margin-inline-start: auto; } /* Khmer / English: no Sing Khmer hints, the button stays at the end */
 @media (pointer: coarse) {
   .hint > .fine-only { display: none; }
 }
