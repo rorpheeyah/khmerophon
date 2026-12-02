@@ -83,7 +83,9 @@ def fake_model(model_dir: str) -> MiniModel:
     m.decoder = FakeDecoder(vocab_size)
     m._hidden_name = "encoder_hidden_states"
     m._logits_name = "logits"
+    m.max_out = MAX_OUT
     m.decoder_stats = {}
+    m.encoder_stats = [0, 0.0]
     m.load_ms = {}
     return m
 
