@@ -187,6 +187,12 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$fail"
 
+      - name: Licences (every shipped package, helper, font and file is on the Licences page, with its full texts)
+        working-directory: web
+        run: |
+          echo "# Licences" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/licences.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Python references (eval.py and the fake-model logic references)
         id: refs
         env:

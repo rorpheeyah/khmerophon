@@ -38,17 +38,22 @@
  *   views           rail "Parity check" and back: one page (no reload), the model loaded once; the parity run starts
  *                   on that model; typing in the playground while the run goes on still gets its #1; Back works,
  *                   also to an entry made by the skip link (#main)
+ *   licences view   the credits' "Licences" link opens the view (no reload): one row per entry of src/ui/licences.json,
+ *                   every text link a same-origin file that loads; the ONNX Runtime notices expand as plain text;
+ *                   Forward into the view with the help open closes it; back to Playground keeps the text and the
+ *                   model (loaded once); light and dark shots
  *   failed + Retry  (own profile, no service worker) the encoder download fails: failed state with Retry, Latin goes
  *                   in as typed; Retry loads the model and "nh tv psar" converts
  *   offline ready   the service worker controls the page and has every file cached
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
+ *   licences offline offline: the view opens and a full text not opened before loads from the offline copy
  *   parity offline  the old address parity.html redirects to the parity view, which runs the eval files offline
  *   same-origin     every request of the run went to the site's own origin (others are blocked)
  *   no page errors  no uncaught error and no console.error
  *
  * Exit: 0 = all pass, 1 = a check failed, 2 = setup error. Writes out/e2e.json and screenshots in out/e2e/.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -775,6 +780,70 @@ async function main() {
       return { toParityMs, backMs, parity: res, ...same };
     });
 
+    await check('licences view', async () => {
+      try {
+        const manifest = JSON.parse(readFileSync(join(web, 'src/ui/licences.json'), 'utf8'));
+        const before = await page.evaluate(() => { window.__samePage = true; return window.khmerophonApp.loads; });
+        const text = await resultText();
+        const credits = page.locator('.credits').getByRole('link', { name: 'Licences', exact: true });
+        await credits.click();
+        await page.waitForFunction(() => document.body.dataset.view === 'licences'
+          && (document.getElementById('licences-table')?.offsetParent ?? null) !== null, null, { timeout: 10_000 });
+        if (new URL(page.url()).hash !== '#licences') fail(`URL after the switch: ${page.url()}`);
+        if ((await page.title()) !== 'Khmerophon licences') fail(`title: ${await page.title()}`);
+        if (await page.locator('.workspace').isVisible()) fail('the playground is still shown in the licences view');
+        const rows = await page.evaluate(() => [...document.querySelectorAll('#licences-table tbody tr')].map((r) => ({
+          id: r.dataset.id, links: [...r.querySelectorAll('.lic-files a')].map((a) => a.href) })));
+        const ids = manifest.components.map((c) => c.id);
+        if (JSON.stringify(rows.map((r) => r.id)) !== JSON.stringify(ids)) fail(`rows ${rows.map((r) => r.id)}, want ${ids}`);
+        // every text: a file of this site that loads (the page fetches nothing from anywhere else)
+        const links = [...new Set(rows.flatMap((r) => r.links))];
+        const bad = links.filter((u) => new URL(u).origin !== origin || !new URL(u).pathname.startsWith(base));
+        if (bad.length) fail(`text links off the site: ${bad.join(', ')}`);
+        const sizes = await page.evaluate(async (us) => Promise.all(us.map(async (u) => {
+          const r = await fetch(u);
+          return { u, ok: r.ok, bytes: (await r.arrayBuffer()).byteLength };
+        })), links);
+        const broken = sizes.filter((x) => !x.ok || x.bytes === 0);
+        if (broken.length) fail(`texts that do not load: ${broken.map((x) => x.u).join(', ')}`);
+        // a full text expands, as plain text
+        const ort = page.locator('details.lic-text[data-file="licences/onnxruntime-ThirdPartyNotices.txt"]');
+        await ort.locator('summary').click();
+        await page.waitForFunction(() => document.querySelector('details.lic-text[data-file="licences/onnxruntime-ThirdPartyNotices.txt"]')
+          ?.dataset.state === 'ready', null, { timeout: 10_000 });
+        const pre = await ort.locator('pre').evaluate((e) => ({ start: e.textContent.slice(0, 40), notices: e.textContent.includes('THIRD PARTY SOFTWARE NOTICES AND INFORMATION'),
+          elements: e.childElementCount, chars: e.textContent.length }));
+        if (!pre.start.startsWith('[Khmerophon] Source: ') || !pre.notices || pre.elements !== 0) fail(`ONNX Runtime notices: ${JSON.stringify(pre)}`);
+        await shot('phone-licences-light');
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await shot('phone-licences-dark', 'details.lic-text[open]');
+        await page.emulateMedia({ colorScheme: 'light' });
+        // Back to the playground, open the help there, Forward into this view: the help closes with its view
+        await page.goBack();
+        await page.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 5_000 });
+        await page.evaluate(() => document.getElementById('help-open').click());
+        if (!(await page.evaluate(() => document.getElementById('help')?.open))) fail('the help did not open');
+        await page.goForward();
+        await page.waitForFunction(() => document.body.dataset.view === 'licences', null, { timeout: 5_000 });
+        if (await page.evaluate(() => document.getElementById('help')?.open)) fail('the help is still open in the licences view');
+        if (await ort.getAttribute('data-state') !== 'ready') fail('the licences view was built again');
+        // back to the playground: same page, same text, the model loaded once
+        await page.getByRole('link', { name: 'Playground', exact: true }).first().click({ timeout: 5_000 });
+        await page.waitForFunction(() => document.body.dataset.view === 'playground' && document.body.dataset.model === 'ready', null, { timeout: 5_000 });
+        const same = await page.evaluate(() => ({ samePage: window.__samePage === true, loads: window.khmerophonApp.loads }));
+        if (!same.samePage) fail('the page reloaded on a view switch');
+        if (same.loads !== before) fail(`model loaded ${same.loads} times, ${before} before`);
+        if ((await resultText()) !== text) fail(`text after the licences view: "${await resultText()}", was "${text}"`);
+        return { rows: rows.length, texts: links.length, ortNoticesChars: pre.chars, ...same };
+      } finally { // a failure above must not leave the next checks in this view
+        await page.emulateMedia({ colorScheme: 'light' });
+        if (await page.evaluate(() => document.body.dataset.view) !== 'playground') {
+          await page.evaluate(() => document.getElementById('help')?.close());
+          await page.getByRole('link', { name: 'Playground', exact: true }).first().click({ timeout: 5_000 }).catch(() => {});
+        }
+      }
+    });
+
     await check('failed load + Retry', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', colorScheme: 'light' });
       ctx.on('request', (r) => requests.push({ url: r.url(), type: r.resourceType(), sw: Boolean(r.serviceWorker()) }));
@@ -849,6 +918,21 @@ async function main() {
       if (r.best !== KHMER) fail(`offline #1: "${r.best}"`);
       out.offline = { ...out.offline, reloadReadyMs: h.readyAtMs, reloadModelMs: h.loadTimes.totalMs + h.warmupMs };
       return { best: r.best, items: r.items, readyAfterReloadMs: h.readyAtMs };
+    });
+
+    await check('licences offline', async () => {
+      await page.locator('.credits').getByRole('link', { name: 'Licences', exact: true }).click();
+      await page.waitForFunction(() => document.body.dataset.view === 'licences'
+        && (document.getElementById('licences-table')?.offsetParent ?? null) !== null, null, { timeout: 10_000 });
+      const lucide = page.locator('details.lic-text[data-file="licences/lucide-LICENSE.txt"]');
+      await lucide.locator('summary').click();
+      await page.waitForFunction(() => ['ready', 'error'].includes(document.querySelector('details.lic-text[data-file="licences/lucide-LICENSE.txt"]')
+        ?.dataset.state ?? ''), null, { timeout: 10_000 });
+      const got = await lucide.evaluate((e) => ({ state: e.dataset.state, isc: e.querySelector('pre').textContent.includes('ISC License') }));
+      if (got.state !== 'ready' || !got.isc) fail(`Lucide licence offline: ${JSON.stringify(got)}`);
+      await page.getByRole('link', { name: 'Playground', exact: true }).first().click();
+      await page.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 5_000 });
+      return got;
     });
 
     await check('parity page offline', async () => {
