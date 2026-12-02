@@ -64,7 +64,7 @@ interface Download { url: string; pin: FilePin | null; optional: boolean }
  * null = an optional file that is not there (F-1).
  */
 async function download(d: Download, onBytes: (delta: number) => void, onTotal: (n: number | null) => void): Promise<Uint8Array | null> {
-  const res = await fetch(d.url, { credentials: 'same-origin' });
+  const res = await fetch(d.url, { credentials: 'same-origin', redirect: 'error' }); // a redirect could leave the origin
   const path = new URL(d.url).pathname;
   if (!res.ok) {
     if (d.optional) { onTotal(0); return null; }

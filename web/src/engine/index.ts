@@ -14,7 +14,7 @@ export { Translator, type LoadTimes } from '../engine2/translator';
 export { loadModel, type ModelLoadProgress } from '../engine2/load';
 export type { Scored, Cancelled } from '../engine2/search';
 export { PUNCT, segments, typeRow, type TypedRow, type SegmentResult } from '../engine2/keys';
-export { TypingSession, SerialQueue, type SessionListener, type QuickEvent, type Top5Event } from './session';
+export { TypingSession, SerialQueue, type SessionListener, type QuickEvent, type Top5Event } from './typing-session';
 export { DEFAULT_SETTINGS, WARMUP_TEXT, type EngineSettings } from './settings';
 export { LatencyLog, percentile, p50p95, type P50P95 } from './stats';
 export type { LoadedInfo, LoadProgress, EvalCall, EvalCallResult } from './protocol';

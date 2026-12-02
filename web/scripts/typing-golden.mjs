@@ -34,7 +34,7 @@ const { values: args } = parseArgs({
   },
 });
 
-const SOURCES = ['src/engine/session.ts', 'src/ui/composer.ts'];
+const SOURCES = ['src/engine/typing-session.ts', 'src/ui/sing-composer.ts'];
 
 // ---- the fake engine and the world around the two files (fixed: part of the fixture's meaning) --------------------
 const FAKE_ID = 'fake-typing-v1';
@@ -541,8 +541,8 @@ async function loadModules() {
     server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] },
   });
   try {
-    const session = await server.ssrLoadModule('/src/engine/session.ts');
-    const composer = await server.ssrLoadModule('/src/ui/composer.ts');
+    const session = await server.ssrLoadModule('/src/engine/typing-session.ts');
+    const composer = await server.ssrLoadModule('/src/ui/sing-composer.ts');
     return { SerialQueue: session.SerialQueue, TypingSession: session.TypingSession, Composer: composer.Composer };
   } finally {
     await server.close(); // closed before any scenario: nothing of Vite's runs on the virtual clock

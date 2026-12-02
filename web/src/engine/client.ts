@@ -20,7 +20,7 @@
 import { KV_MODEL, MODEL_PINS, modelFolderUrl } from '../engine2/pins';
 import { defaultModelUrl } from './paths';
 import type { CallName, Calls, FromWorker, LoadedInfo, LoadProgress, ToWorker } from './protocol';
-import type { QuickEvent, SessionListener, Top5Event } from './session';
+import type { QuickEvent, SessionListener, Top5Event } from './typing-session';
 import { DEFAULT_SETTINGS, FORGET_WHEN_HIDDEN, KV_TOP5_DELAY_MS, type EngineSettings } from './settings';
 import { LatencyLog } from './stats';
 
@@ -244,17 +244,17 @@ export class EngineClient {
     this.send({ type: 'settings', settings });
   }
 
-  /** The Sing buffer changed (AkkharaIME.predict). */
+  /** The Sing buffer changed (docs/TYPING.md W-1). */
   update(text: string): void {
     this.send({ type: 'update', text });
   }
 
-  /** A candidate was inserted: clear the buffer state (AkkharaIME.commit). */
+  /** A candidate was inserted: clear the buffer state (W-5). */
   commit(): void {
     this.send({ type: 'commit' });
   }
 
-  /** , . ? " ! or enter: the #1 for the current buffer (AkkharaIME.commitBest). */
+  /** , . ? " ! or enter: the #1 for the current buffer (W-6). */
   commitBest(): Promise<string> {
     const req = ++this.nextReq;
     return new Promise((resolve) => {

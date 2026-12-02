@@ -1,7 +1,7 @@
 /**
  * Khmerophon engine v2: the Sing-mode key rules as a procedure over a whole text (docs/ENGINE.md §2.12, I-1 to I-7),
  * used by the eval (one row typed the way tools/model/eval.py defines it). The page applies the same rules key by
- * key in its own code (ui/composer.ts, ui/typing.ts).
+ * key in its own code (ui/sing-composer.ts, ui/typing.ts).
  *
  * Our own code, written from the spec.
  */

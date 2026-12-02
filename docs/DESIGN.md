@@ -214,9 +214,11 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **Status bar** (Kalofon `StatusBar`, 32px, `--color-surface`, top border, `--text-small`, cells split by
   1px borders): model status (dot + words), offline status, the settings glance in mono, a flexible fill,
   lock icon + "Nothing you type leaves this page." (`--color-text`, 500), and the credits, one line:
-  "akkhara-mini and Akkhara Keyboard by Ing Muyleang (Apache-2.0)", both names linked (accent, `external-link`
-  12px), the long form ("Model: akkhara-mini … Khmerophon is a fork of Akkhara Keyboard …") as the cell's
-  `title`, then "· Licences", a plain link to the Licences view (`#licences`). Narrow screens drop the glance first;
+  "akkhara-mini by Ing Muyleang (Apache-2.0)" (a visually hidden "Model: " before it for screen readers), the model's
+  name linked to its Hugging Face page (accent, `external-link` 12px), "Model: akkhara-mini by Ing Muyleang
+  (Apache-2.0)" as the cell's `title`, then "· Licences", a plain link to the Licences view (`#licences`); one line
+  at 375px. Since E3b no shipped web code comes from Akkhara Keyboard, so the bar credits the model only; the
+  project's history (a fork of Akkhara Keyboard) is in the Licences view and the repository's NOTICE. Narrow screens drop the glance first;
   the privacy line and the credits never go away (hard rule 3). On phones it is in normal flow at the page
   end and wraps; never fixed over the on-screen keyboard.
   As built: `#model-status` (a long error is cut at 40% of the bar from 768px; its `title` has it all; on phones the

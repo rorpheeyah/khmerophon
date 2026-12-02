@@ -1,7 +1,7 @@
 /**
  * Khmerophon engine v2 in a Web Worker: the engine thread of the page (docs/ENGINE.md §1.2, §1.3,
  * src/engine/protocol.ts); the page, the parity view and web/scripts/engine-golden.mjs talk to it through those
- * messages. The typing loop (#1 now, top-5 after the pause) is the shared glue src/engine/session.ts.
+ * messages. The typing loop (#1 now, top-5 after the pause) is src/engine/typing-session.ts (docs/TYPING.md).
  *
  * What is new here: the model folder is checked against this build's pins before any session (load.ts); the
  * engine's caches of typed text are emptied on every commit and, when the page asks ('forget'), when it is hidden.
@@ -12,7 +12,7 @@ import { benchTyping } from '../engine/bench';
 import { runEval, type EvalDoc, type Exec, type RowTyper } from '../engine/evalrun';
 import { FAKE_MODEL_ID, fakeSessions } from '../engine/fake';
 import type { CallRequest, EvalCall, EvalCallResult, FromWorker, LoadProgress, ToWorker } from '../engine/protocol';
-import { macrotask, SerialQueue, TypingSession } from '../engine/session';
+import { macrotask, SerialQueue, TypingSession } from '../engine/typing-session';
 import { WARMUP_TEXT, type EngineSettings } from '../engine/settings';
 import { Engine } from './engine';
 import { typeRow } from './keys';

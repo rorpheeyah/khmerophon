@@ -26,7 +26,7 @@ node scripts/bench-typing.mjs   # build, then the typing UI's main-thread cost p
 
 ## Main view
 
-Follows the keyboard's Sing mode (`android/.../AkkharaIME.kt`). The Latin you type stays underlined in the
+Follows the keyboard's Sing mode (`docs/TYPING.md`). The Latin you type stays underlined in the
 Khmer output; the #1 updates on every key (greedy), the top-5 after a 200 ms pause in typing.
 
 | You do | What happens |
@@ -82,7 +82,7 @@ src/ui/                     the UI
   router.ts                 client-side views (no reload: the worker and its model stay alive), Back/forward
   shell.ts                  the rail: collapse / expand, "[" key, kept in this browser
   accent.ts                 accent presets and the accent picker (popover, radio group)
-  composer.ts               the keyboard's commit rules without the DOM (AkkharaIME.kt Sing mode)
+  sing-composer.ts          the keyboard's commit rules without the DOM (docs/TYPING.md §2.3-2.5)
   typing.ts                 input events -> composer; Khmer output, #1, top-5, hints
   onscreen.ts               the on-screen keyboard: show / hide (button, ⌘K / Ctrl+K), its keys -> typing.ts
   shortcuts.ts, tooltip.ts  the shortcut list, Kbd, the help dialog; the tooltip
@@ -103,7 +103,7 @@ src/engine2/                the engine (our own code from docs/ENGINE.md), indep
   load.ts, pins.ts          fetch + size/SHA-256 check against the pins baked into the build, sessions
   engine2-worker.ts         the model in a Web Worker, one per page (protocol.ts)
 src/engine/                 glue around the engine
-  session.ts                TypingSession: #1 per key, top-5 after the pause, cancel (AkkharaIME.predict/commitBest)
+  typing-session.ts         TypingSession: #1 per key, top-5 after the pause, cancel (docs/TYPING.md §2.1-2.2)
   client.ts                 EngineClient, the UI's handle on the worker (load state with progress, Retry, model
                             choice, parity calls)
   settings.ts               beams 5, k 5, chunkWords 6, greedyOnly false, top5DelayMs 200

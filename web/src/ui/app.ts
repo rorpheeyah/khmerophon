@@ -11,7 +11,7 @@ import { EngineClient, storeChoice, type EngineChoice, type EngineState } from '
 import type { LoadedInfo } from '../engine/protocol';
 import type { EngineSettings } from '../engine/settings';
 import type { P50P95 } from '../engine/stats';
-import { Composer } from './composer';
+import { Composer } from './sing-composer';
 import { $, duration } from './dom';
 import { iconNode } from './icon-dom';
 import type { IconName } from './icons';
@@ -33,7 +33,7 @@ export interface AppHook {
   settings(): EngineSettings;
   /** the engine and model in use (experiment panel, Engine group) */
   engine(): EngineChoice;
-  /** sizes of the engine's caches of typed text (numbers only; null on the port) */
+  /** sizes of the engine's caches of typed text (numbers only; null before a model is loaded) */
   cacheInfo(): Promise<{ chunks: number; sources: number } | null>;
   latency(): { quick: P50P95; top5: P50P95 };
   offline(): OfflineState;

@@ -20,7 +20,7 @@ import { segments } from './engine2/keys';
 import { decodeUtf8 } from './engine2/text';
 import type { LoadTimes } from './engine2/translator';
 import { evalFileUrl } from './engine/paths';
-import type { Top5Event } from './engine/session';
+import type { Top5Event } from './engine/typing-session';
 import type { EngineSettings } from './engine/settings';
 import type { P50P95 } from './engine/stats';
 import { iconNode } from './ui/icon-dom';
@@ -100,7 +100,7 @@ type RunState = 'waiting' | 'running' | 'done' | 'error';
 async function fetchText(url: string): Promise<string> {
   const u = new URL(url, location.href);
   if (u.origin !== location.origin) throw new Error(`same-origin files only: ${u.origin}`);
-  const r = await fetch(u, { credentials: 'same-origin' });
+  const r = await fetch(u, { credentials: 'same-origin', redirect: 'error' }); // a redirect could leave the origin
   if (!r.ok) throw new Error(`${u.pathname}: HTTP ${r.status}`);
   return decodeUtf8(new Uint8Array(await r.arrayBuffer()));
 }

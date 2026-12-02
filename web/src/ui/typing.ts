@@ -1,7 +1,7 @@
 /**
  * Main view: the Khmer output, the live #1 and the top-5 list, the Sing Khmer input and its on-screen keyboard
- * (AkkharaIME's text box, candidate bar and keys). The rules live in composer.ts; this file maps browser events
- * onto them and draws. A key of the on-screen keyboard (keyText / keyBackspace / keyEnter) takes the same path as
+ * (a keyboard's text box, candidate bar and keys). The rules live in sing-composer.ts (docs/TYPING.md); this file
+ * maps browser events onto them and draws. A key of the on-screen keyboard (keyText / keyBackspace / keyEnter) takes the same path as
  * the same key on the real keyboard.
  *
  * Layouts (docs/KEYBOARD.md §3.4): in Sing Khmer the keys feed the model (this view is the KeyTarget); in Khmer and
@@ -15,7 +15,7 @@ import type { EngineSettings } from '../engine/settings';
 import type { Layout } from '../keyboard/core';
 import { lastWord, wordSuggester } from '../keyboard/suggest';
 import '../styles/typing.css';
-import { Composer, dropLast, PUNCT } from './composer';
+import { Composer, dropLast, PUNCT } from './sing-composer';
 import { $, copyText } from './dom';
 import { swapIcon } from './icon-dom';
 import { OnScreenKeyboard, type KeyRouting, type KeyTarget } from './onscreen';
