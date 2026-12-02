@@ -240,7 +240,7 @@ where noted.
 
 ## Speed vs the original
 
-![Per-key latency in the browser: #1 p50 / p95 19.1 / 38.9 ms (first engine, original), 19.0 / 38.8 (Khmerophon engine, original), 11.0 / 17.0 (Khmerophon engine, KV); top-5 86.1 / 167.3, 79.8 / 158.2, 16.7 / 29.4](images/latency-per-key-light.png)
+![Per-key latency in the browser: #1 p50 / p95 19.1 / 38.9 ms (first engine, deleted in E3, original), 19.0 / 38.8 (Khmerophon engine, original), 11.0 / 17.0 (Khmerophon engine, KV); top-5 86.1 / 167.3, 79.8 / 158.2, 16.7 / 29.4](images/latency-per-key-light.png)
 
 ![One decoder step: 1 beam 5.45 / 8.84 ms without the cache, 0.88 / 0.95 ms with it; 5 beams 24.71 / 41.67 ms without, 1.98 / 2.26 ms with](images/decoder-step-light.png)
 
@@ -267,16 +267,18 @@ Not measured yet: Android phones, GPUs, other CPUs.
 
 Khmerophon's web engine (`web/src/engine2/` in the
 [Khmerophon repository](https://github.com/rorpheeyah/khmerophon)) is our own code, written clean-room from a
-behaviour spec ([`docs/ENGINE.md`](https://github.com/rorpheeyah/khmerophon/blob/main/docs/ENGINE.md)). It is
-built to replace the first web engine, a credited port of the upstream Akkhara Keyboard code (the switch is step E3
-in `docs/PLAN.md`). It runs akkhara-mini by Ing Muyleang: the original int8 files (full-prefix path) or the
-KV-cache export (KV path). What it does differently:
+behaviour spec ([`docs/ENGINE.md`](https://github.com/rorpheeyah/khmerophon/blob/main/docs/ENGINE.md)). It
+replaced the first web engine, a credited port of the upstream Akkhara Keyboard code, on 2026-12-02 (step E3 in
+`docs/PLAN.md`): the port is deleted and this is the playground's only engine (the public site runs it with the
+original int8 files). The typing loop around it (`session.ts`, `ui/composer.ts`) is still a credited port until it is
+rewritten in step E3b. It runs akkhara-mini by Ing Muyleang: the original int8 files (full-prefix path) or the
+KV-cache export (KV path). What it does differently (the comparison was measured before the switch):
 
-| | First web engine (port) | Khmerophon engine | Measured (`docs/BENCHMARKS.md` row) |
+| | First web engine (port, deleted in E3) | Khmerophon engine | Measured (`docs/BENCHMARKS.md` row) |
 |---|---|---|---|
-| Decoding | every step re-runs the whole prefix | KV path: one new letter per step, keys and values cached | one decoder step 24.71 → 1.98 ms p50 at 5 beams (Node; `a365681`) |
+| Decoding | every step re-ran the whole prefix | KV path: one new letter per step, keys and values cached | one decoder step 24.71 → 1.98 ms p50 at 5 beams (Node; `a365681`) |
 | Encoder side per beam | encoder output copied for every beam on every step | KV path: cross-attention cache at batch 1, never copied; full-prefix path: tiled once per search, not every step | full-prefix path: 424 B allocated by the engine per decoder step (browser, original model; `7104144`); KV path: not measured |
-| Encoder runs | 2 per letter key (#1 and top-5 each encode) | once per chunk text, shared by #1 and top-5 | 0.82 per key (browser, original model; `7104144`) |
+| Encoder runs | 2 per letter key (#1 and top-5 each encoded) | once per chunk text, shared by #1 and top-5 | 0.82 per key (browser, original model; `7104144`) |
 | Beam step | full sort of 5 × 243 scores | partial selection, same order | 0.015 ms per beam step outside the decoder (browser, original model; `7104144`) |
 | Model files | not checked in the browser | size + SHA-256 of every file on every load, pins built into the bundle; a mismatch stops the load | 8.5 ms original, 8.9 ms KV (browser; `7104144`) |
 | Typed text in caches | kept for the page's life | emptied on every commit, on new settings and when the page is hidden | e2e checks (`docs/ENGINE.md` S-6) |
@@ -284,16 +286,18 @@ KV-cache export (KV path). What it does differently:
 All on Apple M4. Browser = headless Chromium (Playwright 1.64.0), onnxruntime-web 1.31.1 wasm, 1 thread, 5 beams,
 top-5, 6-word chunks. Node = Node 24.21.0 with the same onnxruntime-web (wasm, 1 thread), no browser, 30-id input.
 
-Same output: on the original model the Khmerophon engine matches the first one on all 384 golden cases, every field
-(browser; `7104144`). Engine time per letter key in the browser (rows `7104144`), p50 / p95 ms:
+Same output: on the original model the Khmerophon engine matched the first one on all 384 golden cases, every field,
+before the first one was deleted (browser; `7104144`). Engine time per letter key in the browser (rows `7104144`),
+p50 / p95 ms:
 
-| | First engine + original | Khmerophon engine + original | Khmerophon engine + KV export |
+| | First engine (deleted in E3) + original | Khmerophon engine + original | Khmerophon engine + KV export |
 |---|---|---|---|
 | #1 | 19.1 / 38.9 | 19.0 / 38.8 | **11.0 / 17.0** |
 | Top-5 | 86.1 / 167.3 | 79.8 / 158.2 | **16.7 / 29.4** |
 
-On the original model the two engines are about as fast; the gain comes from the KV export, which the Khmerophon
-engine was built for.
+On the original model the two engines were about as fast on #1 and the Khmerophon engine slightly faster on top-5
+(at the switch, same setup, rows `5250993` → `5bfad6a`: #1 p50 20.1 → 19.6 ms, top-5 p50 90.3 → 81.7 ms); the big
+gain comes from the KV export, which the Khmerophon engine was built for.
 <!-- engine-section:end -->
 
 ## Intended use and limitations
