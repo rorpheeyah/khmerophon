@@ -21,11 +21,12 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 
 Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can say "defaults" or name the ones to change). E-1 to E-6: the owner said "Take the lead's defaults on all 6 questions" in the `engine-spec` session (recorded in `docs/ENGINE.md` §8, commit 5db15b3).
 
+- [ ] K7 Mac physical keys in Sing Khmer after the Alt + ← → change (merged-tree review, 2026-12-02): Option+1…5 now type ¡ ™ £ ¢ ∞ into the Sing field (and so into the model) instead of picking a suggestion; Option+← → no longer move word by word while the suggestion row shows (almost always when the field has text; Option+Shift+arrows still select by word). [Option+1…5 type nothing in Sing Khmer; keep Option+← → for suggestions and say so in the help]
 - [ ] K6 Always-shown number row on the keyboard (today digits are the first row of the symbol pages; `docs/KEYBOARD.md`). [not now: it costs a row of height on phones]
 
 - [x] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built] **Decided (owner, in the keyboard session): approved.**
 - [x] K2 Emoji data at Unicode 15.1 so older phones show no empty boxes. [keep] **Decided (owner): stay at 15.1.**
-- [x] K3 ⌥1…5 / Alt+1…5 still pick a suggestion in ខ្មែរ and English modes, so the rare NiDA characters there are on the symbol page only. [keep] **Decided (owner, changed): choosing a suggestion moves to Alt / Option + ← →; Alt+1…5 freed for NiDA's third level. Built on `claude/keyboard-layouts-866300` (bfc14ea), not merged yet.**
+- [x] K3 ⌥1…5 / Alt+1…5 still pick a suggestion in ខ្មែរ and English modes, so the rare NiDA characters there are on the symbol page only. [keep] **Decided (owner, changed): choosing a suggestion moves to Alt / Option + ← →; Alt+1…5 freed for NiDA's third level. Merged 98bd2fc (bfc14ea).**
 - [x] K4 Sing Khmer `? ! "` moved from one tap to a long press on "." to make room for symbols, globe and emoji keys (physical keys unchanged). [keep] **Decided (owner): OK.**
 - [ ] M1 Threads: the KV gain is at 1 thread (browser, likely phone); more threads give no gain on desktop. [1 thread]
 - [ ] M2 5.4% of single dictionary words get a different top-1 with the KV export (int8 rounding; accuracy not lower, closer to fp32 754 vs 737 of 800). [accept]
@@ -135,7 +136,7 @@ Owner: `model-export` (export, lane `model-kv`, started 2026-12-02), then the ne
 
 "The same or mirror but better": the web engine (`tokenizer.ts`, `model.ts`, `live.ts`, `ime.ts`, `kt.ts`, a credited port of the upstream Kotlin) is rewritten as our own code. Learn from the port, copy nothing. "Same" = the golden fixture and parity; "better" = `docs/BENCHMARKS.md`.
 
-- [x] E1 spec (lane `engine-spec`): `docs/ENGINE.md` behaviour contract (interface, tokenizer, search, chunking, cache, IME rules, KV decoding, "better" targets, security) + golden fixture from today's engine. Owner reviews before E2. (108 rules, 384 golden cases, today's engine 384/384; merged 5653a7f; merged-tree reviewer PASS 2026-12-02. Owner answered its six questions in that session, commit 5db15b3 on its branch, not merged yet)
+- [x] E1 spec (lane `engine-spec`): `docs/ENGINE.md` behaviour contract (interface, tokenizer, search, chunking, cache, IME rules, KV decoding, "better" targets, security) + golden fixture from today's engine. Owner reviews before E2. (108 rules, 384 golden cases, today's engine 384/384; merged 5653a7f; merged-tree reviewer PASS 2026-12-02. Owner answered its six questions in that session, recorded in `docs/ENGINE.md` §8, merged 85cfc7c)
 - [ ] E2 build (fresh lane, never opens the five derived files or `android/`): new engine from the spec, `docs/model-io.md` and the fixture; KV decoder from the start; model size + SHA-256 check before load (`docs/SECURITY.md` G4); W2 A/B view (old engine + original model vs new engine + KV model).
 - [ ] E3 switch: new engine is the default, the port is deleted, credit for akkhara-mini stays (rule 3); `docs/ATTRIBUTION.md` updated for what is no longer derived.
 
