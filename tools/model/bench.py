@@ -187,7 +187,7 @@ def main(argv=None) -> int:
     quick_ms, cand_ms = med["letter"]["quick"], med["letter"]["candidates"]
     steps = {b: {"calls": c, "mean_ms": 1000 * sec / c} for b, (c, sec) in sorted(model.decoder_stats.items())}
 
-    # 4. full sentence, fresh engine (no cache): the eval's greedy pass and beam pass
+    # 4. full sentence, fresh engine (empty chunk cache): the eval's greedy pass and beam pass
     full_q_runs, full_c_runs = [], []  # [pass][sentence]
     for _ in range(args.repeat):
         full_q_runs.append([])
@@ -247,8 +247,8 @@ def main(argv=None) -> int:
     print()
     print("| Measure | p50 / p95 ms |")
     print("|---|---|")
-    print(f"| full sentence #1, no cache | {pp(full_q)} |")
-    print(f"| full sentence top-5, no cache | {pp(full_c)} |")
+    print(f"| full sentence #1, fresh engine (empty chunk cache) | {pp(full_q)} |")
+    print(f"| full sentence top-5, fresh engine (empty chunk cache) | {pp(full_c)} |")
     for b, st in steps.items():
         print(f"| decoder step, batch {b} (mean, {st['calls']} calls) | {st['mean_ms']:.2f} |")
     print(f"| load (MiniModel: 2 sessions + tokenizer) | {load_ms:.0f} (sessions {sessions_ms:.0f}) |")

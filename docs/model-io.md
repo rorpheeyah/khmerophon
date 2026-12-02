@@ -69,7 +69,7 @@ step 2 has up to 5 rows that all have parent 0; finished prefixes (EOS) drop out
 size. When `parents` is `0, 1, ..., b - 1` with the same `b` (always in greedy) the tensors are fed as they are, no
 copy. The cross cache is never reordered (every row is the same input). `encoder_attention_mask` must have `b` rows.
 
-**Size of the cache**: self cache per step = 3 layers x 2 x `b` x 6 x `n` x 64 float32 (5 beams, `n` = 30: 0.7 MB);
+**Size of the cache**: self cache per step = 3 layers x 2 x `b` x 6 x `n` x 64 float32 (5 beams, `n` = 30: 1.38 MB);
 cross cache = 3 x 2 x 6 x `S` x 64 float32 once per input (`S` = 40: 0.37 MB).
 
 **Not used by the app's search, but accepted by the graph** (checked): `input_ids` `[b, k]` with `k` > 1 in either
@@ -83,9 +83,9 @@ Two KV loops that follow this contract on the same runtime give the same results
 engine is against `tools/model/eval.py --model models/akkhara-mini-kv/onnx` (same settings, KleidiAI off).
 
 **Merged decoder vs. two files**: `tools/model/export.py` merges the int8 `decoder_model` and `decoder_with_past_model`
-of Optimum into one graph with an `If` node: same speed in ONNX Runtime Web (5 beams 2.0-2.1 ms per step, 1 beam
-1.0-1.1 ms, either way), one 7.6 MB file and one session instead of 7.5 + 6.6 MB and two (its docstring has the
-numbers).
+of Optimum into one graph with an `If` node. In ONNX Runtime Web a cached step is within 3% of the two-file layout
+(`tools/model/bench_decoders_web.mjs`, p50: 5 beams 1.98 vs 1.93 ms, 1 beam 0.88 vs 0.86 ms; the original decoder
+without a cache 24.7 and 5.5 ms), and it is one 7.6 MB file and one session instead of 7.5 + 6.6 MB and two.
 
 ## KV-cache export (`models/akkhara-mini-kv/onnx/`, `tools/model/export.py`)
 
@@ -93,7 +93,7 @@ Hashes of these files: `tools/model/kv.SHA256SUMS` (written and checked by `tool
 
 ### `decoder_model_merged.int8.onnx`
 
-7596552 bytes · sha256 `1bdca49edca7d7fc` · opset 18 · producer `optimum-onnx ` · 1 top-level nodes
+7596552 bytes · sha256 `1bdca49edca7d7fc` · opset 18 · producer `optimum-onnx` · 1 top-level nodes
 
 | Input | dtype | shape |
 |---|---|---|

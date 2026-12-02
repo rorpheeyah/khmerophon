@@ -6,7 +6,7 @@ Khmerophon is a fork of **Akkhara Keyboard** by Ing Muyleang.
 |---|---|---|---|
 | App code | github.com/MuyleangIng/akkhara-keyboard | Apache-2.0 | Keep `LICENSE` and `NOTICE`; mark files we changed; credit the original author in the app's About screen and README |
 | Model (akkhara-mini) | huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX | Apache-2.0 | Credit the model and author; keep its licence notice with the bundled files |
-| KV-cache re-export of akkhara-mini (W2; generated, never committed: `models/akkhara-mini-kv/onnx/`, deployed as `models/akkhara-mini-kv/`) | Made by `tools/model/export.py` from `model.safetensors` of huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX at commit `0670120` (weights unchanged, no retraining; Optimum export + int8 quantisation) | Apache-2.0 (derived work of the model) | Credit the model and author like the original; the `NOTICE.txt` next to the deployed files says it is our re-export and of what |
+| KV-cache re-export of akkhara-mini (W2; generated, never committed: `models/akkhara-mini-kv/onnx/`, deployed as `models/akkhara-mini-kv/`) | Made by `tools/model/export.py` from `model.safetensors` of huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX at commit `0670120` (weights unchanged, no retraining; Optimum export + int8 quantisation) | Apache-2.0 (derived work of the model) | Credit the model and author like the original; the `NOTICE.txt` that `tools/model/export.py` writes next to the files (listed in `tools/model/kv.SHA256SUMS`) says it is our re-export and of what |
 | Dictionary (`assets/dict/`) | Wiktionary | CC BY-SA 4.0 | Keep its NOTICE; changes to these files stay CC BY-SA |
 | Fonts in the icon kit | Inter, Kantumruy Pro | SIL OFL 1.1 | Keep the OFL files (used for store graphics only) |
 

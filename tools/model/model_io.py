@@ -49,7 +49,7 @@ def describe(path: str) -> list[str]:
     o = [f"### `{os.path.basename(path)}`", "",
          f"{os.path.getsize(path)} bytes · sha256 `{sha256(path)[:16]}` · opset "
          f"{', '.join(str(x.version) for x in m.opset_import if x.domain in ('', 'ai.onnx'))} · producer "
-         f"`{m.producer_name} {m.producer_version}`".rstrip() + f" · {len(g.node)} top-level nodes", "",
+         f"`{f'{m.producer_name} {m.producer_version}'.strip()}`" + f" · {len(g.node)} top-level nodes", "",
          "| Input | dtype | shape |", "|---|---|---|"]
     o += [f"| `{v.name}` | {dtype(v.type)} | {shape(v.type)} |" for v in g.input]
     o += ["", "| Output | dtype | shape |", "|---|---|---|"]

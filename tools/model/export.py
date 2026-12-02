@@ -10,6 +10,7 @@ Output (git-ignored), default models/akkhara-mini-kv/onnx/:
                                      (no cache: computes the cross-attention keys / values once) and
                                      every later step (only the newest letter + the cached keys / values)
     tokenizer.json, abbreviations.tsv   unchanged from the pinned commit
+    NOTICE.txt                       credit and licence (Apache-2.0, Ing Muyleang), what this re-export is
     SHA256SUMS                       sha256sum format, checked against tools/model/kv.SHA256SUMS
 Every input and output: docs/model-io.md (python tools/model/model_io.py <folder>).
 
@@ -23,11 +24,11 @@ Steps:
   4. onnxruntime quantize_dynamic, the settings of the original int8 files (read from their graphs:
      int8 weights, one scale per tensor, MatMul + Gather): QInt8, per_channel=False, reduce_range=False.
   5. The two int8 decoders merged into one graph (optimum merge_decoders; shared weights stored once).
-     Why merged and not two files: ONNX Runtime Web runs a cached step equally fast in both (p50 per step,
-     30-letter input, 15 x 30 steps, both run orders, onnxruntime-web 1.31.1 wasm, 1 thread: 5 beams
-     2.0-2.1 ms either way, 1 beam 1.0-1.1 ms either way; the original decoder without a cache: 25.2 ms and
-     5.9 ms), and merged is one 7.6 MB file and one session instead of 7.5 + 6.6 MB and two sessions
-     (download, memory, load time).
+     Why merged and not two files: in ONNX Runtime Web a cached step of the merged graph is within 3% of
+     the two-file layout (tools/model/bench_decoders_web.mjs: 30-letter input, onnxruntime-web 1.31.1 wasm,
+     1 thread, p50 per step: 5 beams 1.98 vs 1.93 ms, 1 beam 0.88 vs 0.86 ms; the original decoder without a
+     cache: 24.7 and 5.5 ms), and merged is one 7.6 MB file and one session instead of 7.5 + 6.6 MB and two
+     sessions (download, memory, load time).
   6. SHA256SUMS of every produced file; compared with the committed tools/model/kv.SHA256SUMS
      (exit 1 on a difference; --update-sums rewrites the committed file after a deliberate change).
 
@@ -75,7 +76,8 @@ ENCODER = "encoder_model"
 DECODER = "decoder_model"
 DECODER_PAST = "decoder_with_past_model"
 MERGED = "decoder_model_merged.int8.onnx"
-PRODUCED = (f"{ENCODER}.int8.onnx", MERGED, *PASSTHROUGH)
+NOTICE = "NOTICE.txt"
+PRODUCED = (f"{ENCODER}.int8.onnx", MERGED, *PASSTHROUGH, NOTICE)
 
 
 class ExportError(Exception):
@@ -117,6 +119,8 @@ def read_pins(path: str) -> dict[str, str]:
 
 def check_venv() -> None:
     from importlib import metadata
+    if sys.version_info[:2] != (3, 13):
+        raise ExportError(f"Python {sys.version.split()[0]}: the export is pinned to Python 3.13 (run_export.sh)")
     if sys.prefix == sys.base_prefix:
         raise ExportError("not in a venv: run bash tools/model/run_export.sh")
     wrong = []
@@ -264,6 +268,20 @@ def export(src: str, work: str, out: str) -> dict:
     return {"parameters": params, "fp32": fp32, "int8": int8}
 
 
+def write_notice(out: str, hf_repo: str, hf_sha: str) -> None:
+    """Credit and licence next to the files, so they travel together (docs/ATTRIBUTION.md)."""
+    text = "\n".join([
+        "akkhara-mini (Sing Khmer to Khmer script) by Ing Muyleang, re-exported by Khmerophon with a KV cache, ONNX int8.",
+        f"Weights: model.safetensors of https://huggingface.co/{hf_repo}/tree/{hf_sha} (unchanged, no retraining).",
+        f"Export: tools/model/export.py in the Khmerophon repository (Optimum {TASK}, onnxruntime dynamic int8).",
+        "Licence: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).",
+        "See docs/ATTRIBUTION.md in the Khmerophon repository.",
+        "",
+    ])
+    with open(os.path.join(out, NOTICE), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
 def write_sums(out: str) -> str:
     lines = [f"{sha256(os.path.join(out, f))}  {f}" for f in sorted(PRODUCED)]
     text = "\n".join(lines) + "\n"
@@ -290,6 +308,7 @@ def main(argv=None) -> int:
         info = export(src, work, out)
         for name in PASSTHROUGH:
             shutil.copyfile(os.path.join(src, name), os.path.join(out, name))
+        write_notice(out, hf_repo, hf_sha)
         if args.keep_fp32:
             keep = os.path.join(os.path.abspath(args.cache), "kv-intermediate")
             if os.path.exists(keep):
