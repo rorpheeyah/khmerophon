@@ -128,7 +128,7 @@ The new engine must offer the same capabilities (names may change; the glue's im
 | F-4. With `runtime`, ONNX Runtime's `.wasm` is downloaded with the model files (one progress) and handed to ORT as bytes, then released once both sessions are built. Without `runtime` (offline copy), ORT fetches it itself. | `model.ts:250-281`, `ort.ts:11-15`, `:44-56`, `client.ts:153-155` | Keep |
 | F-5. Sessions: WebAssembly CPU, 1 thread, no proxy worker, graph optimisation `all`, log level error. | `ort.ts:22-31`, `:59-70` | Keep; may improve: a saved optimised model (load time, §4) |
 | F-6. `loadTimes` = fetch, encoder session, decoder session, parse, total ms, model bytes, download bytes. | `model.ts:28-40`, `:241-245`, `:279-280` | Keep (panel and BENCHMARKS read it) |
-| F-7. The model files are **not** hash-checked in the browser today. | `model.ts:255-277`; `docs/SECURITY.md` G4 (branch `claude/security-policy-beeb6f`) | **Improve** (§5) |
+| F-7. The model files are **not** hash-checked in the browser today. | `model.ts:255-277`; `docs/SECURITY.md` G4 | **Improve** (§5) |
 
 ### 2.3 Tokenizer (`tokenizer.json`)
 
@@ -248,21 +248,21 @@ The file today: 46 entries (two comment lines, one header), e.g. `aba` -> `ធ�
 
 ### 2.12 IME rules (Sing mode)
 
-What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies the same rules key by key (`ui/composer.ts`, `ui/typing.ts`, glue that stays).
+What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies the same rules key by key (`ui/composer.ts`, `ui/typing.ts`, glue that stays). The rules apply in the **Sing** layout only: in the ខ្មែរ (NiDA) and English layouts keys go straight into the text and the model never runs; switching away from Sing first commits the buffer's #1, like Enter (`ui/typing.ts:156-167`, `:291-295`, `:320-324`).
 
 | Rule | Example | Learned from | Parity |
 |---|---|---|---|
 | I-1. `PUNCT` = the five ASCII marks `, . ? " !`. Any other mark (`'`, `:`, `។`, `៕`) is a letter for the model. | `nh tv psar ។` -> `ខ្ញុំទៅផ្សារ•` (the model's choice) (fixture `i-punct-khmer-stop`) | `ime.ts:15-16` | Keep |
-| I-2. A mark **commits** the buffer (its #1), then goes in as typed (ASCII). An empty buffer -> just the mark. | `nh tv psar, bong tv na.` -> `ខ្ញុំទៅផ្សារ, បងទៅណា.`; `!!!` -> `!!!` (fixture `i-punct-two-sentences`, `i-punct-only-3`) | `ime.ts:38`; `ui/typing.ts:142`; `ui/composer.ts:152-166` | Keep |
-| I-3. Space with an **empty** buffer -> a literal space; otherwise the space goes into the buffer. | `nh tv. psar` -> `ខ្ញុំទៅ. ផ្សារ` (fixture `i-punct-space-after`) | `ime.ts:39`; `ui/typing.ts:143` | Keep |
+| I-2. A mark **commits** the buffer (its #1), then goes in as typed (ASCII). An empty buffer -> just the mark. | `nh tv psar, bong tv na.` -> `ខ្ញុំទៅផ្សារ, បងទៅណា.`; `!!!` -> `!!!` (fixture `i-punct-two-sentences`, `i-punct-only-3`) | `ime.ts:38`; `ui/typing.ts:284`; `ui/composer.ts:152-166` | Keep |
+| I-3. Space with an **empty** buffer -> a literal space; otherwise the space goes into the buffer. | `nh tv. psar` -> `ខ្ញុំទៅ. ផ្សារ` (fixture `i-punct-space-after`) | `ime.ts:39`; `ui/typing.ts:285` | Keep |
 | I-4. A space just before a mark disappears (it was in the buffer; words drop it). | `nh tv psar .` -> `ខ្ញុំទៅផ្សារ.` (fixture `i-punct-space-before`, `web/parity/stress.tsv:23`) | `ime.ts:39-40`; `docs/eval/README.md:10` | Keep |
 | I-5. A blank but non-empty buffer (e.g. only NBSP) commits nothing: the typed whitespace vanishes. | | `ime.ts:33-36` | Keep (quirk) |
 | I-6. `segments(text)` cuts a whole text into model pieces and literal pieces in order, consecutive literals merged; a model piece is passed exactly as typed. Only U+0020 with an empty buffer is literal: tab and newline go into the buffer here (the UI treats Enter apart, I-8). | | `ime.ts:20-44` | Keep |
 | I-7. `typeRow(engine, text)` on **one** engine (cache shared by its pieces): first every piece's `quick` (= "the user never paused"), then every piece's `candidates[0]`, or `quick` if empty (= "paused before each commit"); the row's top-5 = each candidate of the **last** model piece with the rest of the text around it (that piece has no candidates -> its committed #1 alone); no model piece -> `[top1]`. | 3 of 117 rows have quick ≠ top-1, e.g. `nh tv ផ្សារ`: `ខ្ញុំទៅៈ` vs `ខ្ញុំទៅពិសោធន៍`; `?` -> `["?"]` (fixture `ime`) | `ime.ts:57-99` | Keep |
-| I-8. **Enter**: buffer not empty -> commit its #1 (no newline); empty -> a newline. Pasted text with a newline commits and adds the newline. | | `ui/composer.ts:168-171`, `:202-209`; `ui/typing.ts:151-154`, `:160` | Keep (UI) |
-| I-9. **Backspace**: buffer not empty -> edits the Latin; empty -> deletes the last code point of the committed text. | | `ui/typing.ts:116-126`, `:161`; `ui/composer.ts:51-55`, `:174-176` | Keep (UI) |
+| I-8. **Enter**: buffer not empty -> commit its #1 (no newline); empty -> a newline. Pasted text with a newline commits and adds the newline. | | `ui/composer.ts:168-171`, `:202-209`; `ui/typing.ts:299-302`, `:308` | Keep (UI) |
+| I-9. **Backspace**: buffer not empty -> edits the Latin; empty -> deletes the last code point of the committed text, or a whole emoji (ZWJ sequence, flag, keycap) when the text ends in one (a Khmer cluster goes one code point at a time). | | `ui/typing.ts:48-60`, `:202-207`, `:255-266`, `:309`; `ui/composer.ts:51-55`, `:174-176` | Keep (UI) |
 | I-10. `commitBest`: the #1 on screen if it belongs to this exact buffer (greedy #1 or top-5 #1, whichever arrived last), else `quick(buffer)` queued behind running work (no cancel). | | `session.ts:144-158` | Keep (glue) |
-| I-11. Tap on candidate i (or Alt+1-5) commits it; "keep as typed" commits the Latin; model not loaded or failed -> a commit puts the Latin in as typed. | | `ui/composer.ts:157`, `:179-189`; `ui/typing.ts:162-166` | Keep (UI) |
+| I-11. Tap on candidate i (or Alt+1-5) commits it; "keep as typed" commits the Latin; model not loaded or failed -> a commit puts the Latin in as typed. | | `ui/composer.ts:157`, `:179-189`; `ui/typing.ts:310-314` | Keep (UI) |
 
 ### 2.13 Numbers, Latin, symbols, unknown characters
 
@@ -315,15 +315,15 @@ What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies t
 
 ## 3. KV-cache decoding (contract)
 
-Tensor names, shapes, the first-step graph (separate or merged) and the past-length limit: **`docs/model-io.md`** (written by the `model-kv` lane; not on its branch yet at this writing). This section does not repeat or guess them.
+The tensor contract is **`docs/model-io.md`** (on main): its "Decoder loop contract (KV-cache export)" section (per input, step 1, step n ≥ 2, beams, numerics) and its "KV-cache export" tables (every input and output, read from the graphs). This section adds only what the engine must do on top and does not repeat those tables. `model-io.md` names a Python reference implementation under `tools/model/`: the implementer does not open it (§7); the contract text is enough.
 
 | Rule | Measured by |
 |---|---|
 | K-1. The encoder runs once per distinct chunk text; its output (and the cross-attention keys / values, where the export exposes them) is reused for every decoder step and for both the #1 and the top-5 of that text. | encoder runs per key = 1 (today 2: greedy and top-k each encode) |
-| K-2. Step 1 has no past (as `model-io.md` says: a first-step graph or a "no past" flag). Every later step feeds only the newest token per beam, `[b, 1]`, plus the past self-attention keys / values of every layer from the step before. | decoder input length per step = 1 |
+| K-2. Step 1 runs the merged decoder's no-cache branch from `[PAD]` (b = 1) and keeps the cross-attention cache it returns for the whole input; every later step runs the cached branch with only the newest token per row, `[b, 1]`, plus the self-attention cache of every layer from the step before (`model-io.md`, step 1 and step n ≥ 2). | decoder input length per step = 1 |
 | K-3. After each beam step the past keys / values are **gathered by parent beam** (a beam that spawned two children is used twice; dropped beams are dropped), in the order of B-4. Cross-attention keys / values are the same for every beam of one input and are not reordered. | §6 gates (same top-5 as the full-prefix path on the original model's numbers) |
 | K-4. The batch size follows the live beams (it shrinks when beams finish). | |
-| K-5. No per-step copy of the encoder output per beam; a tiled copy, if the graph needs `[b, n, d]`, is made once per batch size per search and reused. Buffers for gathered keys / values are reused (double buffer), not allocated per step; ONNX Runtime output tensors are disposed after use. | bytes per decoder step (§4) |
+| K-5. No per-step copy of the encoder output per beam: in the cached branch the cross cache is fed at batch 1 and the encoder output is not needed (`model-io.md`); the full-prefix path tiles once per batch size per search (E-3). Buffers for gathered keys / values are reused (double buffer), not allocated per step; ONNX Runtime output tensors are disposed after use. | bytes per decoder step (§4) |
 | K-6. Greedy is the same loop with one beam. | |
 | K-7. All of §2.5-§2.7 apply unchanged on top of the KV logits (log-softmax, float32 scores, order, early stop, dedupe). | §6 |
 | K-8. MAX_IN / MAX_OUT stay 160; the past length the export supports must be ≥ 160 (`model-io.md`). | |
@@ -357,11 +357,11 @@ Today = `docs/BENCHMARKS.md` row `79a941a` (web, Apple M4, headless Chromium, on
 
 ## 5. Security built in
 
-From `docs/SECURITY.md` (draft, branch `claude/security-policy-beeb6f`): rules R1, W2, W3, W7, M4 and gap G4.
+From `docs/SECURITY.md` (on main; a draft until the owner approves its section 5): rules R1, W2, W3, W7, M4 and gap G4. Decision 1 (§8) answers its question 4.
 
 | Rule | Check |
 |---|---|
-| S-1. Pins: every model file's **size** and **SHA-256** are **baked into the bundle at build time** (from `scripts/get_model.sh`, and the KV export's manifest for the KV model), never read from `model.json` next to the files (same origin as the files, so it proves nothing). When the hash is checked follows S-4. | e2e: a changed byte in a served model file -> load fails |
+| S-1. Pins: every model file's **size** and **SHA-256** are **baked into the bundle at build time** (from `scripts/get_model.sh`, and `tools/model/kv.SHA256SUMS` for the KV model, as `model-io.md` asks), never read from `model.json` next to the files (same origin as the files, so it proves nothing). When the hash is checked follows S-4. | e2e: a changed byte in a served model file -> load fails |
 | S-2. Size is checked against the pin on every download (`Content-Length` or the bytes read so far) and stops a download that grows past it. | e2e with an oversized file |
 | S-3. Mismatch = fail closed: no session, `loadFailed` naming the file (never its content), the offline-cache entry for that file deleted. | e2e |
 | S-4. When to hash. **Decision 1:** (A) if step 2 measures it at ≤ 40 ms (`npm run loading`, cold, same machine as §4), else (B). **(A) every load**, before each session is built (est. 20-40 ms on 18.5 MB, to be measured); or **(B) first download only**: the page hashes the files it fetches from the network, and the service worker hashes them when it stores them (its precache is a separate fetch); loads from the offline cache trust it after that. | `npm run loading` row for the chosen option |
@@ -418,7 +418,7 @@ Inputs: `docs/eval/real_chat.tsv` and `context.tsv` (4 rows), `web/parity/stress
 |---|---|---|
 | G-same-logic | new + fake model (`--check --only ime_fake`; the worker still loads the ONNX model first, so the new engine's load must work) | `ime_fake` identical, every field |
 | G-same | new + original int8 (full-prefix path, K-10) | **every** section identical (`--gate all`; floats exact on the same machine, `--tol` only across machines) |
-| G-kv | new + KV model | `tokenize` and `ime_fake` identical; `ime` top-1 ≥ 99% (PLAN W2), every other difference listed (`--gate top1`) |
+| G-kv | new + KV model | `tokenize` and `ime_fake` identical; `ime` top-1 ≥ 99% (PLAN W2), every other difference listed (`--gate top1`). Also compare, as data, with the Python KV loop's eval output that `model-io.md` names as its parity reference (native ORT vs wasm differences reported, like `npm run parity`) |
 | G-glue | new engine in the page | `npm run parity` PASS and `npm run e2e` PASS, unchanged scripts |
 
 The fixture is frozen at the port's last commit (`meta.engine_sources` holds the SHA-256 of the files that produced it). After step 3 it cannot be rebuilt from the old engine; a later intended output change (W3 overlap, P-1, P-2) is a new fixture file with the owner's approval and a `docs/BENCHMARKS.md` row, never an edit of this one. Determinism: same sources + same model + same browser build -> same bytes (two runs on 2026-12-02 compared with `cmp`: identical). A run takes about 2.5-3.5 minutes. Produced on Apple M4; other CPUs are expected to give the same WebAssembly results, which the first `--check` on another machine confirms.
@@ -435,7 +435,7 @@ The fixture is frozen at the port's last commit (`meta.engine_sources` holds the
 | `session.ts` and `web/src/ui/composer.ts`: **for their interface only**. Both are credited ports of `AkkharaIME.kt`'s typing loop that stay as glue; copy none of their logic into the engine (the engine needs only §1.5 and §2.12) | The `Learned from` column's targets: they are for the reviewer |
 | The rest of `web/src/ui/*`, `web/src/parity.ts`, `web/scripts/*.mjs`, `web/parity/stress.tsv`, `make_refs.sh`, the golden fixture and its generator | |
 
-When the spec is unclear: ask the lead (who asks the owner), never peek. The new engine's files carry our own header (no "ported from"), keep the model credit, and add no third-party code without a `docs/ATTRIBUTION.md` row first (hard rule 6).
+`docs/model-io.md` points at Python code in `tools/model/` (reference loop, parity scripts): read the contract text, never those files; `tools/model/kv.SHA256SUMS` is data and may be read. When the spec is unclear: ask the lead (who asks the owner), never peek. The new engine's files carry our own header (no "ported from"), keep the model credit, and add no third-party code without a `docs/ATTRIBUTION.md` row first (hard rule 6).
 
 ---
 
