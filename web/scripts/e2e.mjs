@@ -21,10 +21,13 @@
  *   keyboard tap    phone: the on-screen keyboard is shown by default (inputmode none); tapping its keys types like
  *                   real keys (#1, a mark, backspace into the text, caret kept, focus stays, Shift once)
  *   keyboard toggle the button hides / shows it, the choice survives a reload
- *   layouts         phone: the globe key switches Sing Khmer -> Khmer (NiDA) -> English (chip, label, stored id, kept
- *                   after a reload); the Latin still typed goes in as its #1; Khmer rows fit a 375 px phone (measured
- *                   at 375 px, the other steps run at 390: 11 keys >= 24 px wide, 44 px tall, Kantumruy Pro >= 15 px);
- *                   Khmer and English taps type straight into the text, no model
+ *   layouts         phone: the globe key switches Sing Khmer -> Khmer (NiDA) -> English (chip, label, nothing stored);
+ *                   the Latin still typed goes in as its #1; Khmer rows fit a 375 px phone (measured at 375 px, the
+ *                   other steps run at 390: 11 keys >= 24 px wide, 44 px tall, Kantumruy Pro >= 15 px); Khmer and
+ *                   English taps type straight into the text, no model; there the suggestion box says Khmer
+ *                   suggestions work in Sing Khmer, and its "Switch to Sing Khmer" goes back in one tap (field
+ *                   focused); a reload opens in Sing Khmer, also with an English layout kept by an earlier version
+ *                   (khmerophon.layout, removed at start), and "nh tv psar" gets its #1 and top-5 there
  *   symbols + long press  symbol pages (Latin digits into the Sing field, Khmer digits into the text, the second page);
  *                   a long press on ោ slides to ឲ, past the row's edge above the keyboard to ឳ; the globe's long
  *                   press lists the layouts
@@ -46,7 +49,8 @@
  *                   Alt+→ + mark puts a word in before the mark; Alt+1 takes nothing in Sing Khmer, AltGr+1 left alone
  *   layout keys (Mac)  Sing Khmer: Option+1…5 (Shift too) type nothing (owner K7); ⌘⇧Space switches; Khmer: Option+O
  *                   types ឱ, Option+A (no NiDA third level) nothing, Option+1 / 2 NiDA's ZWNJ / @; English: Option+3
- *                   left to the system
+ *                   left to the system; the suggestion box's way back names ⌘⇧Space ("twice" from Khmer); desktop
+ *                   shots of it and of the status bar, light and dark
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
@@ -57,7 +61,10 @@
  *                   on that model; typing in the playground while the run goes on still gets its #1; Back works,
  *                   also to an entry made by the skip link (#main); a long press held on the keyboard while the view
  *                   changes types nothing; the playground's shortcuts (help, ⌘K, ⌘⇧Space) do nothing in other views
- *   licences view   the credits' "Licences" link opens the view (no reload): one row per entry of src/ui/licences.json,
+ *   licences view   the status bar has the privacy note and one link, "Licences", and no model line (the model's
+ *                   credit is in the view, owner 2026-12-02); 375 px shots of the bar, light and dark; the link opens
+ *                   the view (no reload): the model's credit first (intro line, first row, first full text); one
+ *                   row per entry of src/ui/licences.json,
  *                   every text link a same-origin file that loads; the ONNX Runtime notices expand as plain text;
  *                   Forward into the view with the help open closes it; back to Playground keeps the text and the
  *                   model (loaded once); light and dark shots
@@ -248,6 +255,21 @@ async function main() {
     label: document.querySelector('label[for="sing"]')?.textContent ?? null, stored: localStorage.getItem('khmerophon.layout'),
     space: document.querySelector('#kbd .kb-page:not([hidden]) .kb-key[data-space] .kb-cap')?.textContent ?? null,
   }));
+  /** The suggestion box in Khmer / English: what it says and its way back to Sing Khmer (keys as shown, null = hidden). */
+  const toSingState = (p) => p.evaluate(() => {
+    const shown = (el) => (el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0 ? el : null);
+    const visibleText = (el) => {
+      const c = el.cloneNode(true);
+      c.querySelectorAll('.sr-only').forEach((x) => x.remove());
+      return c.textContent.replace(/\s+/g, ' ').trim();
+    };
+    const keysEl = shown(document.querySelector('#top5-hint .to-sing-keys'));
+    return {
+      best: document.getElementById('best').textContent, hint: shown(document.getElementById('top5-hint')) !== null,
+      button: shown(document.getElementById('to-sing'))?.textContent ?? null, keys: keysEl ? visibleText(keysEl) : null,
+    };
+  });
+  const NO_MODEL = 'Khmer suggestions work in Sing Khmer';
   /** Hold a key until its alternatives open, slide to item `pick` (default: stay), let go. */
   const longPress = async (p, id, pick = null, shotName = null) => {
     const box = await p.locator(`#kbd .kb-key[data-key="${id}"]`).boundingBox();
@@ -468,7 +490,7 @@ async function main() {
       await waitBest('nh tv psar');
       await tapKey(page, 'layout');
       l = await layoutState(page);
-      if (l.id !== 'khmer-nida' || l.keys !== l.id || l.chip !== 'ខ្មែរ' || l.label !== 'Khmer (NiDA)' || l.stored !== 'khmer-nida' || l.space !== 'ខ្មែរ') {
+      if (l.id !== 'khmer-nida' || l.keys !== l.id || l.chip !== 'ខ្មែរ' || l.label !== 'Khmer (NiDA)' || l.stored !== null || l.space !== 'ខ្មែរ') {
         fail(`globe -> ${JSON.stringify(l)}`);
       }
       await page.waitForFunction((t) => document.getElementById('result').dataset.text === t, KHMER, { timeout: 10_000 })
@@ -504,27 +526,53 @@ async function main() {
       if ((await resultText()) !== 'ខ្ញុ') fail(`Khmer backspace: "${await resultText()}"`);
       await tapKey(page, 'shift');
       await tapKey(page, 'm');
+      // the suggestion box says where Khmer suggestions are and offers the way back (no shortcut keys on a touch screen)
+      let h = await toSingState(page);
+      if (h.best !== NO_MODEL || !h.hint || h.button !== 'Switch to Sing Khmer' || h.keys !== null) fail(`the hint in Khmer: ${JSON.stringify(h)}`);
       await shot('phone-khmer-light', '.input-block');
       await page.emulateMedia({ colorScheme: 'dark' });
       await shot('phone-khmer-dark', '.input-block');
       await page.emulateMedia({ colorScheme: 'light' });
+      await page.setViewportSize({ width: 375, height: 812 });
+      await shot('phone375-hint-khmer-light', '.suggestions');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await shot('phone375-hint-khmer-dark', '.suggestions');
+      await page.emulateMedia({ colorScheme: 'light' });
+      await page.setViewportSize({ width: 390, height: 844 });
       // English: straight into the text as well; its marks are only marks
       await tapKey(page, 'layout');
       l = await layoutState(page);
       if (l.id !== 'english-qwerty' || l.chip !== 'EN' || l.label !== 'English') fail(`globe -> ${JSON.stringify(l)}`);
       for (const id of ['space', 'shift', 'h', 'i', 'period']) await tapKey(page, id);
       if ((await resultText()) !== 'ខ្ញុំ Hi.') fail(`English taps: "${await resultText()}"`);
+      h = await toSingState(page);
+      if (h.best !== NO_MODEL || !h.hint || h.button !== 'Switch to Sing Khmer') fail(`the hint in English: ${JSON.stringify(h)}`);
       await shot('phone-english-light', '.input-block');
-      // the layout id (only that) is kept for the next visit
+      // one tap back to Sing Khmer (the globe and the chip go round the layouts), the field keeps the focus
+      await page.locator('#to-sing').tap();
+      l = await layoutState(page);
+      const back = { ...l, focus: await page.evaluate(() => document.activeElement?.id ?? null), button: await page.locator('#to-sing').count() };
+      if (l.id !== 'sing-qwerty' || l.label !== 'Sing Khmer' || l.stored !== null || back.focus !== 'sing' || back.button !== 0) {
+        fail(`"Switch to Sing Khmer": ${JSON.stringify(back)}`);
+      }
+      if ((await resultText()) !== 'ខ្ញុំ Hi.') fail(`the switch changed the text: "${await resultText()}"`);
+      // a new visit opens in Sing Khmer: also for a visitor whose earlier visit kept English (an earlier version
+      // stored the layout in khmerophon.layout; it is removed at start), and Sing Khmer has its suggestions
+      await tapKey(page, 'layout');
+      await tapKey(page, 'layout');
+      if ((await layoutState(page)).id !== 'english-qwerty') fail('the globe twice did not reach English');
+      await page.evaluate(() => localStorage.setItem('khmerophon.layout', 'english-qwerty'));
       await page.reload({ waitUntil: 'load' });
       await waitReady();
       l = await layoutState(page);
-      if (l.id !== 'english-qwerty') fail(`after a reload: ${JSON.stringify(l)}`);
+      if (l.id !== 'sing-qwerty' || l.chip !== 'Sing' || l.label !== 'Sing Khmer' || l.stored !== null) fail(`a stored English layout after a reload: ${JSON.stringify(l)}`);
+      for (const ch of 'nh tv psar') await tapKey(page, keyId(ch));
+      const r = await waitTop5('nh tv psar');
+      if (r.best !== KHMER || r.items[0] !== KHMER || r.items.length < 2) fail(`after a reload, nh tv psar: ${JSON.stringify(r)}`);
       const stored = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
-      if (Object.values(stored).some((v) => /Hi|ខ/.test(v ?? ''))) fail(`typed text in storage: ${JSON.stringify(stored)}`);
-      await tapKey(page, 'layout'); // back to Sing Khmer
-      if ((await layoutState(page)).id !== 'sing-qwerty') fail('globe from English does not go to Sing Khmer');
-      return { geo, stored };
+      if (Object.values(stored).some((v) => /Hi|ខ|nh tv/.test(v ?? ''))) fail(`typed text in storage: ${JSON.stringify(stored)}`);
+      await clearText(page);
+      return { geo, stored, afterReload: r };
     });
 
     await check('symbols + long press', async () => {
@@ -736,7 +784,11 @@ async function main() {
       await pcSing.focus();
       await pc.keyboard.press('Control+Shift+Space');
       let l = await layoutState(pc);
-      if (l.id !== 'khmer-nida' || l.stored !== 'khmer-nida' || l.chip !== 'ខ្មែរ') fail(`Ctrl+Shift+Space: ${JSON.stringify(l)}`);
+      if (l.id !== 'khmer-nida' || l.stored !== null || l.chip !== 'ខ្មែរ') fail(`Ctrl+Shift+Space: ${JSON.stringify(l)}`);
+      const pcHint = await toSingState(pc);
+      if (pcHint.best !== NO_MODEL || pcHint.button !== 'Switch to Sing Khmer' || pcHint.keys !== 'or Ctrl+Shift+Space twice') {
+        fail(`the hint in Khmer (Windows): ${JSON.stringify(pcHint)}`);
+      }
       await pcSing.press('k'); // US keys, NiDA out: K ក, Shift+J ញ, A ា
       await pcSing.press('Shift+KeyJ');
       await pcSing.press('a');
@@ -766,7 +818,7 @@ async function main() {
       await pc.keyboard.press('Control+Shift+Space');
       await pc.keyboard.press('Control+Shift+Space');
       l = await layoutState(pc);
-      if (l.id !== 'sing-qwerty' || l.stored !== 'sing-qwerty') fail(`back to Sing Khmer: ${JSON.stringify(l)}`);
+      if (l.id !== 'sing-qwerty' || l.stored !== null) fail(`back to Sing Khmer: ${JSON.stringify(l)}`);
       await pcSing.press('a'); // Latin again, into the field
       if ((await pcSing.inputValue()) !== 'a') fail(`Sing after Khmer: "${await pcSing.inputValue()}"`);
       await pcSing.press('Backspace');
@@ -899,6 +951,17 @@ async function main() {
       await mac.keyboard.press('Meta+Shift+Space');
       const l = await layoutState(mac);
       if (l.id !== 'khmer-nida') fail(`⌘⇧Space: ${JSON.stringify(l)}`);
+      const hints = { khmer: await toSingState(mac) };
+      if (hints.khmer.best !== NO_MODEL || hints.khmer.button !== 'Switch to Sing Khmer' || hints.khmer.keys !== 'or ⌘⇧Space twice') {
+        fail(`the hint in Khmer (Mac): ${JSON.stringify(hints.khmer)}`);
+      }
+      for (const scheme of ['light', 'dark']) { // the suggestion box and the status bar at desktop size
+        await mac.emulateMedia({ colorScheme: scheme });
+        await mac.waitForTimeout(300);
+        out.screenshots.push(relative(web, join(args.shots, `desktop-hint-khmer-${scheme}.png`)));
+        await mac.screenshot({ path: join(args.shots, `desktop-hint-khmer-${scheme}.png`) });
+      }
+      await mac.emulateMedia({ colorScheme: 'light' });
       if ((await mac.locator('#kbd-layout').getAttribute('aria-keyshortcuts')) !== 'Meta+Shift+Space') fail('chip aria-keyshortcuts');
       await mac.keyboard.press('Alt+KeyO'); // Option: the third level, ឱ
       await mac.keyboard.press('Alt+KeyA'); // NiDA has no third level on A: nothing typed (not the Mac's "å")
@@ -908,12 +971,14 @@ async function main() {
       if (text !== 'ឱ\u200c@' || (await ms.inputValue()) !== '') fail(`Option+O, A, 1, 2: ${JSON.stringify(text)}, field "${await ms.inputValue()}"`);
       await mac.keyboard.press('Meta+Shift+Space');
       if ((await layoutState(mac)).id !== 'english-qwerty') fail('⌘⇧Space did not go on to English');
+      hints.english = await toSingState(mac);
+      if (hints.english.best !== NO_MODEL || hints.english.keys !== 'or ⌘⇧Space') fail(`the hint in English (Mac): ${JSON.stringify(hints.english)}`);
       // English: Option+3 is the Mac's £, English text: left to the system (not taken)
       if (await optionDigit('£', 'Digit3')) fail('Option+3 taken in English');
       await mac.keyboard.press('Meta+Shift+Space');
       if ((await layoutState(mac)).id !== 'sing-qwerty') fail('⌘⇧Space twice more did not come back to Sing Khmer');
       await mac.close();
-      return { text, singTaken };
+      return { text, singTaken, hints };
     });
     await desk.close();
 
@@ -1181,6 +1246,21 @@ async function main() {
         const manifest = JSON.parse(readFileSync(join(web, 'src/ui/licences.json'), 'utf8'));
         const before = await page.evaluate(() => { window.__samePage = true; return window.khmerophonApp.loads; });
         const text = await resultText();
+        // the status bar: the privacy note and one link, Licences; the model's credit is in the view, not here
+        const bar = await page.evaluate(() => {
+          const b = document.querySelector('.statusbar');
+          return { text: b.textContent.replace(/\s+/g, ' ').trim(), title: [...b.querySelectorAll('[title]')].map((e) => e.title).join(' '),
+            links: [...b.querySelectorAll('a')].map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href') })) };
+        });
+        if (/akkhara|Muyleang|model:|huggingface/i.test(`${bar.text} ${bar.title} ${JSON.stringify(bar.links)}`)
+          || bar.links.length !== 1 || bar.links[0].text !== 'Licences' || bar.links[0].href !== '#licences'
+          || !bar.text.includes('Nothing you type leaves this page.')) fail(`status bar: ${JSON.stringify(bar)}`);
+        await page.setViewportSize({ width: 375, height: 812 });
+        await shot('phone375-statusbar-light', '.statusbar');
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await shot('phone375-statusbar-dark', '.statusbar');
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.setViewportSize({ width: 390, height: 844 });
         const credits = page.locator('.credits').getByRole('link', { name: 'Licences', exact: true });
         await credits.click();
         await page.waitForFunction(() => document.body.dataset.view === 'licences'
@@ -1192,6 +1272,15 @@ async function main() {
           id: r.dataset.id, links: [...r.querySelectorAll('.lic-files a')].map((a) => a.href) })));
         const ids = manifest.components.map((c) => c.id);
         if (JSON.stringify(rows.map((r) => r.id)) !== JSON.stringify(ids)) fail(`rows ${rows.map((r) => r.id)}, want ${ids}`);
+        // the model's credit first: the intro's first line, the first row, the first full text (its NOTICE)
+        const credit = await page.evaluate(() => {
+          const first = document.querySelector('.lic-intro')?.firstElementChild;
+          return { id: first?.id ?? null, text: first?.textContent.replace(/\s+/g, ' ').trim() ?? null, link: first?.querySelector('a')?.href ?? null,
+            firstText: document.querySelector('details.lic-text')?.dataset.file ?? null };
+        });
+        if (credit.id !== 'lic-model-credit' || ids[0] !== 'akkhara-mini' || credit.firstText !== 'models/akkhara-mini/NOTICE.txt'
+          || credit.text !== 'The model is akkhara-mini by Ing Muyleang (Apache-2.0), served unchanged. Its NOTICE and licence are the first texts below.'
+          || credit.link !== 'https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX') fail(`model credit: ${JSON.stringify(credit)}, first row ${ids[0]}`);
         // every text: a file of this site that loads (the page fetches nothing from anywhere else)
         const links = [...new Set(rows.flatMap((r) => r.links))];
         const bad = links.filter((u) => new URL(u).origin !== origin || !new URL(u).pathname.startsWith(base));
@@ -1230,9 +1319,10 @@ async function main() {
         if (!same.samePage) fail('the page reloaded on a view switch');
         if (same.loads !== before) fail(`model loaded ${same.loads} times, ${before} before`);
         if ((await resultText()) !== text) fail(`text after the licences view: "${await resultText()}", was "${text}"`);
-        return { rows: rows.length, texts: links.length, ortNoticesChars: pre.chars, ...same };
+        return { rows: rows.length, texts: links.length, ortNoticesChars: pre.chars, bar: bar.text, credit: credit.text, ...same };
       } finally { // a failure above must not leave the next checks in this view
         await page.emulateMedia({ colorScheme: 'light' });
+        await page.setViewportSize({ width: 390, height: 844 });
         if (await page.evaluate(() => document.body.dataset.view) !== 'playground') {
           await page.evaluate(() => document.getElementById('help')?.close());
           await page.getByRole('link', { name: 'Playground', exact: true }).first().click({ timeout: 5_000 }).catch(() => {});

@@ -189,3 +189,6 @@ kbd.kbd-sym { font-family: system-ui, -apple-system, var(--font-mono); font-size
   line-height: var(--leading-small);
   pointer-events: none;
 }
+
+/* Khmer / English: the empty suggestion row offers the way back to Sing Khmer (a button, then the layout shortcut) */
+.chips-hint .to-sing { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }

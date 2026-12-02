@@ -8,18 +8,20 @@
  * English they type straight into the text, no model (DirectTarget), and so do the real keys and a phone's own
  * keyboard: the field stays empty and every character goes into the text. Switching away from Sing Khmer puts the
  * Latin still typed in first, as its #1. A word-suggestion hook (keyboard/suggest.ts) is asked after each direct key.
+ * There the suggestion box says where Khmer suggestions are and offers the way back: one tap, or the layout shortcut.
  *
  * Typed text is only ever put into the page with textContent (never as HTML) and never sent anywhere.
  */
 import type { EngineSettings } from '../engine/settings';
 import type { Layout } from '../keyboard/core';
+import { isLayoutId, nextLayout, type LayoutId } from '../keyboard/layouts';
 import { lastWord, wordSuggester } from '../keyboard/suggest';
 import '../styles/typing.css';
 import { Composer, dropLast, PUNCT } from './sing-composer';
 import { $, copyText } from './dom';
 import { swapIcon } from './icon-dom';
-import { OnScreenKeyboard, type KeyRouting, type KeyTarget } from './onscreen';
-import { keys, renderKeyHints, ShortcutHelp } from './shortcuts';
+import { OnScreenKeyboard, START_LAYOUT, type KeyRouting, type KeyTarget } from './onscreen';
+import { combo, keys, LAYOUT_SHORTCUT, renderKeyHints, ShortcutHelp } from './shortcuts';
 
 export interface TypingElements {
   sing: HTMLTextAreaElement;
@@ -90,6 +92,9 @@ export class TypingView implements KeyTarget, KeyRouting {
   help!: ShortcutHelp;
   /** null: Sing Khmer (keys feed the model); else the language of a layout typing straight into the text */
   private direct: string | null = null;
+  private layoutId: LayoutId = START_LAYOUT;
+  /** the way back to Sing Khmer, in the empty suggestion row of Khmer / English (made the first time it shows) */
+  private toSing: { root: HTMLElement; times: HTMLElement } | null = null;
   private readonly directTarget = new DirectTarget(this);
   private words: WordList | null = null;
   private dropComposition = false;
@@ -177,12 +182,13 @@ export class TypingView implements KeyTarget, KeyRouting {
       if (this.composing) this.dropComposition = true;
     }
     this.direct = direct;
+    if (isLayoutId(layout.id)) this.layoutId = layout.id;
     this.words = null;
     sing.placeholder = direct === null ? 'Type Sing Khmer, e.g. nh tv psar' : 'Straight into the text';
     if (direct === null) sing.removeAttribute('lang');
     else sing.lang = direct;
     if (this.fieldLabel) this.fieldLabel.textContent = layout.name;
-    if (this.fieldMeta) this.fieldMeta.textContent = direct === null ? 'type here, in Latin letters' : 'no model: straight into the text';
+    if (this.fieldMeta) this.fieldMeta.textContent = direct === null ? 'type here, in Latin letters' : 'straight into the text';
     this.el.hint.hidden = direct !== null; // its rules (marks insert the #1) are Sing Khmer's
     document.body.dataset['typing'] = direct === null ? 'sing' : 'direct';
     this.render();
@@ -500,7 +506,7 @@ export class TypingView implements KeyTarget, KeyRouting {
     const fresh = c.live !== null && c.live.forText === c.buffer && !c.busy;
     let text = '';
     let placeholder = '';
-    if (this.direct !== null) { placeholder = 'No model: these keys type as they are'; this.lastBest = ''; }
+    if (this.direct !== null) { placeholder = 'Khmer suggestions work in Sing Khmer'; this.lastBest = ''; }
     else if (c.failed) placeholder = 'Basic mode: the model did not load, Latin goes in as typed';
     else if (c.buffer.trim().length === 0) { placeholder = c.ready ? 'Type Sing Khmer below' : 'Loading model…'; this.lastBest = ''; }
     else if (fresh) text = this.lastBest = c.live!.items[0] ?? '';
@@ -544,8 +550,42 @@ export class TypingView implements KeyTarget, KeyRouting {
     this.markChosen();
     if (top5Meta.textContent !== '') top5Meta.textContent = '';
     if (bestMeta.textContent !== '') bestMeta.textContent = '';
-    const hint = 'No word suggestions for these keys yet.';
-    if (this.el.top5Hint.textContent !== hint) this.el.top5Hint.textContent = hint;
+    this.showToSing();
+  }
+
+  /**
+   * The empty suggestion row in Khmer / English: a button back to Sing Khmer (one tap, from either), and the layout
+   * shortcut, which goes round the layouts (from Khmer: English first, so "twice"). Not on a touch-only screen.
+   */
+  private showToSing(): void {
+    if (!this.toSing) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'to-sing';
+      b.className = 'btn secondary compact';
+      b.textContent = 'Switch to Sing Khmer';
+      // like a suggestion: the field keeps the focus (and a phone its keyboard); back to it after a key press
+      b.addEventListener('pointerdown', () => { this.refocus = document.activeElement === this.el.sing; });
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', (e) => {
+        this.keyboard.setLayout(START_LAYOUT);
+        this.afterTap(e);
+      });
+      const times = document.createElement('span');
+      const shortcut = document.createElement('span');
+      shortcut.className = 'fine-only to-sing-keys';
+      keys.watch((p) => shortcut.replaceChildren('or ', combo(LAYOUT_SHORTCUT, p), times));
+      const root = document.createElement('span');
+      root.className = 'to-sing';
+      root.append(b, shortcut);
+      this.toSing = { root, times };
+    }
+    const { root, times } = this.toSing;
+    let steps = 0;
+    for (let id = this.layoutId; id !== START_LAYOUT && steps < 10; id = nextLayout(id)) steps++;
+    const say = steps === 2 ? ' twice' : steps > 2 ? ` ${steps} times` : '';
+    if (times.textContent !== say) times.textContent = say;
+    if (this.el.top5Hint.firstChild !== root) this.el.top5Hint.replaceChildren(root); // no DOM write per key
   }
 
   private renderTop5(): void {
@@ -609,7 +649,8 @@ export class TypingView implements KeyTarget, KeyRouting {
       : !c.ready ? 'The top-5 appears here once the model is ready.'
       : s.greedyOnly ? 'The top-5 is off: greedy only, in the experiment panel.'
       : `The top-5 appears here after a ${s.top5DelayMs} ms pause in typing.`;
-    if (this.el.top5Hint.textContent !== hint) this.el.top5Hint.textContent = hint; // no DOM write per key
+    const h = this.el.top5Hint;
+    if (h.childElementCount > 0 || h.textContent !== hint) h.textContent = hint; // no DOM write per key
     if (fresh && list.items[0] && list.items[0] !== this.announced) {
       this.announced = list.items[0];
       this.el.announce.textContent = list.items[0]; // screen readers: the settled #1, not every key

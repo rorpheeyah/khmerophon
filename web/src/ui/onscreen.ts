@@ -9,10 +9,11 @@
  * the space goes to the suggestions.
  *
  * Layouts (docs/KEYBOARD.md §3.4): Sing Khmer, Khmer (NiDA), English, switched by the globe key (a long press: the
- * list), the layout chip in the field, or ⌘⇧Space / Ctrl+Shift+Space; the layout id (only that) is kept in
- * localStorage (khmerophon.layout). The layout applies to the real keys too, shown or hidden: in Khmer they type NiDA
- * on any system keyboard. Where keys go is the page's choice (KeyRouting): Sing Khmer feeds the model, Khmer and
- * English type straight into the text.
+ * list), the layout chip in the field, or ⌘⇧Space / Ctrl+Shift+Space. Every visit opens in Sing Khmer: the choice
+ * lasts for this page only, in memory (a stored Khmer or English made the next visit look like a keyboard without
+ * suggestions; the old khmerophon.layout key is removed at start). The layout applies to the real keys too, shown or
+ * hidden: in Khmer they type NiDA on any system keyboard. Where keys go is the page's choice (KeyRouting): Sing Khmer
+ * feeds the model, Khmer and English type straight into the text.
  *
  * Panel keys open the media panel (emoji) in place of the keys, loaded the first time. Nothing typed is stored or
  * logged here.
@@ -26,8 +27,10 @@ import { KEYBOARD_SHORTCUT, keys, LAYOUT_SHORTCUT } from './shortcuts';
 import { refreshTooltip, tooltip } from './tooltip';
 
 const KEY = 'khmerophon.keyboard';
-const LAYOUT_KEY = 'khmerophon.layout';
-const DEFAULT_LAYOUT: LayoutId = 'sing-qwerty';
+/** where earlier versions kept the layout across visits; no longer read or written, removed at start */
+const OLD_LAYOUT_KEY = 'khmerophon.layout';
+/** every visit starts here: the layout with the model's suggestions */
+export const START_LAYOUT: LayoutId = 'sing-qwerty';
 
 export interface KeyTarget {
   keyText(text: string): void;
@@ -60,13 +63,12 @@ function stored(): boolean | null {
   }
 }
 
-/** The layout id kept from the last visit (only the id; anything else in the slot is ignored). */
-function storedLayout(): LayoutId | null {
+/** Drop the layout an earlier version kept across visits (a returning visitor would open in it otherwise). */
+function forgetOldLayout(): void {
   try {
-    const v = localStorage.getItem(LAYOUT_KEY);
-    return isLayoutId(v) ? v : null;
+    localStorage.removeItem(OLD_LAYOUT_KEY);
   } catch {
-    return null;
+    /* storage blocked: nothing was kept either */
   }
 }
 
@@ -90,7 +92,8 @@ export class OnScreenKeyboard {
     this.el = el;
     this.routing = routing;
     const { toggle, field } = el;
-    this.layoutId = storedLayout() ?? DEFAULT_LAYOUT;
+    forgetOldLayout();
+    this.layoutId = START_LAYOUT;
     // the core exists from the start: the layout also decides what the real keys type (Khmer), keyboard shown or not
     this.core = new KeyboardCore(getLayout(this.layoutId), {
       onAction: (a) => this.act(a),
@@ -111,7 +114,7 @@ export class OnScreenKeyboard {
     this.chip.id = 'kbd-layout';
     this.chip.className = 'field-btn kbd-layout';
     this.chip.addEventListener('mousedown', (e) => e.preventDefault());
-    this.chip.addEventListener('click', () => this.next(true));
+    this.chip.addEventListener('click', () => this.next());
     tooltip(this.chip, () => this.chipTip());
     keys.watch((p) => this.chip.setAttribute('aria-keyshortcuts', ariaShortcut(LAYOUT_SHORTCUT, p)));
     toggle.before(this.chip);
@@ -129,7 +132,7 @@ export class OnScreenKeyboard {
         this.toggle(true);
       } else if (e.shiftKey && e.code === 'Space') { // ⌘⇧Space / Ctrl+Shift+Space: not the system's own switch
         e.preventDefault();
-        this.next(true);
+        this.next();
       }
     });
     this.applyLayout(false);
@@ -158,23 +161,16 @@ export class OnScreenKeyboard {
     this.media?.release(); // the panel's held backspace
   }
 
-  /** Use layout `id` (kept for the next visit when `remember`). */
-  setLayout(id: LayoutId, remember: boolean): void {
+  /** Use layout `id`, for the rest of this page (not stored: the next visit opens in Sing Khmer again). */
+  setLayout(id: LayoutId): void {
     if (id === this.layoutId) return;
     this.layoutId = id;
     this.core.setLayout(getLayout(id));
-    if (remember) {
-      try {
-        localStorage.setItem(LAYOUT_KEY, id);
-      } catch {
-        /* storage blocked: this page only */
-      }
-    }
     this.applyLayout(true);
   }
 
-  next(remember: boolean): void {
-    this.setLayout(nextLayout(this.layoutId), remember);
+  next(): void {
+    this.setLayout(nextLayout(this.layoutId));
   }
 
   private get target(): KeyTarget {
@@ -237,7 +233,7 @@ export class OnScreenKeyboard {
       case 'text': this.target.keyText(a.text); break;
       case 'backspace': this.target.keyBackspace(); break;
       case 'enter': this.target.keyEnter(); break;
-      case 'layout': this.setLayout(a.to !== null && isLayoutId(a.to) ? a.to : nextLayout(this.layoutId), true); break;
+      case 'layout': this.setLayout(a.to !== null && isLayoutId(a.to) ? a.to : nextLayout(this.layoutId)); break;
       case 'panel': void this.openPanel(a.to); break;
     }
   }

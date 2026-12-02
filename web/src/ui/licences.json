@@ -2,25 +2,6 @@
   "$comment": "What the built site ships and under which licence: the Licences view (ui/licences.ts) shows it, scripts/licences.mjs checks it against a build. ships.files = globs in dist/, ships.modules = repo paths of bundled sources, ships.packages = npm packages bundled, ships.virtual = bundler helper modules, ships.fonts = font families (read from the woff2 files). text.file = its path in dist/; text.from = where its words come from (checked). Paths in from / versionFrom are relative to the repository root.",
   "components": [
     {
-      "id": "khmerophon",
-      "name": "Khmerophon web playground",
-      "version": "0.1.0",
-      "versionFrom": { "json": "web/package.json", "key": "version" },
-      "licence": "Apache-2.0",
-      "by": "Khmerophon",
-      "what": "This page: its code and styles, the engine worker, the offline service worker, the brand icon and the eval files. All of it is our own code (ONNX Runtime inside the engine worker has its own entry below): the engine (steps E2 and E3) and the typing loop (E3b) were written from our own specs. History: the project started as a fork of Akkhara Keyboard by Ing Muyleang, and its repository still holds the upstream Android code (see the NOTICE).",
-      "home": "https://github.com/rorpheeyah/khmerophon",
-      "texts": [
-        { "title": "Apache License 2.0", "file": "licences/LICENSE.txt", "from": { "repo": "LICENSE" } },
-        { "title": "NOTICE", "file": "licences/NOTICE.txt", "from": { "repo": "NOTICE" } }
-      ],
-      "ships": {
-        "files": ["index.html", "parity.html", "sw.js", "assets/main-*.js", "assets/main-*.css", "assets/parity-*.js",
-          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
-        "modules": ["web/src/**", "web/index.html", "web/parity.html", "brand/icons/svg/*.svg"]
-      }
-    },
-    {
       "id": "akkhara-mini",
       "name": "akkhara-mini model",
       "version": "0670120",
@@ -37,6 +18,25 @@
       "ships": {
         "files": ["models/akkhara-mini/encoder.int8.onnx", "models/akkhara-mini/decoder.int8.onnx",
           "models/akkhara-mini/tokenizer.json", "models/akkhara-mini/abbreviations.tsv"]
+      }
+    },
+    {
+      "id": "khmerophon",
+      "name": "Khmerophon web playground",
+      "version": "0.1.0",
+      "versionFrom": { "json": "web/package.json", "key": "version" },
+      "licence": "Apache-2.0",
+      "by": "Khmerophon",
+      "what": "This page: its code and styles, the engine worker, the offline service worker, the brand icon and the eval files. All of it is our own code (ONNX Runtime inside the engine worker has its own entry below): the engine (steps E2 and E3) and the typing loop (E3b) were written from our own specs. History: the project started as a fork of Akkhara Keyboard by Ing Muyleang, and its repository still holds the upstream Android code (see the NOTICE).",
+      "home": "https://github.com/rorpheeyah/khmerophon",
+      "texts": [
+        { "title": "Apache License 2.0", "file": "licences/LICENSE.txt", "from": { "repo": "LICENSE" } },
+        { "title": "NOTICE", "file": "licences/NOTICE.txt", "from": { "repo": "NOTICE" } }
+      ],
+      "ships": {
+        "files": ["index.html", "parity.html", "sw.js", "assets/main-*.js", "assets/main-*.css", "assets/parity-*.js",
+          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
+        "modules": ["web/src/**", "web/index.html", "web/parity.html", "brand/icons/svg/*.svg"]
       }
     },
     {

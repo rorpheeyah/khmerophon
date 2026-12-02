@@ -177,6 +177,27 @@ function fullTexts(): { nodes: HTMLElement[]; states: () => Record<string, strin
   return { nodes, states: () => Object.fromEntries(state) };
 }
 
+/**
+ * The model's credit, first in the view (owner, 2026-12-02: the credit lives here, not in the status bar). Its words
+ * come from the model's entry, so they cannot drift from the row and the texts below.
+ */
+function modelCredit(): HTMLElement {
+  const m = components.find((c) => c.id === 'akkhara-mini');
+  if (!m) throw new Error('licences.json has no akkhara-mini entry');
+  const p = el('p', undefined, 'lic-lead');
+  p.id = 'lic-model-credit';
+  const name = el('a', 'akkhara-mini');
+  if (m.home) {
+    name.href = m.home;
+    name.target = '_blank'; // a new tab: this page keeps its loaded model
+    name.rel = 'noopener noreferrer';
+    name.append(iconNode('external-link', 'link-icon'));
+  }
+  p.append('The model is ', m.home ? name : 'akkhara-mini', ` by ${m.by} (${m.licence}), served unchanged. `
+    + 'Its NOTICE and licence are the first texts below.');
+  return p;
+}
+
 let mounted = false;
 
 /** Put the view into `host` (once per page); later calls (the view shown again) keep it as it is. */
@@ -185,6 +206,7 @@ export function mountLicences(host: HTMLElement): void {
   mounted = true;
   const intro = el('div', undefined, 'lic-intro');
   intro.append(
+    modelCredit(),
     el('p', 'Khmerophon runs in this browser, from files this site serves. These are the parts it ships, each with its '
       + 'licence and its full text, which this site serves too: nothing here comes from anywhere else, and it works offline.',
     'lic-lead'),
