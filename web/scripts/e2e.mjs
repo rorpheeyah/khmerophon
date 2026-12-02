@@ -64,7 +64,8 @@
  *                   in as typed; Retry loads the model and "nh tv psar" converts
  *   engine switch   (own profile) the panel's Engine group: New loads the new engine (src/engine2), "nh tv psar" converts,
  *                   its load time has a model check (size + SHA-256); the KV-cache model when this build has it; the
- *                   engine's caches of typed text are 0 after a commit and after the page is hidden; the choice
+ *                   engine's caches of typed text are 0 after a commit and after the page is hidden (owner E-4), and
+ *                   the same buffer typed again is computed afresh (the encoder runs again); the choice
  *                   survives a reload; Old goes back to the port; the KV files are not in the offline precache
  *   model check     (own profile, new engine) a served model file with one byte changed, then one that is too large:
  *                   refused before any session (failed state naming the file); Retry with the real files loads
@@ -1300,8 +1301,16 @@ async function main() {
         });
         await p.waitForTimeout(300);
         const afterHidden = await p.evaluate(() => window.khmerophonApp.cacheInfo());
-        if (!afterHidden || afterHidden.chunks !== 0) fail(`cache after hiding the page: ${JSON.stringify(afterHidden)}`);
-        await p.evaluate(() => { delete document.visibilityState; });
+        if (!afterHidden || afterHidden.chunks !== 0 || afterHidden.sources !== 0) fail(`cache after hiding the page: ${JSON.stringify(afterHidden)}`);
+        await p.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
+        // the same buffer typed again after the page was hidden: computed afresh (the encoder runs again), not cached
+        await field.press('Backspace');
+        await bestIn(p, 'sok sabay t');
+        await field.press('e');
+        const again = await bestIn(p, 'sok sabay te');
+        const retyped = await p.evaluate(() => window.khmerophonApp.cacheInfo());
+        if (!retyped || retyped.sources < 1) fail(`retyped buffer after hiding: ${JSON.stringify(retyped)}`);
+        if (!hasKhmer(again)) fail(`#1 of the retyped buffer: "${again}"`);
         let kv = null;
         if (kvInBuild) {
           const n = await p.evaluate(() => window.khmerophonApp.loads);
@@ -1329,7 +1338,7 @@ async function main() {
         if (back.choice.engine !== 'old' || back.stored !== 'old' || back.model !== null) fail(`back to old: ${JSON.stringify(back)}`);
         const sw = await (await p.request.get(new URL('sw.js', siteUrl).href)).text();
         if (sw.includes('akkhara-mini-kv')) fail('the KV model is in the offline precache');
-        return { verifyMs: now.verifyMs, best, before, afterCommit, afterHidden, kv, kvInBuild };
+        return { verifyMs: now.verifyMs, best, before, afterCommit, afterHidden, retyped, kv, kvInBuild };
       } finally {
         await ctx.close();
       }
