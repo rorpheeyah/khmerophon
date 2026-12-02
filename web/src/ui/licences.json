@@ -8,7 +8,7 @@
       "versionFrom": { "json": "web/package.json", "key": "version" },
       "licence": "Apache-2.0",
       "by": "Khmerophon, a fork of Akkhara Keyboard by Ing Muyleang",
-      "what": "This page: its code and styles, the engine worker, the offline service worker, the brand icon and the eval files. The engine and the typing rules port Akkhara Keyboard's code (Apache-2.0); see the NOTICE.",
+      "what": "This page: its code and styles, the engine workers, the offline service worker, the brand icon and the eval files. The default engine and the typing rules port Akkhara Keyboard's code (Apache-2.0); see the NOTICE. The new engine (engine2) is our own code, written from our spec.",
       "home": "https://github.com/rorpheeyah/khmerophon",
       "texts": [
         { "title": "Apache License 2.0", "file": "licences/LICENSE.txt", "from": { "repo": "LICENSE" } },
@@ -16,7 +16,7 @@
       ],
       "ships": {
         "files": ["index.html", "parity.html", "sw.js", "assets/main-*.js", "assets/main-*.css", "assets/parity-*.js",
-          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/worker-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
+          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/worker-*.js", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
         "modules": ["web/src/**", "web/index.html", "web/parity.html", "brand/icons/svg/*.svg"]
       }
     },
@@ -53,7 +53,7 @@
         { "title": "Third-party notices", "file": "licences/onnxruntime-ThirdPartyNotices.txt", "from": { "release": "onnxruntime" } }
       ],
       "ships": {
-        "files": ["assets/ort-wasm-simd-threaded-*.wasm", "assets/worker-*.js"],
+        "files": ["assets/ort-wasm-simd-threaded-*.wasm", "assets/worker-*.js", "assets/engine2-worker-*.js"],
         "packages": ["onnxruntime-web"]
       }
     },
