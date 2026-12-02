@@ -69,8 +69,14 @@
  *                   the same buffer typed again is computed afresh (the encoder runs again); the top-5 pause is the
  *                   pairing's default (new + KV: none, owner; otherwise 200 ms); the choice
  *                   survives a reload; Old goes back to the port; the KV files are not in the offline precache
- *   model check     (own profile, new engine) a served model file with one byte changed, then one that is too large:
- *                   refused before any session (failed state naming the file); Retry with the real files loads
+ *   model check     (own profile, new engine) a served model file with one byte changed, then one whose Content-Length
+ *                   is above its pin, then one too large with no usable Content-Length (encoded): refused before any
+ *                   session (failed state naming the file); Retry with the real files loads
+ *   model check: offline copy  (own profile, service worker) a changed tokenizer.json in the offline copy is refused
+ *                   and its entry deleted (S-3); Retry loads the real file
+ *   new engine: commit / hide during #1, k = 1  the engine2 worker spoken to directly: a commit or a hidden page
+ *                   while the #1 of a 9-word buffer runs leaves its caches at 0 (also the top-5 a timer starts later);
+ *                   typed again they fill; k = 1 with an abbreviation gives one candidate
  *   A/B view        the panel's "Compare A/B" opens #ab (no reload): Compare runs A (old + original) then B (new + KV,
  *                   or new + original when the build has no KV model, said on the page): #1, top-5, per-key p50 / p95,
  *                   a chart; both engines stop when done; leaving the view mid-run stops them too
@@ -83,7 +89,7 @@
  *
  * Exit: 0 = all pass, 1 = a check failed, 2 = setup error. Writes out/e2e.json and screenshots in out/e2e/.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -1386,7 +1392,7 @@ async function main() {
 
     await check('model check: wrong hash, too large', async () => {
       const ctx = await engineContext('new');
-      let mode = 'byte';
+      let mode = 'byte'; // byte -> declared (a Content-Length above the pin) -> stream (no usable length) -> real
       await ctx.route('**/models/akkhara-mini/tokenizer.json', async (route) => {
         if (mode !== 'byte') return route.continue();
         const res = await route.fetch();
@@ -1395,10 +1401,19 @@ async function main() {
         return route.fulfill({ response: res, body });
       });
       await ctx.route('**/models/akkhara-mini/abbreviations.tsv', async (route) => {
-        if (mode !== 'large') return route.continue();
+        if (mode !== 'declared' && mode !== 'stream') return route.continue();
         const res = await route.fetch();
         const body = Buffer.concat([Buffer.from(await res.body()), Buffer.from('\nxx\tyy\n')]);
-        return route.fulfill({ response: res, body, headers: { ...res.headers(), 'content-length': String(body.length) } });
+        const headers = { ...res.headers() };
+        delete headers['transfer-encoding'];
+        if (mode === 'declared') { // a plain response whose Content-Length is above the pin: refused before reading
+          delete headers['content-encoding'];
+          headers['content-length'] = String(body.length);
+        } else { // an encoded response: its Content-Length says nothing, the bytes read so far stop it
+          headers['content-encoding'] = 'identity';
+          delete headers['content-length'];
+        }
+        return route.fulfill({ status: 200, body, headers });
       });
       const p = await ctx.newPage();
       const seen = [];
@@ -1409,12 +1424,18 @@ async function main() {
         const s1 = await p.locator('#model-status').textContent();
         if (!/tokenizer\.json/.test(s1) || !/SHA-256/.test(s1)) fail(`changed byte: ${s1}`);
         seen.push(s1);
-        mode = 'large';
+        mode = 'declared';
         await p.locator('#load-retry').click();
         await p.waitForFunction(() => document.body.dataset.model === 'failed', null, { timeout: 60_000 });
         const s2 = await p.locator('#model-status').textContent();
-        if (!/abbreviations\.tsv/.test(s2)) fail(`too large: ${s2}`);
+        if (!/abbreviations\.tsv: \d+ bytes, this build expects \d+/.test(s2)) fail(`Content-Length above the pin: ${s2}`);
         seen.push(s2);
+        mode = 'stream';
+        await p.locator('#load-retry').click();
+        await p.waitForFunction(() => document.body.dataset.model === 'failed', null, { timeout: 60_000 });
+        const s3 = await p.locator('#model-status').textContent();
+        if (!/abbreviations\.tsv: larger than the \d+ bytes/.test(s3)) fail(`too large, no Content-Length: ${s3}`);
+        seen.push(s3);
         mode = 'real';
         await p.locator('#load-retry').click();
         await readyIn(p);
@@ -1424,6 +1445,114 @@ async function main() {
         const best = await bestIn(p, 'nh tv psar');
         if (best !== KHMER) fail(`#1 after the real files: "${best}"`);
         return { refused: seen, best };
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    await check('model check: offline copy (S-3)', async () => {
+      // the offline copy holds a changed tokenizer.json: the new engine refuses it and deletes that entry, so Retry
+      // fetches the real file from the network
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'allow', colorScheme: 'light' });
+      await watchContext(ctx);
+      await ctx.addInitScript(() => localStorage.setItem('khmerophon.engine', 'new'));
+      const p = await ctx.newPage();
+      p.on('pageerror', (e) => pageErrors.push(`offline S-3 page: ${e.message}`));
+      const tok = new URL('models/akkhara-mini/tokenizer.json', siteUrl).href;
+      const entry = () => p.evaluate(async (u) => {
+        for (const name of await caches.keys()) if (name.startsWith('khmerophon-') && await (await caches.open(name)).match(u)) return name;
+        return null;
+      }, tok);
+      try {
+        await p.goto(siteUrl, { waitUntil: 'load' });
+        await readyIn(p);
+        await p.waitForFunction(() => document.body.dataset.offline === 'ready' && navigator.serviceWorker.controller !== null,
+          null, { timeout: 120_000 });
+        const cacheName = await entry();
+        if (!cacheName) fail('tokenizer.json is not in the offline copy');
+        await p.evaluate(async ([u, name]) => { // one byte changed, stored where the service worker serves it from
+          const cache = await caches.open(name);
+          const bytes = new Uint8Array(await (await cache.match(u)).arrayBuffer());
+          bytes[bytes.length - 2] ^= 0x01;
+          await cache.put(u, new Response(bytes, { headers: { 'Content-Type': 'application/json' } }));
+        }, [tok, cacheName]);
+        await p.reload({ waitUntil: 'load' });
+        await p.waitForFunction(() => document.body.dataset.model === 'failed', null, { timeout: 60_000 });
+        const status = await p.locator('#model-status').textContent();
+        if (!/tokenizer\.json/.test(status) || !/SHA-256/.test(status)) fail(`changed offline copy: ${status}`);
+        if (await entry()) fail('the changed tokenizer.json is still in the offline copy');
+        await p.locator('#load-retry').click();
+        await readyIn(p);
+        return { status, dropped: true };
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    await check('new engine: commit / hide during #1, k = 1', async () => {
+      // the new engine's worker, spoken to directly: a commit or a hidden page while the #1 of a 9-word buffer runs
+      // (its finished chunk is still being computed) leaves the caches empty (S-6); typed again, they fill; k = 1
+      // with an abbreviation gives 1 candidate (L-2)
+      const worker = readdirSync(join(web, 'dist/assets')).find((f) => /^engine2-worker-.*\.js$/.test(f));
+      if (!worker) fail('no engine2 worker in dist/assets');
+      const ctx = await engineContext();
+      const p = await ctx.newPage();
+      watch(p, 'engine2 worker');
+      try {
+        await p.goto(new URL('index.html?manual=1#parity', siteUrl).href, { waitUntil: 'load' });
+        await readyIn(p); // the page's own model first: one fetch per file at a time
+        const r = await p.evaluate(async ({ workerUrl, modelUrl }) => {
+          const w = new Worker(workerUrl, { type: 'module', name: 'e2e-engine2' });
+          const seen = [];
+          let wake = () => {};
+          w.onmessage = (e) => { seen.push(e.data); wake(); };
+          const until = (pred, ms = 60_000) => new Promise((resolve, reject) => {
+            const t = setTimeout(() => reject(new Error('timed out waiting for the engine2 worker')), ms);
+            const look = () => { const m = seen.find(pred); if (m) { clearTimeout(t); wake = () => {}; resolve(m); } else wake = look; };
+            look();
+          });
+          let req = 1000;
+          const call = async (op, args) => {
+            const id = ++req;
+            w.postMessage({ type: 'call', req: id, call: { op, args } });
+            const m = await until((x) => (x.type === 'result' || x.type === 'failed') && x.req === id);
+            if (m.type === 'failed') throw new Error(m.message);
+            return m.value;
+          };
+          try {
+            w.postMessage({ type: 'load', modelUrl, settings: {}, runtime: false });
+            const l = await until((x) => x.type === 'loaded' || x.type === 'loadFailed', 120_000);
+            if (l.type === 'loadFailed') throw new Error(l.message);
+            const out = {};
+            w.postMessage({ type: 'commit' }); // the warm-up's chunks go
+            w.postMessage({ type: 'update', text: 'nh jg tv sala rean jea muy mit pheak' });
+            w.postMessage({ type: 'commit' });
+            await call('greedy', { text: 'nh' }); // queued after the #1 work
+            out.afterCommit = await call('cacheInfo', {});
+            w.postMessage({ type: 'update', text: 'thngai nis nh rovul nas min ban tv tver kar' });
+            w.postMessage({ type: 'forget' });
+            await new Promise((res) => setTimeout(res, 600)); // past the 200 ms top-5 pause: that top-5 stores nothing
+            await call('greedy', { text: 'nh' });
+            out.afterHidden = await call('cacheInfo', {});
+            w.postMessage({ type: 'update', text: 'sok sabay te' });
+            await until((x) => x.type === 'top5' && x.text === 'sok sabay te');
+            out.typedAgain = await call('cacheInfo', {});
+            out.k1 = await call('direct', { text: 'nh aba', settings: { k: 1 } });
+            out.k1alone = await call('direct', { text: 'aba', settings: { k: 1 } });
+            out.k5 = await call('direct', { text: 'nh aba' });
+            return out;
+          } finally {
+            w.terminate();
+          }
+        }, { workerUrl: new URL(`assets/${worker}`, siteUrl).href, modelUrl: new URL('models/akkhara-mini/', siteUrl).href });
+        const zero = (c) => c && c.chunks === 0 && c.sources === 0;
+        if (!zero(r.afterCommit)) fail(`cache after a commit during the #1: ${JSON.stringify(r.afterCommit)}`);
+        if (!zero(r.afterHidden)) fail(`cache after hiding during the #1: ${JSON.stringify(r.afterHidden)}`);
+        if (!(r.typedAgain?.chunks >= 1)) fail(`cache when typing again: ${JSON.stringify(r.typedAgain)}`);
+        if (r.k1.length !== 1 || r.k1[0] !== r.k5[0]) fail(`k = 1 with an abbreviation: ${JSON.stringify(r.k1)} (k 5: ${JSON.stringify(r.k5)})`);
+        if (JSON.stringify(r.k1alone) !== '["aba"]') fail(`k = 1, abbreviation alone: ${JSON.stringify(r.k1alone)}`);
+        if (r.k5.length !== 5) fail(`k = 5 with an abbreviation: ${JSON.stringify(r.k5)}`);
+        return r;
       } finally {
         await ctx.close();
       }

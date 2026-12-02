@@ -199,6 +199,7 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
       post({ type: 'settings', settings: { ...engine!.settings } });
       break;
     case 'update':
+      engine?.resume(); // typed text again: the page is in use
       session?.update(m.text);
       break;
     case 'commit':
@@ -218,7 +219,7 @@ scope.onmessage = (ev: MessageEvent<ToWorker>) => {
       break;
     }
     case 'forget':
-      engine?.clear();
+      engine?.forget(); // the page was hidden: empty the caches, keep nothing until the next typed text (E-4)
       break;
     case 'call':
       call(m.req, m.call).then(
