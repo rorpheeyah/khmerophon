@@ -3,7 +3,7 @@
 # clean checkout (docs/eval/BYT5.md). The owner allowed ByT5 as an exception to hard rule 4 for this measurement
 # only (2026-12-02): its weights and exports stay in git-ignored folders and never go into web/, the app or CI.
 #
-#   bash tools/model/run_byt5.sh                # everything: ~1 h 10 min on an Apple M4 (most of it the speed runs)
+#   bash tools/model/run_byt5.sh                # everything: ~25 min on an Apple M4 (most of it the 800-row accuracy run)
 #   bash tools/model/run_byt5.sh accuracy       # or: speed | web   (setup and exports run first when needed)
 #
 # 1. models: scripts/get_model.sh (Mini original), run_export.sh (Mini KV, checked against kv.SHA256SUMS),
