@@ -4,6 +4,8 @@ Android keyboard: type Sing Khmer (Khmer in Latin letters, e.g. `nh tv psar`) an
 
 **Current focus: the web track** (browser playground to test and experiment). The Android work waits for the decision point in `docs/PLAN.md`.
 
+Owner, 2026-12-02: **Security-by-Default** everywhere (draft policy `docs/SECURITY.md`, rules there bind only after the owner approves them). The mobile app will be **new code**: `android/` is the upstream source, kept as reference only; copy nothing from it.
+
 Owner: Rorpheeyah (Android developer, Phnom Penh). He wants short, direct updates and prefers visual comparisons: report results as small tables (before / after), not long prose.
 
 ## Hard rules (never break)

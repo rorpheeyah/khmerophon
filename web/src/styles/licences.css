@@ -1,0 +1,104 @@
+/* The Licences view (ui/licences.ts, docs/DESIGN.md §5): body[data-view="licences"]. Like the Parity check, it lives in
+   #view-licences inside <main>; while it shows, everything else in <main> is hidden, not removed, so the playground
+   keeps its state and the engine keeps its model. The page frame (.page), sections and tables are the Parity check's. */
+body:not([data-view="licences"]) #view-licences { display: none; }
+body[data-view="licences"] .shell-main > :not(#view-licences) { display: none !important; }
+body[data-view="licences"] .shell-main { display: block; }
+body[data-view="licences"] #panel-toggle { display: none; } /* no inspector here */
+body[data-view="licences"] .sb-glance { display: none; }    /* the playground's settings glance */
+body[data-view="licences"] .sb-glance + .sb-fill { display: block; }
+@media (min-width: 1024px) {
+  body[data-view="licences"] .shell-main { overflow: auto; } /* the playground's grid turns main's own scroll off */
+}
+
+#view-licences {
+  --lic-name-min: 240px;  /* the component column wraps from here; a narrower screen scrolls the table sideways */
+  --lic-text-max: 72ch;   /* reading width of the intro */
+}
+.lic-intro { display: flex; flex-direction: column; gap: var(--space-2); max-width: var(--lic-text-max); }
+.lic-lead { font-size: var(--text-body); line-height: var(--leading-body); color: var(--color-text); }
+
+/* components: one row each; the name links the project's home, the texts are files of this site */
+.licences-table .lic-name { min-width: var(--lic-name-min); white-space: normal; }
+.licences-table .lic-name a { font-weight: 500; }
+.lic-by, .lic-what, .lic-sub {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
+.lic-by { margin-top: var(--space-0-5); }
+.lic-what { margin-top: var(--space-1); color: var(--color-text-muted); }
+.lic-files { display: flex; flex-direction: column; gap: var(--space-1); }
+.lic-files a { font-size: var(--text-small); line-height: var(--leading-small); }
+.lic-cell-label { display: none; } /* the column names inside the cells: phones only (below) */
+/* a coarse pointer gets 44px targets (--target-min; 0 with a mouse) */
+.lic-files a, .lic-tools a, .licences-table .lic-name > a { display: inline-flex; align-items: center; min-height: var(--target-min); }
+
+/* phones: each row is a card (name and words; then version and licence side by side; then the texts), so nothing
+   hides behind a sideways scroll. The header row stays for screen readers; the roles in ui/licences.ts keep the
+   table a table for them. */
+@media (max-width: 767px) {
+  #view-licences .licences-table thead {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  #view-licences .licences-table tbody { display: block; }
+  #view-licences .licences-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+  #view-licences .licences-table tbody tr:last-child { border-bottom: 0; }
+  #view-licences .licences-table tbody tr > * { display: block; min-width: 0; padding: 0; white-space: normal; border: 0; }
+  #view-licences .licences-table .lic-name, #view-licences .licences-table .col-texts { grid-column: 1 / -1; }
+  .lic-cell-label { display: block; margin-bottom: var(--space-0-5); }
+}
+
+/* full texts: one collapsible row per file, hairlines between, the text in mono inside its own scroll */
+.lic-text + .lic-text { border-top: var(--border-width) solid var(--color-border); }
+.lic-text > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: max(var(--setting-min), var(--target-min));
+  padding: var(--space-1) var(--space-4);
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.lic-text > summary::-webkit-details-marker { display: none; }
+.lic-text > summary::marker { content: ""; }
+.lic-text > summary:hover { background: var(--color-hover); }
+.lic-text > summary:focus-visible { outline-offset: calc(var(--focus-offset) * -1); }
+.lic-text > summary .chevron { margin-inline-start: auto; }
+.lic-text[open] > summary .chevron { transform: none; }
+.lic-text-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; }
+.lic-text-title { font-size: var(--text-body); line-height: var(--leading-body); font-weight: 500; }
+.lic-text-words .meta { overflow-wrap: anywhere; }
+.lic-tools {
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.lic-pre {
+  max-height: var(--pre-max);
+  overflow: auto;
+  margin: 0 var(--space-4) var(--space-3);
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.lic-text[data-state="loading"] .lic-pre { color: var(--color-text-muted); }
+.lic-text[data-state="error"] .lic-pre { color: var(--color-danger); }

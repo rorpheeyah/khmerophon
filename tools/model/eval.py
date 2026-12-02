@@ -2,6 +2,11 @@
 """Accuracy of a model folder on docs/eval/*.tsv, with the same logic and settings as the app.
 
     python tools/model/eval.py --model models/akkhara-mini/onnx [--json tools/model/out/eval.json]
+    python tools/model/eval.py --model models/akkhara-mini-kv/onnx     # KV-cache export (export.py)
+
+The folder decides the model: encoder.int8.onnx + decoder.int8.onnx (original, no cache) or
+encoder_model.int8.onnx + decoder_model_merged.int8.onnx (KV cache, tools/model/export.py).
+Native ORT's KleidiAI int8 kernels are off unless --kleidiai (Mac = Linux = browser numerics).
 
 Every row is typed into one fresh LiveEngine with the keyboard's Sing-mode rules (ime_sim.py,
 from AkkharaIME.kt): the marks , . ? " ! commit the buffer and go in as typed (ASCII), a space
@@ -30,7 +35,7 @@ import onnxruntime as ort  # noqa: E402
 
 from ime_sim import PUNCT, type_row  # noqa: E402
 from live_engine import LiveEngine  # noqa: E402
-from mini_model import DECODER_FILE, ENCODER_FILE, MAX_IN, MAX_OUT, MiniModel  # noqa: E402
+from mini_model import MAX_IN, MAX_OUT, KvMiniModel, MiniModel, open_model  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -140,8 +145,10 @@ def main(argv=None) -> int:
     p.add_argument("--k", type=int, default=5, help="candidates returned (app: 5)")
     p.add_argument("--chunk", type=int, default=6, help="words per chunk (app: 6)")
     p.add_argument("--threads", type=int, default=0, help="ORT intra-op threads, 0 = ORT default (app: 4)")
-    p.add_argument("--encoder", default=ENCODER_FILE)
-    p.add_argument("--decoder", default=DECODER_FILE)
+    p.add_argument("--encoder", default=None, help="encoder file (default: from the folder)")
+    p.add_argument("--decoder", default=None, help="decoder file (default: from the folder)")
+    p.add_argument("--kleidiai", action="store_true",
+                   help="keep native ORT's KleidiAI int8 kernels on (Apple arm64; default off)")
     p.add_argument("--json", help="write machine-readable results here")
     args = p.parse_args(argv)
     if args.beams < 1 or args.k < 1 or args.chunk < 1 or args.threads < 0:
@@ -151,7 +158,9 @@ def main(argv=None) -> int:
     ctx = read_tsv(args.context, ["sing", "expected", "ambiguous"])
 
     t0 = time.perf_counter()
-    model = MiniModel(args.model, threads=args.threads, encoder_file=args.encoder, decoder_file=args.decoder)
+    model = open_model(args.model, threads=args.threads, encoder_file=args.encoder, decoder_file=args.decoder,
+                       kleidiai=args.kleidiai)
+    args.encoder, args.decoder = model.encoder_file, model.decoder_file
     load_s = time.perf_counter() - t0
     t0 = time.perf_counter()
     real_res = run_rows(model, real, args)
@@ -173,7 +182,8 @@ def main(argv=None) -> int:
              for f in (args.encoder, args.decoder, "tokenizer.json", "abbreviations.tsv")
              if os.path.exists(os.path.join(args.model, f))}
     settings = {"beams": args.beams, "k": args.k, "chunk_words": args.chunk, "threads": args.threads,
-                "graph_optimization": "ALL", "provider": "CPUExecutionProvider",
+                "graph_optimization": "ALL", "provider": "CPUExecutionProvider", "kleidiai": args.kleidiai,
+                "kv_cache": isinstance(model, KvMiniModel),
                 "max_in": MAX_IN, "max_out": MAX_OUT, "punct": "".join(sorted(PUNCT))}
     threads = "default threads" if args.threads == 0 else f"{args.threads} thread(s)"
 
@@ -181,7 +191,8 @@ def main(argv=None) -> int:
     o.append(f"## Eval: `{args.model}`")
     o.append("")
     o.append(f"Model: `{args.encoder}` {files.get(args.encoder, '?')[:12]}, `{args.decoder}` "
-             f"{files.get(args.decoder, '?')[:12]} (sha256) · ORT {ort.__version__} CPU, {threads} · "
+             f"{files.get(args.decoder, '?')[:12]} (sha256) · ORT {ort.__version__} CPU, {threads}, "
+             f"KleidiAI {'on' if args.kleidiai else 'off'} · "
              f"{args.beams} beams, top-{args.k}, {args.chunk}-word chunks · "
              f"{len(model.abbreviations)} abbreviations · keyboard marks `, . ? \" !` go in as typed")
     o.append("")

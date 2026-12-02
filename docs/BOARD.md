@@ -1,6 +1,18 @@
 # Session board
 
-Kept by the coordinator (`/coordinate`). One sub session per lane, each in its own worktree; it commits only on its own branch. Merging into `main` waits for the owner. Items are the owner's numbers from 2026-12-01 (`docs/PLAN.md` W1.1).
+Kept by the coordinator (`/coordinate`). One sub session per lane, each in its own worktree; it commits only on its own branch. Merging into `main` waits for the owner.
+
+## Round 3 (owner, 2026-12-02): keyboard first, model, security
+
+| Session | Lane | Items | Files owned | Port | Status | Next |
+|---|---|---|---|---|---|---|
+| `keyboard-layouts` (local_60d957e4-2a9c-4395-a78e-d9a2440620eb) | ខ្មែរ NiDA + English layouts, switch, symbols, long-press, emoji, media-panel slot | W1.2 | `web/src/keyboard/**`, `web/src/ui/onscreen.ts`, `typing.ts`, `docs/KEYBOARD.md` | 5174 | done (unmerged) | `claude/keyboard-layouts-866300` (779361b, ba00618): e2e 28/28, parity, contrast, reviewer PASS; 4 owner choices |
+| `model-kv` (local_2d539082-f88e-4233-bbfe-ea6c7173d92d) | KV-cache export (safetensors only, SHA256SUMS), `docs/model-io.md`, parity gate, desktop numbers. Part 2 (playground) moved to the new engine | W2 export | `tools/model/**`, `docs/model-io.md` | 5175 | done (unmerged) | `claude/model-kv-11fbae` (5 commits): parity 44/44, step 4× faster desktop / 12.5× ORT Web at 5 beams, reviewer PASS. Parked `claude/model-kv-11fbae-part2-wip` (old-engine web work, unreviewed) |
+| `security` (local_e615ea41-6fb5-4c88-9828-917f614e1b2e) | Security-by-Default policy draft + gap audit, no code | S0 | `docs/SECURITY.md` | - | done (unmerged), waiting on owner | `claude/security-policy-beeb6f` (adb2bf8, 9e65f4a): 15 gaps, 5 questions, rules 8-10 proposed |
+| `engine-spec` (local_244f758f-1b53-44b2-9c69-837de53b6e68) | `docs/ENGINE.md` behaviour contract + golden fixture from today's engine; no engine code | E1 | `docs/ENGINE.md`, golden fixture + generator | 5177 | done (unmerged), waiting on owner | `claude/engine-spec-751d96` (ee538c1): 108 rules, 384 golden cases, reviewer PASS; 6 owner questions |
+| `licences-page` (local_7663bed5-f023-450c-96a2-189333af256a) | Licences view: repo `LICENSE` / `NOTICE`, ONNX Runtime notices from the release, fonts, icons; CI check | open decision (licences) | new view files, `web/public/licences/**`, `web/scripts/licences.mjs` | 5176 | done (unmerged) | `claude/licences-page-5d2f73` (7fe0876): 9 components, 12 texts, CI check, e2e 25/25, reviewer PASS |
+
+## Round 2 (W1.1, 2026-12-01): all merged
 
 | Session | Lane | Items | Port | Status | Next |
 |---|---|---|---|---|---|
@@ -13,7 +25,19 @@ Kept by the coordinator (`/coordinate`). One sub session per lane, each in its o
 
 ## Merge order and risks
 
-Done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `typing-keyboard` -> `model-loading` (2026-12-01). No lane branches left to merge.
+Round 3 merge order: `security` (1 file) -> `engine-spec` (4 files) -> `model-kv` (14, no `web/`) -> `licences-page` (19) -> `keyboard-layouts` (31). Overlaps checked 2026-12-02: only `docs/ATTRIBUTION.md`, `docs/DESIGN.md`, `docs/BENCHMARKS.md`, `web/scripts/e2e.mjs`.
+
+- After `keyboard-layouts` merges on top of `licences-page`, the licences check must list the keyboard's new shipped data (Unicode emoji data, Unicode License v3): add its row on the Licences view in the merge.
+- `licences-page` asks for `LICENSE` / `NOTICE` in the Pages workflow's path triggers (one line, at merge).
+
+- `licences-page` also touches `router.ts`, `shell.ts`, `app.ts`, `sw.js`, `e2e.mjs`, `pages.yml` lightly (as `model-kv` does for its A/B view): a new view each; keep both.
+- `model-kv` Part 2 cancelled (owner, "Yes, new engine"): the KV decoder and the A/B view are written once, in the new engine (E2).
+- E2 will own `web/src/engine/**` and `web/src/ui/panel.ts`; start it only after `keyboard-layouts` and `licences-page` have merged or with their files marked off. E2 must not open `claude/model-kv-11fbae-part2-wip` (derived from the old port).
+
+- Shared light-touch files between `keyboard-layouts` and `model-kv`: `web/scripts/e2e.mjs` (both add steps), `web/src/ui/app.ts`, `web/src/main.ts`, `docs/BENCHMARKS.md`, `docs/ATTRIBUTION.md`, `docs/DESIGN.md`. Expect small conflicts; keep both lanes' steps and rows.
+- `model-kv` may need a hook in `typing.ts` (keyboard lane's file): it asks the coordinator instead of editing.
+
+Round 2, done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `typing-keyboard` -> `model-loading` (2026-12-01). No lane branches left to merge.
 
 - Lessons for later lanes: views hide the playground column, so anything opened there (dialogs, popovers) must close or stay inactive outside the Playground view (fixed in 472a4a5); the e2e "views" check covers it.
 
@@ -21,6 +45,9 @@ Done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `typing-ke
 
 - Owner ideas held back by `ux-polish` (each changes the layout or an owner choice): round / outlined accent swatch on phones; input at the bottom with the output growing upward (chat style); one loading message instead of three; hide the hint lines on phones while the on-screen keyboard shows; on-screen keyboard as wide as the field.
 - Licences page (found by `own-model-plan`): neither the site nor the APK ships the Apache `LICENSE` / `NOTICE` text or the ONNX Runtime notices. In PLAN "Open decisions"; web part goes to a `web-ui` lane, APK part to `release`.
+- Word suggestions in ខ្មែរ and English modes: after the owner picks licensed word lists; uses the hook `keyboard-layouts` leaves.
+- Security fixes: become lanes after the owner approves `docs/SECURITY.md`.
+- Stickers / GIF providers: after the owner decides offline packs vs online (PLAN "Open decisions").
 
 ## Log
 
@@ -34,3 +61,8 @@ Done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `typing-ke
 - 2026-12-01: owner said start the #9 polish pass; `ux-polish` started from main a27e99a.
 - 2026-12-01: `ux-polish` done on its branch: 8 visual fixes + every queued reviewer note; 5 layout / owner-choice suggestions held back for the owner. Before / after crops in its worktree `web/out/polish/compare/`. Not merged.
 - 2026-12-01: owner said merge it. `ux-polish` merged as edad3f2 (no conflicts; tree identical to the reviewed branch tip). Merged tree: build clean, contrast, e2e 23/23, parity PASS. W1.1 complete. Owner asked to push for deploy.
+- 2026-12-02: owner decided Security-by-Default, no upstream Android source in the mobile app, keyboard with ខ្មែរ + English + symbols + emoji (stickers / GIFs later), keyboard first. Started `keyboard-layouts`, `model-kv` (W2) and `security` (draft only, waits for the owner) from `main` fec0051. W1.2 and S0 added to `docs/PLAN.md`; new open decisions recorded there.
+- 2026-12-02: owner answered: GIF online opt-in later (offline packs first); web engine rewritten as our own code ("same or mirror but better"); licences page now; KleidiAI off, keyboard defaults, parity auto-run and session-only emoji recents accepted. Started `licences-page`. Sent the GIF / recents decisions to `keyboard-layouts` and `security`, KleidiAI and "hold after Part 1" to `model-kv`.
+- 2026-12-02: `security` draft done on its branch (2 commits, `docs/SECURITY.md` only, 240 lines): 15 gaps (11 S, 2 M open, G15 licences in progress, G11 accepted), 4 owner questions. Waiting on the owner.
+- 2026-12-02: owner said "Yes, new engine": `model-kv` ends after Part 1 (no edits under `web/`); started `engine-spec` (E1). E2 (build, fresh lane) waits for the owner's review of the spec and for `model-kv`'s `docs/model-io.md`.
+- 2026-12-02: all five round-3 lanes done on their branches; each diff checked against its lane (no stray files). `model-kv` had started Part 2 before the hold arrived and parked it on `claude/model-kv-11fbae-part2-wip`. `licences-page` took the ONNX Runtime texts from the official PyPI 1.31.1 package because `github.com/microsoft/onnxruntime` returns 404 (coordinator confirmed with `gh api`, 2026-12-02). Owner decisions collected in `docs/PLAN.md`. Nothing merged.
