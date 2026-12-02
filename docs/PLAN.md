@@ -22,6 +22,7 @@ Run a phase with `/phase <id>` (for example `/phase W1`). Tick a box only after 
 Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can say "defaults" or name the ones to change). E-1 to E-6: the owner said "Take the lead's defaults on all 6 questions" in the `engine-spec` session (recorded in `docs/ENGINE.md` §8, commit 5db15b3).
 
 - [x] K7 Mac physical keys in Sing Khmer after the Alt + ← → change (merged-tree review, 2026-12-02): Option+1…5 now type ¡ ™ £ ¢ ∞ into the Sing field (and so into the model) instead of picking a suggestion; Option+← → no longer move word by word while the suggestion row shows (almost always when the field has text; Option+Shift+arrows still select by word). [Option+1…5 type nothing in Sing Khmer; keep Option+← → for suggestions and say so in the help] **Decided 2026-12-02 (owner): "Type nothing". Sent to `keyboard-layouts`.**
+- [ ] K8 K7 off the Mac (review of 49712cb): Alt + 1…5 are also taken in Sing Khmer on Windows and Linux, where they type nothing anyway; on Linux browsers that blocks Alt + 1…5 tab switching while the Sing field has focus (as before bfc14ea, when they picked a suggestion). [limit K7 to the Mac]
 - [ ] K6 Always-shown number row on the keyboard (today digits are the first row of the symbol pages; `docs/KEYBOARD.md`). [not now: it costs a row of height on phones]
 
 - [x] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built] **Decided (owner, in the keyboard session): approved.**

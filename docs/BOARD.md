@@ -6,11 +6,11 @@ Kept by the coordinator (`/coordinate`). One sub session per lane, each in its o
 
 | Session | Lane | Items | Files owned | Port | Status | Next |
 |---|---|---|---|---|---|---|
-| `keyboard-layouts` (local_60d957e4-2a9c-4395-a78e-d9a2440620eb) | ខ្មែរ NiDA + English layouts, switch, symbols, long-press, emoji, media-panel slot | W1.2 | `web/src/keyboard/**`, `web/src/ui/onscreen.ts`, `typing.ts`, `docs/KEYBOARD.md` | 5174 | merged (fc36609, 98bd2fc); done (unmerged) | db1d480 (AltGr guard, docs) + 0574f59 (K7: Alt/Option+1…5 type nothing in Sing Khmer); e2e 30/30, reviewer PASS |
+| `keyboard-layouts` (local_60d957e4-2a9c-4395-a78e-d9a2440620eb) | ខ្មែរ NiDA + English layouts, switch, symbols, long-press, emoji, media-panel slot | W1.2 | `web/src/keyboard/**`, `web/src/ui/onscreen.ts`, `typing.ts`, `docs/KEYBOARD.md` | 5174 | merged (fc36609, 98bd2fc, 49712cb) | done; queued notes below |
 | `model-kv` (local_2d539082-f88e-4233-bbfe-ea6c7173d92d) | KV-cache export (safetensors only, SHA256SUMS), `docs/model-io.md`, parity gate, desktop numbers. Part 2 (playground) moved to the new engine | W2 export | `tools/model/**`, `docs/model-io.md` | 5175 | merged (978735f), archived by the owner | done. Parked `claude/model-kv-11fbae-part2-wip` (old-engine web work, unreviewed) deleted by the session (M5), restorable from 481ada5 via reflog |
 | `security` (local_e615ea41-6fb5-4c88-9828-917f614e1b2e) | Security-by-Default policy draft + gap audit, no code | S0 | `docs/SECURITY.md` | - | merged (5396dd6), waiting on owner | S1-S5 in PLAN; rules 8-10 wait for approval |
 | `engine-build` (local_3e04c1a9-414e-40e9-8349-a23c6fce4127) | E2: new engine (own code, clean room per `docs/ENGINE.md` §7), KV decoder, model hash + size check, A/B view | E2 | new engine folder, A/B view files, `web/src/ui/panel.ts`, `fill-model.mjs`, `parity.mjs`, `web/parity/**`; glue light | 5179 | running | branch `claude/serene-sammet-c80b0d`: bc93747 (golden 384/384 on the original model), 5d6ccd5 (engine switch, A/B view), 7104144 (licences); no excluded file in its diff; finishing e2e for the hidden-page clear, then KV gates and benchmarks |
-| `engine-spec` (local_244f758f-1b53-44b2-9c69-837de53b6e68) | `docs/ENGINE.md` behaviour contract + golden fixture from today's engine; no engine code | E1 | `docs/ENGINE.md`, golden fixture + generator | 5177 | merged (5653a7f, 85cfc7c, 36a0e32); done (unmerged) | adf4cab: E-4 "clear when hidden" in `docs/ENGINE.md` (docs only) |
+| `engine-spec` (local_244f758f-1b53-44b2-9c69-837de53b6e68) | `docs/ENGINE.md` behaviour contract + golden fixture from today's engine; no engine code | E1 | `docs/ENGINE.md`, golden fixture + generator | 5177 | merged (5653a7f, 85cfc7c, 36a0e32, 4c1d9e3) | done; queued notes below |
 | `licences-page` (local_7663bed5-f023-450c-96a2-189333af256a) | Licences view: repo `LICENSE` / `NOTICE`, ONNX Runtime notices from the release, fonts, icons; CI check | open decision (licences) | new view files, `web/public/licences/**`, `web/scripts/licences.mjs` | 5176 | merged (19dff70) | done; L1, L2 open in PLAN |
 
 ## Round 2 (W1.1, 2026-12-01): all merged
@@ -49,6 +49,8 @@ Round 2, done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `
 - Licences page (found by `own-model-plan`): neither the site nor the APK ships the Apache `LICENSE` / `NOTICE` text or the ONNX Runtime notices. In PLAN "Open decisions"; web part goes to a `web-ui` lane, APK part to `release`.
 - Word suggestions in ខ្មែរ and English modes: after the owner picks licensed word lists; uses the hook `keyboard-layouts` leaves.
 - Security fixes: become lanes after the owner approves `docs/SECURITY.md`.
+- Next touch of `engine-spec` (`docs/ENGINE.md`, from the 49712cb review): I-11 cites `typing.ts:404-408`, the Alt + ← → handler is now at `:412-419`; §1.2 needs a "page hidden" row (E2 designs it); C-4 last column still says commit only; §8 row 4 write "PLAN E-4" (clashes with rule E-4).
+- Next touch of `keyboard-layouts`: e2e case for Linux AltGr (`modifierAltGraph` without Ctrl) on Alt + → and Alt + 1; K8 below decides the off-Mac scope of K7.
 - Stickers / GIF providers: after the owner decides offline packs vs online (PLAN "Open decisions").
 
 ## Log
@@ -78,3 +80,4 @@ Round 2, done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `
 - 2026-12-02: owner started E2 from the card (`engine-build`). Owner answered E-4 "Yes, clear when hidden"; sent to `engine-build`, and to `engine-spec` for one line in `docs/ENGINE.md` §8 (branch only, coordinator merges).
 - Merge risk: `engine-build` and `keyboard-layouts` both touch `web/scripts/e2e.mjs`, `web/src/main.ts`, `web/src/ui/app.ts` lightly; `engine-build` must not touch `typing.ts`.
 - 2026-12-02: `keyboard-layouts` K7 done (0574f59); `engine-spec` adf4cab (E-4 record). Both checked, not merged. `engine-build` has 3 commits on `claude/serene-sammet-c80b0d`, still working.
+- 2026-12-02: owner said "Merge both". Merged engine-spec adf4cab as 4c1d9e3 and keyboard db1d480 + 0574f59 as 49712cb (no conflicts; board commit 214d081 first). Merged tree: build clean, licences, contrast, e2e 30/30 same-origin, parity, golden 384/384, typecheck. Reviewer PASS, no must-fix; small notes queued for the two lanes; K8 added to PLAN. Not pushed.
