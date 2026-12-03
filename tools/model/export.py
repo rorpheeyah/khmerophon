@@ -3,6 +3,7 @@
 
     bash tools/model/run_export.sh                 # one command from a clean checkout (pinned venv + this)
     python tools/model/export.py [--out DIR] [--update-sums] [--keep-fp32]
+    python tools/model/export.py --checkpoint models/v2/<run>/final --out models/v2/<run>/onnx   # v2 (ours)
 
 Output (git-ignored), default models/akkhara-mini-kv/onnx/:
     encoder_model.int8.onnx          input ids -> hidden states (once per chunk)
@@ -40,6 +41,14 @@ Security-by-Default:
   - runs only in the pinned venv: every package of tools/model/requirements-export.txt must be installed at
     exactly its pinned version (run_export.sh installs them with --require-hashes)
   - PYTHONHASHSEED=0 (set by re-running itself), so the output is byte-identical run to run
+
+--checkpoint DIR (v2, our own model trained by tools/model/train/train.py; bash tools/model/train/export_v2.sh):
+the same steps 2-5 on a local checkpoint folder (model.safetensors + config.json + our tokenizer.json; any
+pickle file stops the export) instead of the Hugging Face download. Next to the export: our tokenizer.json,
+akkhara-mini's abbreviations.tsv (pinned in scripts/get_model.sh, Apache-2.0, Ing Muyleang) so the scoreboard
+runs every model with the same table (not part of our model), a NOTICE.txt saying both, the run's run.json as
+v2.json, and SHA256SUMS of every file (no comparison with kv.SHA256SUMS; the folder's own sums are checked by
+run_scoreboard.sh).
 """
 import argparse
 import hashlib
@@ -282,8 +291,8 @@ def write_notice(out: str, hf_repo: str, hf_sha: str) -> None:
         f.write(text)
 
 
-def write_sums(out: str) -> str:
-    lines = [f"{sha256(os.path.join(out, f))}  {f}" for f in sorted(PRODUCED)]
+def write_sums(out: str, produced=PRODUCED) -> str:
+    lines = [f"{sha256(os.path.join(out, f))}  {f}" for f in sorted(produced)]
     text = "\n".join(lines) + "\n"
     with open(os.path.join(out, "SHA256SUMS"), "w", encoding="utf-8") as f:
         f.write(text)
@@ -296,9 +305,12 @@ def main(argv=None) -> int:
     p.add_argument("--cache", default=os.path.join(HERE, "out"), help="downloads and intermediate files")
     p.add_argument("--update-sums", action="store_true", help=f"rewrite {os.path.relpath(SUMS, REPO)}")
     p.add_argument("--keep-fp32", action="store_true", help="keep the fp32 and per-decoder int8 graphs")
+    p.add_argument("--checkpoint", default=None, help="v2: export our own checkpoint folder instead (see above)")
     args = p.parse_args(argv)
 
     check_venv()
+    if args.checkpoint:
+        return export_checkpoint(args)
     out = os.path.abspath(args.out)
     t0 = time.perf_counter()
     src, hf_repo, hf_sha = fetch_sources(os.path.abspath(args.cache))
@@ -344,6 +356,80 @@ def main(argv=None) -> int:
         print(f"--- {rel}\n{want}+++ {os.path.relpath(out, REPO)}/SHA256SUMS\n{sums}", file=sys.stderr)
         return 1
     log(f"SHA-256 of every file matches {rel}")
+    return 0
+
+
+V2_PRODUCED = (f"{ENCODER}.int8.onnx", MERGED, "tokenizer.json", "abbreviations.tsv", NOTICE, "v2.json")
+
+
+def export_checkpoint(args) -> int:
+    """v2: our own checkpoint -> KV-cache int8 ONNX (the same export as akkhara-mini's)."""
+    import json
+    src = os.path.abspath(args.checkpoint)
+    if os.path.abspath(args.out) == os.path.abspath(DEFAULT_OUT):
+        raise ExportError("--checkpoint needs --out (e.g. models/v2/<run>/onnx)")
+    out = os.path.abspath(args.out)
+    names = set(os.listdir(src))
+    pickles = sorted(f for f in names if f.lower().endswith(PICKLE_SUFFIXES))
+    if pickles:
+        raise ExportError(f"pickle files in {src}: {pickles} (v2 checkpoints are safetensors only)")
+    for need in ("model.safetensors", "config.json", "tokenizer.json"):
+        if need not in names:
+            raise ExportError(f"{src} has no {need}")
+    _, _, pins = get_model_pins()
+    abbrev = os.path.join(REPO, "models/akkhara-mini/onnx/abbreviations.tsv")
+    if not os.path.exists(abbrev) or sha256(abbrev) != pins["abbreviations.tsv"]:
+        raise ExportError("models/akkhara-mini/onnx/abbreviations.tsv missing or not as pinned: "
+                          "bash scripts/get_model.sh")
+    t0 = time.perf_counter()
+    os.makedirs(os.path.abspath(args.cache), exist_ok=True)
+    # Optimum reads only config.json, generation_config.json and model.safetensors: give it exactly those
+    stage = tempfile.mkdtemp(prefix="v2-src-", dir=os.path.abspath(args.cache))
+    work = tempfile.mkdtemp(prefix="v2-export-", dir=os.path.abspath(args.cache))
+    try:
+        for f in ("config.json", "generation_config.json", "model.safetensors"):
+            if f in names:
+                shutil.copyfile(os.path.join(src, f), os.path.join(stage, f))
+        info = export(stage, work, out)
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+        shutil.rmtree(work, ignore_errors=True)
+    shutil.copyfile(os.path.join(src, "tokenizer.json"), os.path.join(out, "tokenizer.json"))
+    shutil.copyfile(abbrev, os.path.join(out, "abbreviations.tsv"))
+    run = {}
+    if "run.json" in names:
+        with open(os.path.join(src, "run.json"), encoding="utf-8") as f:
+            run = json.load(f)
+    run["checkpoint"] = os.path.relpath(src, REPO)
+    run["checkpoint_sha256"] = sha256(os.path.join(src, "model.safetensors"))
+    with open(os.path.join(out, "v2.json"), "w", encoding="utf-8") as f:
+        json.dump(run, f, indent=1, sort_keys=True)
+        f.write("\n")
+    text = "\n".join([
+        f"Khmerophon v2 model, run {run.get('run', '?')}: trained from scratch by Khmerophon "
+        "(tools/model/train/train.py), no weights or training data from akkhara-mini or ByT5.",
+        "Training data: see tools/model/data/MANIFEST.json and docs/ATTRIBUTION.md (v2 training data) in the "
+        "Khmerophon repository: Google language-resources Khmer lexicon (CC BY 4.0, Google Inc.), GeoNames "
+        "(CC BY 4.0), ALT Parallel Corpus (CC BY 4.0, NICT; from English Wikinews, CC BY 2.5), Tatoeba "
+        "(CC BY 2.0 FR), Chhunneng/khmer-text-transliteration (MIT, (c) 2025 Chrea Chanchhunneng).",
+        "LOCAL EVALUATION BUILD, not for release (docs/OWN_MODEL.md V2-5 decides the model's licence and card).",
+        "abbreviations.tsv here is akkhara-mini's table by Ing Muyleang (Apache-2.0, "
+        "https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX), copied unchanged so every model is "
+        "evaluated with the same table; it is not part of this model.",
+        f"Export: tools/model/export.py --checkpoint (Optimum {TASK}, onnxruntime dynamic int8).",
+        "",
+    ])
+    with open(os.path.join(out, NOTICE), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    write_sums(out, V2_PRODUCED)
+    print(f"## v2 export: {os.path.relpath(src, REPO)} -> {os.path.relpath(out, REPO)}")
+    print()
+    print("| File | Bytes | SHA-256 |")
+    print("|---|---:|---|")
+    for f in V2_PRODUCED:
+        print(f"| {f} | {os.path.getsize(os.path.join(out, f))} | {sha256(os.path.join(out, f))[:16]} |")
+    print()
+    print(f"{info['parameters'] / 1e6:.2f} M parameters · opset {OPSET} · {time.perf_counter() - t0:.0f} s")
     return 0
 
 
