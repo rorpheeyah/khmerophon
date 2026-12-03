@@ -20,6 +20,9 @@ Metrics:
   top-1 = output == expected      top-5 = expected in the top-5 list      greedy = quick output
   CER = edit distance / expected length (code points), summed over the file (top-1 and greedy)
 Strings are compared exactly (no Unicode normalisation); TSV cells are trimmed at the ends.
+--by-note (V2-0): one more table, real_chat.tsv per category named in its `note` column (CATEGORIES below;
+a note may name several, split on commas, semicolons, slashes or spaces; other words are ignored; rows that
+name none count as "untagged"); the JSON gets real_chat.by_note. Without the flag the output is unchanged.
 stdout is Markdown and deterministic (no timings); timings go to stderr.
 Exit code: 0 whatever the accuracy, non-zero on errors (missing files, malformed TSV, crash).
 """
@@ -27,6 +30,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 
@@ -40,6 +44,9 @@ from live_engine import LiveEngine  # noqa: E402
 from mini_model import MAX_IN, KvMiniModel, MiniModel, open_model  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# --by-note: the categories of docs/OWN_MODEL.md section 4 (E2-E7), in this order, then "untagged"
+CATEGORIES = ("names", "numbers", "mixed", "abbrev", "long", "glued", "chat")
+UNTAGGED = "untagged"
 
 
 class EvalError(Exception):
@@ -130,6 +137,22 @@ def summarize(results: list[dict]) -> dict:
     }
 
 
+def note_tags(note: str) -> list[str]:
+    """Categories named in a `note` cell, in CATEGORIES order; [UNTAGGED] when it names none."""
+    words = {w for w in re.split(r"[\s,;/]+", (note or "").lower()) if w}
+    tags = [c for c in CATEGORIES if c in words]
+    return tags or [UNTAGGED]
+
+
+def by_note(results: list[dict]) -> dict[str, dict]:
+    """summarize() per category; every category is listed, with 0 rows when none is tagged."""
+    groups: dict[str, list[dict]] = {c: [] for c in (*CATEGORIES, UNTAGGED)}
+    for r in results:
+        for tag in note_tags(r.get("note", "")):
+            groups[tag].append(r)
+    return {c: summarize(rs) for c, rs in groups.items()}
+
+
 def frac(a: int, n: int) -> str:
     return f"{a}/{n} ({100.0 * a / n:.1f}%)" if n else "0/0"
 
@@ -152,6 +175,8 @@ def main(argv=None) -> int:
     p.add_argument("--kleidiai", action="store_true",
                    help="keep native ORT's KleidiAI int8 kernels on (Apple arm64; default off)")
     p.add_argument("--json", help="write machine-readable results here")
+    p.add_argument("--by-note", action="store_true",
+                   help=f"also real_chat per category of its note column ({', '.join(CATEGORIES)})")
     args = p.parse_args(argv)
     if args.beams < 1 or args.k < 1 or args.chunk < 1 or args.threads < 0:
         p.error("--beams, --k, --chunk must be >= 1 and --threads >= 0")
@@ -215,6 +240,16 @@ def main(argv=None) -> int:
     for w, s in by_word.items():
         o.append(f"| `{md(w)}` | {s['rows']} | {frac(s['top1'], s['rows'])} |")
     o.append(f"| all | {ctx_sum['rows']} | {frac(ctx_sum['top1'], ctx_sum['rows'])} |")
+    notes = by_note(real_res) if args.by_note else None
+    if notes is not None:
+        o.append("")
+        o.append(f"| {os.path.basename(args.real_chat)}: category (note) | Rows | Top-1 | Top-5 | "
+                 "#1 while typing (greedy) | CER top-1 |")
+        o.append("|---|---|---|---|---|---|")
+        for c, s in notes.items():
+            cer = f"{100 * s['cer_top1']:.2f}%" if s["rows"] else "-"
+            o.append(f"| {c if c == UNTAGGED else f'`{c}`'} | {s['rows']} | {frac(s['top1'], s['rows'])} | "
+                     f"{frac(s['top5'], s['rows'])} | {frac(s['quick'], s['rows'])} | {cer} |")
     for name, res in ((os.path.basename(args.real_chat), real_res), (os.path.basename(args.context), ctx_res)):
         wrong = [r for r in res if not (r["top1_ok"] and r["quick_ok"])]
         o.append("")
@@ -243,7 +278,7 @@ def main(argv=None) -> int:
             "runtime": {"onnxruntime": ort.__version__, "numpy": np.__version__},
             "settings": settings,
             "real_chat": {"file": os.path.relpath(args.real_chat, REPO), "summary": real_sum,
-                          "rows": clean(real_res)},
+                          "rows": clean(real_res), **({"by_note": notes} if notes is not None else {})},
             "context": {"file": os.path.relpath(args.context, REPO), "summary": ctx_sum,
                         "by_ambiguous": by_word, "rows": clean(ctx_res)},
         }
