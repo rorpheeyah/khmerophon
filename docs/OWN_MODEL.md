@@ -324,3 +324,18 @@ v2 replaces akkhara-mini for users only if it is at least as good on top-1 and t
 - [S24] SIL Open Font License 1.1: texts in `web/public/fonts/licenses/` and `brand/icons/fonts/`
 - [S25] ISC (Lucide) and MIT (Feather): header of `web/src/ui/icons.ts`
 - [S26] Package licences: onnxruntime-web 1.31.1 (MIT) https://registry.npmjs.org/onnxruntime-web/1.31.1; onnxruntime-android 1.20.0 (MIT) https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.20.0/onnxruntime-android-1.20.0.pom; kotlinx-coroutines-android 1.9.0 (Apache-2.0) https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.9.0/kotlinx-coroutines-android-1.9.0.pom
+
+## V2 progress
+
+2026-12-03, sub session `v2-model` (branch `claude/v2-model-bacf8e`). Owner's choice: option (b), training allowed, data "open lexicons + our pairs", eval data "me + a collector page".
+
+| Phase | State | Where |
+|---|---|---|
+| V2-0 | `eval.py --by-note` (categories `names`, `numbers`, `mixed`, `abbrev`, `long`, `glued`, `chat`; output unchanged without the flag); one scoreboard for every model | `bash tools/model/run_scoreboard.sh` -> `docs/eval/SCOREBOARD.md` |
+| V2-1 | licensed data, our romanizer, 446k pairs, reproducible (byte-identical rebuilds), 0 eval rows inside | `bash tools/model/run_data.sh`, `tools/model/data/`, manifest `tools/model/data/MANIFEST.json`, rows in `docs/ATTRIBUTION.md` |
+| V2-2 (first half) | training script, pilot (1 epoch on 60k pairs, a timing run, not a usable model), export with KV + int8, overfit check, scoreboard row | `tools/model/train/`, `docs/model-io-v2.md`, `docs/BENCHMARKS.md` |
+| V2-2 (second half) | **waiting for owner decision 7** (compute): the full run (`tools/model/train/configs/full.json`) | - |
+
+Data (Tier A only): Google lexicon, GeoNames, ALT Khmer, Tatoeba Khmer, Chhunneng; our own pairs: none marked for training yet. Not used: Wikipedia / Wiktionary, web crawls, the Akkhara dataset, `spellings.tsv`, any model output, anything users type.
+
+Open for the owner: decision 7 (compute); keep or drop ALT, Tatoeba and Chhunneng (added by the coordinator, each removable); a native speaker's look at `tools/model/data/chat_forms.tsv` and a sample of pairs (our romanizer's spellings are synthetic: akkhara-mini gets only 19% top-1 on our test split, so its spellings and ours differ, and only real rows can say which is closer to how people type).

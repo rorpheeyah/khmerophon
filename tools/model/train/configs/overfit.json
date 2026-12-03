@@ -1,0 +1,17 @@
+{
+ "run": "overfit",
+ "note": "Pipeline check, not a model: learn 1,000 pairs by heart (60 epochs), export, and check that the ONNX engine (eval.py, same as the app) gives them back. Catches a tokenizer, start-token or export mismatch before a long run. tools/model/train/overfit_check.sh.",
+ "seed": 20261203,
+ "device": null,
+ "data": {"dir": "models/data/v2", "train_rows": 1000, "val_rows": 200},
+ "model": {"encoder_layers": 6, "decoder_layers": 3, "d_model": 384, "d_ff": 1024, "d_kv": 64, "heads": 6,
+           "ffn": "gated-gelu", "rel_buckets": 32, "rel_max_distance": 128, "dropout": 0.0},
+ "optim": {"lr": 0.001, "warmup_steps": 50, "min_lr_ratio": 0.1, "betas": [0.9, 0.98], "eps": 1e-8,
+           "weight_decay": 0.0, "clip": 1.0},
+ "batch": {"max_tokens": 6000, "max_batch": 128},
+ "epochs": 60,
+ "max_steps": null,
+ "log_every": 50,
+ "eval": {"every": 400, "decode_rows": 50},
+ "amp": null
+}
