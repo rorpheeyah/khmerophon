@@ -10,3 +10,19 @@ body[data-view="parity"] .sb-glance + .sb-fill { display: block; }
 @media (min-width: 1024px) {
   body[data-view="parity"] .shell-main { overflow: auto; } /* the playground's grid turns main's own scroll off */
 }
+/* The Eval data view (#view-collect, ui/collect.ts): the same rules, here with the page from the start; its own styles
+   (styles/collect.css) load with its chunk, the first time it opens. */
+body:not([data-view="collect"]) #view-collect { display: none; }
+body[data-view="collect"] .shell-main > :not(#view-collect) { display: none !important; }
+body[data-view="collect"] .shell-main { display: block; }
+body[data-view="collect"] #panel-toggle { display: none; } /* no inspector here */
+body[data-view="collect"] .sb-glance { display: none; }    /* the playground's settings glance */
+body[data-view="collect"] .sb-glance + .sb-fill { display: block; }
+@media (min-width: 1024px) {
+  body[data-view="collect"] .shell-main { overflow: auto; } /* the playground's grid turns main's own scroll off */
+}
+/* the rail's third item (Eval data) on a phone: under 400px the top row has no room for the wordmark beside the icons
+   (at 375px it was 392px wide), so the brand mark stands alone there; its link keeps the name "Khmerophon, playground" */
+@media (max-width: 399px) {
+  .rail-home .wordmark { display: none; }
+}

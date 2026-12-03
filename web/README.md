@@ -55,7 +55,8 @@ visit registers it after the model has loaded; a returning visit (already served
 
 New deploys (`src/ui/offline.ts`): the page looks for a new `sw.js` on every visit and when the tab shows
 again (no polling). The new version installs next to the old one and waits, so a page never mixes two builds.
-When nothing is typed (Sing field, Khmer text, pending commit all empty, nothing typed into another field), the
+When nothing is typed (Sing field, Khmer text, pending commit all empty, nothing typed into another field, no
+Eval data rows waiting to be downloaded), the
 playground view is shown and this is the site's only tab, the page applies it on its own: input frozen (`inert`)
 for the moment of the swap, checked again when the new version takes control, one reload, at most once per
 version in a tab (`sessionStorage` `khmerophon.updated`: build hashes only); no `inert`, no automatic update. Otherwise it

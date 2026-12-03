@@ -11,8 +11,8 @@
  *  - Looked for on every visit (the browser's own check, and update() here) and when the tab shows again
  *    (visibilitychange). No polling: a same-origin request for sw.js each time.
  *  - Applied on its own when the page has nothing typed (`typedNothing`: the Sing field, the Khmer text and any
- *    commit still being worked on are all empty; and nothing was typed into another text field, like the A/B
- *    view's), is in the playground view (another view may be running a check) and is the site's only tab (the
+ *    commit still being worked on are all empty, no Eval data rows wait to be downloaded; and nothing was typed into
+ *    another text field, like the A/B view's), is in the playground view (another view may be running a check) and is the site's only tab (the
  *    worker counts them; another tab may hold typed text). The page then freezes its input (`inert`) for the
  *    moment of the swap and checks again when the new version takes control: it reloads once, and only if still
  *    empty. Browsers without `inert` get no automatic update. At most one automatic reload per version in a tab:
@@ -48,8 +48,10 @@ export interface Offline {
 
 /** sessionStorage key: the versions this tab has reloaded into on its own (build hashes, never typed text). */
 const APPLIED_KEY = 'khmerophon.updated';
-const ASK = 'Update now? The page reloads with the new version and the text here is cleared (it is never saved). '
-  + 'Copy it first if you need it.';
+const ASK = 'Update now? The page reloads with the new version and what you typed here is cleared (it is never saved). '
+  + 'Copy or download it first if you need it.';
+/** A swap or reload that has not happened by then is given up: the page gets its input back. */
+const GIVE_BACK_MS = 10_000;
 
 /** Versions this tab already updated to on its own; null = no sessionStorage, so no automatic update at all. */
 function readApplied(): string[] | null {
@@ -91,7 +93,8 @@ function freeze(): () => void {
   };
 }
 
-/** `typedNothing`: true when the Sing field, the Khmer text and any pending commit are all empty. */
+/** `typedNothing`: true when the Sing field, the Khmer text and any pending commit are all empty and no other view holds
+ *  work not saved yet (Eval data rows not downloaded). */
 export function startOffline(onState: (s: OfflineState) => void, typedNothing: () => boolean): Offline {
   let state: OfflineState = { kind: 'installing' };
   let reg: ServiceWorkerRegistration | null = null;
@@ -104,6 +107,8 @@ export function startOffline(onState: (s: OfflineState) => void, typedNothing: (
   let typedElsewhere = false;
   /** another tab's Update swapped the files under this page: it needs a reload */
   let switched = false;
+  /** a reload was called off by the visitor ("Stay" on a leave warning): no automatic one in this page again */
+  let held = false;
   /** an automatic update is being tried */
   let trying = false;
   const set = (s: OfflineState): void => { state = s; onState(s); };
@@ -126,18 +131,31 @@ export function startOffline(onState: (s: OfflineState) => void, typedNothing: (
       reloading = null;
       thaw();
       refresh();
-    }, 10_000);
+    }, GIVE_BACK_MS);
   };
   /** an automatic swap called off (another tab, or text at the swap): the page is given back now */
   const callOff = (): void => { clearTimeout(giveBack); reloading = null; thaw(); };
+  /** Reload, frozen. A page still here after GIVE_BACK_MS stayed (the visitor answered "Stay" to a leave warning, e.g.
+   *  Eval data rows not downloaded): it gets its input back, keeps the button, and never reloads on its own again. */
+  const reloadPage = (): void => {
+    frozen ??= freeze();
+    clearTimeout(giveBack);
+    giveBack = setTimeout(() => {
+      held = true;
+      reloading = null;
+      thaw();
+      refresh();
+    }, GIVE_BACK_MS);
+    location.reload();
+  };
   const api: Offline = {
     state: () => state,
     update: () => {
       const w = reg?.waiting ?? null;
       if (!switched && !w) return;
       if (!(typedNothing() && !typedElsewhere) && !confirm(ASK)) return;
+      if (switched || !w) { reloadPage(); return; }
       frozen ??= freeze();
-      if (switched || !w) { location.reload(); return; }
       expectSwap('asked');
       w.postMessage({ type: 'skip-waiting' });
     },
@@ -154,12 +172,8 @@ export function startOffline(onState: (s: OfflineState) => void, typedNothing: (
 
   /** The automatic update: only on a quiet page, the site's only tab, once per version (see the header). */
   const tryAuto = async (): Promise<void> => {
-    if (trying || reloading || !reg || !quiet()) return;
-    if (switched) { // the files changed under this page already: just reload
-      freeze();
-      location.reload();
-      return;
-    }
+    if (trying || reloading || held || !reg || !quiet()) return;
+    if (switched) { reloadPage(); return; } // the files changed under this page already: just reload
     const w = reg.waiting;
     if (!w || !sw.controller || !CAN_FREEZE) return;
     trying = true;
@@ -199,10 +213,10 @@ export function startOffline(onState: (s: OfflineState) => void, typedNothing: (
   sw.addEventListener('controllerchange', () => {
     const before = controlled;
     controlled = sw.controller !== null;
+    if (before) switched = true; // the files changed under this page: it needs a reload (another tab's Update too)
     // ours: the button reloads; the automatic update only if the page is still empty (the freeze held)
-    if (reloading === 'asked' || (reloading === 'auto' && quiet())) { location.reload(); return; }
+    if (reloading === 'asked' || (reloading === 'auto' && quiet())) { reloadPage(); return; }
     if (reloading === 'auto') callOff();
-    if (before) switched = true; // the files changed under this page (another tab's Update): it needs a reload
     refresh();
   });
   sw.startMessages();

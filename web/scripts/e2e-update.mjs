@@ -15,12 +15,16 @@
  *                               text stays, the status bar shows the button "New version ready · Update" (a real
  *                               button, focusable, named) and the top bar its Update; clicking it asks first, then
  *                               reloads into B; the typed text is in no storage (local, session, IndexedDB, Cache)
+ *   update: offline after       offline, server stopped: the updated page reloads as B and "nh tv psar" converts
  *   update: typed in another view  text typed into the A/B view's field, back in an empty playground: no automatic
  *                               reload (only the button)
+ *   update: Eval rows not downloaded  rows in the Eval data view not downloaded, back in an empty playground: no
+ *                               reload, no leave warning, not frozen; once downloaded, the next show updates (1 reload)
+ *   update: Stay on the leave warning  with such rows, the button, its question accepted, then "Stay" on the browser's
+ *                               leave warning: the page gets its input back, keeps its rows and the button, no reload
  *   update: two tabs            one tab with text, one empty: B is applied in neither on its own (another tab is
  *                               open); Update in the empty one reloads it into B; the other keeps its text and shows
  *                               the button, which then applies B there
- *   update: offline after       offline, server stopped: the updated page reloads as B and "nh tv psar" converts
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -118,6 +122,30 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     const t = await typed(p);
     if (t.text !== `${KHMER}.` || t.sing !== LATIN) fail(`typed: ${JSON.stringify(t)}`);
     return t;
+  };
+
+  const toView = async (p, hash, view) => {
+    await p.evaluate((h) => { location.hash = h; }, hash);
+    await until(p, (v) => document.body.dataset.view === v, view, `the ${view} view`, 10_000);
+  };
+  /** Rows in the Eval data view, not downloaded: the site's eval files loaded, row 1 deleted (no input event on the
+   *  way); back in an empty playground. */
+  const unsavedRows = async (p) => {
+    await toView(p, 'collect', 'collect');
+    await until(p, () => Boolean(window.khmerophonCollect), null, 'the eval data view', 10_000);
+    await p.locator('#col-load-site').click();
+    await until(p, () => window.khmerophonCollect.rows() > 0, null, 'rows loaded', 10_000);
+    await p.getByRole('button', { name: 'Delete row 1', exact: true }).click();
+    await until(p, () => window.khmerophonCollect.unsaved().length > 0, null, 'rows not downloaded', 10_000);
+    await toView(p, '', 'playground');
+    if (JSON.stringify(await typed(p)) !== JSON.stringify({ text: '', sing: '' })) fail('the playground is not empty');
+  };
+  const downloadAll = async (p) => {
+    const sel = { 'real_chat.tsv': '#col-dl-real', 'context.tsv': '#col-dl-context', 'training_consent.tsv': '#col-dl-consent' };
+    for (const f of await p.evaluate(() => window.khmerophonCollect.unsaved())) {
+      await Promise.all([p.waitForEvent('download', { timeout: 10_000 }), p.locator(sel[f]).click()]);
+    }
+    await until(p, () => window.khmerophonCollect.unsaved().length === 0, null, 'every file downloaded', 10_000);
   };
 
   await check('update: empty page', async () => {
@@ -258,6 +286,30 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     }
   });
 
+  // right after: a later check serves A again, and this page's own check on load must not see that
+  await check('update: offline after', async () => {
+    if (!after) fail('no updated page (the "typed text stays" check failed)');
+    const { ctx, p, tab } = after;
+    try {
+      await ctx.setOffline(true);
+      await stopServer();
+      tab.loads = 0;
+      await p.reload({ waitUntil: 'load' });
+      await ready(p, 'B', vB);
+      const sing = p.locator('#sing');
+      await sing.click();
+      await sing.pressSequentially('nh tv psar', { delay: 70 });
+      await until(p, (t) => document.getElementById('best')?.dataset.for === t, 'nh tv psar', '#1 offline', 20_000);
+      const best = await p.locator('#best').textContent();
+      if (best !== KHMER) fail(`offline #1: "${best}"`);
+      if (tab.loads !== 1) fail(`${tab.loads} loads offline (want 1)`);
+      return { build: 'B', best };
+    } finally {
+      await ctx.setOffline(false).catch(() => {});
+      await ctx.close();
+    }
+  });
+
   await check('update: typed in another view', async () => {
     await serve(distA);
     const ctx = await newContext();
@@ -283,6 +335,73 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
       const c = await control(p);
       if (c.hidden) fail('no update button');
       return { reloads: tab.loads, button: c.text };
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  await check('update: Eval rows not downloaded', async () => {
+    await serve(distA);
+    const ctx = await newContext();
+    try {
+      const tab = await open(ctx, 'update: eval rows');
+      const { p } = tab;
+      await p.goto(siteUrl, { waitUntil: 'load' });
+      await ready(p, 'A', vA);
+      await visibilityProbe(p);
+      await unsavedRows(p);
+      let leaveAsked = 0;
+      p.on('dialog', (d) => { if (d.type() === 'beforeunload') leaveAsked++; void d.dismiss(); });
+      await serve(distB);
+      tab.loads = 0;
+      await hideShow(ctx, p);
+      await waitUpdate(p);
+      await sleep(3000);
+      if (tab.loads !== 0 || leaveAsked) fail(`rows not downloaded: ${tab.loads} reloads, ${leaveAsked} leave warnings`);
+      if (await p.evaluate(() => document.body.inert)) fail('the page stayed frozen');
+      const c = await control(p);
+      if (c.hidden) fail('no update button');
+      // downloaded: the empty page may update on its own (the next time the tab shows)
+      await toView(p, 'collect', 'collect');
+      await downloadAll(p);
+      await toView(p, '', 'playground');
+      await visibilityProbe(p);
+      await hideShow(ctx, p);
+      await ready(p, 'B', vB);
+      if (tab.loads !== 1 || leaveAsked) fail(`after the download: ${tab.loads} reloads (want 1), ${leaveAsked} leave warnings`);
+      return { reloadsWithRows: 0, reloadsAfter: tab.loads };
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  await check('update: Stay on the leave warning', async () => {
+    // the button with rows not downloaded: the visitor agrees to update, then answers "Stay" to the browser's leave
+    // warning: the page keeps its rows, gets its input back (at most 10 s), keeps the button, reloads on its own never
+    await serve(distA);
+    const ctx = await newContext();
+    try {
+      const tab = await open(ctx, 'update: stay');
+      const { p } = tab;
+      await p.goto(siteUrl, { waitUntil: 'load' });
+      await ready(p, 'A', vA);
+      await unsavedRows(p);
+      await serve(distB);
+      tab.loads = 0;
+      await visibilityProbe(p);
+      await hideShow(ctx, p);
+      await waitUpdate(p);
+      const seen = [];
+      p.on('dialog', (d) => { seen.push(d.type()); void (d.type() === 'beforeunload' ? d.dismiss() : d.accept()); });
+      await p.locator('#offline-update').click();
+      await until(p, () => !document.body.inert && document.body.dataset.offline === 'update'
+        && !document.getElementById('offline-update').hidden, null, 'input back after "Stay"', 15_000);
+      if (seen.join() !== 'confirm,beforeunload') fail(`dialogs: ${seen.join()}`);
+      await sleep(2000);
+      if (tab.loads !== 0) fail(`reloaded after "Stay" (${tab.loads})`);
+      const rows = await p.evaluate(() => ({ rows: window.khmerophonCollect.rows(), unsaved: window.khmerophonCollect.unsaved().length }));
+      if (!(rows.rows > 0 && rows.unsaved > 0)) fail(`rows after "Stay": ${JSON.stringify(rows)}`);
+      return { dialogs: seen, reloads: tab.loads, rowsKept: rows.rows };
     } finally {
       await ctx.close();
     }
@@ -323,29 +442,6 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
       if (!asked) fail('no question before the typed text is cleared');
       return { emptyTabAutoReloads, textTabKept: true };
     } finally {
-      await ctx.close();
-    }
-  });
-
-  await check('update: offline after', async () => {
-    if (!after) fail('no updated page (the "typed text stays" check failed)');
-    const { ctx, p, tab } = after;
-    try {
-      await ctx.setOffline(true);
-      await stopServer();
-      tab.loads = 0;
-      await p.reload({ waitUntil: 'load' });
-      await ready(p, 'B', vB);
-      const sing = p.locator('#sing');
-      await sing.click();
-      await sing.pressSequentially('nh tv psar', { delay: 70 });
-      await until(p, (t) => document.getElementById('best')?.dataset.for === t, 'nh tv psar', '#1 offline', 20_000);
-      const best = await p.locator('#best').textContent();
-      if (best !== KHMER) fail(`offline #1: "${best}"`);
-      if (tab.loads !== 1) fail(`${tab.loads} loads offline (want 1)`);
-      return { build: 'B', best };
-    } finally {
-      await ctx.setOffline(false).catch(() => {});
       await ctx.close();
     }
   });

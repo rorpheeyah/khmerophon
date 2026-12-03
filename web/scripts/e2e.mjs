@@ -121,11 +121,13 @@
  *   landing offline the landing page from the offline copy (the app's service worker covers it): its demo converts
  *                   "nh tv psar" with the server stopped
  *   parity offline  the old address parity.html redirects to the parity view, which runs the eval files offline
- *   update: empty page, no reload loop, typed text stays, typed in another view, two tabs, offline after   a deploy
+ *   update: empty page, no reload loop, typed text stays, offline after, typed in another view, Eval rows not
+ *                   downloaded, Stay on the leave warning, two tabs   a deploy
  *                   (build B = this build with a marker, out/e2e-dist-b/, served at the same address): an empty page
  *                   reloads once into B on its own; once per version, never a loop; a page with typed text (also in the
- *                   A/B view's field) never reloads, its status bar button applies B (asking first); with two tabs
- *                   neither reloads on its own; B works offline (e2e-update.mjs)
+ *                   A/B view's field, or Eval data rows not downloaded) never reloads, its status bar button applies B
+ *                   (asking first; "Stay" on the leave warning gives the page back); with two tabs neither reloads on
+ *                   its own; B works offline (e2e-update.mjs)
  *   same-origin     every request of the run went to the site's own origin (others are blocked)
  *   no page errors  no uncaught error and no console.error
  *
