@@ -28,8 +28,11 @@ export interface KeyboardViewOptions {
   minLitMs?: number;
 }
 
-/** a label that is a word or an abbreviation (ZWNJ, NBSP, Alt), not a character: drawn at the label size */
+/** a label that is a word or an abbreviation (Alt, Sing Khmer), not a character: drawn at the label size */
 const WORD = /^[A-Za-z][A-Za-z+ ]{2,}$/;
+
+/** a cap's font for a canvas (at 100px) and its letter-spacing in em */
+interface CapFont { font: string; ls: number }
 
 /**
  * A char key's accessible name on `layer`: the file's name for it; else what it types, by Unicode name where the
@@ -77,12 +80,22 @@ export class KeyboardView {
   private popupDrawn: Popup | null = null;
   /** the popup items' left / right edges, read once when it opens (client px), and the key's bottom */
   private popupHit: { edges: [number, number][]; top: number; bottom: number } | null = null;
-  /** shrink to fit: labels' widths in em by font + text (measured once each, on a canvas: no layout); the fonts of a
-   * label and of a word label, read from the skin once per build; what each cap's --kb-cap-em holds */
+  /**
+   * Shrink to fit: each label's width in em, by font + text. First a canvas measure in the cap's own computed font (no
+   * layout); then, once the label is drawn, its drawn width over its drawn size (calibrate), which is what counts: at
+   * 9-15px a platform may draw wider than a linear measure says (Linux Chromium hints glyph advances: ZWNJ +6 %).
+   * The fonts of a label and of a word label, read from a cap once per build; what each cap's --kb-cap-em holds, and
+   * which label it shows; how often each label was calibrated at the keys' current width (twice: the second at the
+   * size the first chose).
+   */
   private readonly ems = new Map<string, number>();
   private measurer: CanvasRenderingContext2D | null | undefined;
-  private capFonts: { cap: string; word: string } | null = null;
+  private capFonts: { cap?: CapFont; word?: CapFont } = {};
   private readonly capEm = new Map<HTMLElement, string>();
+  private readonly capLabel = new Map<HTMLElement, { k: string; text: string; word: boolean }>();
+  private readonly calibrated = new Map<string, number>();
+  private calibrateQueued = false;
+  private keysWidth = -1;
 
   constructor(root: HTMLElement, core: KeyboardCore, options: KeyboardViewOptions = {}) {
     this.root = root;
@@ -99,12 +112,25 @@ export class KeyboardView {
     this.paint(core.state);
     // a web font that arrives later has other widths than the face measured before it: measure again
     document.fonts?.addEventListener('loadingdone', () => this.refit());
+    void document.fonts?.ready.then(() => this.refit());
+    // the keys shown (from hidden, or the panel closed) or another width: calibrate the labels drawn again
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver((entries) => {
+        const w = entries[entries.length - 1]!.contentRect.width;
+        if (w === this.keysWidth) return;
+        this.keysWidth = w;
+        if (w <= 0) return;
+        this.calibrated.clear();
+        this.queueCalibrate();
+      }).observe(this.keys);
+    }
   }
 
   /** Measure the labels again (the fonts or the skin changed) and fit the page shown. */
   refit(): void {
     this.ems.clear();
-    this.capFonts = null;
+    this.calibrated.clear();
+    this.capFonts = {};
     this.layer = ''; // the next paint redraws the labels of the page shown
     this.paint(this.core.state);
   }
@@ -127,7 +153,7 @@ export class KeyboardView {
         if (cap.textContent !== text) cap.textContent = text;
         const b = this.buttons.get(id)!;
         const word = WORD.test(text);
-        b.toggleAttribute('data-word', word); // "ZWNJ", "Alt": a word, drawn smaller than a letter
+        b.toggleAttribute('data-word', word); // "Alt": a word, drawn smaller than a letter
         this.fit(cap, text, word);
         if (key.kind !== 'char') continue;
         b.setAttribute('aria-label', charKeyName(key, s.layer, base, text));
@@ -183,7 +209,9 @@ export class KeyboardView {
     this.buttons = new Map();
     this.caps = new Map();
     this.capEm.clear();
-    this.capFonts = null; // the layout's script may bring another face
+    this.capLabel.clear();
+    this.calibrated.clear(); // other keys, other widths: calibrate as they are drawn
+    this.capFonts = {}; // the layout's script may bring another face
     this.built = layout;
     this.layer = '';
     this.root.dataset['layout'] = layout.id;
@@ -205,10 +233,17 @@ export class KeyboardView {
 
   /**
    * Shrink to fit (keyboard.css): give the cap its label's width in em; CSS draws it at most --kb-cap-fit of the key's
-   * inner width. No width (no canvas, the skin not readable yet): the cap keeps its size.
+   * inner width. No width (no canvas, the cap not styled yet): the cap keeps its size.
    */
   private fit(cap: HTMLElement, text: string, word: boolean): void {
-    const em = text ? this.emOf(text, word) : 0;
+    const font = text ? this.fontOf(cap, word) : null;
+    let em = 0;
+    if (font) {
+      const k = `${font.font}|${font.ls}\n${text}`;
+      this.capLabel.set(cap, { k, text, word });
+      em = this.emOf(k, text, font);
+      if ((this.calibrated.get(k) ?? 0) < 2) this.queueCalibrate();
+    } else this.capLabel.delete(cap);
     const v = em > 0 ? em.toFixed(3) : '';
     if (this.capEm.get(cap) === v) return;
     this.capEm.set(cap, v);
@@ -216,26 +251,64 @@ export class KeyboardView {
     else cap.style.removeProperty('--kb-cap-em');
   }
 
-  private emOf(text: string, word: boolean): number {
-    if (!this.capFonts) {
-      const cs = getComputedStyle(this.root);
-      const family = cs.getPropertyValue('--kb-font').trim();
-      const ui = cs.getPropertyValue('--font-ui').trim();
-      if (!family || !ui) return 0; // not styled yet: try again on the next paint
-      const weight = cs.getPropertyValue('--kb-font-weight').trim() || '400';
-      this.capFonts = { cap: `${weight} 100px ${family}`, word: `${weight} 100px ${ui}` };
-    }
-    const font = word ? this.capFonts.word : this.capFonts.cap;
-    const k = `${font}\n${text}`;
+  /** The cap's own computed font (style, weight, family; letter-spacing in em), read once per build per kind of label. */
+  private fontOf(cap: HTMLElement, word: boolean): CapFont | null {
+    const slot = word ? 'word' : 'cap';
+    const known = this.capFonts[slot];
+    if (known) return known;
+    const cs = getComputedStyle(cap);
+    if (!cs.fontFamily) return null; // not styled yet: on the next paint
+    const ls = cs.letterSpacing === 'normal' ? 0 : (parseFloat(cs.letterSpacing) || 0) / (parseFloat(cs.fontSize) || 1);
+    const font: CapFont = { font: `${cs.fontStyle} ${cs.fontWeight} 100px ${cs.fontFamily}`, ls };
+    this.capFonts[slot] = font;
+    return font;
+  }
+
+  /** The label's width in em: calibrated if it was drawn, else measured on a canvas (once). */
+  private emOf(k: string, text: string, font: CapFont): number {
     let em = this.ems.get(k);
     if (em === undefined) {
       if (this.measurer === undefined) this.measurer = document.createElement('canvas').getContext('2d');
       if (!this.measurer) return 0;
-      this.measurer.font = font;
-      em = this.measurer.measureText(text).width / 100;
+      this.measurer.font = font.font;
+      em = this.measurer.measureText(text).width / 100 + font.ls * [...text].length;
       this.ems.set(k, em);
     }
     return em;
+  }
+
+  private queueCalibrate(): void {
+    if (this.calibrateQueued || typeof requestAnimationFrame === 'undefined') return;
+    this.calibrateQueued = true;
+    requestAnimationFrame(() => this.calibrate());
+  }
+
+  /**
+   * Before the next frame: the labels drawn and not yet calibrated at this width, by their drawn width over their drawn
+   * size (one layout, then writes only). A label more than 0.5 % off gets its new em and is fitted again (one more pass
+   * at the size that chose); one within 0.5 % is done.
+   */
+  private calibrate(): void {
+    this.calibrateQueued = false;
+    const drawn = new Map<string, number>();
+    for (const [cap, l] of this.capLabel) {
+      if (drawn.has(l.k) || (this.calibrated.get(l.k) ?? 0) >= 2 || !cap.isConnected) continue;
+      const w = cap.getBoundingClientRect().width;
+      if (w <= 0) continue; // not drawn (another page, the keys hidden): when it is
+      const size = parseFloat(getComputedStyle(cap).fontSize);
+      if (size > 0) drawn.set(l.k, w / size);
+    }
+    const changed = new Set<string>();
+    for (const [k, em] of drawn) {
+      const was = this.ems.get(k);
+      if (was === undefined || Math.abs(em - was) > was * 0.005) {
+        this.ems.set(k, em);
+        this.calibrated.set(k, (this.calibrated.get(k) ?? 0) + 1);
+        changed.add(k);
+      } else this.calibrated.set(k, 2);
+    }
+    if (!changed.size) return;
+    for (const [cap, l] of this.capLabel) if (changed.has(l.k)) this.fit(cap, l.text, l.word);
   }
 
   private putOut(id: string): void {

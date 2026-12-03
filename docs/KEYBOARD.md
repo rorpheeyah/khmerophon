@@ -7,7 +7,10 @@ language keyboard too (Khmer) … symbol and emoji and even for future like stic
 media-panel frame that stickers and GIFs can plug into later (§8). Owner, 2026-12-03: "Khmer virtual keyboard need
 more improvement. It missing a lot of characters. It can be isolate from English or Latin layout": K8 gives ខ្មែរ all
 four NiDA levels on screen (a level key like Google's "Ctrl + Alt"), a wide grid with the number row, its own Khmer
-pages (digits and punctuation, the lunar dates, Latin symbols) and a coverage test (§3.2). Code: `web/src/keyboard/`.
+pages (digits and punctuation, the lunar dates, Latin symbols) and a coverage test (§3.2). Later the same day (K8b,
+owner): "This Khmer symbols are rarely use or never": the lunar date symbols are left out (their page and NiDA's fourth
+level), and the keys of invisible characters (ZWSP, ZWNJ, ZWJ, NBSP) are blank (§3.2). (The layout chip left the
+text field for a moment and came back, owner, the same day.) Code: `web/src/keyboard/`.
 
 ## 1. The split
 
@@ -50,8 +53,8 @@ Kotlin line by line. Nothing in the keyboard stores or logs keys: `pressed` live
 | Out | Meaning |
 |---|---|
 | `state.layout` | the layout id |
-| `state.layer` | the visible layer: `base` or `shift` on the letters page (Shift held, Caps Lock, or on-screen Shift on), `alt` / `alt-shift` (the level key on, or AltGr / Option held in a layout with a physical map; with Shift), or a symbol layer (`sym`, `sym2`, `num`, `lunar`) |
-| `state.page` | the page that layer is on (`letters`, `symbols`; ខ្មែរ: `numbers`, `lunar`, `latin`) |
+| `state.layer` | the visible layer: `base` or `shift` on the letters page (Shift held, Caps Lock, or on-screen Shift on), `alt` / `alt-shift` (the level key on, or AltGr / Option held in a layout with a physical map; with Shift), or a symbol layer (`sym`, `sym2`, `num`) |
+| `state.page` | the page that layer is on (`letters`, `symbols`; ខ្មែរ: `numbers`, `latin`) |
 | `state.shift` | `off`, `once` (next character only), `lock` (two taps within 350 ms) |
 | `state.level` | the level key (AltGr), the same three states as Shift (K8) |
 | `state.pressed` | key ids lit now; the renderer keeps a key lit at least 100 ms so a quick tap is seen |
@@ -84,7 +87,7 @@ One JSON file per layout. Example (`web/src/keyboard/layouts/khmer-nida.json`, a
   "name": "Khmer (NiDA)",
   "short": "ខ្មែរ",
   "lang": "km",
-  "layers": ["base", "shift", "alt", "alt-shift"],
+  "layers": ["base", "shift", "alt"],
   "rows": [
     [{ "id": "q", "from": "physical", "code": "KeyQ", "alts": { "base": ["ៜ"], "shift": ["ៜ"] } }, "…",
      { "id": "o", "from": "physical", "code": "KeyO", "alts": { "base": ["ឱ", "ឲ", "ឳ"], "shift": ["ឱ", "ឲ", "ឳ"] } }, "…"],
@@ -93,9 +96,7 @@ One JSON file per layout. Example (`web/src/keyboard/layouts/khmer-nida.json`, a
      { "id": "layout", "kind": "layout-switch" },
      { "id": "level", "kind": "level", "label": "Alt", "name": "AltGr", "width": 1, "code": ["AltRight", "AltLeft"] },
      { "id": "slash", "from": "physical", "code": "Slash" },
-     { "id": "space", "from": "physical", "code": "Space", "width": 3,
-       "label": { "base": "ខ្មែរ", "shift": "ZWSP", "alt": "NBSP", "alt-shift": "ខ្មែរ" },
-       "name": { "base": "Space", "shift": "Zero width space", "alt": "No-break space", "alt-shift": "Space" } },
+     { "id": "space", "from": "physical", "code": "Space", "label": "ខ្មែរ", "name": "Space", "width": 3 },
      { "id": "period", "from": "physical", "code": "Period", "alts": { "base": ["៕", "៖", "ៗ", "?", "!"] } },
      { "id": "emoji", "kind": "panel", "to": "emoji", "name": "Emoji" },
      { "id": "enter", "kind": "enter", "width": 1.5, "code": ["Enter", "NumpadEnter"] }]
@@ -103,14 +104,14 @@ One JSON file per layout. Example (`web/src/keyboard/layouts/khmer-nida.json`, a
   "wide": { "minWidth": 680, "rows": [["… the number row …"], "…"] },
   "pages": [
     { "id": "numbers", "layers": ["num"], "rows": [
-      [{ "id": "num-1", "out": "១", "alts": ["1", "៱"] }, "…"], "…"] },
-    { "id": "lunar", "layers": ["lunar"], "rows": [[{ "id": "lunar-19e0", "out": "᧠" }, "…"], "…"] },
+      [{ "id": "num-1", "out": "១", "alts": ["1", "៱"] }, "…"],
+      [{ "id": "num-phnaek-muan", "out": "៙" }, "…", { "id": "num-blank-1", "out": "" }, "…"], "…"] },
     { "id": "latin", "layers": ["sym", "sym2"], "rows": ["…"] }
   ],
   "physical": {
     "levels": ["base", "shift", "alt", "alt-shift"],
     "system": ["1780-17FF", "19E0-19FF"],
-    "keys": { "KeyQ": ["ឆ", "ឈ", "ៜ", "᧠"], "…": [] }
+    "keys": { "Digit1": ["១", "!", "", "៱"], "KeyQ": ["ឆ", "ឈ", "ៜ"], "…": [] }
   }
 }
 ```
@@ -128,14 +129,14 @@ One JSON file per layout. Example (`web/src/keyboard/layouts/khmer-nida.json`, a
 | `wide` | no (K8) | `{minWidth, rows}`: the letters page for a wide keyboard (NiDA's full grid with the number row), shown instead of `rows` while the keyboard's container is `minWidth` CSS px wide or more; same layers, same `pages`, its own key ids (they may repeat the phone rows' ids: one variant at a time). `parseLayout()` returns it as `Layout.wide` (`variant: "wide"`) |
 | key `id` | yes | unique in the layout (all pages); the renderer, tests and highlights use it |
 | key `kind` | no | `char` (default), `shift`, `level` (K8: the AltGr level, label default "AltGr"), `backspace`, `enter`, `gap` (empty room), `layer` (K4), `layout-switch` (K3), `panel` (§8) |
-| key `out` | char keys | text per layer (`{"base": "q", "shift": "Q"}`), or one string for every layer; a layer left out types the page's first layer's text; `""` on a layer other than the first = nothing there (the key shows blank, is named "blank", types nothing) |
+| key `out` | char keys | text per layer (`{"base": "q", "shift": "Q"}`), or one string for every layer; a layer left out types the page's first layer's text; `""` on a layer = nothing there (the key shows blank, is named "blank", types nothing); `""` for every layer = a blank key, kept for the grid's shape (K8b) |
 | key `from` | no (K8) | `"physical"`: `out` per layer from the layout's `physical` table, row `code` (its first), a layer named like a level (`base`, `shift`, `alt`, `alt-shift`) taking that level; an `out` given too overrides layers. One table, so the on-screen keys can never disagree with the real ones |
 | key `label` | no | what the key shows, per layer; default `out`, a combining mark on a dotted circle (`◌ិ`, K8) (special keys draw a glyph; layer keys need one) |
 | key `name` | no | accessible name, one string or per layer (K8); default: the renderer names a char key by what it types (§4), other keys by their label or kind |
 | key `code` | no | `KeyboardEvent.code`(s) of the physical key it mirrors (highlight only) |
 | key `width` | no | key units, default 1; keep every row of a page the same total (10 for Latin, 11 for Khmer) so columns line up |
 | key `repeat` | no | repeats while held (backspace) |
-| key `alts` | no (K4) | char keys: long-press alternatives, a list for every layer or `{layer: list}`; an item is the text, or `{out, label, name}` (an invisible character needs a label: `ZWSP`) |
+| key `alts` | no (K4) | char keys: long-press alternatives, a list for every layer or `{layer: list}`; an item is the text, or `{out, label, name}` (its own label and name: ។ល។ "khan lo khan (et cetera)") |
 | key `to` | layer, panel keys | the layer to show (per layer: the `=\<` key on `sym` goes to `sym2`, on `sym2` back to `sym`), or the panel to open (`emoji`) |
 
 `parseLayout()` checks a file (unique ids across pages, a first-layer `out` on every char key, widths in (0, 10], known
@@ -154,7 +155,7 @@ stays `/1`. A change that would change the meaning of an existing file gets `/2`
 | Layout | `lang` | Letters page | Pages | Types into |
 |---|---|---|---|---|
 | `sing-qwerty` Sing Khmer | `km-Latn` | QWERTY 10 / 9 / 7, bottom: `?123` 🌐 `,` space `.` (long press `? ! "`, owner ok 2026-12-02) 😊 ⏎ | symbols `sym`, `sym2` (10 / 10 / 7) | the model (§3.4) |
-| `khmer-nida` Khmer (NiDA) | `km` | four levels (plain, Shift, Alt, Shift + Alt). Phone: 11 / 11 / 8, bottom: `១២៣` 🌐 Alt ៊ space ។ 😊 ⏎; wide (≥ 680 px): NiDA's full grid, 13 + 13 + 11 + 10 keys and two Alt keys (§3.2) | its own: `numbers` (Khmer digits, punctuation, signs, ZWNJ / ZWJ), `lunar` (᧠…᧿ and ៙ ៚), `latin` (`sym`, `sym2`: Latin symbols) | the text, no model |
+| `khmer-nida` Khmer (NiDA) | `km` | three levels (plain, Shift, Alt; NiDA's fourth, the lunar dates, left out: K8b). Phone: 11 / 11 / 8, bottom: `១២៣` 🌐 Alt ៊ space ។ 😊 ⏎; wide (≥ 680 px): NiDA's full grid, 13 + 13 + 11 + 10 keys and two Alt keys (§3.2) | its own: `numbers` (Khmer digits, punctuation, signs, ៙ ៚, two blank keys), `latin` (`sym`, `sym2`: Latin symbols) | the text, no model |
 | `english-qwerty` English | `en` | QWERTY like Sing Khmer, accented letters on a long press (`e`: è é ê ë ē ė ę …) | as Sing Khmer | the text, no model |
 
 Bottom row on every layout: symbols, the globe (layout switch), a mark, space (its label is the layout's name: the
@@ -163,7 +164,7 @@ has it). The Latin symbol pages follow the common phone arrangement (digits; `@ 
 $ _ & - + ( ) /`; `* " ' : ; ! ?`; and a second page), with alternatives on digits (`¹ ½ ⅓ ¼ ⅛`), `$` (`៛ € £ ¥ ¢`),
 quotes and brackets.
 
-### 3.2 Khmer NiDA: four levels, phone rows, the wide grid, its own pages
+### 3.2 Khmer NiDA: three levels, phone rows, the wide grid, its own pages
 
 **Source.** The NiDA Khmer Unicode keyboard (National ICT Development Authority, Cambodia, 2005), four levels per key:
 plain, Shift, AltGr, Shift + AltGr. The table in `physical.keys` is that standard key for key; it was written for this
@@ -172,16 +173,38 @@ repo from the standard and checked against two public implementations of it, the
 the upstream Android app (owner decision 2026-12-02). One choice where the two differ: **Space** types a space, Shift +
 Space a zero-width space (ZWSP), AltGr + Space a no-break space, as on macOS; X.Org's NiDA puts ZWSP on plain Space.
 Khmer writes no spaces between words, but a ZWSP is invisible and a keyboard where Space shows nothing reads as broken.
-Owner approved, 2026-12-02 (K1). K8 (2026-12-03) compared the table key by key with the owner's screenshots of Google's
+Owner approved, 2026-12-02 (K1); undone by K8b: Space types a space on every level. K8 (2026-12-03) compared the table key by key with the owner's screenshots of Google's
 NiDA keyboard (reference only, not in the repo) and took its three AltGr extras the table lacked: AltGr + A `+`,
 AltGr + S `-`, AltGr + `-` `×` (was a Latin `x`).
 
-**Four levels on screen (K8).** The letters page has the standard's four layers, `base`, `shift`, `alt` (AltGr) and
-`alt-shift`, and every letter key takes all four from the physical table (`"from": "physical"`), so the screen and the
-real keys cannot disagree. The level key **Alt** (Google's "Ctrl + Alt"; AltGr on Windows and Linux, Option on a Mac)
-shows `alt`, with Shift `alt-shift`: once for one character, twice quickly locked (its label underlined), a third tap
-off, like Shift. Holding AltGr / Option on the real keyboard shows the same layer. A key with nothing on a level (NiDA
-has no AltGr + Y) is drawn empty, named "blank", and types nothing. Combining marks (vowel signs, ់ ្ ៌ …) are drawn on
+**Left out (K8b, owner, 2026-12-03).** "This Khmer symbols are rarely use or never": the lunar date symbols ᧠…᧿
+(U+19E0–U+19FF) are gone from the screen and the real keys, with their page and NiDA's fourth level on the letters;
+the real keys keep the fourth level only on the digits, the lunar digits ៰…៹ (Shift + AltGr + 1…0), which are also on
+the digits' long press. "for like zwsp zwj ... character; make key blank no action no label": no key types ZWSP,
+ZWNJ, ZWJ or NBSP. Where ZWNJ and ZWJ were on the numbers page there are two blank keys (`"out": ""`: no label,
+named "blank", type nothing); AltGr + `` ` `` and AltGr + 1 are blank on the wide grid and type nothing on the real
+keys; the space bar types a space on every level, says `ខ្មែរ` and has no long press. The coverage test checks both.
+
+**The independent vowels first on Alt (K8b, owner, 2026-12-03).** "Khmer Independent Vowels ឥ, ឦ, ឧ, ឩ, ឪ, ឫ, ឬ,
+ឭ, ឮ, ឯ, ឰ, ឱ, ឳ: these should be prioritize and fill gap when Alt", then "prioritize basic before others rare. move it
+as first row or position. others rare place somewhere else left".
+
+| Alt level | Row 1 (Q … `[`) | Row 2 (A … `'`) | Row 3 (Z … M) |
+|---|---|---|---|
+| phone rows (an `out` for `alt` on each key, over the physical table) | ឥ ឦ ឧ ឩ ឪ ឫ ឬ ឭ ឮ ឯ ឰ | ឱ ឳ, then the rarer ones: ឨ ឝ ឞ ៜ ៝ + - ៖ ៈ | empty (`,` stays `,`) |
+| wide grid and real keys (the physical table) | NiDA: ៜ ៝ ឯ ឫ ឨ **ឥ ឧ** ឦ ឱ ឰ ឩ | + - · **ឬ ឭ ឮ ឪ** ឝ **ឳ** ៖ ៈ | NiDA: ឞ on B |
+
+The phone rows take the owner's order: the 13 vowels in Unicode order, first. The wide grid and the real keys keep
+NiDA's places, so a NiDA typist's AltGr still works as taught; the seven vowels NiDA lacks there fill its empty AltGr
+keys (bold). A real key lights the on-screen key that types the same character, so AltGr + E (ឯ) lights P on the
+phone rows. The long presses (ុ: ឧ ឩ ឪ, ល: ឮ ឭ, …) stay.
+
+**Three levels on screen (K8, K8b).** The letters page has the layers `base`, `shift` and `alt` (AltGr), and every
+letter key takes them from the physical table (`"from": "physical"`), so the screen and the real keys cannot disagree.
+(K8 had the standard's fourth, `alt-shift`, the lunar dates, until K8b.) The level key **Alt** (Google's "Ctrl + Alt";
+AltGr on Windows and Linux, Option on a Mac) shows `alt`, Shift with it too: once for one character, twice quickly
+locked (its label underlined), a third tap off, like Shift. Holding AltGr / Option on the real keyboard shows the same layer. A key with nothing on a level (NiDA
+has no AltGr + D) is drawn empty, named "blank", and types nothing. Combining marks (vowel signs, ់ ្ ៌ …) are drawn on
 a dotted circle (◌ិ), and every key is announced by what it types, by its Unicode name ("vowel sign i", "independent
 vowel qe", "symbol muoy koet"; `web/src/keyboard/charnames.ts`), not by its picture.
 
@@ -202,37 +225,38 @@ and the four rows match the Latin layouts' height (switching never moves the pag
 
 | Left out of the phone rows | Now |
 |---|---|
-| `]` ឪ / ឧ / ឳ / ᧫ | long press on ុ (ឧ ឩ ឪ) and ោ (ឱ ឲ ឳ); ᧫ on the lunar page |
+| `]` ឪ / ឧ / ឳ | long press on ុ (ឧ ឩ ឪ) and ោ (ឱ ឲ ឳ) |
 | `\` ឮ / ឭ / `\` | long press on ល (ឮ ឭ); `\` on the Latin page |
 | `-` ឥ / ៌ / ×, `=` ឲ / = / ៎ | ឥ on ិ's long press (ឥ ឦ), ឲ on ោ's; ៌ ៎ on the numbers page and ់'s long press; × = on the Latin page |
-| number row, all four levels (១…០; ! ៗ " ៛ % ៍ ័ ៏ ( ); ZWNJ @ ៑ $ € ៙ ៚ * { }; ៱…៰) and `` ` `` (« » ZWJ) | the **numbers** page (`១២៣`): ១…០ (a long press: the Latin digit and the lunar digit ៱…៰), ៗ, ។ ៕ ៖ ៛ « » ( ) % - /, the signs ៍ ័ ៏ ៌ ៎ ៑, ZWNJ, ZWJ; ៙ ៚ on the lunar page; ! " @ $ € * { } on the Latin page |
+| number row, every level (១…០; ! ៗ " ៛ % ៍ ័ ៏ ( ); @ ៑ $ € ៙ ៚ * { }; ៱…៰) and `` ` `` (« ») | the **numbers** page (`១២៣`): ១…០ (a long press: the Latin digit and the lunar digit ៱…៰), ៗ, ។ ៕ ៖ ៛ « » ( ) % - /, ៙ ៚, the signs ៍ ័ ៏ ៌ ៎ ៑; ! " @ $ € * { } on the Latin page |
 
 **ខ្មែរ's own pages (K8), apart from the Latin layouts' pages.** Sing Khmer and English keep their `symbols` page as it
 was; ខ្មែរ no longer shares that design.
 
 | Page | Reached by | Keys |
 |---|---|---|
-| `numbers` (layer `num`) | `១២៣` on the letters page (phone: bottom left; wide: row 3 left) | ១ ២ ៣ ៤ ៥ ៦ ៧ ៨ ៩ ០ ៗ / ។ (long press ។ល។) ៕ ៖ ៛ « » ( ) % - / / `᧡᧢` ◌៍ ◌័ ◌៏ ◌៌ ◌៎ ◌៑ ZWNJ ZWJ ⌫ / `កខគ` 🌐 `#+=` space 😊 ⏎ |
-| `lunar` (layer `lunar`) | `᧡᧢` on the numbers page | the whole Khmer Symbols block U+19E0–U+19FF in code point order, 11 + 11 + 10 (᧠ pathamasat, ᧡…᧯ 1–15 koet, ᧰ tuteyasat, ᧱…᧿ 1–15 roc) ⌫ / `កខគ` 🌐 `១២៣` ៙ ៚ space 😊 ⏎ |
+| `numbers` (layer `num`) | `១២៣` on the letters page (phone: bottom left; wide: row 3 left) | ១ ២ ៣ ៤ ៥ ៦ ៧ ៨ ៩ ០ ៗ / ។ (long press ។ល។) ៕ ៖ ៛ « » ( ) % - / / ៙ ៚ ◌៍ ◌័ ◌៏ ◌៌ ◌៎ ◌៑ (blank) (blank) ⌫ / `កខគ` 🌐 `#+=` space 😊 ⏎ |
 | `latin` (layers `sym`, `sym2`) | `#+=` on the numbers page | `sym`: 1…0 % / @ # $ & * - + = ( ) / / `=\<` ! ? , . : ; " ' ⌫; `sym2`: ~ (grave accent) \| • √ π ÷ × ¶ ∆ ^ / € £ ¥ ¢ ° _ { } [ ] \\ / `?123` © ® ™ < > … ‰ § ⌫ |
 
 **Coverage (automated).** `node web/scripts/keyboard-coverage.mjs` drives the real core (every page, every Shift /
 level state the keys reach, every long press, and the physical table at every level) and fails when an assigned code
-point of U+1780–U+17DD, U+17E0–U+17E9, U+17F0–U+17F9 or U+19E0–U+19FF cannot be typed, when ZWSP / ZWNJ / ZWJ are
-missing, when a page's rows differ in width, or when a key has no name but its picture. 146 code points are assigned
-there; 6 are left out on purpose, so the target is 140.
+point of U+1780–U+17DD, U+17E0–U+17E9, U+17F0–U+17F9 or U+19E0–U+19FF cannot be typed, when one left out can, when
+ZWSP / ZWNJ / ZWJ / NBSP can be typed (K8b), when a page's rows differ in width, or when a key has no name but its
+picture. 146 code points are assigned there; 38 are left out on purpose (32 of them the lunar date symbols, K8b), so
+the target is 108 (140 before K8b).
 
-| Surface | Before K8 | After K8 |
-|---|---|---|
-| on screen, phone rows | 107 / 140 (no lunar dates ᧠…᧿, no ឨ, no ZWNJ / ZWJ) | 140 / 140, ZWSP ZWNJ ZWJ |
-| on screen, wide grid | (none) | 140 / 140, ZWSP ZWNJ ZWJ |
-| physical keys | 140 / 140 | 140 / 140 |
+| Surface | Before K8 | After K8 | After K8b |
+|---|---|---|---|
+| on screen, phone rows | 107 / 140 (no lunar dates ᧠…᧿, no ឨ, no ZWNJ / ZWJ) | 140 / 140, ZWSP ZWNJ ZWJ | 108 / 108, no invisible character |
+| on screen, wide grid | (none) | 140 / 140, ZWSP ZWNJ ZWJ | 108 / 108, none |
+| physical keys | 140 / 140 | 140 / 140 | 108 / 108, none |
 
 | Left out | Why |
 |---|---|
 | ឣ U+17A3, ឤ U+17A4 | deprecated by Unicode (write អ, អា) |
 | U+17B4, U+17B5 (inherent vowels) | invisible, for phonetic transcription only; Unicode discourages them in text |
-| ៓ U+17D3 bathamasat | discouraged; lunar dates are written with ᧠…᧿ (the lunar page) |
+| ᧠…᧿ U+19E0–U+19FF (32), the lunar date symbols | rarely or never used (owner, K8b) |
+| ៓ U+17D3 bathamasat | discouraged; lunar dates are written with ᧠…᧿ (left out too) |
 | ៘ U+17D8 beyyal | discouraged; its spelling ។ល។ is on the long press of ។ |
 | **Kept although discouraged:** ឨ U+17A8 | an obsolete ligature of ឧក, kept where NiDA has it (AltGr + T), for old texts |
 
@@ -241,11 +265,12 @@ which shows the Shift level). Plain, Shift and Ctrl + Alt match key for key, inc
 
 | Google | Khmerophon | Why |
 |---|---|---|
-| Space types a ZWSP ("ចន្លោះមើលមិនឃើញ"), Shift + Space a space | Space = space, Shift + Space = ZWSP, AltGr + Space = NBSP; the space bar's label says which | owner decision K1 |
-| no fourth level on screen | Shift + Alt shows it: the lunar dates ᧠…᧿ and the lunar digits ៰…៹ | the NiDA standard has it; part of the coverage |
+| Space types a ZWSP ("ចន្លោះមើលមិនឃើញ"), Shift + Space a space | a space on every level, no ZWSP or NBSP | owner, K8b (K1 had Shift + Space = ZWSP, AltGr + Space = NBSP) |
+| no fourth level on screen | none either; Shift + Alt shows the Alt level | owner, K8b: the lunar dates are rarely or never used |
+| Ctrl + Alt: NiDA's places, Y, U, F, G, H, J, L empty | phone: the 13 common independent vowels first (top row), the rarer ones after; wide grid: NiDA + ឥ ឧ ឬ ឭ ឮ ឪ ឳ in its gaps | owner, K8b |
 | a Caps Lock key (shows the Shift level) | none; Caps Lock does nothing in ខ្មែរ | Caps Lock is Latin (K3); the wide grid has `១២៣` there |
 | "Ctrl + Alt" | "Alt" | one short label for Ctrl + Alt, Right Alt and a Mac's Option (the help and the name say AltGr) |
-| ZWJ / ZWNJ drawn as ⇔ / ⇹ | the words ZWJ / ZWNJ | the arrows are not their meaning |
+| ZWJ / ZWNJ drawn as ⇔ / ⇹ | blank keys: no label, type nothing | owner, K8b |
 | no Enter, emoji, layout switch, pages | Enter, emoji, 🌐 and the Khmer pages | a phone-style keyboard for the playground |
 | one 13-column grid | the phone rows under 680 px | 44 px keys on a phone (above) |
 
@@ -257,15 +282,16 @@ ranges of its script. `KeyboardCore.physicalText(e)` returns:
 
 - null for a shortcut (⌘, or Ctrl / Alt without the third level), a key the table does not have (Enter, arrows), and a
   key whose character is in `system` (the person has the system's own Khmer layout on: its character goes in as typed);
-- "" for a key the table has with nothing on the level held: the key is taken and types nothing (Option + Y on a Mac
-  must not put "¥" into Khmer text);
+- "" for a key the table has with nothing on the level held: the key is taken and types nothing (Option + D on a Mac
+  must not put "∂" into Khmer text);
 - else the text at the level held: Shift, the third level = AltGr on Windows and Linux (Windows sends Ctrl + Alt; Ctrl
   + Alt works on both), **Right Alt alone** (K8: a US system layout reports it as a plain Alt, not AltGr; the adapter
-  tracks its keydown / keyup) or Option on a Mac, on every key, digits too (Option / AltGr + 1…5 = ZWNJ @ ៑ $ €), and
-  Shift + the third level = the fourth (the lunar dates ᧠…᧿, the lunar digits ៰…៹). Choosing a suggestion moved to Alt /
+  tracks its keydown / keyup) or Option on a Mac, on every key, digits too (Option / AltGr + 2…5 = @ ៑ $ €; + 1
+  nothing, K8b), and Shift + the third level = the fourth, on the digits only (the lunar digits ៰…៹; K8b left the lunar
+  dates out). Choosing a suggestion moved to Alt /
   Option + ← → (owner, 2026-12-02), so nothing else claims those keys.
 
-While AltGr / Option is held, the on-screen keyboard shows the `alt` layer (with Shift `alt-shift`), as it shows `shift`
+While AltGr / Option is held, the on-screen keyboard shows the `alt` layer (with Shift too), as it shows `shift`
 while Shift is held; only in a layout with a physical map (in Sing Khmer and English Option / Alt stays a shortcut key).
 
 Not checked on hardware (headless tests send key events, not the system's, and never trigger browser shortcuts):
@@ -288,7 +314,7 @@ Khmer, owner decision K7, §5).
 |---|---|
 | Switch | the globe key (next layout; a long press lists them all, the one in use chosen), the layout chip in the field, or ⌘⇧Space (Mac) / Ctrl+Shift+Space (Windows, Linux). Not ⌃Space, ⌃⌥Space, Win+Space, Ctrl+Shift alone or Alt+Shift: those are the systems' own input-source switches and stay theirs |
 | Order | Sing Khmer → Khmer (NiDA) → English → Sing Khmer (`layouts/index.ts`) |
-| Indicator | the chip in the field (short name, Kantumruy Pro for ខ្មែរ), the field's label (`SING KHMER`, `KHMER (NIDA)`, `ENGLISH`), the space bar's label, a polite live-region line on a switch ("Keyboard: English") |
+| Indicator | the chip in the field (short name, Kantumruy Pro for ខ្មែរ), the field's label (`SING KHMER`, `KHMER (NIDA)`, `ENGLISH`), the space bar's label, a polite live-region line on a switch ("Keyboard: English"); `data-layout` on `#kbd` too (shown or hidden) |
 | Kept | for this page only, in memory: every visit opens in Sing Khmer (owner bug report 2026-12-02: a Khmer or English layout kept across visits opened the next visit without Khmer suggestions, and on a Mac or PC that read as a broken keyboard). Nothing is stored; `localStorage` `khmerophon.layout`, where earlier versions kept the id, is removed at start (try / catch) |
 | Way back | in Khmer and English the #1 slot says "Khmer suggestions work in Sing Khmer" and the empty suggestion row has a "Switch to Sing Khmer" button (`#to-sing`, one tap from either layout; the field keeps the focus) and, with a hardware keyboard, the shortcut: "or ⌘⇧Space" from English, "or ⌘⇧Space twice" from Khmer |
 | Applies to | the on-screen keys and the real ones, keyboard shown or hidden |
@@ -336,7 +362,7 @@ button.kb-key[data-key][data-kind]` (every page; only the visible layer's page i
 another variant of it) builds again. It paints with `data-layer`, `data-page`, `data-layout`, `data-variant` (`wide`)
 and `lang` on the root, `data-pressed` on lit keys, `data-shift` / `data-level` + `aria-pressed` on Shift and the level
 key ("AltGr, locked"), `data-blank` + `aria-disabled` on a key with nothing on the layer shown, `data-word` on a key
-whose label is a word (ZWNJ, NBSP, Alt: drawn in the UI font, bundled Roboto, smaller), `data-alts` and
+whose label is a word (Alt, Sing Khmer: drawn in the UI font, bundled Roboto, smaller), `data-alts` and
 `aria-haspopup="listbox"` on keys with alternatives, and the
 long-press row as `.kb-popup > .kb-alt[data-selected]` (`role=listbox` / `option`; the chosen one is not announced yet:
 K4b). Keys are not in the tab order and never take the
@@ -349,16 +375,20 @@ it shows ("Q" on shift); a blank key is "blank". The names are English: in a lay
 Khmer; the long-press items likewise. The special keys' glyphs (`dom/glyphs.ts`: shift, shift lock, backspace, enter, globe,
 emoji face) are drawn for this project, no third-party source.
 
-Shrink to fit (2026-12-03, after ZWNJ overflowed its key at 375px in Linux Chromium, a pixel of other text metrics): the
-view measures each label once in em on a canvas (no layout; again when a web font arrives) and sets `--kb-cap-em` on its
-cap; each key is a size container (`container-type: inline-size`), so CSS draws the label at its size or smaller, at
-most `--kb-cap-fit` (0.85) of the key's inner width, never under `--kb-cap-min` (Khmer 15px, DESIGN.md §1; Latin word
-labels no minimum). It holds on any phone width and any platform's metrics: at 375px ZWNJ is drawn at about 10px, ◌ោ
-about 16px; the phone row's ១២៣ key is 1.5 wide (Alt 1) so ១២៣ fits at 15px. Only Shift + ; (◌ោះ), held at the 15px
-minimum, fills its key under 390px: to its border at 360px, past it by about 2px at 320px. The e2e checks every label of
-every page it shows: 10 % of the key to spare (one held at 15px: inside its border), word labels in a bundled font
-(Chrome DevTools `CSS.getPlatformFontsForNode`). Not bundled yet: Kantumruy Pro has no Khmer Symbols (᧠–᧿, the lunar
-page), so those come from the system's Khmer font.
+Shrink to fit (2026-12-03, after ZWNJ overflowed its key at 375px in Linux Chromium): each key is a size container
+(`container-type: inline-size`) and its cap carries the label's width in em (`--kb-cap-em`), so CSS draws the label at
+its size or smaller, at most `--kb-cap-fit` (0.85) of the key's inner width, never under `--kb-cap-min` (Khmer 15px,
+DESIGN.md §1; Latin word labels no minimum). The width comes in two steps: a canvas measure in the cap's own computed
+font (style, weight, family, letter-spacing; no layout), then, before the next frame after a label is first drawn, its
+drawn width over its drawn size (one layout read): what counts, since a platform may draw small text wider than a linear
+measure says (headless Linux Chromium hints glyph advances: ZWNJ at 9px drew 6 % wider, 0.903 of its key). A label more
+than 0.5 % off is fitted again, one more pass at the size that chose; again when the keys change width or a web font
+arrives (`document.fonts`). Tested by making the canvas measure 7 % low: every label still lands at 0.85. At 375px ZWNJ
+is drawn at about 10px, ◌ោ about 16px; the phone row's ១២៣ key is 1.5 wide (Alt 1) so ១២៣ fits at 15px. Only Shift + ;
+(◌ោះ), held at the 15px minimum, fills its key under 390px: to its border at 360px, past it by about 2px at 320px. The
+e2e checks every label of every page it shows against the key's exact inner width: 10 % to spare (one held at 15px:
+inside its border), word labels in a bundled font (Chrome DevTools `CSS.getPlatformFontsForNode`). Since K8b no key
+shows a Khmer Symbol (᧠–᧿, which Kantumruy Pro lacks) and no word sits on a letter-sized key.
 
 A skin is CSS custom properties only, scoped to its id. `keyboard.css` holds the defaults: the `media-lab` skin, made
 of the page's tokens (docs/DESIGN.md).
@@ -371,9 +401,9 @@ of the page's tokens (docs/DESIGN.md).
 | `--kb-mod-bg`, `--kb-mod-fg` | `--color-selected`, `--color-text-secondary` | Shift, Backspace, Enter, Space, layer, globe, emoji |
 | `--kb-active-bg`, `--kb-active-fg`, `--kb-active-border` | accent, on-accent, accent | a lit key (finger, mouse or physical key), the chosen alternative |
 | `--kb-on-bg`, `--kb-on-fg`, `--kb-on-border` | accent tint | Shift and the level key once / locked (locked also changes Shift's glyph, underlines the level key's label), the open panel tab |
-| `--kb-font`, `--kb-font-size`, `--kb-font-weight`, `--kb-label-size`, `--kb-mod-font-size`, `--kb-glyph-size`, `--kb-word-size` | Roboto 16px 400, 12px, 14px, 18px, 12px | type (`--kb-word-size`: a word on a letter-sized key, ZWNJ) |
+| `--kb-font`, `--kb-font-size`, `--kb-font-weight`, `--kb-label-size`, `--kb-mod-font-size`, `--kb-glyph-size`, `--kb-word-size` | Roboto 16px 400, 12px, 14px, 18px, 12px | type (`--kb-word-size`: a word on a letter-sized key; none since K8b) |
 | `--kb-font-km`, `--kb-font-size-km`, `--kb-label-size-km` | Kantumruy Pro, 18px, 15px | a Khmer layout (`.kb[lang="km"]`): keys, then space / layer labels (never under 15px) |
-| `--kb-cap-fit`, `--kb-cap-min` | 0.85, 0px (Khmer: `--kb-label-size-km`, word labels 0px) | shrink to fit: a label takes at most 0.85 of its key's inner width, never under the minimum (below) |
+| `--kb-cap-fit`, `--kb-cap-min` | 0.85, 0px (Khmer: `--kb-label-size-km`, word labels 0px) | shrink to fit: a label takes at most 0.85 of its key's inner width, never under the minimum (shrink to fit, above) |
 | `--kb-popup-bg`, `--kb-popup-border`, `--kb-popup-shadow` | `--color-surface-raised`, `--color-border-strong`, `--shadow-overlay` | the long-press row |
 | `--kb-hint` | `--color-text-muted` | the dot on a key with alternatives |
 | `--kb-media-min-height`, `--kb-emoji-size`, `--kb-emoji-cell`, `--kb-emoji-font` | 256px, 26px, the key height, the system emoji fonts | the media panel (§8) |
@@ -409,9 +439,9 @@ of the page's tokens (docs/DESIGN.md).
 | Kept | `localStorage` `khmerophon.keyboard` = `shown` or `hidden`; the layout only for the page (§3.4) |
 | Default | shown on a touch-only device (`pointer: coarse` and `hover: none`): it stands in for the phone's keyboard and behaves like a phone keyboard (a key at a time, no autocorrect). Hidden with a mouse or trackpad: the real keyboard is faster and the room goes to the suggestions. Layout: Sing Khmer |
 | Phones | while shown the field has `inputmode="none"`, so the phone's own keyboard stays down; hiding it gives the field back `inputmode="text"` |
-| Real keys | pressed in the field, they light their on-screen key; Shift and Caps Lock show the shift layer; in Khmer they type NiDA (§3.3), and AltGr / Option held shows its third level (with Shift the fourth) |
+| Real keys | pressed in the field, they light their on-screen key; Shift and Caps Lock show the shift layer; in Khmer they type NiDA (§3.3), and AltGr / Option held shows its third level (with Shift too) |
 | Shortcut keys | Mac (⌘ ⌥, Return, Delete) or Windows & Linux (Ctrl Alt, Enter, Backspace): detected from `navigator.userAgentData.platform`, then `navigator.platform`, then the user agent. The help can show the other platform's keys to compare (a view only: nothing saved, the shortcuts stay this device's). Alt / Option + ← → choose a suggestion (the chosen chip gets an accent ring and is read out as "2 of 6: …"; Enter or a mark inserts it; a new list, a stale one or an insert drops the choice, and a choice the model can no longer give falls back to the #1), taken while the suggestion row shows chips (fresh or not: on Windows Alt + ← is Back), so word-by-word moves (Mac) and Back / Forward keep working when there is no row; they replaced Alt+1…5 (owner, 2026-12-02) so Option / AltGr + 1…5 type NiDA's third level in Khmer. The help lists the layout switch, the Khmer third level (⌥ / AltGr) and Alt / Option + 1…5 (nothing in Sing Khmer) |
-| Alt / Option + 1…5 | Sing Khmer: type nothing (owner decision K7, 2026-12-02: "Type nothing"), so what a Mac gives there (¡ ™ £ ¢ ∞ on the US layout; on other layouts other characters, some of them ordinary: # on a UK Mac's Option + 3, [ on a German Mac's Option + 5, which Sing Khmer now refuses too) never reaches the text or the model. Matched by the physical key (`e.code` Digit1…Digit5), Alt / Option held, with or without Shift, never with Ctrl, ⌘ or (off a Mac) AltGr, where a system layout's third level types as usual. Khmer (NiDA): NiDA's third level, ZWNJ @ ៑ $ € (§3.3). English: what the system gives (a Mac's £ on Option + 3 is English text; it goes straight into the text, no model involved) |
+| Alt / Option + 1…5 | Sing Khmer: type nothing (owner decision K7, 2026-12-02: "Type nothing"), so what a Mac gives there (¡ ™ £ ¢ ∞ on the US layout; on other layouts other characters, some of them ordinary: # on a UK Mac's Option + 3, [ on a German Mac's Option + 5, which Sing Khmer now refuses too) never reaches the text or the model. Matched by the physical key (`e.code` Digit1…Digit5), Alt / Option held, with or without Shift, never with Ctrl, ⌘ or (off a Mac) AltGr, where a system layout's third level types as usual. Khmer (NiDA): NiDA's third level, nothing (was ZWNJ, K8b) @ ៑ $ € (§3.3). English: what the system gives (a Mac's £ on Option + 3 is English text; it goes straight into the text, no model involved) |
 | Option + ← → on a Mac in Sing Khmer | choose a suggestion while the row shows chips, which is almost always while the field has text (the "keep as typed" chip is there), so they no longer move the caret word by word then; Option + Shift + ← → still select word by word |
 
 In Sing Khmer the keys' actions go to `TypingView.keyText / keyBackspace / keyEnter`: the same rules as the real key
@@ -437,6 +467,7 @@ built from data with `innerHTML` (key labels, emoji and names go in through `tex
 | K4 extras ✓ (2026-12-02) | long-press alternatives (`alts`, the row), symbol pages (`pages`, `kind: layer`, `to`), NiDA's extra levels on long presses; emoji panel in the media frame (§8) | e2e `symbols + long press`, `emoji panel` |
 | K4b later | row `height` (a shorter number row), a number row option, skin tones and search in the emoji panel, Khmer / English word suggestions (a licensed list first), a screen-reader path to the alternatives | owner decisions in the K3 + K4 report |
 | K8 full NiDA ✓ (2026-12-03) | the four levels on screen (level key, `from: physical`, blank keys), the wide grid (`wide`), ខ្មែរ's own pages (numbers, lunar, Latin), dotted circles, Unicode names, Right Alt as AltGr | `node web/scripts/keyboard-coverage.mjs` 140 / 140 on phone, wide and physical; e2e `ខ្មែរ levels + pages (phone)`, `ខ្មែរ wide grid (Windows)` |
+| K8b cleanup ✓ (2026-12-03, owner) | the lunar date symbols out (page, fourth level); ZWSP / ZWNJ / ZWJ / NBSP keys blank, Space a space on every level; the 13 common independent vowels first on the phone's Alt level, in NiDA's empty AltGr keys on the wide grid and real keys | coverage 108 / 108 on phone, wide and physical, no invisible character; e2e `ខ្មែរ levels + pages (phone)`, `ខ្មែរ wide grid (Windows)`, `layout keys (Mac)` |
 | K5 Android | a new Android keyboard (own code, §3.5) reading the same JSON files; golden test on both sides | the app draws from the shared files |
 | K6 polish | key preview bubble on touch, per-key hit areas wider than the drawn key, a sticky keyboard at the bottom on phones | measured: per-key handler time not worse (`node web/scripts/bench-typing.mjs`) |
 
