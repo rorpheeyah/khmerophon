@@ -223,8 +223,13 @@ status bar, `height: 100dvh`, main scrolls inside.
   end and wraps; never fixed over the on-screen keyboard.
   As built: `#model-status` (a long error is cut at 40% of the bar from 768px; its `title` has it all; on phones the
   cell takes what it needs, so "Model ready in 571 ms" stays on one line), `#offline-status`
-  (badge: `circle-check` Works offline, `wifi-off` Offline copy failed, `refresh-cw` New version ready; the cell
-  is hidden while the badge is), the glance in the free space between offline and privacy: `#panel-glance` (the
+  (badge: `circle-check` Works offline, `wifi-off` Offline copy failed; the cell is hidden while the badge and the
+  button are), and in its place when a new version waits `#offline-update`, the badge as a button: `refresh-cw`
+  "New version ready · **Update**" (accent text on the accent tint, "Update" underlined, 24px tall, 44px on touch;
+  name "New version ready Update", `title` "Reload the page with the new version"; same action as the top bar's
+  Update; a playground with nothing typed applies the version on its own, so the button shows while there is text,
+  another tab of the site is open, another view is shown, or this tab already took that version on its own once),
+  the glance in the free space between offline and privacy: `#panel-glance` (the
   settings, "5 beams · 6-word chunks · top-5 after 200 ms") then `#latency-glance` ("p50 #1 20.6 ms · top-5
   142.8 ms", once there are samples), two items, each shown whole or not at all, never cut, the latency first to go,
   so typing never takes the settings away (the inspector's "In use" line says the same; gone under 1024px),

@@ -446,7 +446,7 @@ kbd {
 .sb-item > span { min-width: 0; }
 .statusbar :focus-visible { outline-offset: calc(var(--focus-offset) * -1); }
 .sb-cell:first-child { max-width: 40%; overflow: hidden; } /* a long model error is cut; its title has it all */
-.sb-offline:has(#offline-status[hidden]) { display: none; }
+.sb-offline:has(#offline-status[hidden]):has(#offline-update[hidden]) { display: none; }
 /* The settings glance takes the free space and shows whole or not at all, never cut: its cell is a one-line
    wrapping box whose first item is zero-wide, so a glance wider than the free space wraps to a second line,
    which is clipped. Its divider is on the glance itself, so it goes with it. */
@@ -535,6 +535,22 @@ kbd {
 .pill .icon { width: var(--icon-xs); height: var(--icon-xs); }
 .pill.ok { background: var(--tint-success); border-color: var(--tint-success-border); color: var(--color-success); }
 .pill.bad { background: var(--tint-danger); border-color: var(--tint-danger-border); color: var(--color-danger); }
+/* the badge as a button: "New version ready · Update" in the status bar (accent text on the accent tint) */
+.pill-action {
+  appearance: none;
+  margin: 0;
+  min-height: max(var(--badge-height) + 4px, var(--target-min));
+  background: var(--tint-accent);
+  border-color: var(--tint-accent-border);
+  color: var(--color-accent);
+  font-family: var(--font-ui);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+.pill-action:hover { border-color: var(--color-accent); }
+.pill-action .pill-cta { text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---- workspace: text, suggestions, input ------------------------------------------------------------------- */
 .work-col { min-width: 0; }

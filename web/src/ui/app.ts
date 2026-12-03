@@ -100,20 +100,26 @@ export function startApp(): { engine: EngineClient; leavePlayground: () => void 
   };
 
   const pill = $('offline-status');
-  const update = $<HTMLButtonElement>('update');
-  update.addEventListener('click', () => offline?.update());
+  // a new version: the status bar's badge becomes a button ("New version ready · Update"), and the top bar's Update
+  const updates = [$<HTMLButtonElement>('update'), $<HTMLButtonElement>('offline-update')];
+  for (const b of updates) b.addEventListener('click', () => offline?.update());
   const onOffline = (s: OfflineState): void => {
     panel.offline(s);
     document.body.dataset['offline'] = s.kind;
-    pill.hidden = s.kind === 'unsupported';
+    pill.hidden = s.kind === 'unsupported' || s.kind === 'update';
     pill.className = s.kind === 'ready' ? 'pill ok' : s.kind === 'error' ? 'pill bad' : 'pill';
     const text = s.kind === 'ready' ? 'Works offline' : s.kind === 'installing' ? 'Saving for offline…'
-      : s.kind === 'update' ? 'New version ready' : s.kind === 'error' ? 'Offline copy failed' : '';
-    const icon: IconName | null = s.kind === 'ready' ? 'circle-check' : s.kind === 'error' ? 'wifi-off'
-      : s.kind === 'update' ? 'refresh-cw' : null;
+      : s.kind === 'error' ? 'Offline copy failed' : '';
+    const icon: IconName | null = s.kind === 'ready' ? 'circle-check' : s.kind === 'error' ? 'wifi-off' : null;
     pill.replaceChildren(...(icon ? [iconNode(icon)] : []), text); // icon + word, never colour alone
-    update.hidden = s.kind !== 'update';
+    for (const b of updates) b.hidden = s.kind !== 'update';
   };
+  /** Nothing typed: the Sing field, the Khmer text and any commit still being worked on are empty (offline.ts
+   *  applies a new version on its own only then). Reads the state, keeps nothing. */
+  const sing = $<HTMLTextAreaElement>('sing');
+  const typedNothing = (): boolean => sing.value === '' && composer.committed === '' && composer.buffer === ''
+    && composer.pending.length === 0;
+  const startOfflineCopy = (): void => { offline ??= startOffline(onOffline, typedNothing); };
 
   if (matchMedia('(pointer: fine)').matches) $('sing').focus();
   view.render();
@@ -149,9 +155,10 @@ export function startApp(): { engine: EngineClient; leavePlayground: () => void 
     lastKind = kind;
   });
 
-  engine.load(panel.settings).catch(() => { /* shown by the subscription */ }).finally(() => {
-    offline = startOffline(onOffline);
-  });
+  // A returning visitor's page comes from the offline copy: look for a new version now, before the model has loaded
+  // (an update then reloads before anything is typed). A first visit starts it after the model (offline.ts).
+  if (fromCache) startOfflineCopy();
+  engine.load(panel.settings).catch(() => { /* shown by the subscription */ }).finally(startOfflineCopy);
   // another view: keys held on the on-screen keyboard are let go, nothing typed into the hidden playground
   return { engine, leavePlayground: () => view.keyboard.release() };
 }
