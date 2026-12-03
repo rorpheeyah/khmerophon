@@ -9,8 +9,8 @@
  * the space goes to the suggestions.
  *
  * Layouts (docs/KEYBOARD.md §3.4): Sing Khmer, Khmer (NiDA), English, switched by the globe key (a long press: the
- * list) or ⌘⇧Space / Ctrl+Shift+Space; the field's label names the one in use (no chip in the field: owner,
- * 2026-12-03). The host carries it too (data-layout), the keyboard shown or not. Every visit opens in Sing Khmer: the choice
+ * list), the layout chip in the field, or ⌘⇧Space / Ctrl+Shift+Space. The host carries the layout too (data-layout),
+ * the keyboard shown or not. Every visit opens in Sing Khmer: the choice
  * lasts for this page only, in memory (a stored Khmer or English made the next visit look like a keyboard without
  * suggestions; the old khmerophon.layout key is removed at start). The layout applies to the real keys too, shown or
  * hidden: in Khmer they type NiDA on any system keyboard. Where keys go is the page's choice (KeyRouting): Sing Khmer
@@ -27,7 +27,7 @@ import { KeyboardView, mirrorPhysicalKeys, typePhysicalKeys } from '../keyboard/
 import { getLayout, isLayoutId, layoutNames, nextLayout, type LayoutId } from '../keyboard/layouts';
 import type { MediaPanel } from '../keyboard/media';
 import { ariaShortcut, isShortcutKey, shortcutText } from '../keyboard/platform';
-import { KEYBOARD_SHORTCUT, keys } from './shortcuts';
+import { KEYBOARD_SHORTCUT, keys, LAYOUT_SHORTCUT } from './shortcuts';
 import { refreshTooltip, tooltip } from './tooltip';
 
 const KEY = 'khmerophon.keyboard';
@@ -91,6 +91,7 @@ export class OnScreenKeyboard {
   private mediaLoading: Promise<MediaPanel> | null = null;
   private shownNow = false;
   private layoutId: LayoutId;
+  private readonly chip: HTMLButtonElement;
   private readonly said: HTMLElement;
 
   constructor(el: OnScreenElements, routing: KeyRouting) {
@@ -113,11 +114,20 @@ export class OnScreenKeyboard {
     tooltip(toggle, () => this.tip());
     keys.watch((p) => toggle.setAttribute('aria-keyshortcuts', ariaShortcut(KEYBOARD_SHORTCUT, p)));
 
-    // a switch of layout is said aloud (the field's label shows it)
+    // the layout indicator: the active layout's short name in the field, a click switches to the next one
+    this.chip = document.createElement('button');
+    this.chip.type = 'button';
+    this.chip.id = 'kbd-layout';
+    this.chip.className = 'field-btn kbd-layout';
+    this.chip.addEventListener('mousedown', (e) => e.preventDefault());
+    this.chip.addEventListener('click', () => this.next());
+    tooltip(this.chip, () => this.chipTip());
+    keys.watch((p) => this.chip.setAttribute('aria-keyshortcuts', ariaShortcut(LAYOUT_SHORTCUT, p)));
+    toggle.before(this.chip);
     this.said = document.createElement('span');
     this.said.className = 'sr-only';
     this.said.setAttribute('aria-live', 'polite');
-    toggle.after(this.said);
+    this.chip.after(this.said);
 
     document.addEventListener('keydown', (e) => {
       if (e.defaultPrevented || e.isComposing || e.altKey || !keys.isMod(e)) return;
@@ -192,6 +202,12 @@ export class OnScreenKeyboard {
 
   private applyLayout(announce: boolean): void {
     const l = this.core.layout;
+    const next = getLayoutName(nextLayout(this.layoutId));
+    this.chip.textContent = l.short;
+    this.chip.lang = l.lang === 'km-Latn' ? 'en' : l.lang;
+    this.chip.dataset['layout'] = l.id;
+    this.chip.setAttribute('aria-label', `Keyboard layout: ${l.name}. Switch to ${next}`);
+    refreshTooltip(this.chip, this.chipTip());
     this.el.host.dataset['layout'] = l.id;
     this.routing.layoutChanged(l);
     if (announce) this.said.textContent = `Keyboard: ${l.name}`;
@@ -201,6 +217,9 @@ export class OnScreenKeyboard {
     return `${this.shownNow ? 'Hide' : 'Show'} the on-screen keyboard (${shortcutText(KEYBOARD_SHORTCUT, keys.platform)})`;
   }
 
+  private chipTip(): string {
+    return `Keyboard: ${this.core.layout.name}. Next: ${getLayoutName(nextLayout(this.layoutId))} (${shortcutText(LAYOUT_SHORTCUT, keys.platform)})`;
+  }
 
   private set(shown: boolean, remember: boolean, focus: boolean): void {
     const { host, toggle, field } = this.el;
@@ -280,4 +299,8 @@ export class OnScreenKeyboard {
     delete this.view.root.dataset['panel'];
     this.media = null;
   }
+}
+
+function getLayoutName(id: LayoutId): string {
+  return layoutNames().find((l) => l.id === id)?.name ?? id;
 }

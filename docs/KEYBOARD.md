@@ -9,8 +9,8 @@ more improvement. It missing a lot of characters. It can be isolate from English
 four NiDA levels on screen (a level key like Google's "Ctrl + Alt"), a wide grid with the number row, its own Khmer
 pages (digits and punctuation, the lunar dates, Latin symbols) and a coverage test (§3.2). Later the same day (K8b,
 owner): "This Khmer symbols are rarely use or never": the lunar date symbols are left out (their page and NiDA's fourth
-level), the keys of invisible characters (ZWSP, ZWNJ, ZWJ, NBSP) are blank, and the layout chip left the text field
-(§3.2, §3.4). Code: `web/src/keyboard/`.
+level), and the keys of invisible characters (ZWSP, ZWNJ, ZWJ, NBSP) are blank (§3.2). (The layout chip left the
+text field for a moment and came back, owner, the same day.) Code: `web/src/keyboard/`.
 
 ## 1. The split
 
@@ -312,9 +312,9 @@ Khmer, owner decision K7, §5).
 
 | | |
 |---|---|
-| Switch | the globe key (next layout; a long press lists them all, the one in use chosen) or ⌘⇧Space (Mac) / Ctrl+Shift+Space (Windows, Linux). Not ⌃Space, ⌃⌥Space, Win+Space, Ctrl+Shift alone or Alt+Shift: those are the systems' own input-source switches and stay theirs |
+| Switch | the globe key (next layout; a long press lists them all, the one in use chosen), the layout chip in the field, or ⌘⇧Space (Mac) / Ctrl+Shift+Space (Windows, Linux). Not ⌃Space, ⌃⌥Space, Win+Space, Ctrl+Shift alone or Alt+Shift: those are the systems' own input-source switches and stay theirs |
 | Order | Sing Khmer → Khmer (NiDA) → English → Sing Khmer (`layouts/index.ts`) |
-| Indicator | the field's label (`SING KHMER`, `KHMER (NIDA)`, `ENGLISH`), the space bar's label, a polite live-region line on a switch ("Keyboard: English"), `data-layout` on `#kbd` (shown or hidden). No chip in the field since K8b (owner, 2026-12-03); the #collect form keeps its own |
+| Indicator | the chip in the field (short name, Kantumruy Pro for ខ្មែរ), the field's label (`SING KHMER`, `KHMER (NIDA)`, `ENGLISH`), the space bar's label, a polite live-region line on a switch ("Keyboard: English"); `data-layout` on `#kbd` too (shown or hidden) |
 | Kept | for this page only, in memory: every visit opens in Sing Khmer (owner bug report 2026-12-02: a Khmer or English layout kept across visits opened the next visit without Khmer suggestions, and on a Mac or PC that read as a broken keyboard). Nothing is stored; `localStorage` `khmerophon.layout`, where earlier versions kept the id, is removed at start (try / catch) |
 | Way back | in Khmer and English the #1 slot says "Khmer suggestions work in Sing Khmer" and the empty suggestion row has a "Switch to Sing Khmer" button (`#to-sing`, one tap from either layout; the field keeps the focus) and, with a hardware keyboard, the shortcut: "or ⌘⇧Space" from English, "or ⌘⇧Space twice" from Khmer |
 | Applies to | the on-screen keys and the real ones, keyboard shown or hidden |
@@ -435,7 +435,7 @@ of the page's tokens (docs/DESIGN.md).
 | | |
 |---|---|
 | Toggle | the keyboard button inside the field (`#kbd-toggle`, `aria-pressed`, tooltip with its shortcut), or ⌘K / Ctrl+K |
-| Layout | the globe key, or ⌘⇧Space / Ctrl+Shift+Space (§3.4); the field's label names it (no chip in the field since K8b) |
+| Layout | the chip before it (`#kbd-layout`), the globe key, or ⌘⇧Space / Ctrl+Shift+Space (§3.4) |
 | Kept | `localStorage` `khmerophon.keyboard` = `shown` or `hidden`; the layout only for the page (§3.4) |
 | Default | shown on a touch-only device (`pointer: coarse` and `hover: none`): it stands in for the phone's keyboard and behaves like a phone keyboard (a key at a time, no autocorrect). Hidden with a mouse or trackpad: the real keyboard is faster and the room goes to the suggestions. Layout: Sing Khmer |
 | Phones | while shown the field has `inputmode="none"`, so the phone's own keyboard stays down; hiding it gives the field back `inputmode="text"` |
@@ -467,7 +467,7 @@ built from data with `innerHTML` (key labels, emoji and names go in through `tex
 | K4 extras ✓ (2026-12-02) | long-press alternatives (`alts`, the row), symbol pages (`pages`, `kind: layer`, `to`), NiDA's extra levels on long presses; emoji panel in the media frame (§8) | e2e `symbols + long press`, `emoji panel` |
 | K4b later | row `height` (a shorter number row), a number row option, skin tones and search in the emoji panel, Khmer / English word suggestions (a licensed list first), a screen-reader path to the alternatives | owner decisions in the K3 + K4 report |
 | K8 full NiDA ✓ (2026-12-03) | the four levels on screen (level key, `from: physical`, blank keys), the wide grid (`wide`), ខ្មែរ's own pages (numbers, lunar, Latin), dotted circles, Unicode names, Right Alt as AltGr | `node web/scripts/keyboard-coverage.mjs` 140 / 140 on phone, wide and physical; e2e `ខ្មែរ levels + pages (phone)`, `ខ្មែរ wide grid (Windows)` |
-| K8b cleanup ✓ (2026-12-03, owner) | no layout chip in the field; the lunar date symbols out (page, fourth level); ZWSP / ZWNJ / ZWJ / NBSP keys blank, Space a space on every level; the 13 common independent vowels first on the phone's Alt level, in NiDA's empty AltGr keys on the wide grid and real keys | coverage 108 / 108 on phone, wide and physical, no invisible character; e2e `layouts`, `ខ្មែរ levels + pages (phone)`, `ខ្មែរ wide grid (Windows)`, `layout keys (Mac)` |
+| K8b cleanup ✓ (2026-12-03, owner) | the lunar date symbols out (page, fourth level); ZWSP / ZWNJ / ZWJ / NBSP keys blank, Space a space on every level; the 13 common independent vowels first on the phone's Alt level, in NiDA's empty AltGr keys on the wide grid and real keys | coverage 108 / 108 on phone, wide and physical, no invisible character; e2e `ខ្មែរ levels + pages (phone)`, `ខ្មែរ wide grid (Windows)`, `layout keys (Mac)` |
 | K5 Android | a new Android keyboard (own code, §3.5) reading the same JSON files; golden test on both sides | the app draws from the shared files |
 | K6 polish | key preview bubble on touch, per-key hit areas wider than the drawn key, a sticky keyboard at the bottom on phones | measured: per-key handler time not worse (`node web/scripts/bench-typing.mjs`) |
 

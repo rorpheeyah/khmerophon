@@ -21,8 +21,7 @@
  *   keyboard tap    phone: the on-screen keyboard is shown by default (inputmode none); tapping its keys types like
  *                   real keys (#1, a mark, backspace into the text, caret kept, focus stays, Shift once)
  *   keyboard toggle the button hides / shows it, the choice survives a reload
- *   layouts         phone: the globe key switches Sing Khmer -> Khmer (NiDA) -> English (label, no chip in the field
- *                   (owner), nothing stored);
+ *   layouts         phone: the globe key switches Sing Khmer -> Khmer (NiDA) -> English (chip, label, nothing stored);
  *                   the Latin still typed goes in as its #1; Khmer rows fit a 375 px phone (measured at 375 px, the
  *                   other steps run at 390: 11 keys >= 24 px wide, 44 px tall, Kantumruy Pro >= 15 px); Khmer and
  *                   English taps type straight into the text, no model; there the suggestion box says Khmer
@@ -312,8 +311,8 @@ async function main() {
   }));
   /** The layout in use, as the page shows it. */
   const layoutState = (p) => p.evaluate(() => ({
-    id: document.getElementById('kbd').dataset.layout ?? null, keys: document.querySelector('#kbd .kb-page') ? document.getElementById('kbd').dataset.layout : null,
-    chip: document.getElementById('kbd-layout')?.textContent ?? null, // the layout chip, gone from the field (owner)
+    id: document.getElementById('kbd-layout')?.dataset.layout ?? null, keys: document.getElementById('kbd').dataset.layout ?? null,
+    chip: document.getElementById('kbd-layout')?.textContent ?? null,
     label: document.querySelector('label[for="sing"]')?.textContent ?? null, stored: localStorage.getItem('khmerophon.layout'),
     space: document.querySelector('#kbd .kb-page:not([hidden]) .kb-key[data-space] .kb-cap')?.textContent ?? null,
   }));
@@ -607,13 +606,13 @@ async function main() {
     await check('layouts', async () => {
       await clearText(page);
       let l = await layoutState(page);
-      if (l.id !== 'sing-qwerty' || l.chip !== null || l.stored !== null || l.space !== 'Sing Khmer') fail(`start: ${JSON.stringify(l)}`);
+      if (l.id !== 'sing-qwerty' || l.chip !== 'Sing' || l.stored !== null || l.space !== 'Sing Khmer') fail(`start: ${JSON.stringify(l)}`);
       // Sing Khmer typed, then the globe: the Latin goes in as its #1 (like Enter), the field is empty again
       for (const ch of 'nh tv psar') await tapKey(page, keyId(ch));
       await waitBest('nh tv psar');
       await tapKey(page, 'layout');
       l = await layoutState(page);
-      if (l.id !== 'khmer-nida' || l.keys !== l.id || l.chip !== null || l.label !== 'Khmer (NiDA)' || l.stored !== null || l.space !== 'ខ្មែរ') {
+      if (l.id !== 'khmer-nida' || l.keys !== l.id || l.chip !== 'ខ្មែរ' || l.label !== 'Khmer (NiDA)' || l.stored !== null || l.space !== 'ខ្មែរ') {
         fail(`globe -> ${JSON.stringify(l)}`);
       }
       await page.waitForFunction((t) => document.getElementById('result').dataset.text === t, KHMER, { timeout: 10_000 })
@@ -665,13 +664,13 @@ async function main() {
       // English: straight into the text as well; its marks are only marks
       await tapKey(page, 'layout');
       l = await layoutState(page);
-      if (l.id !== 'english-qwerty' || l.chip !== null || l.label !== 'English') fail(`globe -> ${JSON.stringify(l)}`);
+      if (l.id !== 'english-qwerty' || l.chip !== 'EN' || l.label !== 'English') fail(`globe -> ${JSON.stringify(l)}`);
       for (const id of ['space', 'shift', 'h', 'i', 'period']) await tapKey(page, id);
       if ((await resultText()) !== 'ខ្ញុំ Hi.') fail(`English taps: "${await resultText()}"`);
       h = await toSingState(page);
       if (h.best !== NO_MODEL || !h.hint || h.button !== 'Switch to Sing Khmer') fail(`the hint in English: ${JSON.stringify(h)}`);
       await shot('phone-english-light', '.input-block');
-      // one tap back to Sing Khmer (the globe goes round the layouts), the field keeps the focus
+      // one tap back to Sing Khmer (the globe and the chip go round the layouts), the field keeps the focus
       await page.locator('#to-sing').tap();
       l = await layoutState(page);
       const back = { ...l, focus: await page.evaluate(() => document.activeElement?.id ?? null), button: await page.locator('#to-sing').count() };
@@ -688,7 +687,7 @@ async function main() {
       await page.reload({ waitUntil: 'load' });
       await waitReady();
       l = await layoutState(page);
-      if (l.id !== 'sing-qwerty' || l.chip !== null || l.label !== 'Sing Khmer' || l.stored !== null) fail(`a stored English layout after a reload: ${JSON.stringify(l)}`);
+      if (l.id !== 'sing-qwerty' || l.chip !== 'Sing' || l.label !== 'Sing Khmer' || l.stored !== null) fail(`a stored English layout after a reload: ${JSON.stringify(l)}`);
       for (const ch of 'nh tv psar') await tapKey(page, keyId(ch));
       const r = await waitTop5('nh tv psar');
       if (r.best !== KHMER || r.items[0] !== KHMER || r.items.length < 2) fail(`after a reload, nh tv psar: ${JSON.stringify(r)}`);
@@ -850,9 +849,7 @@ async function main() {
         return await khmerPhone();
       } finally { // a failure must not leave the next checks in ខ្មែរ or at 375 px
         await page.setViewportSize({ width: 390, height: 844 });
-        for (let i = 0; i < 3 && (await layoutState(page)).id !== 'sing-qwerty'; i++) {
-          await page.locator('#kbd .kb-page:not([hidden]) .kb-key[data-kind="layout-switch"]').tap();
-        }
+        for (let i = 0; i < 3 && (await layoutState(page)).id !== 'sing-qwerty'; i++) await page.locator('#kbd-layout').tap();
         if ((await kbState(page)).layer !== 'base') await page.reload({ waitUntil: 'load' }).then(waitReady);
         await clearText(page);
       }
@@ -1016,7 +1013,7 @@ async function main() {
       await pcSing.focus();
       await pc.keyboard.press('Control+Shift+Space');
       let l = await layoutState(pc);
-      if (l.id !== 'khmer-nida' || l.stored !== null || l.chip !== null) fail(`Ctrl+Shift+Space: ${JSON.stringify(l)}`);
+      if (l.id !== 'khmer-nida' || l.stored !== null || l.chip !== 'ខ្មែរ') fail(`Ctrl+Shift+Space: ${JSON.stringify(l)}`);
       const pcHint = await toSingState(pc);
       if (pcHint.best !== NO_MODEL || pcHint.button !== 'Switch to Sing Khmer' || pcHint.keys !== 'or Ctrl+Shift+Space twice') {
         fail(`the hint in Khmer (Windows): ${JSON.stringify(pcHint)}`);
@@ -1034,6 +1031,10 @@ async function main() {
       if (!st.lit.includes('x')) fail(`held X lights ${JSON.stringify(st.lit)}`);
       await pcSing.press('Backspace');
       if ((await pc.locator('#result').evaluate((e) => e.dataset.text)) !== 'កញាឯក') fail('Backspace in Khmer');
+      await pc.locator('#kbd-layout').hover();
+      await pc.waitForTimeout(700);
+      const tip = await pc.locator('#tooltip').textContent().catch(() => '');
+      if (!tip.includes('Khmer (NiDA)') || !tip.includes('Ctrl+Shift+Space')) fail(`chip tooltip: "${tip}"`);
       await pc.locator('#help-open').click();
       const t = await helpText(pc);
       // innerText has each cap's screen-reader name too ("Ctrl Control + Shift + Space")
@@ -1097,7 +1098,7 @@ async function main() {
       const k7 = { alt: await altDigit({ altKey: true }), altGr: await altDigit({ altKey: true, ctrlKey: true }) };
       if (!k7.alt || k7.altGr) fail(`Alt+1 / AltGr+1 in Sing Khmer: ${JSON.stringify(k7)}`);
       await clearText(pc);
-      return { text, picked, typo };
+      return { text, tip, picked, typo };
     });
 
     await check('ខ្មែរ wide grid (Windows)', async () => {
@@ -1267,7 +1268,7 @@ async function main() {
         await mac.screenshot({ path: join(args.shots, `desktop-hint-khmer-${scheme}.png`) });
       }
       await mac.emulateMedia({ colorScheme: 'light' });
-      if (await mac.locator('#kbd-layout').count()) fail('a layout chip in the field');
+      if ((await mac.locator('#kbd-layout').getAttribute('aria-keyshortcuts')) !== 'Meta+Shift+Space') fail('chip aria-keyshortcuts');
       await mac.keyboard.press('Alt+KeyO'); // Option: the third level, ឱ
       await mac.keyboard.press('Alt+KeyD'); // no third level on D: nothing typed (not the Mac's "∂")
       await mac.keyboard.press('Alt+KeyY'); // ឥ (owner 2026-12-03)
@@ -1492,7 +1493,7 @@ async function main() {
         const main = document.getElementById('main');
         const kb = document.getElementById('kbd');
         const before = kb?.hidden ?? null;
-        const layout = () => document.getElementById('kbd')?.dataset.layout ?? null;
+        const layout = () => document.getElementById('kbd-layout')?.dataset.layout ?? null;
         const layoutBefore = layout();
         main?.focus();
         for (const init of [{ key: '?', code: 'Slash', shiftKey: true }, { key: '/', code: 'Slash', metaKey: true },

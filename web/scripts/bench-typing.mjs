@@ -13,8 +13,8 @@
  *   to frame   keydown to the end of the next frame (rAF, then a task after it: style, layout and paint done)
  * and, from the app hook, the model's #1 and top-5 times through the worker (engine side, not UI).
  * When the page has an on-screen keyboard (#kbd-toggle), the list is typed again with it shown, after a reload
- * (a fresh engine cache, so both passes time the model the same way). When it has layouts (#kbd[data-layout], or the
- * layout chip #kbd-layout of a build from before 2026-12-03), the same
+ * (a fresh engine cache, so both passes time the model the same way). When it has layouts (the layout chip #kbd-layout,
+ * or #kbd[data-layout] and the globe key on a build without the chip), the same
  * keys are typed again in Khmer (NiDA from the US keys) and English, keyboard shown: straight into the text, no model
  * (a 250 ms pause stands in for the top-5 wait).
  *
@@ -94,7 +94,7 @@ async function main() {
     await page.goto(siteUrl, { waitUntil: 'load' });
     const hasKeyboard = (await page.locator('#kbd-toggle').count()) > 0;
     const hasLayouts = (await page.locator('#kbd-layout, #kbd[data-layout]').count()) > 0;
-    // the layout in use and the switch: the layout chip in the field (builds before 2026-12-03), else the globe key
+    // the layout in use and the switch: the layout chip in the field, else (a build without it) the globe key
     const chip = async () => (await page.locator('#kbd-layout').count()) > 0;
     const layoutNow = async () => page.locator(await chip() ? '#kbd-layout' : '#kbd').getAttribute('data-layout');
     const nextLayout = async () => page.locator(await chip() ? '#kbd-layout'
