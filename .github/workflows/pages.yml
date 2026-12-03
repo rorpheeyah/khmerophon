@@ -167,6 +167,11 @@ jobs:
             || err "index.html does not load its module script from ${KHMEROPHON_BASE}assets/"
           grep -qE "<link rel=\"stylesheet\"[^>]* href=\"${KHMEROPHON_BASE}assets/[^\"]+\.css\"" index.html \
             || err "index.html does not load its stylesheet from ${KHMEROPHON_BASE}assets/"
+          # home.html is the landing page: same rules as the app page (its own module script and stylesheet)
+          grep -qE "<script type=\"module\"[^>]* src=\"${KHMEROPHON_BASE}assets/[^\"]+\.js\"" home.html \
+            || err "home.html does not load its module script from ${KHMEROPHON_BASE}assets/"
+          grep -qE "<link rel=\"stylesheet\"[^>]* href=\"${KHMEROPHON_BASE}assets/[^\"]+\.css\"" home.html \
+            || err "home.html does not load its stylesheet from ${KHMEROPHON_BASE}assets/"
           grep -qF "location.replace('./' + location.search + '#parity')" parity.html \
             || err "parity.html does not redirect to ./#parity"
           grep -qF 'http-equiv="refresh" content="0; url=./#parity"' parity.html \
@@ -175,7 +180,7 @@ jobs:
             err "parity.html loads app code (it is a redirect page)"
           fi
           for page in *.html; do
-            case "$page" in index.html|parity.html) ;; *) err "$page: a new page, add it to this check" ;; esac
+            case "$page" in index.html|parity.html|home.html) ;; *) err "$page: a new page, add it to this check" ;; esac
           done
           {
             echo "## web/dist (base \`$KHMEROPHON_BASE\`, $(du -sh . | cut -f1))"

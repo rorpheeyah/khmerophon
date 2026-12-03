@@ -2,9 +2,9 @@
 
 Plan only. Written 2026-12-01 for the owner's item #8: our own model with more enhancements, published on Hugging Face as an independent model or tool, and a map of which credit must stay where.
 
-- Nothing here changes v1. **Hard rule 4 (no retraining) stands** until the owner decides, after the decision point in `docs/PLAN.md` (decision 2 below).
+- Nothing here changes v1. **Update 2026-12-03:** the owner decided to start v2 now (decisions 1-5 in `docs/PLAN.md`); hard rule 4 in `CLAUDE.md` allows v2 training from scratch on the Tier A sources listed in `docs/ATTRIBUTION.md`.
 - No credit is removed or moved before phase V2-7, and then only as section 3 allows. Adding notices earlier is fine (decision 13, M0's `NOTICE` update).
-- v2 starts after the decision point. It does not block M0-M3. Until V2-5 passes and the owner approves the switch, our model runs only locally and in CI; the public site and the app keep akkhara-mini.
+- v2 started 2026-12-03 (owner), before the decision point. It does not block M0-M3. Until V2-5 passes and the owner approves the switch, our model runs only locally and in CI; the public site and the app keep akkhara-mini.
 - **Not legal advice.** ⚖️ = confirm with a lawyer before acting (questions L1-L10 in section 3).
 - Sources are numbered [S1]... at the end. All were read on 2026-12-01.
 
