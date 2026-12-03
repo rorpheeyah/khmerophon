@@ -10,12 +10,12 @@ Owner: Rorpheeyah (Android developer, Phnom Penh). He wants short, direct update
 
 ## Hard rules (never break)
 
-1. **Nothing typed leaves the device.** The Android app never declares `android.permission.INTERNET`. The web playground makes no third-party requests at runtime (only its own files). Never send typed text, clipboard, or usage anywhere. No analytics, no crash SDKs.
+1. **Nothing typed leaves the device.** The Android app never declares `android.permission.INTERNET`. The web playground makes no third-party requests at runtime (only its own files). Never send typed text, clipboard, or usage anywhere. No analytics, no crash SDKs. Never train on what users type.
 2. **Password fields:** no suggestions, no storage, no learning.
 3. **Attribution stays.** Keep `LICENSE`, `NOTICE`, the dictionary's CC BY-SA notice, and credit to Ing Muyleang and the akkhara-mini model. See `docs/ATTRIBUTION.md`.
-4. **No retraining** in v1. Model work = re-export, quantization, decoding and integration only. Weights come from Hugging Face `muyleanging/Akkhara-Mini-Khmer-ONNX`.
+4. **No retraining of v1.** v1 model work = re-export, quantization, decoding and integration only. **v2 (our own model, owner 2026-12-03):** trained from scratch as planned in `docs/OWN_MODEL.md` (option b), only on data listed in `docs/ATTRIBUTION.md`. Shipped weights (site and app) stay akkhara-mini from `muyleanging/Akkhara-Mini-Khmer-ONNX` at the pinned commit until v2 is at least as good on top-1 and top-5 (rule 5), passes V2-5 and the owner approves the switch.
 5. **Measure before and after** every speed or accuracy change with `/bench web` or `/bench android`, and record it in `docs/BENCHMARKS.md`. A change that makes accuracy worse is reverted unless the owner approves.
-6. **Licences:** any new word list or data file gets its source and licence in `docs/ATTRIBUTION.md` before it is committed. No data without a known licence.
+6. **Licences:** any new word list or data file gets its source and licence in `docs/ATTRIBUTION.md` before it is committed. Training data that is never committed gets its row and a manifest (source, version, SHA-256) before it is used. No data without a known licence.
 7. **Secrets:** signing keys and keystore passwords never go in the repo.
 
 ## Map
