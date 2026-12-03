@@ -211,6 +211,10 @@ status bar, `height: 100dvh`, main scrolls inside.
      Sing Khmer" (one tap back; 44px on touch) followed, with a hardware keyboard, by "or ⌘⇧Space" ("twice" from
      Khmer; Ctrl+Shift+Space off a Mac) in key caps, and the Sing Khmer hints are hidden (their rules do not apply).
      Every visit opens in Sing Khmer (owner bug report 2026-12-02: no suggestions on a Mac / PC).
+     The ខ្មែរ keyboard (K8, docs/KEYBOARD.md §3.2) is wider where there is room: from 680px of field width it shows
+     NiDA's full grid (number row, 15 units, tray up to 880px) instead of the phone's 11 columns; its level key "Alt"
+     looks like Shift (mod key; once / locked = accent tint, locked also underlines the label), combining marks sit on
+     a dotted circle, a key with nothing on the level is an empty key, words on keys (ZWNJ, NBSP) use the UI font.
   Order: the text flows up, like a chat composer: what you type (bottom, next to the keys), the choices above it,
   the document on top.
   The settings glance and the model and offline states live in the status bar, not in the workspace.

@@ -1,7 +1,8 @@
 /* On-screen keyboard (docs/KEYBOARD.md §4). The rules below never change with the skin; a skin only sets the
    --kb-* properties, under .kb[data-kb-skin="<id>"]. The values here are the default skin, "media-lab": the page's
    Media Lab tokens (docs/DESIGN.md), flat, one accent. Keys are sized in units of their row (--kb-w).
-   Khmer layouts (lang="km" on the root) draw their labels in Kantumruy Pro, 15px at least (KEYBOARD.md §4). */
+   Khmer layouts (lang="km" on the root) draw their labels in Kantumruy Pro, 15px at least (KEYBOARD.md §4).
+   A wide variant (data-variant="wide": NiDA's full grid with the number row) gets a wider tray. */
 
 .kb {
   /* tray */
@@ -11,6 +12,7 @@
   --kb-pad: var(--space-1);
   --kb-gap: var(--space-1);
   --kb-max-width: 640px;
+  --kb-max-width-wide: 880px;
   /* keys */
   --kb-key-height: 40px;
   --kb-key-radius: var(--radius-sm);
@@ -33,6 +35,7 @@
   --kb-font-weight: 400;
   --kb-label-size: var(--text-small);
   --kb-mod-font-size: var(--text-body);
+  --kb-word-size: var(--text-small);
   --kb-glyph-size: 18px;
   --kb-font-km: var(--font-khmer);
   --kb-font-size-km: 18px;
@@ -65,6 +68,7 @@
 .kb-keys, .kb-page { display: flex; flex-direction: column; gap: var(--kb-gap); }
 .kb-keys[hidden], .kb-page[hidden] { display: none; }
 .kb[lang="km"] { --kb-font: var(--kb-font-km); --kb-font-size: var(--kb-font-size-km); --kb-label-size: var(--kb-label-size-km); --kb-mod-font-size: var(--kb-label-size-km); }
+.kb[data-variant="wide"] { max-width: var(--kb-max-width-wide); }
 @media (pointer: coarse) {
   .kb { --kb-key-height: var(--target-coarse); }
 }
@@ -98,7 +102,13 @@
 }
 .kb-key:not([data-kind="char"]), .kb-key[data-space] { background: var(--kb-mod-bg); color: var(--kb-mod-fg); }
 .kb-key[data-space] .kb-cap { font-size: var(--kb-label-size); }
-.kb-key[data-kind="layer"] .kb-cap { font-size: var(--kb-mod-font-size); }
+.kb-key[data-kind="layer"] .kb-cap, .kb-key[data-kind="level"] .kb-cap { font-size: var(--kb-mod-font-size); }
+/* a word or an abbreviation on a key (ZWNJ, NBSP, Alt) is a label, not a letter: the UI font; on a letter-sized key
+   (ZWNJ, ZWJ) the word size, so it fits a phone's 11 columns */
+.kb-key[data-word] .kb-cap { font-family: var(--font-ui); }
+.kb-key[data-kind="char"][data-word]:not([data-space]) .kb-cap { font-size: var(--kb-word-size); }
+/* nothing on the layer shown (NiDA's AltGr + A): an empty key, it types nothing */
+.kb-key[data-blank] { cursor: default; }
 /* a key with long-press alternatives: a small mark in its corner */
 .kb-key[data-alts]::after {
   content: "";
@@ -116,8 +126,12 @@
   .kb-key:hover { border-color: var(--kb-key-hover-border); }
 }
 
-/* Shift: once = tinted, locked = tinted + the dashed glyph (never colour alone) */
-.kb-key[data-shift="once"], .kb-key[data-shift="lock"] { background: var(--kb-on-bg); color: var(--kb-on-fg); border-color: var(--kb-on-border); }
+/* Shift: once = tinted, locked = tinted + the dashed glyph (never colour alone); the level key (AltGr) the same, locked
+   = tinted + its label underlined */
+.kb-key[data-shift="once"], .kb-key[data-shift="lock"], .kb-key[data-level="once"], .kb-key[data-level="lock"] {
+  background: var(--kb-on-bg); color: var(--kb-on-fg); border-color: var(--kb-on-border);
+}
+.kb-key[data-level="lock"] .kb-cap { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 /* lit: at once (no transition in), fades out when released */
 .kb-key[data-pressed] {
@@ -159,5 +173,7 @@
 
 @media (forced-colors: active) {
   .kb-alt[data-selected] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
-  .kb-key[data-pressed], .kb-key[data-shift="once"], .kb-key[data-shift="lock"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .kb-key[data-pressed], .kb-key[data-shift="once"], .kb-key[data-shift="lock"], .kb-key[data-level="once"], .kb-key[data-level="lock"] {
+    forced-color-adjust: none; background: Highlight; color: HighlightText;
+  }
 }

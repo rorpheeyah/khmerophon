@@ -9,10 +9,30 @@ import { detectPlatform } from '../platform';
 
 const mac = detectPlatform() === 'mac';
 
-/** The parts of a KeyboardEvent the core reads. The third level: AltGr (Windows sends Ctrl + Alt), Option on a Mac. */
+/**
+ * Right Alt held. A system layout without a third level (US on Windows or Linux) reports Right Alt as a plain Alt, not
+ * AltGr: in a layout with a physical map (Khmer NiDA) it is still the third level, as on a NiDA keyboard. Tracked by
+ * its own keydown / keyup (code AltRight) and dropped when the page loses focus; nothing else is kept.
+ */
+let rightAlt = false;
+if (typeof window !== 'undefined') {
+  const track = (e: KeyboardEvent): void => {
+    if (e.code === 'AltRight') rightAlt = e.type === 'keydown';
+    // a lost keyup (released while another window had the focus): any key without Alt, or Left Alt pressed, ends it
+    else if (!e.altKey || (e.code === 'AltLeft' && e.type === 'keydown')) rightAlt = false;
+  };
+  window.addEventListener('keydown', track, true);
+  window.addEventListener('keyup', track, true);
+  window.addEventListener('blur', () => { rightAlt = false; });
+}
+
+/**
+ * The parts of a KeyboardEvent the core reads. The third level: AltGr (Windows sends Ctrl + Alt; Linux reports
+ * AltGraph), Right Alt, Ctrl + Alt on Windows and Linux, Option on a Mac.
+ */
 export function physicalKey(e: KeyboardEvent): PhysicalKey {
   const altGraph = e.getModifierState?.('AltGraph') === true
-    || (mac ? e.altKey && !e.ctrlKey && !e.metaKey : e.ctrlKey && e.altKey && !e.metaKey);
+    || (mac ? e.altKey && !e.ctrlKey && !e.metaKey : (e.ctrlKey && e.altKey && !e.metaKey) || (rightAlt && e.altKey && !e.metaKey));
   return {
     code: e.code, key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, metaKey: e.metaKey,
     capsLock: e.getModifierState?.('CapsLock'), altGraph,

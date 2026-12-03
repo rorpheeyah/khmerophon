@@ -2,7 +2,8 @@
  * The browser renderer of the headless keyboard (docs/KEYBOARD.md §4): builds one <button> per key from the layout
  * (every page; only the page of the visible layer is shown), paints KeyboardCore's state (layer labels, lit keys,
  * Shift, the long-press popup) and turns pointer events into core events. It holds no typing rules and no text: the
- * page acts on the core's actions. A new layout in the core (setLayout) is built on the next paint.
+ * page acts on the core's actions. A new layout in the core (setLayout), or another variant of it (the wide grid), is
+ * built on the next paint.
  *
  *   .kb (root)  > .kb-keys > .kb-page[data-page] > .kb-row > button.kb-key[data-key][data-kind]
  *               > .kb-popup > .kb-alt[data-i]        while a long press is open
@@ -13,7 +14,8 @@
  *
  * Focus stays where it is (the text field): keys are not in the tab order and a press never takes focus.
  */
-import type { Key, KeyboardCore, KeyboardState, Popup } from '../core';
+import type { Key, KeyboardCore, KeyboardState, Layout, Popup } from '../core';
+import { textName } from '../charnames';
 import { glyphNode, type GlyphName } from './glyphs';
 import './keyboard.css';
 
@@ -24,6 +26,22 @@ export interface KeyboardViewOptions {
   label?: (layoutName: string) => string;
   /** a lit key stays lit at least this long, so a quick tap is seen (ms) */
   minLitMs?: number;
+}
+
+/** a label that is a word or an abbreviation (ZWNJ, NBSP, Alt), not a character: drawn at the label size */
+const WORD = /^[A-Za-z][A-Za-z+ ]{2,}$/;
+
+/**
+ * A char key's accessible name on `layer`: the file's name for it; else what it types, by Unicode name where the
+ * renderer has one (Khmer: "vowel sign i" for a key that shows "◌ិ"); else what it shows ("Q" on shift); a key with
+ * nothing on the layer is "blank".
+ */
+function charKeyName(key: Key, layer: string, base: string, shown: string): string {
+  const given = key.names[layer];
+  if (given !== undefined) return given;
+  const out = key.out[layer] ?? key.out[base] ?? '';
+  if (out === '') return 'blank';
+  return textName(out) ?? (shown || key.name);
 }
 
 function glyphOf(key: Key): GlyphName | null {
@@ -47,13 +65,14 @@ export class KeyboardView {
   private buttons = new Map<string, HTMLButtonElement>();
   private caps = new Map<string, HTMLElement>();
   private pages: HTMLElement[] = [];
-  private layoutId = '';
+  private built: Layout | null = null;
   private layer = '';
   /** key ids drawn lit, with when they lit up; and the timers that put them out */
   private readonly lit = new Map<string, number>();
   private readonly outTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly activePointers = new Set<number>();
   private shiftKeys: HTMLButtonElement[] = [];
+  private levelKeys: HTMLButtonElement[] = [];
   private popupEl: HTMLElement | null = null;
   private popupDrawn: Popup | null = null;
   /** the popup items' left / right edges, read once when it opens (client px), and the key's bottom */
@@ -76,7 +95,7 @@ export class KeyboardView {
 
   /** Draw a new core state (call from the core's onChange). */
   paint(s: KeyboardState): void {
-    if (s.layout !== this.layoutId) this.build();
+    if (this.core.layout !== this.built) this.build();
     const layout = this.core.layout;
     if (s.layer !== this.layer) {
       this.layer = s.layer;
@@ -91,9 +110,17 @@ export class KeyboardView {
         const text = key.label[s.layer] ?? key.label[base] ?? '';
         if (cap.textContent !== text) cap.textContent = text;
         const b = this.buttons.get(id)!;
-        // a key named by its own label ("q") is announced as it shows ("Q"); a named key ("Comma") keeps its name
-        if (key.kind === 'char' && key.name === key.label[base] && text) b.setAttribute('aria-label', text);
-        if (key.kind === 'char') b.toggleAttribute('data-alts', (key.alts[s.layer]?.length ?? 0) > 0);
+        b.toggleAttribute('data-word', WORD.test(text)); // "ZWNJ", "Alt": a word, drawn smaller than a letter
+        if (key.kind !== 'char') continue;
+        b.setAttribute('aria-label', charKeyName(key, s.layer, base, text));
+        const blank = (key.out[s.layer] ?? key.out[base]) === '';
+        b.toggleAttribute('data-blank', blank);
+        if (blank) b.setAttribute('aria-disabled', 'true');
+        else b.removeAttribute('aria-disabled');
+        const alts = !blank && (key.alts[s.layer]?.length ?? 0) > 0;
+        b.toggleAttribute('data-alts', alts);
+        if (alts) b.setAttribute('aria-haspopup', 'listbox');
+        else b.removeAttribute('aria-haspopup');
       }
     }
     for (const shift of this.shiftKeys) {
@@ -102,6 +129,13 @@ export class KeyboardView {
       shift.setAttribute('aria-pressed', String(s.shift !== 'off'));
       shift.setAttribute('aria-label', s.shift === 'lock' ? 'Shift, locked' : 'Shift');
       shift.querySelector('.kb-glyph')?.replaceWith(glyphNode(s.shift === 'lock' ? 'shift-lock' : 'shift'));
+    }
+    for (const level of this.levelKeys) {
+      if (level.dataset['level'] === s.level) continue;
+      level.dataset['level'] = s.level;
+      level.setAttribute('aria-pressed', String(s.level !== 'off'));
+      const name = layout.keys.get(level.dataset['key']!)!.name;
+      level.setAttribute('aria-label', s.level === 'lock' ? `${name}, locked` : name);
     }
     if (s.popup !== this.popupDrawn) this.drawPopup(s.popup);
     const now = performance.now();
@@ -130,9 +164,11 @@ export class KeyboardView {
     this.drawPopup(null);
     this.buttons = new Map();
     this.caps = new Map();
-    this.layoutId = layout.id;
+    this.built = layout;
     this.layer = '';
     this.root.dataset['layout'] = layout.id;
+    if (layout.variant) this.root.dataset['variant'] = layout.variant;
+    else delete this.root.dataset['variant'];
     this.root.lang = layout.lang;
     this.root.setAttribute('aria-label', this.label(layout.name));
     this.pages = layout.pages.map((p) => {
@@ -144,6 +180,7 @@ export class KeyboardView {
     });
     this.keys.replaceChildren(...this.pages);
     this.shiftKeys = [...layout.keys.values()].filter((k) => k.kind === 'shift').map((k) => this.buttons.get(k.id)!);
+    this.levelKeys = [...layout.keys.values()].filter((k) => k.kind === 'level').map((k) => this.buttons.get(k.id)!);
   }
 
   private putOut(id: string): void {
@@ -172,6 +209,7 @@ export class KeyboardView {
       b.tabIndex = -1;
       b.dataset['key'] = key.id;
       b.dataset['kind'] = key.kind;
+      if (layout.lang !== 'en') b.lang = 'en'; // its accessible name is English ("vowel sign i", "Letters")
       if (key.out[base] === ' ') b.dataset['space'] = '';
       b.style.setProperty('--kb-w', String(key.width));
       const glyph = glyphOf(key);
@@ -180,11 +218,12 @@ export class KeyboardView {
         const cap = document.createElement('span');
         cap.className = 'kb-cap';
         cap.setAttribute('aria-hidden', 'true');
+        cap.lang = layout.lang; // what it shows: the layout's script
         this.caps.set(key.id, cap);
         b.append(cap);
       }
       b.setAttribute('aria-label', key.name);
-      if (key.kind === 'shift') b.setAttribute('aria-pressed', 'false');
+      if (key.kind === 'shift' || key.kind === 'level') b.setAttribute('aria-pressed', 'false');
       if (key.kind === 'layout-switch' || Object.keys(key.alts).length > 0) b.setAttribute('aria-haspopup', 'listbox');
       this.buttons.set(key.id, b);
       row.append(b);
@@ -215,9 +254,16 @@ export class KeyboardView {
         a.className = 'kb-alt';
         a.dataset['i'] = String(i);
         a.setAttribute('role', 'option');
-        a.setAttribute('aria-label', item.name);
+        // an item named by its own text ("ឱ") is announced by its Unicode name, as the keys are
+        a.setAttribute('aria-label', item.text !== undefined && item.name === item.text ? textName(item.text) ?? item.name : item.name);
         if (item.layout !== undefined) a.dataset['layout'] = item.layout;
-        a.textContent = item.label;
+        if (this.core.layout.lang !== 'en') {
+          a.lang = 'en'; // the name is English; the text it shows is in the layout's script
+          const t = document.createElement('span');
+          t.lang = item.layout !== undefined ? 'en' : this.core.layout.lang;
+          t.textContent = item.label;
+          a.append(t);
+        } else a.textContent = item.label;
         return a;
       }));
       const kr = key.getBoundingClientRect();
