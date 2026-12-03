@@ -35,6 +35,12 @@ Round 3 results, raised 2026-12-02 (lead's default in brackets; the owner can sa
 - [ ] B2 Real eval data (W0, still open): our accuracy numbers rest on 3 example rows + a 41-row stress set + 800 dictionary words; no model comparison means much until `docs/eval/real_chat.tsv` has 100+ real sentences. [owner fills it first]
 - [ ] HF1 Publishing the model card (`docs/hf/`, lane `model-card`, draft done 4ded4e7): repo name, model name, publish the engine too; and whether the KV export's `NOTICE.txt` lists the changed files (Apache §4(b); changes its hash). Same as M3 / `docs/OWN_MODEL.md` decision 8. [draft now, publish after the owner decides]
 - [x] C1 Model credit in the web (owner 2026-12-02): the site still ships akkhara-mini by Ing Muyleang (our KV export is his weights re-exported; our own trained model is v2), so Apache-2.0 and hard rule 3 keep his credit. Owner chose "Move it to Licences only": the status bar shows a Licences link; the Licences view puts the model credit first with its full texts. Lane `web-fixes`.
+- [ ] V7 v2 compute (decision 7): pilot measured 7.4k tokens/s on the Mac GPU; full 30-epoch run 14-25 h on the Mac ($0) or ~1-2.5 h on a rented GPU (~$1-3, not measured). [a 3-epoch run on the Mac first (~2.5 h), then decide]
+- [ ] V8 Keep ALT, Tatoeba and Chhunneng in the v2 data. [keep]
+- [ ] V9 Native check of `tools/model/data/chat_forms.tsv` (our romanizer's chat spellings) and of the landing page's 141 Khmer strings. [owner]
+- [ ] L3 Site root: landing page at `/khmerophon/`, app at `/khmerophon/app/`, old links forward. [after the owner sees the screenshots]
+- [ ] K9 Word suggestions in ខ្មែរ mode from the Google lexicon (~217 KB gzip, loaded when ខ្មែរ is first picked; needs word frequencies to rank well, e.g. counts from the v2 data). [later]
+- [ ] E7 Collector: does a download count as saved the moment it's tapped? [keep; the guide says tap again if the browser blocked it]
 - [ ] K6 Always-shown number row on the keyboard (today digits are the first row of the symbol pages; `docs/KEYBOARD.md`). [not now: it costs a row of height on phones]
 
 - [x] K1 NiDA Space bar: Space = normal space, Shift+Space = zero-width word break (as on macOS); Linux NiDA puts the break on plain Space. [keep as built] **Decided (owner, in the keyboard session): approved.**
