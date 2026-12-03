@@ -362,7 +362,8 @@ def main(argv=None) -> int:
 
 # Optimum checks every graph against PyTorch with an absolute tolerance on the logits (1e-5 by default, kept
 # for akkhara-mini). A trained v2 model has larger logits (the overfit check: max diff 2.1e-5 at fp32), so v2
-# uses 1e-4: still far below what int8 quantisation changes, and Optimum logs the measured difference.
+# uses 1e-4: still far below what int8 quantisation changes; a miss stays fatal (Optimum reports the difference
+# only when a check fails).
 V2_ATOL = 1e-4
 V2_PRODUCED = (f"{ENCODER}.int8.onnx", MERGED, "tokenizer.json", "abbreviations.tsv", NOTICE, "v2.json")
 

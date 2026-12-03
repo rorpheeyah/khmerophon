@@ -333,7 +333,7 @@ v2 replaces akkhara-mini for users only if it is at least as good on top-1 and t
 |---|---|---|
 | V2-0 | `eval.py --by-note` (categories `names`, `numbers`, `mixed`, `abbrev`, `long`, `glued`, `chat`; output unchanged without the flag); one scoreboard for every model | `bash tools/model/run_scoreboard.sh` -> `docs/eval/SCOREBOARD.md` |
 | V2-1 | licensed data, our romanizer, 446k pairs, reproducible (byte-identical rebuilds), 0 eval rows inside | `bash tools/model/run_data.sh`, `tools/model/data/`, manifest `tools/model/data/MANIFEST.json`, rows in `docs/ATTRIBUTION.md` |
-| V2-2 (first half) | training script; pilot (1 epoch on 60k pairs, a timing run, not a usable model: 0 on every set) exported with KV + int8 and on the scoreboard; overfit check (1,000 pairs learned, then exported): the app's engine gives back 74/100 of them, PyTorch 73/100, so trainer and engine agree | `tools/model/train/`, `docs/model-io-v2.md`, `docs/BENCHMARKS.md` |
+| V2-2 (first half) | training script; pilot (1 epoch on 60k pairs, a timing run, not a usable model: about 0%, e.g. 0/3 chat, 4/800 dictionary, 1/300 test split) exported with KV + int8 and on the scoreboard; overfit check (1,000 pairs learned, then exported): the app's engine gives back 74/100 of them, PyTorch 73/100, the same output on 88/100 rows (72 right on both), so trainer and engine agree | `tools/model/train/`, `docs/model-io-v2.md`, `docs/BENCHMARKS.md` |
 | V2-2 (second half) | **waiting for owner decision 7** (compute): the full run (`tools/model/train/configs/full.json`) | - |
 
 Full-run estimate (decision 7), 30 epochs on all 428,584 train pairs = 647M real tokens (853M with padding, 9.1 x 10^16 FLOPs):
@@ -341,7 +341,7 @@ Full-run estimate (decision 7), 30 epochs on all 428,584 train pairs = 647M real
 | Where | Speed | Time per full run | Cost |
 |---|---|---|---|
 | This Mac (Apple M4, 16 GB, MPS, fp32), measured | 7.4k tokens/s (pilot, machine shared) to ~13k (idle, fixed-shape probe) | 14-25 h (1-2 nights), GPU and 3-7 GB memory busy | $0 |
-| Rented GPU, estimated from FLOPs (not measured): L4 / A10G class, bf16 | 10-20 TFLOP/s effective | 1.5-2.5 h | ~$1-3 |
+| Rented GPU, estimated from FLOPs (not measured): L4 / A10G class, bf16 | 10-20 TFLOP/s effective (a model this small may use a GPU worse) | 1.3-2.5 h | ~$1-3 |
 | Rented GPU, estimated: A100 class, bf16 | 30-60 TFLOP/s effective | 0.5-1 h (+ setup) | ~$1-3 |
 
 A rented GPU needs one more step first: hash-pinned CUDA torch wheels (`requirements-export.txt` pins the CPU wheel on Linux). It would get only the licensed public data above (no user text exists in this pipeline).
