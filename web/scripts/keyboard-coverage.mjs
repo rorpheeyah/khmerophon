@@ -9,10 +9,12 @@
  *   … --report-only                                              # print the table, exit 0 even when something is missing
  *
  * Wanted: U+1780–U+17DD, U+17E0–U+17E9, U+17F0–U+17F9 and U+19E0–U+19FF, every code point Unicode assigned there,
- * except the ones in LEFT_OUT (each with its reason). On screen = a tap on any key of any page, on every layer the
- * keys reach (Shift, the level key, both, the page keys), or an item of its long press. Physical = the physical map at
- * every level. Also checked: ZWJ, ZWNJ and ZWSP on screen and on the keys; every row of a page the same width; every
- * char key on every layer has an accessible name that is not its picture (◌ិ is announced "vowel sign i").
+ * except the ones in LEFT_OUT (each with its reason; the lunar date symbols U+19E0–U+19FF all of them, owner
+ * 2026-12-03). On screen = a tap on any key of any page, on every layer the keys reach (Shift, the level key, both,
+ * the page keys), or an item of its long press. Physical = the physical map at every level. Also checked: no
+ * invisible character (ZWSP, ZWNJ, ZWJ, NBSP: owner 2026-12-03, their keys blank) on screen or on the keys; every
+ * row of a page the same width; every char key on every layer has an accessible name that is not its picture (◌ិ is
+ * announced "vowel sign i").
  * Exit 1 when a wanted code point is missing anywhere, a LEFT_OUT one turns up (the list must stay true), or a check
  * fails. Writes out/keyboard-coverage.json.
  */
@@ -38,14 +40,18 @@ const LEFT_OUT = {
   0x17a4: 'ឤ independent vowel qaa: deprecated by Unicode (write អា U+17A2 U+17B6)',
   0x17b4: 'vowel inherent aq: invisible, for phonetic transcription only; Unicode discourages it in text',
   0x17b5: 'vowel inherent aa: invisible, as U+17B4',
-  0x17d3: '៓ sign bathamasat: Unicode discourages it; lunar dates are written with the Khmer Symbols ᧠–᧿ (the lunar page)',
+  0x17d3: '៓ sign bathamasat: Unicode discourages it; lunar dates are written with the Khmer Symbols ᧠–᧿ (left out too)',
   0x17d8: '៘ sign beyyal: Unicode discourages it; the spelling ។ល។ is on the long press of ។ instead',
+  // the lunar date symbols: rarely or never used (owner, 2026-12-03); no page, no NiDA fourth level for them
+  ...Object.fromEntries(Array.from({ length: 32 }, (_, i) => [0x19e0 + i,
+    `${String.fromCodePoint(0x19e0 + i)} lunar date symbol: rarely or never used (owner 2026-12-03)`])),
 };
 /** In, although Unicode discourages it: where and why. */
 const KEPT = {
   0x17a8: 'ឨ independent vowel quk: an obsolete ligature of ឧក, kept where NiDA has it (AltGr + T), for old texts',
 };
-const JOINERS = { 0x200b: 'ZWSP', 0x200c: 'ZWNJ', 0x200d: 'ZWJ' };
+/** Never typed by this keyboard (owner, 2026-12-03): their keys are blank. */
+const INVISIBLE = { 0x200b: 'ZWSP', 0x200c: 'ZWNJ', 0x200d: 'ZWJ', 0xa0: 'NBSP' };
 
 const hex = (cp) => `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
 const assigned = (cp) => !/\p{Cn}/u.test(String.fromCodePoint(cp));
@@ -149,11 +155,11 @@ async function main() {
     const rows = surfaces.map((s) => {
       const missing = wanted.filter((cp) => !s.found.has(cp) && !(cp in LEFT_OUT));
       const leaked = Object.keys(LEFT_OUT).map(Number).filter((cp) => s.found.has(cp));
-      const joiners = Object.keys(JOINERS).map(Number).filter((cp) => !s.found.has(cp)).map((cp) => JOINERS[cp]);
+      const invisible = Object.keys(INVISIBLE).map(Number).filter((cp) => s.found.has(cp)).map((cp) => `${INVISIBLE[cp]} (${s.found.get(cp)})`);
       if (missing.length) problems.push(`${s.name}: missing ${missing.map((cp) => `${String.fromCodePoint(cp)} ${hex(cp)}`).join(', ')}`);
       if (leaked.length) problems.push(`${s.name}: ${leaked.map(hex).join(', ')} is reachable but listed as left out`);
-      if (joiners.length) problems.push(`${s.name}: no ${joiners.join(', ')}`);
-      return { surface: s.name, reachable: wanted.filter((cp) => s.found.has(cp)).length, missing: missing.map(hex), joiners: joiners.length ? `missing ${joiners.join(', ')}` : 'ZWSP, ZWNJ, ZWJ' };
+      if (invisible.length) problems.push(`${s.name}: types ${invisible.join(', ')}`);
+      return { surface: s.name, reachable: wanted.filter((cp) => s.found.has(cp)).length, missing: missing.map(hex), invisible: invisible.length ? invisible.join(', ') : 'none' };
     });
     for (const [, l] of variants) problems.push(...shapeChecks(l, names.textName));
     const allWays = Object.fromEntries(wanted.map((cp) => [hex(cp), Object.fromEntries(surfaces.map((s) => [s.name, s.found.get(cp) ?? null]))]));
@@ -169,8 +175,8 @@ async function main() {
   const target = report.wanted - Object.keys(report.leftOut).length;
   console.log(`## ខ្មែរ keyboard coverage (${args.layout.replace(`${web}/`, 'web/')})\n`);
   console.log(`${report.wanted} assigned code points in U+1780–17DD, 17E0–17E9, 17F0–17F9, 19E0–19FF; ${Object.keys(report.leftOut).length} left out on purpose; target ${target}.\n`);
-  console.log('| Surface | Reachable | Missing | Joiners |\n|---|---|---|---|');
-  for (const r of report.surfaces) console.log(`| ${r.surface} | ${r.reachable} / ${target} | ${r.missing.length ? r.missing.join(' ') : 'none'} | ${r.joiners} |`);
+  console.log('| Surface | Reachable | Missing | Invisible typed |\n|---|---|---|---|');
+  for (const r of report.surfaces) console.log(`| ${r.surface} | ${r.reachable} / ${target} | ${r.missing.length ? r.missing.join(' ') : 'none'} | ${r.invisible} |`);
   if (report.problems.length) console.log(`\nProblems:\n${report.problems.map((p) => `- ${p}`).join('\n')}`);
   else console.log('\nPASS');
   if (report.problems.length && !args['report-only']) process.exitCode = 1;

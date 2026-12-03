@@ -38,8 +38,8 @@ export type AltsSpec = readonly AltSpec[] | Readonly<Record<string, readonly Alt
 export interface KeySpec {
   id: string;
   kind?: KeyKind;
-  /** what a char key types (required for char keys, on the page's first layer at least; "" on another layer = the
-   *  key types nothing there and shows blank) */
+  /** what a char key types (required for char keys, on the page's first layer at least; "" = the key types nothing
+   *  on that layer and shows blank, "" on every layer = a blank key, kept for the grid's shape) */
   out?: PerLayer;
   /** char keys: "physical" = `out` per layer from the layout's physical map, row `code` (its first), a layer named
    *  like a level (base, shift, alt, alt-shift) taking that level; an `out` given too overrides those layers */
@@ -342,7 +342,7 @@ function parseVariant(s: Partial<LayoutSpec>, letterRows: PageSpec['rows'], phys
         const codes = k.code === undefined ? [] : typeof k.code === 'string' ? [k.code] : [...k.code];
         if (!codes.every((x) => typeof x === 'string' && x.length > 0)) throw new LayoutError(`${w}: bad "code"`);
         const out = { ...fromPhysical(k, kind, codes, layers, physical, w), ...perLayer(k.out, layers, `${w}.out`) };
-        if (kind === 'char' && !out[layers[0]!]) throw new LayoutError(`${w}: a char key needs "out" on the page's first layer`);
+        if (kind === 'char' && out[layers[0]!] === undefined) throw new LayoutError(`${w}: a char key needs "out" on the page's first layer`);
         if (kind !== 'char' && k.out !== undefined) throw new LayoutError(`${w}: only char keys have "out"`);
         if (kind !== 'char' && k.alts !== undefined) throw new LayoutError(`${w}: only char keys have "alts"`);
         const shown: Record<string, string> = kind === 'char' ? Object.fromEntries(Object.entries(out).map(([l, t]) => [l, capOf(t)]))

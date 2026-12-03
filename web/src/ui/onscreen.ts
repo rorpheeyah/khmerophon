@@ -9,7 +9,8 @@
  * the space goes to the suggestions.
  *
  * Layouts (docs/KEYBOARD.md §3.4): Sing Khmer, Khmer (NiDA), English, switched by the globe key (a long press: the
- * list), the layout chip in the field, or ⌘⇧Space / Ctrl+Shift+Space. Every visit opens in Sing Khmer: the choice
+ * list), the layout chip in the field, or ⌘⇧Space / Ctrl+Shift+Space. The host carries the layout too (data-layout),
+ * the keyboard shown or not. Every visit opens in Sing Khmer: the choice
  * lasts for this page only, in memory (a stored Khmer or English made the next visit look like a keyboard without
  * suggestions; the old khmerophon.layout key is removed at start). The layout applies to the real keys too, shown or
  * hidden: in Khmer they type NiDA on any system keyboard. Where keys go is the page's choice (KeyRouting): Sing Khmer
@@ -207,6 +208,7 @@ export class OnScreenKeyboard {
     this.chip.dataset['layout'] = l.id;
     this.chip.setAttribute('aria-label', `Keyboard layout: ${l.name}. Switch to ${next}`);
     refreshTooltip(this.chip, this.chipTip());
+    this.el.host.dataset['layout'] = l.id;
     this.routing.layoutChanged(l);
     if (announce) this.said.textContent = `Keyboard: ${l.name}`;
   }
