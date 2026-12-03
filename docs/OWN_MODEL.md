@@ -332,7 +332,7 @@ v2 replaces akkhara-mini for users only if it is at least as good on top-1 and t
 | Phase | State | Where |
 |---|---|---|
 | V2-0 | `eval.py --by-note` (categories `names`, `numbers`, `mixed`, `abbrev`, `long`, `glued`, `chat`; output unchanged without the flag); one scoreboard for every model | `bash tools/model/run_scoreboard.sh` -> `docs/eval/SCOREBOARD.md` |
-| V2-1 | licensed data, our romanizer, 437k pairs (since 2026-12-03 without Chhunneng's spellings and chat variants, on hold until V8: they came in or were changed in an undocumented bulk commit), reproducible (byte-identical rebuilds), 0 eval rows inside | `bash tools/model/run_data.sh`, `tools/model/data/`, manifest `tools/model/data/MANIFEST.json`, rows in `docs/ATTRIBUTION.md` |
+| V2-1 | licensed data, our romanizer, 438k pairs (since 2026-12-03 without Chhunneng's spellings and chat variants, on hold until V8: they came in or were changed in an undocumented bulk commit), reproducible (byte-identical rebuilds), 0 eval rows inside | `bash tools/model/run_data.sh`, `tools/model/data/`, manifest `tools/model/data/MANIFEST.json`, rows in `docs/ATTRIBUTION.md` |
 | V2-2 (first half) | training script; pilot (1 epoch on 60k pairs, a timing run, not a usable model: about 0%, e.g. 0/3 chat, 4/800 dictionary, 1/300 test split) exported with KV + int8 and on the scoreboard; overfit check (1,000 pairs learned, then exported): the app's engine gives back 74/100 of them, PyTorch 73/100, the same output on 88/100 rows (72 right on both), so trainer and engine agree | `tools/model/train/`, `docs/model-io-v2.md`, `docs/BENCHMARKS.md` |
 | V2-2 (second half) | **waiting for owner decision 7** (compute): the full run (`tools/model/train/configs/full.json`) | - |
 
