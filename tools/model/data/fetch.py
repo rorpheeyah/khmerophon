@@ -18,6 +18,7 @@ Tatoeba (weekly) publish only their latest snapshot: when upstream changes, the 
 the pin and fetch stops. The cached raw file keeps rebuilds reproducible; to move to the new snapshot run
 --repin <id>, which records the new SHA-256, size and date in sources.json (review and commit that diff,
 then rebuild: the manifest hashes change).
+A file with "use": false in sources.json is on hold (its "hold" field says why): not downloaded, not used.
 """
 import argparse
 import bz2
@@ -125,6 +126,9 @@ def fetch_source(src: dict, repin: bool) -> list[dict]:
     os.makedirs(folder, exist_ok=True)
     changed = []
     for f in src["files"]:
+        if not f.get("use", True):
+            log(f"held         {src['id']}/{f['name']} (\"use\": false, not downloaded): {f.get('hold', '')[:60]}")
+            continue
         dest = os.path.join(folder, f["name"])
         want = f.get("sha256", "")
         if os.path.exists(dest) and want and sha256_file(dest) == want and not repin:

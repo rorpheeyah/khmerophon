@@ -270,6 +270,9 @@ def render(results: dict, sets: dict, args) -> str:
                     f"`{str(info.get('data_manifest_sha256', '?'))[:12]}`")
             if info.get("eval_hashes") and info["eval_hashes"] != eval_hashes():
                 note += "; **docs/eval changed after its data build: rebuild the data to re-check leakage**"
+            cur = current_train_sha()
+            if cur and info.get("data_outputs", {}).get("train.jsonl") not in (None, cur):
+                note += "; trained on an earlier data build (not the current `tools/model/data/MANIFEST.json`)"
         elif k == "byt5":
             note = "EVAL ONLY (owner's exception to hard rule 4; `docs/eval/BYT5.md`)"
         o.append(f"| {r['label']} | `{r['folder']}` | `{r['sha']}` | {note} |")
@@ -301,6 +304,13 @@ def dict_overlap(rows: list[dict]) -> str:
     pr = sum((r["sing"], r["expected"]) in pairs for r in rows)
     return (f" In the current v2 data build, {t} of the {len(rows)} expected outputs are also v2 training targets "
             f"and {pr} are the same Sing -> Khmer pair.")
+
+
+def current_train_sha() -> str | None:
+    if not os.path.exists(V2_MANIFEST):
+        return None
+    with open(V2_MANIFEST, encoding="utf-8") as f:
+        return json.load(f)["outputs"]["train.jsonl"]["sha256"]
 
 
 def eval_hashes() -> dict:

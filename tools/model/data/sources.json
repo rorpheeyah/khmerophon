@@ -92,7 +92,7 @@
   },
   {
    "id": "chhunneng",
-   "name": "Chhunneng/khmer-text-transliteration: romanized spellings, chat variants and word lists (text files only; no .pkl or .keras file is downloaded)",
+   "name": "Chhunneng/khmer-text-transliteration: a Khmer word list (khmer_words.txt, for word segmentation only); its romanized spellings and chat variants are on hold (owner decision V8); text files only, no .pkl or .keras file is downloaded",
    "home": "https://github.com/Chhunneng/khmer-text-transliteration/tree/fe8028f10296ba6299bebec5cea42b471a56dc0f",
    "version": "commit fe8028f10296ba6299bebec5cea42b471a56dc0f (2025-02-17)",
    "licence": "MIT",
@@ -111,7 +111,9 @@
      "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer_text_transliteration/data/raw/eng_khm_data.txt",
      "max_bytes": 2000000,
      "sha256": "20158d40982b4860c2072038f751610b22815983d7be445021e2bcbe04501550",
-     "bytes": 847221
+     "bytes": 847221,
+     "use": false,
+     "hold": "on hold until owner decision V8: origin undocumented (added in one bulk commit 4eb4ba317f, 2025-02-09, with the model files; the README only says 'Training data with English-Khmer word pairs', the notebook uploads it from the author's machine, no issue or PR says how it was made). If its spellings were made by a model, using them would break owner decision B4"
     },
     {
      "name": "khmer_words.txt",
@@ -125,21 +127,27 @@
      "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer-english-transliteration/khmer-english-transliteration_1.txt",
      "max_bytes": 100000,
      "sha256": "bc9fe83e9a2c124c4be59fe7b1fb030857b95ab2a546827f3d275484b6071f71",
-     "bytes": 2679
+     "bytes": 2679,
+     "use": false,
+     "hold": "on hold until owner decision V8: its current spellings were rewritten (_3: 68 of 93 words) or edited (_1, _2: about 20 lines each) in the same undocumented bulk commit 4eb4ba317f as eng_khm_data.txt; the 2024-11 hand-typed versions (commits 691be2a69a, 7246cc0d95, PR #1) predate the repo's MIT LICENSE (2025-02-09)"
     },
     {
      "name": "variants_2.txt",
      "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer-english-transliteration/khmer-english-transliteration_2.txt",
      "max_bytes": 100000,
      "sha256": "cbd84520a0263639384f0e844045d2817cd619d7028072a31807c05c67508a76",
-     "bytes": 2841
+     "bytes": 2841,
+     "use": false,
+     "hold": "on hold until owner decision V8: its current spellings were rewritten (_3: 68 of 93 words) or edited (_1, _2: about 20 lines each) in the same undocumented bulk commit 4eb4ba317f as eng_khm_data.txt; the 2024-11 hand-typed versions (commits 691be2a69a, 7246cc0d95, PR #1) predate the repo's MIT LICENSE (2025-02-09)"
     },
     {
      "name": "variants_3.txt",
      "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer-english-transliteration/khmer-english-transliteration_3.txt",
      "max_bytes": 100000,
      "sha256": "e751a79c54bd41d00548a37b935dd64341e4db24725c125a32dc8207ee269b58",
-     "bytes": 2921
+     "bytes": 2921,
+     "use": false,
+     "hold": "on hold until owner decision V8: its current spellings were rewritten (_3: 68 of 93 words) or edited (_1, _2: about 20 lines each) in the same undocumented bulk commit 4eb4ba317f as eng_khm_data.txt; the 2024-11 hand-typed versions (commits 691be2a69a, 7246cc0d95, PR #1) predate the repo's MIT LICENSE (2025-02-09)"
     }
    ]
   }
