@@ -92,6 +92,11 @@
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
  *   licences offline offline: the view opens and a full text not opened before loads from the offline copy
  *   parity offline  the old address parity.html redirects to the parity view, which runs the eval files offline
+ *   update: empty page, no reload loop, typed text stays, typed in another view, two tabs, offline after   a deploy
+ *                   (build B = this build with a marker, out/e2e-dist-b/, served at the same address): an empty page
+ *                   reloads once into B on its own; once per version, never a loop; a page with typed text (also in the
+ *                   A/B view's field) never reloads, its status bar button applies B (asking first); with two tabs
+ *                   neither reloads on its own; B works offline (e2e-update.mjs)
  *   same-origin     every request of the run went to the site's own origin (others are blocked)
  *   no page errors  no uncaught error and no console.error
  *
@@ -104,6 +109,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
 import { panelResize } from './e2e-panel.mjs';
+import { buildDeployB, deployChecks } from './e2e-update.mjs';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'];
@@ -137,7 +143,13 @@ async function main() {
   } else if (!existsSync(join(web, 'dist/sw.js'))) {
     throw new UsageError('dist/ has no sw.js: run without --no-build (or npm run build)');
   }
-  const server = await preview({ root: web, logLevel: 'warn', preview: { host: '127.0.0.1', port: 4173, strictPort: false, open: false } });
+  const distA = join(web, 'dist');
+  const distB = join(web, 'out/e2e-dist-b'); // "a deploy": the update checks serve it at the same address
+  console.error('[e2e] vite build of deploy B (out/e2e-dist-b)');
+  await buildDeployB(web, distB);
+  const servePreview = (outDir, port, strictPort) => preview({ root: web, logLevel: 'warn', build: { outDir },
+    preview: { host: '127.0.0.1', port, strictPort, open: false } });
+  let server = await servePreview(distA, 4173, false);
   const siteUrl = server.resolvedUrls?.local[0];
   if (!siteUrl) throw new Error('vite preview did not report a URL');
   const origin = new URL(siteUrl).origin;
@@ -148,6 +160,12 @@ async function main() {
     serverOpen = false;
     server.httpServer.closeAllConnections?.();
     await new Promise((r) => server.httpServer.close(r));
+  };
+  /** The same address now serves `dir` (a deploy). */
+  const serve = async (dir) => {
+    await stopServer();
+    server = await servePreview(dir, Number(new URL(siteUrl).port), true);
+    serverOpen = true;
   };
   console.error(`[e2e] serving dist/ at ${siteUrl}`);
   mkdirSync(args.shots, { recursive: true });
@@ -1757,6 +1775,16 @@ async function main() {
       if (!(res.rows > 0)) fail('no eval rows ran');
       return res;
     });
+
+    await deployChecks({
+      check, siteUrl, distA, distB, serve, stopServer, watch, fail, out,
+      shots: args.shots, noteShot: (path) => out.screenshots.push(relative(web, path)),
+      newContext: async () => {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'allow', colorScheme: 'light' });
+        await watchContext(ctx);
+        return ctx;
+      },
+    });
   } finally {
     await context.setOffline(false).catch(() => {});
     await browser.close();
@@ -1797,6 +1825,10 @@ async function main() {
   if (out.offline) {
     lines.push(`Offline copy: version ${out.offline.version}, ${out.offline.files} files, ${(out.offline.bytes / 1e6).toFixed(1)} MB, ` +
       `scope ${out.offline.scope}${out.offline.reloadReadyMs ? `; offline reload ready after ${f1(out.offline.reloadReadyMs)} ms` : ''}`, '');
+  }
+  if (out.deploy?.emptyPage) {
+    lines.push(`Deploy A ${out.deploy.versionA} -> B ${out.deploy.versionB}: an empty page ran B after ` +
+      `${out.deploy.emptyPage.automaticReloads} automatic reload (${(out.deploy.emptyPage.bMs / 1000).toFixed(1)} s after the visit).`, '');
   }
   lines.push(`Network: ${Object.entries(byOrigin).map(([o, n]) => `${o} ${n}`).join(', ')} (${requests.length} requests).`, '');
   console.log(lines.join('\n'));

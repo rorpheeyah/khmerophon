@@ -16,7 +16,7 @@
  *    which Vite prefixes with the base in the build
  *  - the built pages carry a Content-Security-Policy that only allows our own origin
  *  - dist/sw.js (offline): precaches every file of dist/ except models/akkhara-mini-kv/ (the KV model loads only
- *    when picked, PLAN M4), cache versioned by a hash of the build
+ *    when picked, PLAN M4), each checked against its SHA-256, cache versioned by a hash of the build
  *  - model pins (__KHMEROPHON_MODEL_PINS__, src/engine2/pins.ts): size and SHA-256 of every model file, from
  *    scripts/get_model.sh and tools/model/kv.SHA256SUMS, checked by the engine before any session is built
  */
@@ -184,8 +184,9 @@ function contentSecurityPolicy(): Plugin {
 /**
  * Build only: dist/sw.js from src/sw.js (the offline service worker). After everything is written
  * (bundle + public/ incl. the model files + eval files), every file in dist/ goes into the precache list
- * with its size, and VERSION = hash of all paths and contents: any change = a new sw.js = a new cache,
- * and the old caches are deleted when it activates. Registered by src/ui/offline.ts with scope = base.
+ * with its size and SHA-256 (the worker caches a file only with that hash), and VERSION = hash of all paths
+ * and contents: any change = a new sw.js = a new cache, and the old caches are deleted when it activates.
+ * Registered by src/ui/offline.ts with scope = base.
  */
 function serviceWorker(): Plugin {
   const template = resolve(here, 'src/sw.js');
@@ -208,8 +209,9 @@ function serviceWorker(): Plugin {
       const all = createHash('sha256');
       const precache = files.map((path) => {
         const bytes = readFileSync(resolve(outDir, path));
-        all.update(`${path}\0${createHash('sha256').update(bytes).digest('hex')}\n`);
-        return { path, bytes: bytes.length };
+        const sha256 = createHash('sha256').update(bytes).digest('hex');
+        all.update(`${path}\0${sha256}\n`);
+        return { path, bytes: bytes.length, sha256 }; // sw.js installs a file only with this hash
       });
       const version = all.digest('hex').slice(0, 12);
       const src = readFileSync(template, 'utf8');
