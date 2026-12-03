@@ -241,6 +241,125 @@ export async function checkLanding(page, { siteHome } = {}) {
   return { pass: failures.length === 0, rows, failures, claims: claims.length + lists.length };
 }
 
+/**
+ * `npm run e2e` checks "update: landing …" (called before e2e-update.mjs's deploy checks, with its deploy B: the same
+ * build with a marker meta in its pages). An app tab and a landing tab in one profile, both served by version A's
+ * offline copy; B is deployed and the app tab's Update applies it, which deletes A's files under the landing tab:
+ *   update: landing, nothing typed   the landing is opened first (no offline copy yet): the app's first install takes
+ *                                    control of it without a reload; then B: it reloads once on its own into B, and
+ *                                    its demo converts "nh tv psar" (B's demo files load); no second reload
+ *   update: landing with demo text   a message sent in the demo and Latin still in its box: no reload, the text and the
+ *                                    chat stay, the note "New version · Reload" shows (a named button); Reload loads B
+ */
+export async function landingUpdateChecks({ check, siteUrl, distB, distA, serve, newContext, watch, fail, saveShot }) {
+  const MARK = 'khmerophon-e2e-build';
+  const home = new URL('home.html', siteUrl).href;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /** `fn` in the page until true, across reloads (an evaluate during a navigation just tries again). */
+  const until = async (p, fn, arg, what, ms = 120_000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+      try { if (await p.evaluate(fn, arg)) return; } catch { /* navigating */ }
+      if (Date.now() > end) fail(`timed out: ${what}`);
+      await sleep(150);
+    }
+  };
+  const isBuild = (p, b, what) => until(p, ([m, want]) => (document.querySelector(`meta[name="${m}"]`)?.content ?? 'A') === want
+    && navigator.serviceWorker.controller !== null, [MARK, b], what);
+  const open = async (ctx, label, url) => {
+    const p = await ctx.newPage();
+    watch(p, label);
+    const t = { p, loads: 0 };
+    p.on('load', () => { t.loads++; });
+    await p.goto(url, { waitUntil: 'load' });
+    return t;
+  };
+  /**
+   * An app tab on A with its offline copy and model, and a landing tab served by that copy. `landingFirst`: the landing
+   * is open before the app installs the copy, so the copy's first control of it must not reload it.
+   */
+  const setUp = async (ctx, label, landingFirst = false) => {
+    await serve(distA);
+    const land = landingFirst ? await open(ctx, `${label}: landing`, home) : null;
+    const app = await open(ctx, `${label}: app`, siteUrl);
+    await until(app.p, () => document.body.dataset.offline === 'ready' && document.body.dataset.model === 'ready'
+      && navigator.serviceWorker.controller !== null, null, 'the app on A with its offline copy');
+    const l = land ?? await open(ctx, `${label}: landing`, home);
+    await isBuild(l.p, 'A', 'the landing served by A\'s offline copy');
+    if (landingFirst) {
+      await sleep(1500);
+      if (l.loads !== 1) fail(`the offline copy's first control reloaded the landing (${l.loads - 1})`);
+    }
+    return { app, land: l };
+  };
+  /** B is deployed; the app finds it and its Update applies it (the app is empty: no question). */
+  const applyB = async (app) => {
+    await serve(distB);
+    await app.p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())?.update(); });
+    await until(app.p, () => document.body.dataset.offline === 'update' && !document.getElementById('offline-update').hidden,
+      null, 'the app offers B');
+    await app.p.locator('#offline-update').click();
+    await isBuild(app.p, 'B', 'the app runs B');
+  };
+  const demoTop5 = async (p) => {
+    await startDemo(p);
+    await p.locator('#chat-input').pressSequentially('nh tv psar', { delay: 60 });
+    await until(p, () => {
+      const row = document.getElementById('chat-sugg');
+      return row?.dataset.for === 'nh tv psar' && row.dataset.kind === 'top5';
+    }, null, 'the demo top 5', 30_000);
+    return p.locator('#chat-sugg button[data-text]').first().getAttribute('data-text');
+  };
+
+  await check('update: landing, nothing typed', async () => {
+    const ctx = await newContext();
+    try {
+      const { app, land } = await setUp(ctx, 'update landing empty', true);
+      land.loads = 0;
+      await applyB(app);
+      await isBuild(land.p, 'B', 'the landing reloaded into B');
+      const best = await demoTop5(land.p);
+      if (best !== KHMER) fail(`demo #1 after the update: "${best}"`);
+      await sleep(1500);
+      if (land.loads !== 1) fail(`the landing loaded ${land.loads} times after the update (want 1 quiet reload)`);
+      return { quietReloads: land.loads, best };
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  await check('update: landing with demo text', async () => {
+    const ctx = await newContext();
+    try {
+      const { app, land } = await setUp(ctx, 'update landing text');
+      const p = land.p;
+      const best = await demoTop5(p);
+      await p.locator('#chat-input').press('Enter'); // one message in the chat
+      await until(p, (k) => document.querySelector('#chat-log .h-msg.out .h-bubble')?.textContent === k, best, 'a sent message', 10_000);
+      await p.locator('#chat-input').pressSequentially('sok', { delay: 60 }); // and Latin still in the box
+      land.loads = 0;
+      await applyB(app);
+      await until(p, () => document.querySelector('#update-note .h-update-box')?.hidden === false, null, 'the landing shows its note', 20_000);
+      await sleep(2000);
+      if (land.loads !== 0) fail(`the landing with demo text reloaded (${land.loads})`);
+      const kept = await p.evaluate(() => ({ box: document.getElementById('chat-input').value,
+        sent: [...document.querySelectorAll('#chat-log .h-msg.out .h-bubble')].map((b) => b.textContent) }));
+      if (kept.box !== 'sok' || kept.sent.join() !== best) fail(`demo text after the update: ${JSON.stringify(kept)}`);
+      const reload = p.locator('#update-note').getByRole('button', { name: 'Reload', exact: true });
+      if (await reload.count() !== 1) fail('no "Reload" button in the note');
+      await saveShot(p, 'landing-update-note');
+      await reload.click();
+      await isBuild(p, 'B', 'the landing reloaded into B by its note');
+      await p.waitForLoadState('load');
+      await sleep(500);
+      if (land.loads !== 1) fail(`${land.loads} loads after Reload (want 1)`);
+      return { kept, reloadsAfterButton: land.loads };
+    } finally {
+      await ctx.close();
+    }
+  });
+}
+
 async function main() {
   const { values: args } = parseArgs({ options: {
     write: { type: 'boolean', default: false }, explore: { type: 'string' }, url: { type: 'string' },
