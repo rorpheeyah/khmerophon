@@ -348,10 +348,10 @@ status bar, `height: 100dvh`, main scrolls inside.
   `--color-text-muted`), radius 2px; the textarea inside has no border, padding 6px 10px, `--text-body` (16px on a
   coarse pointer), accent caret. Focus = accent border + 1px accent ring on the box (field focus). Trailing inside
   it: the on-screen keyboard button (32px, 44px coarse; ghost; `keyboard` icon; `aria-pressed`; on = accent tint;
-  tooltip "Show / Hide the on-screen keyboard (⌘K / Ctrl+K)"). Before it, the layout chip: the active layout's short
-  name ("Sing", "ខ្មែរ" in Kantumruy Pro 15px, "EN"), 12px / 600 Latin, same height, 1px `--color-border` outline so it
-  reads as a button on touch too; a click switches to the next layout; tooltip "Keyboard: Khmer (NiDA). Next: English
-  (⌘⇧Space)". Other focusable things: 2px accent outline, 2px offset.
+  tooltip "Show / Hide the on-screen keyboard (⌘K / Ctrl+K)"). No layout chip before it (owner, 2026-12-03): the
+  field's label names the layout, the globe key and ⌘⇧Space / Ctrl+Shift+Space switch it (the #collect form keeps its
+  chip: 12px / 600 Latin, "ខ្មែរ" in Kantumruy Pro 15px, 1px `--color-border` outline). Other focusable things: 2px
+  accent outline, 2px offset.
 - **On-screen keyboard:** docs/KEYBOARD.md §4 (headless core, a skin = `--kb-*` tokens; default `media-lab`). Bottom
   row on every layout: symbols (`?123`, `១២៣` in Khmer), globe, a mark, space (it shows the layout's name: the
   indicator), a mark, emoji, Enter. Khmer keys: Kantumruy Pro 18px, space and symbol labels 15px. A key with long-press

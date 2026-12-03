@@ -40,7 +40,7 @@
   --kb-font-km: var(--font-khmer);
   --kb-font-size-km: 18px;
   --kb-label-size-km: 15px;
-  /* a label takes at most this share of its key's inner width: a wider one (◌ោះ, ᧭, ZWNJ on a phone's 11 columns) is
+  /* a label takes at most this share of its key's inner width: a wider one (◌ោះ or a word on a phone's 11 columns) is
      drawn smaller until it fits, by its measured width, whatever the platform's text metrics (KEYBOARD.md §4); never
      under --kb-cap-min (Khmer: 15px, DESIGN.md §1) */
   --kb-cap-fit: 0.85;
@@ -110,8 +110,8 @@
 .kb-key { --kb-cap-size: var(--kb-font-size); }
 .kb-key[data-space] { --kb-cap-size: var(--kb-label-size); }
 .kb-key[data-kind="layer"], .kb-key[data-kind="level"] { --kb-cap-size: var(--kb-mod-font-size); }
-/* a word or an abbreviation on a key (ZWNJ, NBSP, Alt) is a label, not a letter: the UI font (bundled Roboto, never a
-   system face); on a letter-sized key (ZWNJ, ZWJ) the word size */
+/* a word or an abbreviation on a key (Alt, Sing Khmer) is a label, not a letter: the UI font (bundled Roboto, never a
+   system face); on a letter-sized key the word size */
 .kb-key[data-word] { --kb-cap-min: 0px; } /* Latin: the Khmer minimum is not its rule */
 .kb-key[data-word] .kb-cap { font-family: var(--font-ui); }
 .kb-key[data-kind="char"][data-word]:not([data-space]) { --kb-cap-size: var(--kb-word-size); }

@@ -28,7 +28,7 @@ export interface KeyboardViewOptions {
   minLitMs?: number;
 }
 
-/** a label that is a word or an abbreviation (ZWNJ, NBSP, Alt), not a character: drawn at the label size */
+/** a label that is a word or an abbreviation (Alt, Sing Khmer), not a character: drawn at the label size */
 const WORD = /^[A-Za-z][A-Za-z+ ]{2,}$/;
 
 /** a cap's font for a canvas (at 100px) and its letter-spacing in em */
@@ -153,7 +153,7 @@ export class KeyboardView {
         if (cap.textContent !== text) cap.textContent = text;
         const b = this.buttons.get(id)!;
         const word = WORD.test(text);
-        b.toggleAttribute('data-word', word); // "ZWNJ", "Alt": a word, drawn smaller than a letter
+        b.toggleAttribute('data-word', word); // "Alt": a word, drawn smaller than a letter
         this.fit(cap, text, word);
         if (key.kind !== 'char') continue;
         b.setAttribute('aria-label', charKeyName(key, s.layer, base, text));

@@ -3,9 +3,9 @@
   "id": "khmer-nida",
   "name": "Khmer (NiDA)",
   "short": "ខ្មែរ",
-  "description": "Khmer script, NiDA standard, four levels (plain, Shift, AltGr, Shift + AltGr): every key types what the physical table says. Phone rows (11 keys) with the number row on the ១២៣ page; the full grid when the keyboard is wide. Its own pages: Khmer digits and punctuation, the lunar date symbols, Latin symbols.",
+  "description": "Khmer script, NiDA standard on three levels (plain, Shift, AltGr): every key types what the physical table says. Left out (owner, 2026-12-03): the lunar date symbols (NiDA's Shift + AltGr level) and the invisible characters (ZWSP, ZWNJ, ZWJ, NBSP), their keys blank. Phone rows (11 keys) with the number row on the ១២៣ page; the full grid when the keyboard is wide. Its own pages: Khmer digits and punctuation, Latin symbols.",
   "lang": "km",
-  "layers": ["base", "shift", "alt", "alt-shift"],
+  "layers": ["base", "shift", "alt"],
   "rows": [
     [
       {"id": "q", "from": "physical", "code": "KeyQ", "alts": {"base": ["ៜ"], "shift": ["ៜ"]}},
@@ -50,7 +50,7 @@
       {"id": "layout", "kind": "layout-switch"},
       {"id": "level", "kind": "level", "label": "Alt", "name": "AltGr", "width": 1, "code": ["AltRight", "AltLeft"]},
       {"id": "slash", "from": "physical", "code": "Slash"},
-      {"id": "space", "from": "physical", "code": "Space", "label": {"base": "ខ្មែរ", "shift": "ZWSP", "alt": "NBSP", "alt-shift": "ខ្មែរ"}, "name": {"base": "Space", "shift": "Zero width space", "alt": "No-break space", "alt-shift": "Space"}, "width": 3, "alts": {"base": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}], "shift": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}]}},
+      {"id": "space", "from": "physical", "code": "Space", "label": "ខ្មែរ", "name": "Space", "width": 3},
       {"id": "period", "from": "physical", "code": "Period", "alts": {"base": ["៕", "៖", "ៗ", {"out": "។ល។", "label": "។ល។", "name": "khan lo khan (et cetera)"}, "?", "!"], "shift": ["៕", "៖", "ៗ", {"out": "។ល។", "label": "។ល។", "name": "khan lo khan (et cetera)"}, "?", "!"]}},
       {"id": "emoji", "kind": "panel", "to": "emoji", "name": "Emoji"},
       {"id": "enter", "kind": "enter", "width": 1.5, "code": ["Enter", "NumpadEnter"]}
@@ -60,8 +60,8 @@
     "minWidth": 680,
     "rows": [
       [
-        {"id": "backquote", "from": "physical", "code": "Backquote", "label": {"alt": "ZWJ"}},
-        {"id": "digit1", "from": "physical", "code": "Digit1", "label": {"alt": "ZWNJ"}},
+        {"id": "backquote", "from": "physical", "code": "Backquote"},
+        {"id": "digit1", "from": "physical", "code": "Digit1"},
         {"id": "digit2", "from": "physical", "code": "Digit2"},
         {"id": "digit3", "from": "physical", "code": "Digit3"},
         {"id": "digit4", "from": "physical", "code": "Digit4"},
@@ -123,7 +123,7 @@
       [
         {"id": "layout", "kind": "layout-switch", "width": 1.5},
         {"id": "level", "kind": "level", "label": "Alt", "name": "AltGr", "width": 2.25, "code": "AltLeft"},
-        {"id": "space", "from": "physical", "code": "Space", "label": {"base": "ខ្មែរ", "shift": "ZWSP", "alt": "NBSP", "alt-shift": "ខ្មែរ"}, "name": {"base": "Space", "shift": "Zero width space", "alt": "No-break space", "alt-shift": "Space"}, "width": 7.5, "alts": {"base": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}], "shift": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}]}},
+        {"id": "space", "from": "physical", "code": "Space", "label": "ខ្មែរ", "name": "Space", "width": 7.5},
         {"id": "level-right", "kind": "level", "label": "Alt", "name": "AltGr", "width": 2.25, "code": "AltRight"},
         {"id": "emoji", "kind": "panel", "to": "emoji", "name": "Emoji", "width": 1.5}
       ]
@@ -161,79 +161,25 @@
           {"id": "num-slash", "out": "/"}
         ],
         [
-          {"id": "num-lunar", "kind": "layer", "to": "lunar", "label": "᧡᧢", "name": "Khmer lunar date symbols", "width": 1.25},
+          {"id": "num-phnaek-muan", "out": "៙"},
+          {"id": "num-koomuut", "out": "៚"},
           {"id": "num-toandakhiat", "out": "៍"},
           {"id": "num-samyok", "out": "័"},
           {"id": "num-ahsda", "out": "៏"},
           {"id": "num-robat", "out": "៌"},
           {"id": "num-kakabat", "out": "៎"},
           {"id": "num-viriam", "out": "៑"},
-          {"id": "num-zwnj", "out": "\u200c", "label": "ZWNJ", "name": "Zero width non-joiner", "width": 1.25},
-          {"id": "num-zwj", "out": "\u200d", "label": "ZWJ", "name": "Zero width joiner", "width": 1.25},
-          {"id": "num-backspace", "kind": "backspace", "width": 1.25, "repeat": true}
+          {"id": "num-blank-1", "out": ""},
+          {"id": "num-blank-2", "out": ""},
+          {"id": "num-backspace", "kind": "backspace", "repeat": true}
         ],
         [
           {"id": "num-letters", "kind": "layer", "to": "base", "label": "កខគ", "name": "Letters", "width": 1.5},
           {"id": "num-layout", "kind": "layout-switch"},
           {"id": "num-latin", "kind": "layer", "to": "sym", "label": "#+=", "name": "Latin symbols", "width": 1.5},
-          {"id": "num-space", "out": " ", "label": "ខ្មែរ", "name": "Space", "width": 4, "alts": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}]},
+          {"id": "num-space", "out": " ", "label": "ខ្មែរ", "name": "Space", "width": 4},
           {"id": "num-emoji", "kind": "panel", "to": "emoji", "name": "Emoji"},
           {"id": "num-enter", "kind": "enter", "width": 2}
-        ]
-      ]
-    },
-    {
-      "id": "lunar",
-      "layers": ["lunar"],
-      "rows": [
-        [
-          {"id": "lunar-19e0", "out": "᧠"},
-          {"id": "lunar-19e1", "out": "᧡"},
-          {"id": "lunar-19e2", "out": "᧢"},
-          {"id": "lunar-19e3", "out": "᧣"},
-          {"id": "lunar-19e4", "out": "᧤"},
-          {"id": "lunar-19e5", "out": "᧥"},
-          {"id": "lunar-19e6", "out": "᧦"},
-          {"id": "lunar-19e7", "out": "᧧"},
-          {"id": "lunar-19e8", "out": "᧨"},
-          {"id": "lunar-19e9", "out": "᧩"},
-          {"id": "lunar-19ea", "out": "᧪"}
-        ],
-        [
-          {"id": "lunar-19eb", "out": "᧫"},
-          {"id": "lunar-19ec", "out": "᧬"},
-          {"id": "lunar-19ed", "out": "᧭"},
-          {"id": "lunar-19ee", "out": "᧮"},
-          {"id": "lunar-19ef", "out": "᧯"},
-          {"id": "lunar-19f0", "out": "᧰"},
-          {"id": "lunar-19f1", "out": "᧱"},
-          {"id": "lunar-19f2", "out": "᧲"},
-          {"id": "lunar-19f3", "out": "᧳"},
-          {"id": "lunar-19f4", "out": "᧴"},
-          {"id": "lunar-19f5", "out": "᧵"}
-        ],
-        [
-          {"id": "lunar-19f6", "out": "᧶"},
-          {"id": "lunar-19f7", "out": "᧷"},
-          {"id": "lunar-19f8", "out": "᧸"},
-          {"id": "lunar-19f9", "out": "᧹"},
-          {"id": "lunar-19fa", "out": "᧺"},
-          {"id": "lunar-19fb", "out": "᧻"},
-          {"id": "lunar-19fc", "out": "᧼"},
-          {"id": "lunar-19fd", "out": "᧽"},
-          {"id": "lunar-19fe", "out": "᧾"},
-          {"id": "lunar-19ff", "out": "᧿"},
-          {"id": "lunar-backspace", "kind": "backspace", "width": 1, "repeat": true}
-        ],
-        [
-          {"id": "lunar-letters", "kind": "layer", "to": "base", "label": "កខគ", "name": "Letters", "width": 1.5},
-          {"id": "lunar-layout", "kind": "layout-switch"},
-          {"id": "lunar-numbers", "kind": "layer", "to": "num", "label": "១២៣", "name": "Khmer digits and punctuation", "width": 1.5},
-          {"id": "lunar-phnaek-muan", "out": "៙"},
-          {"id": "lunar-koomuut", "out": "៚"},
-          {"id": "lunar-space", "out": " ", "label": "ខ្មែរ", "name": "Space", "width": 2, "alts": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}]},
-          {"id": "lunar-emoji", "kind": "panel", "to": "emoji", "name": "Emoji"},
-          {"id": "lunar-enter", "kind": "enter", "width": 2}
         ]
       ]
     },
@@ -283,7 +229,7 @@
           {"id": "sym-letters", "kind": "layer", "to": "base", "label": "កខគ", "name": "Letters", "width": 1.5},
           {"id": "sym-layout", "kind": "layout-switch"},
           {"id": "sym-numbers", "kind": "layer", "to": "num", "label": "១២៣", "name": "Khmer digits and punctuation", "width": 1.5},
-          {"id": "sym-space", "out": " ", "label": "ខ្មែរ", "name": "Space", "width": 4, "alts": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}]},
+          {"id": "sym-space", "out": " ", "label": "ខ្មែរ", "name": "Space", "width": 4},
           {"id": "sym-emoji", "kind": "panel", "to": "emoji", "name": "Emoji"},
           {"id": "sym-enter", "kind": "enter", "width": 2}
         ]
@@ -291,12 +237,12 @@
     }
   ],
   "physical": {
-    "source": "NiDA Khmer Unicode keyboard standard (National ICT Development Authority, Cambodia, 2005), four levels; AltGr + A, S, - as Google's NiDA keyboard (+ - ×); Space as in macOS Khmer (plain = space, Shift = ZWSP, AltGr = NBSP)",
+    "source": "NiDA Khmer Unicode keyboard standard (National ICT Development Authority, Cambodia, 2005), four levels; AltGr + A, S, - as Google's NiDA keyboard (+ - ×); level 4 kept for the digits only (៰–៹; the lunar date symbols left out); Space = space on every level, and AltGr + ` and 1 (ZWJ, ZWNJ) type nothing (owner, 2026-12-03)",
     "levels": ["base", "shift", "alt", "alt-shift"],
     "system": ["1780-17FF", "19E0-19FF"],
     "keys": {
-      "Backquote": ["«", "»", "\u200d"],
-      "Digit1": ["១", "!", "\u200c", "៱"],
+      "Backquote": ["«", "»"],
+      "Digit1": ["១", "!", "", "៱"],
       "Digit2": ["២", "ៗ", "@", "៲"],
       "Digit3": ["៣", "\"", "៑", "៳"],
       "Digit4": ["៤", "៛", "$", "៴"],
@@ -308,41 +254,41 @@
       "Digit0": ["០", ")", "}", "៰"],
       "Minus": ["ឥ", "៌", "×"],
       "Equal": ["ឲ", "=", "៎"],
-      "KeyQ": ["ឆ", "ឈ", "ៜ", "᧠"],
-      "KeyW": ["ឹ", "ឺ", "៝", "᧡"],
-      "KeyE": ["េ", "ែ", "ឯ", "᧢"],
-      "KeyR": ["រ", "ឬ", "ឫ", "᧣"],
-      "KeyT": ["ត", "ទ", "ឨ", "᧤"],
-      "KeyY": ["យ", "ួ", "", "᧥"],
-      "KeyU": ["ុ", "ូ", "", "᧦"],
-      "KeyI": ["ិ", "ី", "ឦ", "᧧"],
-      "KeyO": ["ោ", "ៅ", "ឱ", "᧨"],
-      "KeyP": ["ផ", "ភ", "ឰ", "᧩"],
-      "BracketLeft": ["ៀ", "ឿ", "ឩ", "᧪"],
-      "BracketRight": ["ឪ", "ឧ", "ឳ", "᧫"],
-      "KeyA": ["ា", "ាំ", "+", "᧬"],
-      "KeyS": ["ស", "ៃ", "-", "᧭"],
-      "KeyD": ["ដ", "ឌ", "", "᧮"],
-      "KeyF": ["ថ", "ធ", "", "᧯"],
-      "KeyG": ["ង", "អ", "", "᧰"],
-      "KeyH": ["ហ", "ះ", "", "᧱"],
-      "KeyJ": ["្", "ញ", "", "᧲"],
-      "KeyK": ["ក", "គ", "ឝ", "᧳"],
-      "KeyL": ["ល", "ឡ", "", "᧴"],
-      "Semicolon": ["ើ", "ោះ", "៖", "᧵"],
-      "Quote": ["់", "៉", "ៈ", "᧶"],
+      "KeyQ": ["ឆ", "ឈ", "ៜ"],
+      "KeyW": ["ឹ", "ឺ", "៝"],
+      "KeyE": ["េ", "ែ", "ឯ"],
+      "KeyR": ["រ", "ឬ", "ឫ"],
+      "KeyT": ["ត", "ទ", "ឨ"],
+      "KeyY": ["យ", "ួ", ""],
+      "KeyU": ["ុ", "ូ", ""],
+      "KeyI": ["ិ", "ី", "ឦ"],
+      "KeyO": ["ោ", "ៅ", "ឱ"],
+      "KeyP": ["ផ", "ភ", "ឰ"],
+      "BracketLeft": ["ៀ", "ឿ", "ឩ"],
+      "BracketRight": ["ឪ", "ឧ", "ឳ"],
+      "KeyA": ["ា", "ាំ", "+"],
+      "KeyS": ["ស", "ៃ", "-"],
+      "KeyD": ["ដ", "ឌ", ""],
+      "KeyF": ["ថ", "ធ", ""],
+      "KeyG": ["ង", "អ", ""],
+      "KeyH": ["ហ", "ះ", ""],
+      "KeyJ": ["្", "ញ", ""],
+      "KeyK": ["ក", "គ", "ឝ"],
+      "KeyL": ["ល", "ឡ", ""],
+      "Semicolon": ["ើ", "ោះ", "៖"],
+      "Quote": ["់", "៉", "ៈ"],
       "Backslash": ["ឮ", "ឭ", "\\"],
-      "KeyZ": ["ឋ", "ឍ", "", "᧷"],
-      "KeyX": ["ខ", "ឃ", "", "᧸"],
-      "KeyC": ["ច", "ជ", "", "᧹"],
-      "KeyV": ["វ", "េះ", "", "᧺"],
-      "KeyB": ["ប", "ព", "ឞ", "᧻"],
-      "KeyN": ["ន", "ណ", "", "᧼"],
-      "KeyM": ["ម", "ំ", "", "᧽"],
-      "Comma": ["ុំ", "ុះ", ",", "᧾"],
-      "Period": ["។", "៕", ".", "᧿"],
+      "KeyZ": ["ឋ", "ឍ", ""],
+      "KeyX": ["ខ", "ឃ", ""],
+      "KeyC": ["ច", "ជ", ""],
+      "KeyV": ["វ", "េះ", ""],
+      "KeyB": ["ប", "ព", "ឞ"],
+      "KeyN": ["ន", "ណ", ""],
+      "KeyM": ["ម", "ំ", ""],
+      "Comma": ["ុំ", "ុះ", ","],
+      "Period": ["។", "៕", "."],
       "Slash": ["៊", "?", "/"],
-      "Space": [" ", "\u200b", "\u00a0", " "]
+      "Space": [" ", " ", " ", " "]
     }
   }
 }
