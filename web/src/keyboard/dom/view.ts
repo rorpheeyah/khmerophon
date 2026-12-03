@@ -77,6 +77,12 @@ export class KeyboardView {
   private popupDrawn: Popup | null = null;
   /** the popup items' left / right edges, read once when it opens (client px), and the key's bottom */
   private popupHit: { edges: [number, number][]; top: number; bottom: number } | null = null;
+  /** shrink to fit: labels' widths in em by font + text (measured once each, on a canvas: no layout); the fonts of a
+   * label and of a word label, read from the skin once per build; what each cap's --kb-cap-em holds */
+  private readonly ems = new Map<string, number>();
+  private measurer: CanvasRenderingContext2D | null | undefined;
+  private capFonts: { cap: string; word: string } | null = null;
+  private readonly capEm = new Map<HTMLElement, string>();
 
   constructor(root: HTMLElement, core: KeyboardCore, options: KeyboardViewOptions = {}) {
     this.root = root;
@@ -91,6 +97,16 @@ export class KeyboardView {
     root.prepend(this.keys);
     this.listen();
     this.paint(core.state);
+    // a web font that arrives later has other widths than the face measured before it: measure again
+    document.fonts?.addEventListener('loadingdone', () => this.refit());
+  }
+
+  /** Measure the labels again (the fonts or the skin changed) and fit the page shown. */
+  refit(): void {
+    this.ems.clear();
+    this.capFonts = null;
+    this.layer = ''; // the next paint redraws the labels of the page shown
+    this.paint(this.core.state);
   }
 
   /** Draw a new core state (call from the core's onChange). */
@@ -110,7 +126,9 @@ export class KeyboardView {
         const text = key.label[s.layer] ?? key.label[base] ?? '';
         if (cap.textContent !== text) cap.textContent = text;
         const b = this.buttons.get(id)!;
-        b.toggleAttribute('data-word', WORD.test(text)); // "ZWNJ", "Alt": a word, drawn smaller than a letter
+        const word = WORD.test(text);
+        b.toggleAttribute('data-word', word); // "ZWNJ", "Alt": a word, drawn smaller than a letter
+        this.fit(cap, text, word);
         if (key.kind !== 'char') continue;
         b.setAttribute('aria-label', charKeyName(key, s.layer, base, text));
         const blank = (key.out[s.layer] ?? key.out[base]) === '';
@@ -164,6 +182,8 @@ export class KeyboardView {
     this.drawPopup(null);
     this.buttons = new Map();
     this.caps = new Map();
+    this.capEm.clear();
+    this.capFonts = null; // the layout's script may bring another face
     this.built = layout;
     this.layer = '';
     this.root.dataset['layout'] = layout.id;
@@ -181,6 +201,41 @@ export class KeyboardView {
     this.keys.replaceChildren(...this.pages);
     this.shiftKeys = [...layout.keys.values()].filter((k) => k.kind === 'shift').map((k) => this.buttons.get(k.id)!);
     this.levelKeys = [...layout.keys.values()].filter((k) => k.kind === 'level').map((k) => this.buttons.get(k.id)!);
+  }
+
+  /**
+   * Shrink to fit (keyboard.css): give the cap its label's width in em; CSS draws it at most --kb-cap-fit of the key's
+   * inner width. No width (no canvas, the skin not readable yet): the cap keeps its size.
+   */
+  private fit(cap: HTMLElement, text: string, word: boolean): void {
+    const em = text ? this.emOf(text, word) : 0;
+    const v = em > 0 ? em.toFixed(3) : '';
+    if (this.capEm.get(cap) === v) return;
+    this.capEm.set(cap, v);
+    if (v) cap.style.setProperty('--kb-cap-em', v);
+    else cap.style.removeProperty('--kb-cap-em');
+  }
+
+  private emOf(text: string, word: boolean): number {
+    if (!this.capFonts) {
+      const cs = getComputedStyle(this.root);
+      const family = cs.getPropertyValue('--kb-font').trim();
+      const ui = cs.getPropertyValue('--font-ui').trim();
+      if (!family || !ui) return 0; // not styled yet: try again on the next paint
+      const weight = cs.getPropertyValue('--kb-font-weight').trim() || '400';
+      this.capFonts = { cap: `${weight} 100px ${family}`, word: `${weight} 100px ${ui}` };
+    }
+    const font = word ? this.capFonts.word : this.capFonts.cap;
+    const k = `${font}\n${text}`;
+    let em = this.ems.get(k);
+    if (em === undefined) {
+      if (this.measurer === undefined) this.measurer = document.createElement('canvas').getContext('2d');
+      if (!this.measurer) return 0;
+      this.measurer.font = font;
+      em = this.measurer.measureText(text).width / 100;
+      this.ems.set(k, em);
+    }
+    return em;
   }
 
   private putOut(id: string): void {

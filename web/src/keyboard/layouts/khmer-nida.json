@@ -46,9 +46,9 @@
       {"id": "backspace", "kind": "backspace", "width": 1.5, "repeat": true, "code": "Backspace"}
     ],
     [
-      {"id": "symbols", "kind": "layer", "to": "num", "label": "១២៣", "name": "Khmer digits and punctuation", "width": 1.25},
+      {"id": "symbols", "kind": "layer", "to": "num", "label": "១២៣", "name": "Khmer digits and punctuation", "width": 1.5},
       {"id": "layout", "kind": "layout-switch"},
-      {"id": "level", "kind": "level", "label": "Alt", "name": "AltGr", "width": 1.25, "code": ["AltRight", "AltLeft"]},
+      {"id": "level", "kind": "level", "label": "Alt", "name": "AltGr", "width": 1, "code": ["AltRight", "AltLeft"]},
       {"id": "slash", "from": "physical", "code": "Slash"},
       {"id": "space", "from": "physical", "code": "Space", "label": {"base": "ខ្មែរ", "shift": "ZWSP", "alt": "NBSP", "alt-shift": "ខ្មែរ"}, "name": {"base": "Space", "shift": "Zero width space", "alt": "No-break space", "alt-shift": "Space"}, "width": 3, "alts": {"base": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}], "shift": [{"out": "\u200b", "label": "ZWSP", "name": "Zero width space"}, {"out": "\u00a0", "label": "NBSP", "name": "No-break space"}]}},
       {"id": "period", "from": "physical", "code": "Period", "alts": {"base": ["៕", "៖", "ៗ", {"out": "។ល។", "label": "។ល។", "name": "khan lo khan (et cetera)"}, "?", "!"], "shift": ["៕", "៖", "ៗ", {"out": "។ល។", "label": "។ល។", "name": "khan lo khan (et cetera)"}, "?", "!"]}},
