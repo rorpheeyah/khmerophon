@@ -81,13 +81,14 @@
       "versionFrom": { "json": "web/src/keyboard/media/emoji-data.json", "key": "unicode" },
       "licence": "Unicode-3.0",
       "by": "Unicode, Inc.",
-      "what": "Names and groups of the emoji in the keyboard's emoji panel, made from emoji-test.txt 15.1 by web/scripts/gen-emoji.mjs and loaded when the panel first opens. The emoji themselves are drawn with the device's own emoji font.",
+      "what": "Names and groups of the emoji in the keyboard's emoji panel, made from emoji-test.txt 15.1 by web/scripts/gen-emoji.mjs and loaded when the panel first opens. The emoji themselves are drawn with the device's own emoji font. Also the Unicode 16.0 character names the ខ្មែរ keyboard announces its keys by (\"vowel sign i\" for ◌ិ), in the page's main script (web/src/keyboard/charnames.ts).",
       "home": "https://unicode.org/emoji/",
       "texts": [
         { "title": "Unicode License v3", "file": "licences/unicode-LICENSE.txt", "from": { "repo": "web/src/keyboard/media/LICENSE-Unicode.txt" } }
       ],
       "ships": {
-        "files": ["assets/emoji-data-*.js"]
+        "files": ["assets/emoji-data-*.js"],
+        "modules": ["web/src/keyboard/charnames.ts"]
       }
     },
     {

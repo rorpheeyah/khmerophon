@@ -31,6 +31,11 @@
  *   symbols + long press  symbol pages (Latin digits into the Sing field, Khmer digits into the text, the second page);
  *                   a long press on ោ slides to ឲ, past the row's edge above the keyboard to ឳ; the globe's long
  *                   press lists the layouts
+ *   ខ្មែរ levels + pages (phone)  the level key (Alt): once types ឯ and lets go, twice locks; with Shift the fourth
+ *                   level (᧠); a blank key types nothing; Shift+Space = ZWSP (K1); the Khmer pages, apart from the
+ *                   Latin ones: digits + punctuation (៙ ៚ via the lunar page, a digit's long press = its lunar digit),
+ *                   ZWNJ / ZWJ, the lunar grid (32 keys, ᧠…᧿), Latin symbols; keys named by Unicode name (◌ិ = "vowel
+ *                   sign i"), combining marks on a dotted circle; shots of every level and page, light and dark
  *   emoji panel     its data loads only when the panel opens; an emoji after Latin puts the #1 in first; a flag is
  *                   deleted whole; recents for this visit (nothing stored)
  *   desktop keys    desktop (Windows keys): hidden by default, Ctrl+K shows it, a held physical key and Shift light
@@ -42,13 +47,17 @@
  *   help (Mac)      Mac keys: ⌘K, ⌥ labels, Return; viewing the Windows list changes nothing (⌘K still works,
  *                   nothing stored); Option+→ chooses suggestion 2 (accent ring), Enter inserts it; with no
  *                   suggestions Option+← is left to the system (word by word)
+ *   ខ្មែរ wide grid (Windows)  desktop 1280: the full NiDA grid (number row, 15 units); physical keys on all four
+ *                   levels (Ctrl+Alt, Right Alt alone, Shift + AltGr: ᧠, ZWJ, ZWNJ, ×, +; AltGr + Y nothing); held
+ *                   AltGr shows the alt layer; on-screen level key and pages; narrower = the phone rows, same layer;
+ *                   shots of each level, light and dark
  *   layout keys (Windows)  Ctrl+Shift+Space switches; in Khmer the US keys type NiDA (K ក, Shift+J ញ, AltGr+E ឯ), a
  *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch;
  *                   back in Sing Khmer, Alt+→ → → ← and a mark insert suggestion 3, the page stays (no Back / Forward);
  *                   the choice is used up (same Latin again: Enter = #1), AltGr+→ is not taken, a typo + Backspace +
  *                   Alt+→ + mark puts a word in before the mark; Alt+1 takes nothing in Sing Khmer, AltGr+1 left alone
  *   layout keys (Mac)  Sing Khmer: Option+1…5 (Shift too) type nothing (owner K7); ⌘⇧Space switches; Khmer: Option+O
- *                   types ឱ, Option+A (no NiDA third level) nothing, Option+1 / 2 NiDA's ZWNJ / @; English: Option+3
+ *                   types ឱ, Option+Y (no NiDA third level) nothing, Option+A +, Option+1 / 2 NiDA's ZWNJ / @; English: Option+3
  *                   left to the system; the suggestion box's way back names ⌘⇧Space ("twice" from Khmer); desktop
  *                   shots of it and of the status bar, light and dark
  *   latency         a few sentences typed: p50/p95 > 0 with sample counts for #1 and top-5, chart drawn, reset
@@ -245,6 +254,8 @@ async function main() {
     inputMode: document.getElementById('sing').inputMode,
     stored: localStorage.getItem('khmerophon.keyboard'),
     layer: document.getElementById('kbd').dataset.layer ?? null,
+    variant: document.getElementById('kbd').dataset.variant ?? '',
+    level: document.querySelector('#kbd .kb-key[data-kind="level"]')?.dataset.level ?? null,
     lit: [...document.querySelectorAll('#kbd .kb-key[data-pressed]')].map((e) => e.dataset.key),
     focus: document.activeElement?.id ?? null,
   }));
@@ -290,6 +301,22 @@ async function main() {
     if (await p.locator('#kbd .kb-popup').count()) fail('the popup stayed after letting go');
     return { items, selected };
   };
+  /** Shots of the on-screen keyboard alone (#kbd), light then dark; back to light. */
+  const kbShots = async (p, name) => {
+    for (const scheme of ['light', 'dark']) {
+      await p.emulateMedia({ colorScheme: scheme });
+      await p.waitForTimeout(200);
+      const path = join(args.shots, `${name}-${scheme}.png`);
+      await p.locator('#kbd').screenshot({ path });
+      out.screenshots.push(relative(web, path));
+    }
+    await p.emulateMedia({ colorScheme: 'light' });
+  };
+  /** A key's cap and accessible name. */
+  const keyInfo = (p, id) => p.locator(`#kbd .kb-page:not([hidden]) .kb-key[data-key="${id}"]`).evaluate((b) => ({
+    cap: b.querySelector('.kb-cap')?.textContent ?? '', name: b.getAttribute('aria-label'), blank: b.hasAttribute('data-blank'),
+    disabled: b.getAttribute('aria-disabled'),
+  }));
   /** Pretend to be a Mac or a Windows PC (navigator.platform and userAgentData), before the page's scripts run. */
   const asPlatform = (p) => {
     const mac = p === 'mac';
@@ -513,7 +540,7 @@ async function main() {
         };
       });
       await page.setViewportSize({ width: 390, height: 844 });
-      if (geo.viewport !== 375 || geo.rows !== '11,11,10,7' || geo.minHeight < 44 || geo.keyWidth < 24 || geo.right > geo.viewport
+      if (geo.viewport !== 375 || geo.rows !== '11,11,10,8' || geo.minHeight < 44 || geo.keyWidth < 24 || geo.right > geo.viewport
         || geo.pageWidth > geo.viewport || geo.minFont < 15 || !geo.font.includes('Kantumruy Pro')) fail(`Khmer phone rows: ${JSON.stringify(geo)}`);
       // ខ្ញុំ = ខ ្ ញ ុ ំ: X, J, Shift J, U, Shift M; straight into the text, no model
       await clearText(page);
@@ -590,12 +617,12 @@ async function main() {
       await tapKey(page, 'sym-symbols');
       if ((await kbState(page)).layer !== 'base') fail('ABC did not go back to the letters');
       await clearText(page);
-      // Khmer: digits ១…០ and Khmer punctuation on the symbol page, into the text
+      // Khmer: digits ១…០ and Khmer punctuation on its own numbers page, into the text
       await tapKey(page, 'layout');
       await tapKey(page, 'symbols');
-      for (const id of ['d1', 'd0', 'sym-3-1']) await tapKey(page, id);
+      for (const id of ['num-1', 'num-0', 'num-camnuc']) await tapKey(page, id);
       if ((await resultText()) !== '១០៖') fail(`Khmer symbols: "${await resultText()}"`);
-      await tapKey(page, 'sym-symbols');
+      await tapKey(page, 'num-letters');
       // long press: ោ offers ឱ ឲ ឳ (NiDA's AltGr ឱ, and ឲ ឳ from the keys the phone rows leave out); slide to ឲ
       const lp = await longPress(page, 'o', 1, 'phone-longpress-light');
       if (lp.items.join(' ') !== 'ឱ ឲ ឳ' || lp.selected !== 'ឲ') fail(`long press ោ: ${JSON.stringify(lp)}`);
@@ -624,6 +651,108 @@ async function main() {
       await tapKey(page, 'layout'); // English -> Sing Khmer
       await clearText(page);
       return { khmer: lp, globe: g.items };
+    });
+
+    const khmerPhone = async () => {
+      await clearText(page);
+      await page.setViewportSize({ width: 375, height: 812 });
+      await tapKey(page, 'layout'); // Sing Khmer -> ខ្មែរ
+      let st = await kbState(page);
+      if ((await layoutState(page)).id !== 'khmer-nida' || st.variant !== '' || st.layer !== 'base') fail(`ខ្មែរ phone: ${JSON.stringify(st)}`);
+      // a combining mark on a dotted circle; every key named by what it types (Unicode name), not by its picture
+      const named = { i: await keyInfo(page, 'i'), k: await keyInfo(page, 'k'), quote: await keyInfo(page, 'quote'), level: await keyInfo(page, 'level') };
+      if (named.i.cap !== '◌ិ' || named.i.name !== 'vowel sign i' || named.k.cap !== 'ក' || named.k.name !== 'letter ka'
+        || named.quote.cap !== '◌់' || named.level.cap !== 'Alt' || named.level.name !== 'AltGr') fail(`caps and names: ${JSON.stringify(named)}`);
+      await kbShots(page, 'phone375-khmer-base');
+      await tapKey(page, 'shift');
+      await kbShots(page, 'phone375-khmer-shift');
+      await page.waitForTimeout(400);
+      await tapKey(page, 'shift'); // off again (not a double tap)
+      // the level key once: the AltGr level for one character
+      await tapKey(page, 'level');
+      st = await kbState(page);
+      if (st.layer !== 'alt' || st.level !== 'once') fail(`level once: ${JSON.stringify(st)}`);
+      const e = await keyInfo(page, 'e');
+      if (e.cap !== 'ឯ' || e.name !== 'independent vowel qe') fail(`AltGr e: ${JSON.stringify(e)}`);
+      await kbShots(page, 'phone375-khmer-alt');
+      await tapKey(page, 'e'); // ឯ, and the level lets go
+      st = await kbState(page);
+      if (st.layer !== 'base' || st.level !== 'off') fail(`after ឯ: ${JSON.stringify(st)}`);
+      // a key with nothing on the level: blank, named "blank", types nothing, the level stays
+      await tapKey(page, 'level');
+      const y = await keyInfo(page, 'y');
+      await page.locator('#kbd .kb-key[data-key="y"]').tap({ force: true }); // aria-disabled: a finger taps it anyway
+      st = await kbState(page);
+      if (!y.blank || y.name !== 'blank' || y.disabled !== 'true' || st.level !== 'once' || (await resultText()) !== 'ឯ') {
+        fail(`blank AltGr y: ${JSON.stringify(y)}, ${JSON.stringify(st)}, "${await resultText()}"`);
+      }
+      // Shift + the level: the fourth level (the lunar dates)
+      await tapKey(page, 'shift');
+      st = await kbState(page);
+      if (st.layer !== 'alt-shift') fail(`Shift + level: ${JSON.stringify(st)}`);
+      await kbShots(page, 'phone375-khmer-alt-shift');
+      await tapKey(page, 'q'); // ᧠
+      // twice quickly: locked, it stays after a character
+      await tapKey(page, 'level');
+      await tapKey(page, 'level');
+      await tapKey(page, 'k'); // ឝ
+      await tapKey(page, 'b'); // ឞ
+      st = await kbState(page);
+      if (st.layer !== 'alt' || st.level !== 'lock') fail(`level locked: ${JSON.stringify(st)}`);
+      await tapKey(page, 'level');
+      // owner K1: Shift + Space = zero width space, Space = space
+      await tapKey(page, 'shift');
+      const zwsp = await keyInfo(page, 'space');
+      await tapKey(page, 'space');
+      await tapKey(page, 'space');
+      if (zwsp.cap !== 'ZWSP' || zwsp.name !== 'Zero width space' || (await resultText()) !== 'ឯ᧠ឝឞ​ ') {
+        fail(`levels typed ${JSON.stringify(await resultText())}, Shift space ${JSON.stringify(zwsp)}`);
+      }
+      // the Khmer pages (apart from the Latin layouts' pages): digits + punctuation, the joiners
+      await tapKey(page, 'symbols');
+      st = await kbState(page);
+      if (st.layer !== 'num') fail(`១២៣: ${JSON.stringify(st)}`);
+      for (const id of ['num-zwnj', 'num-zwj', 'num-khan']) await tapKey(page, id);
+      const lunarDigit = await longPress(page, 'num-1', 1); // ១: its Latin digit and its lunar digit
+      if (lunarDigit.items.join(' ') !== '1 ៱' || lunarDigit.selected !== '៱') fail(`long press ១: ${JSON.stringify(lunarDigit)}`);
+      const zwnj = await keyInfo(page, 'num-zwnj');
+      const geoZw = await page.locator('#kbd .kb-key[data-key="num-zwnj"] .kb-cap').evaluate((c) => c.getBoundingClientRect().width <= c.parentElement.getBoundingClientRect().width);
+      if (zwnj.cap !== 'ZWNJ' || zwnj.name !== 'Zero width non-joiner' || !geoZw) fail(`ZWNJ key: ${JSON.stringify(zwnj)}, fits ${geoZw}`);
+      await kbShots(page, 'phone375-khmer-numbers');
+      // the lunar date grid: all 32 of U+19E0–U+19FF, plus ៙ ៚
+      await tapKey(page, 'num-lunar');
+      const grid = await page.evaluate(() => [...document.querySelectorAll('#kbd .kb-page:not([hidden]) .kb-key[data-kind="char"]:not([data-space])')]
+        .map((b) => b.querySelector('.kb-cap').textContent));
+      const want = Array.from({ length: 32 }, (_, i) => String.fromCodePoint(0x19e0 + i)).concat('៙', '៚');
+      if ((await kbState(page)).layer !== 'lunar' || grid.join('') !== want.join('')) fail(`lunar grid: ${grid.join(' ')}`);
+      for (const id of ['lunar-19e0', 'lunar-19ff', 'lunar-phnaek-muan', 'lunar-koomuut']) await tapKey(page, id);
+      await kbShots(page, 'phone375-khmer-lunar');
+      // Latin symbols on a page of their own, two layers
+      await tapKey(page, 'lunar-numbers');
+      await tapKey(page, 'num-latin');
+      await tapKey(page, 'sym-2-1'); // @
+      await tapKey(page, 'sym-more');
+      await tapKey(page, 'sym-1-8'); // ×
+      await kbShots(page, 'phone375-khmer-latin');
+      await tapKey(page, 'sym-letters');
+      const text = await resultText();
+      if (text !== 'ឯ᧠ឝឞ​ ‌‍។៱᧠᧿៙៚@×' || (await kbState(page)).layer !== 'base') fail(`pages typed ${JSON.stringify(text)}`);
+      // the Latin layouts keep their own pages: no Khmer page there
+      await tapKey(page, 'layout'); // -> English
+      const latinPages = await page.evaluate(() => [...document.querySelectorAll('#kbd .kb-page')].map((p) => p.dataset.page).join(','));
+      await tapKey(page, 'layout'); // -> Sing Khmer
+      if (latinPages !== 'letters,symbols' || (await layoutState(page)).id !== 'sing-qwerty') fail(`English pages: ${latinPages}`);
+      return { named, text: [...text].map((c) => c.codePointAt(0).toString(16)).join(' '), grid: grid.length };
+    };
+    await check('ខ្មែរ levels + pages (phone)', async () => {
+      try {
+        return await khmerPhone();
+      } finally { // a failure must not leave the next checks in ខ្មែរ or at 375 px
+        await page.setViewportSize({ width: 390, height: 844 });
+        for (let i = 0; i < 3 && (await layoutState(page)).id !== 'sing-qwerty'; i++) await page.locator('#kbd-layout').tap();
+        if ((await kbState(page)).layer !== 'base') await page.reload({ waitUntil: 'load' }).then(waitReady);
+        await clearText(page);
+      }
     });
 
     await check('emoji panel', async () => {
@@ -872,6 +1001,84 @@ async function main() {
       return { text, tip, picked, typo };
     });
 
+    await check('ខ្មែរ wide grid (Windows)', async () => {
+      await clearText(pc);
+      await pcSing.focus();
+      await pc.keyboard.press('Control+Shift+Space');
+      let st = await kbState(pc);
+      const geo = await pc.evaluate(() => ({
+        rows: [...document.querySelectorAll('#kbd .kb-page:not([hidden]) .kb-row')].map((r) => r.children.length).join(','),
+        key: document.querySelector('#kbd .kb-key[data-key="k"]').getBoundingClientRect().width,
+        right: document.getElementById('kbd').getBoundingClientRect().right, viewport: innerWidth,
+      }));
+      if ((await layoutState(pc)).id !== 'khmer-nida' || st.variant !== 'wide' || geo.rows !== '14,14,13,12,5' || geo.key < 36 || geo.right > geo.viewport) {
+        fail(`wide grid: ${JSON.stringify(st)}, ${JSON.stringify(geo)}`);
+      }
+      await kbShots(pc, 'desktop-khmer-wide-base');
+      // physical keys, every level: Shift + AltGr, AltGr (Ctrl + Alt), Right Alt alone (a US layout's), Shift + Space
+      await pcSing.press('Control+Alt+Shift+KeyQ'); // ᧠
+      await pcSing.press('Control+Alt+Backquote'); // ZWJ
+      await pcSing.press('Control+Alt+Digit1'); // ZWNJ
+      await pcSing.press('Control+Alt+Minus'); // ×
+      await pcSing.press('Control+Alt+KeyA'); // +
+      await pcSing.press('Control+Alt+KeyY'); // nothing on that level
+      await pcSing.press('Shift+Space'); // ZWSP (owner K1)
+      await pc.keyboard.down('AltRight');
+      await pcSing.press('KeyE'); // ឯ
+      await pc.keyboard.up('AltRight');
+      // AltGr held shows the alt layer, with Shift the fourth
+      await pc.keyboard.down('Control');
+      await pc.keyboard.down('Alt');
+      const held = { alt: (await kbState(pc)).layer };
+      await pc.keyboard.down('Shift');
+      held.altShift = (await kbState(pc)).layer;
+      await pc.keyboard.up('Shift');
+      await pc.keyboard.up('Alt');
+      await pc.keyboard.up('Control');
+      held.after = (await kbState(pc)).layer;
+      let text = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (text !== '᧠‍‌×+​ឯ' || held.alt !== 'alt' || held.altShift !== 'alt-shift' || held.after !== 'base' || (await pcSing.inputValue()) !== '') {
+        fail(`physical levels: ${JSON.stringify(text)}, held ${JSON.stringify(held)}, field "${await pcSing.inputValue()}"`);
+      }
+      // on-screen: the right-hand level key, then Shift; the pages
+      const click = (id) => pc.locator(`#kbd .kb-page:not([hidden]) .kb-key[data-key="${id}"]`).click();
+      await click('level-right');
+      await kbShots(pc, 'desktop-khmer-wide-alt');
+      await click('equal'); // ៎
+      await click('level');
+      await click('shift');
+      st = await kbState(pc);
+      if (st.layer !== 'alt-shift') fail(`level + Shift on screen: ${JSON.stringify(st)}`);
+      await kbShots(pc, 'desktop-khmer-wide-alt-shift');
+      await click('digit5'); // ៵
+      await click('symbols');
+      await click('num-lunar');
+      await click('lunar-19f1'); // ᧱
+      await kbShots(pc, 'desktop-khmer-wide-lunar');
+      await click('lunar-letters');
+      // narrower: the phone rows, the state kept (level on); wide again
+      await click('level');
+      await pc.setViewportSize({ width: 560, height: 900 });
+      await pc.waitForFunction(() => document.getElementById('kbd').dataset.variant === undefined, null, { timeout: 3000 }).catch(() => {});
+      const narrow = await kbState(pc);
+      await pc.waitForTimeout(400); // not a double tap (that locks)
+      await click('level'); // off
+      await pc.setViewportSize({ width: 1280, height: 900 });
+      await pc.waitForFunction(() => document.getElementById('kbd').dataset.variant === 'wide', null, { timeout: 3000 }).catch(() => {});
+      const wideAgain = await kbState(pc);
+      text = await pc.locator('#result').evaluate((e) => e.dataset.text);
+      if (narrow.variant !== '' || narrow.layer !== 'alt' || narrow.level !== 'once' || wideAgain.variant !== 'wide' || wideAgain.layer !== 'base'
+        || text !== '᧠‍‌×+​ឯ៎៵᧱') {
+        fail(`variants: narrow ${JSON.stringify(narrow)}, wide ${JSON.stringify(wideAgain)}, text ${JSON.stringify(text)}`);
+      }
+      await pcSing.focus();
+      await pc.keyboard.press('Control+Shift+Space');
+      await pc.keyboard.press('Control+Shift+Space');
+      if ((await layoutState(pc)).id !== 'sing-qwerty') fail('back to Sing Khmer');
+      await clearText(pc);
+      return { text: [...text].map((c) => c.codePointAt(0).toString(16)).join(' '), held, geo };
+    });
+
     await check('help (Mac)', async () => {
       const mac = await desk.newPage();
       watch(mac, 'index.html (desktop, Mac keys)');
@@ -964,11 +1171,12 @@ async function main() {
       await mac.emulateMedia({ colorScheme: 'light' });
       if ((await mac.locator('#kbd-layout').getAttribute('aria-keyshortcuts')) !== 'Meta+Shift+Space') fail('chip aria-keyshortcuts');
       await mac.keyboard.press('Alt+KeyO'); // Option: the third level, ឱ
-      await mac.keyboard.press('Alt+KeyA'); // NiDA has no third level on A: nothing typed (not the Mac's "å")
+      await mac.keyboard.press('Alt+KeyY'); // NiDA has no third level on Y: nothing typed (not the Mac's "¥")
+      await mac.keyboard.press('Alt+KeyA'); // + (as Google's NiDA)
       await mac.keyboard.press('Alt+Digit1'); // the digits' third level too: ZWNJ, @
       await mac.keyboard.press('Alt+Digit2');
       const text = await mac.locator('#result').evaluate((e) => e.dataset.text);
-      if (text !== 'ឱ\u200c@' || (await ms.inputValue()) !== '') fail(`Option+O, A, 1, 2: ${JSON.stringify(text)}, field "${await ms.inputValue()}"`);
+      if (text !== 'ឱ+\u200c@' || (await ms.inputValue()) !== '') fail(`Option+O, Y, A, 1, 2: ${JSON.stringify(text)}, field "${await ms.inputValue()}"`);
       await mac.keyboard.press('Meta+Shift+Space');
       if ((await layoutState(mac)).id !== 'english-qwerty') fail('⌘⇧Space did not go on to English');
       hints.english = await toSingState(mac);

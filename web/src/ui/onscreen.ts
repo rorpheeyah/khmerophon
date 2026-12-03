@@ -15,6 +15,9 @@
  * hidden: in Khmer they type NiDA on any system keyboard. Where keys go is the page's choice (KeyRouting): Sing Khmer
  * feeds the model, Khmer and English type straight into the text.
  *
+ * A layout with a wide variant (Khmer NiDA: the full grid with the number row) shows it while the keyboard's container
+ * has room for it (`minWidth`), the phone rows otherwise; a resize swaps them, keeping the page, Shift and the level.
+ *
  * Panel keys open the media panel (emoji) in place of the keys, loaded the first time. Nothing typed is stored or
  * logged here.
  */
@@ -29,6 +32,8 @@ import { refreshTooltip, tooltip } from './tooltip';
 const KEY = 'khmerophon.keyboard';
 /** where earlier versions kept the layout across visits; no longer read or written, removed at start */
 const OLD_LAYOUT_KEY = 'khmerophon.layout';
+/** px under a layout's minWidth the wide grid stays (more than a scrollbar: no flip-flop at the edge) */
+const WIDE_SLACK = 32;
 /** every visit starts here: the layout with the model's suggestions */
 export const START_LAYOUT: LayoutId = 'sing-qwerty';
 
@@ -137,6 +142,9 @@ export class OnScreenKeyboard {
     });
     this.applyLayout(false);
     this.set(stored() ?? touchOnly(), false, false);
+    // the wide grid when there is room: watch the container the keyboard fills (the keyboard itself has a max width)
+    const room = el.host.parentElement;
+    if (room && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fit()).observe(room);
   }
 
   get shown(): boolean {
@@ -165,12 +173,26 @@ export class OnScreenKeyboard {
   setLayout(id: LayoutId): void {
     if (id === this.layoutId) return;
     this.layoutId = id;
-    this.core.setLayout(getLayout(id));
+    this.fit();
     this.applyLayout(true);
   }
 
   next(): void {
     this.setLayout(nextLayout(this.layoutId));
+  }
+
+  /**
+   * The layout's variant for the room there is: its wide grid when the container is at least its minWidth wide; back
+   * to the phone rows only WIDE_SLACK px below that, so a scrollbar that the taller grid brings (and that narrows the
+   * container) cannot flip the two back and forth.
+   */
+  private fit(): void {
+    const layout = getLayout(this.layoutId);
+    const room = this.el.host.parentElement?.clientWidth ?? 0;
+    const wideNow = this.core.layout === layout.wide;
+    const wide = layout.wide !== null && room >= layout.minWidth - (wideNow ? WIDE_SLACK : 0);
+    const want = wide ? layout.wide : layout;
+    if (want !== this.core.layout) this.core.setLayout(want);
   }
 
   private get target(): KeyTarget {
@@ -200,8 +222,9 @@ export class OnScreenKeyboard {
   private set(shown: boolean, remember: boolean, focus: boolean): void {
     const { host, toggle, field } = this.el;
     this.shownNow = shown;
-    if (shown && !this.view) this.build();
     host.hidden = !shown;
+    if (shown) this.fit();
+    if (shown && !this.view) this.build();
     toggle.setAttribute('aria-pressed', String(shown));
     // shown: the phone's own keyboard stays down; hidden: it comes back for the field
     field.inputMode = shown ? 'none' : 'text';
