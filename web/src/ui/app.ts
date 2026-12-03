@@ -43,7 +43,8 @@ declare global {
   interface Window { khmerophonApp?: AppHook }
 }
 
-export function startApp(): { engine: EngineClient; leavePlayground: () => void } {
+/** `unsavedWork`: another view holds work not saved yet (the Eval data view's rows not downloaded). */
+export function startApp(opts: { unsavedWork: () => boolean }): { engine: EngineClient; leavePlayground: () => void } {
   const view = new TypingView(typingElements(), () => panel.settings);
   let offline: Offline | null = null;
   const engine = new EngineClient({
@@ -114,11 +115,12 @@ export function startApp(): { engine: EngineClient; leavePlayground: () => void 
     pill.replaceChildren(...(icon ? [iconNode(icon)] : []), text); // icon + word, never colour alone
     for (const b of updates) b.hidden = s.kind !== 'update';
   };
-  /** Nothing typed: the Sing field, the Khmer text and any commit still being worked on are empty (offline.ts
-   *  applies a new version on its own only then). Reads the state, keeps nothing. */
+  /** Nothing typed: the Sing field, the Khmer text and any commit still being worked on are empty, and no other view
+   *  holds work not saved yet (Eval data rows not downloaded). offline.ts applies a new version on its own only then.
+   *  Reads the state, keeps nothing. */
   const sing = $<HTMLTextAreaElement>('sing');
   const typedNothing = (): boolean => sing.value === '' && composer.committed === '' && composer.buffer === ''
-    && composer.pending.length === 0;
+    && composer.pending.length === 0 && !opts.unsavedWork();
   const startOfflineCopy = (): void => { offline ??= startOffline(onOffline, typedNothing); };
 
   if (matchMedia('(pointer: fine)').matches) $('sing').focus();

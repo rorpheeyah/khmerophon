@@ -29,6 +29,7 @@ import {
 import { iconNode } from './icon-dom';
 import type { IconName } from './icons';
 import { combo, keys, LAYOUT_SHORTCUT } from './shortcuts';
+import '../styles/collect.css'; // with this view's chunk: a visit that never opens it loads none of it
 
 /** The aim for docs/eval: 100+ rows with a spread across the categories (docs/eval/README.md). */
 const TARGET = 100;
@@ -180,7 +181,13 @@ const MARKUP = `
     </div>
   </div>`;
 
-let mounted: { leave(): void; show(): void } | null = null;
+let mounted: { leave(): void; show(): void; unsaved(): boolean } | null = null;
+
+/** Rows not downloaded yet (a file differs from what was last downloaded or loaded): the page must not reload on its
+ *  own (ui/offline.ts). False while the view was never opened. A yes / no, never the rows. */
+export function hasUnsavedRows(): boolean {
+  return mounted?.unsaved() ?? false;
+}
 
 /** The view was left: keys held on its on-screen keyboard are let go, typing nothing; its checks pause. */
 export function leaveCollect(): void {
@@ -980,6 +987,7 @@ export function mountCollect(host: HTMLElement, engine: EngineClient): void {
     show: () => {
       void checkRows();
     },
+    unsaved: () => unsaved().length > 0,
   };
   resetForm();
   drawFiles();

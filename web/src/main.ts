@@ -8,7 +8,6 @@ import './styles/loading.css';
 import './styles/views.css';
 import './styles/licences.css';
 import './styles/ab.css';
-import './styles/collect.css';
 import { initThemeToggle } from './theme';
 import { startApp } from './ui/app';
 import { startRouter } from './ui/router';
@@ -16,7 +15,9 @@ import { initShell } from './ui/shell';
 
 initThemeToggle(document.getElementById('theme') as HTMLButtonElement);
 initShell();
-const { engine, leavePlayground } = startApp();
+/** The Eval data view's module, once loaded: rows it has not downloaded yet keep the page from updating on its own. */
+let collectModule: typeof import('./ui/collect') | null = null;
+const { engine, leavePlayground } = startApp({ unsavedWork: () => collectModule?.hasUnsavedRows() ?? false });
 
 let parityHost: HTMLElement | null = null;
 let licencesHost: HTMLElement | null = null;
@@ -57,7 +58,7 @@ function showCollect(): void {
     document.getElementById('main')!.append(collectHost);
   }
   const host = collectHost;
-  import('./ui/collect').then((m) => m.mountCollect(host, engine), (e: unknown) => {
+  import('./ui/collect').then((m) => { collectModule = m; m.mountCollect(host, engine); }, (e: unknown) => {
     host.textContent = `The eval data view failed to load: ${e instanceof Error ? e.message : String(e)}`;
   });
 }

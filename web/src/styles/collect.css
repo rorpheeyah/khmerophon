@@ -1,16 +1,8 @@
 /* The Eval data view (ui/collect.ts, docs/DESIGN.md §5): body[data-view="collect"]. Like the Parity check, it lives in
    #view-collect inside <main>; while it shows, everything else in <main> is hidden, not removed, so the playground keeps
    its state and the engine keeps its model. Page frame, sections, tables, fields, chips and the on-screen keyboard are
-   the playground's and the Parity check's (style.css, typing.css). */
-body:not([data-view="collect"]) #view-collect { display: none; }
-body[data-view="collect"] .shell-main > :not(#view-collect) { display: none !important; }
-body[data-view="collect"] .shell-main { display: block; }
-body[data-view="collect"] #panel-toggle { display: none; } /* no inspector here */
-body[data-view="collect"] .sb-glance { display: none; }    /* the playground's settings glance */
-body[data-view="collect"] .sb-glance + .sb-fill { display: block; }
-@media (min-width: 1024px) {
-  body[data-view="collect"] .shell-main { overflow: auto; } /* the playground's grid turns main's own scroll off */
-}
+   the playground's and the Parity check's (style.css, typing.css). This file loads with the view's chunk (ui/collect.ts);
+   the rules that show and hide the view are in styles/views.css, with the page from the start. */
 
 #view-collect {
   --col-side: 440px;        /* the form's column, beside the files and rows from 960px of page width */
@@ -195,10 +187,4 @@ fieldset.col-field > legend + * { clear: left; }
 
 @media (pointer: coarse) {
   .col-input:not(.col-km) { font-size: var(--text-input-coarse); line-height: var(--leading-input-coarse); min-height: calc(var(--leading-input-coarse) + 2 * var(--field-pad-y)); }
-}
-
-/* the rail's third item (Eval data) on a phone: under 400px the top row has no room for the wordmark beside the icons
-   (at 375px it was 392px wide), so the brand mark stands alone there; its link keeps the name "Khmerophon, playground" */
-@media (max-width: 399px) {
-  .rail-home .wordmark { display: none; }
 }
