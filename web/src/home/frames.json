@@ -1,0 +1,77 @@
+{
+ "$comment": "Made by web/scripts/home-examples.mjs --write: the engine's #1 after each key and its top 5, typed into the landing page's demo. Never edit by hand; `npm run e2e` checks it.",
+ "model": "akkhara-mini @ 0670120 (Ing Muyleang, Apache-2.0)",
+ "settings": "5 beams, top 5, 6-word chunks (app defaults)",
+ "examples": [
+  {
+   "sing": "nh tv psar",
+   "keys": [
+    ["n", "n"],
+    ["nh", "ខ្ញុំ"],
+    ["nh ", "ខ្ញុំ"],
+    ["nh t", "ខ្ញុំទេ"],
+    ["nh tv", "ខ្ញុំទៅ"],
+    ["nh tv ", "ខ្ញុំទៅ"],
+    ["nh tv p", "ខ្ញុំទៅបង"],
+    ["nh tv ps", "ខ្ញុំទៅផ្សាយ"],
+    ["nh tv psa", "ខ្ញុំទៅផ្សារ"],
+    ["nh tv psar", "ខ្ញុំទៅផ្សារ"]
+   ],
+   "top5": [
+    "ខ្ញុំទៅផ្សារ",
+    "ញ៉ាំទៅផ្សារ",
+    "នេះទៅផ្សារ",
+    "នោះទៅផ្សារ",
+    "ណាទៅផ្សារ"
+   ]
+  },
+  {
+   "sing": "sok sabay te",
+   "keys": [
+    ["s", "s"],
+    ["so", "ស"],
+    ["sok", "សុខ"],
+    ["sok ", "សុខ"],
+    ["sok s", "សុខសួស"],
+    ["sok sa", "សុខសា"],
+    ["sok sab", "សុខសប្បាយ"],
+    ["sok saba", "សុខសប្បាយ"],
+    ["sok sabay", "សុខសប្បាយ"],
+    ["sok sabay ", "សុខសប្បាយ"],
+    ["sok sabay t", "សុខសប្បាយទេ"],
+    ["sok sabay te", "សុខសប្បាយទេ"]
+   ],
+   "top5": [
+    "សុខសប្បាយទេ",
+    "ស្អែកសប្បាយទេ",
+    "ស៊ុកសប្បាយទេ",
+    "សោកសប្បាយទេ",
+    "សុខសប្បាយតែ"
+   ]
+  },
+  {
+   "sing": "tos nham bay",
+   "keys": [
+    ["t", "t"],
+    ["to", "ទៅ"],
+    ["tos", "តោះ"],
+    ["tos ", "តោះ"],
+    ["tos n", "តោះណា"],
+    ["tos nh", "តោះញ៉ាំ"],
+    ["tos nha", "ទោះណា"],
+    ["tos nham", "តោះញ៉ាំ"],
+    ["tos nham ", "តោះញ៉ាំ"],
+    ["tos nham b", "តោះញ៉ាំបង"],
+    ["tos nham ba", "តោះញ៉ាំបា"],
+    ["tos nham bay", "តោះញ៉ាំបាយ"]
+   ],
+   "top5": [
+    "តោះញ៉ាំបាយ",
+    "ទោះញ៉ាំបាយ",
+    "ទោសញ៉ាំបាយ",
+    "តោ៎ះញ៉ាំបាយ",
+    "តោះញ៉ាំបាយអី"
+   ]
+  }
+ ]
+}

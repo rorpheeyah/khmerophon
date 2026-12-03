@@ -25,7 +25,7 @@ import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { createRequire } from 'node:module';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite';
 import { iconSvg, isIconName } from './src/ui/icons.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -240,6 +240,8 @@ export default defineConfig(({ command, isPreview }) => ({
   optimizeDeps: {
     exclude: ['onnxruntime-web'],
   },
+  // dev server: the default, plus the architecture diagram the landing page shows (docs/hf images; the build hashes it)
+  server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(repo, 'docs/hf/khmerophon-mini-kv/images')] } },
   worker: {
     format: 'es',
   },
@@ -252,6 +254,7 @@ export default defineConfig(({ command, isPreview }) => ({
       input: {
         main: resolve(here, 'index.html'),
         parity: resolve(here, 'parity.html'),
+        home: resolve(here, 'home.html'), // the landing page (src/home/)
       },
     },
   },
