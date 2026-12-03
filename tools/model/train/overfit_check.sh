@@ -9,7 +9,8 @@
 # 3. take 100 of those same training pairs (up to 6 words, so the engine does not cut them into chunks) and run
 #    tools/model/eval.py on them with the ONNX model: top-1 should be high (a model that learned its training
 #    pairs); near 0 means the engine and the trainer disagree (tokenizer, start token, EOS, export)
-# Output: tools/model/out/overfit/ (git-ignored). stdout = eval.py's table.
+# 4. agree.py: PyTorch fp32 greedy vs the engine's int8 greedy #1 on the same rows (should be (nearly) all equal)
+# Output: tools/model/out/overfit/ (git-ignored). stdout = eval.py's table and the agreement table.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 run=models/v2-check/overfit
@@ -32,3 +33,4 @@ with open(sys.argv[1], "w", encoding="utf-8") as f:
 EOF
 tools/model/.venv/bin/python tools/model/eval.py --model "$run/onnx" --real-chat "$out/pairs.tsv" --json "$out/eval.json" \
   | sed -n '1,8p'
+tools/model/.venv-export/bin/python tools/model/train/agree.py "$run/final" "$out/eval.json"

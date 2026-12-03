@@ -167,13 +167,14 @@ def read_chhunneng(stats: Stats) -> tuple[dict[str, list[str]], dict[str, list[s
                 k, sep, v = line.rstrip("\n").partition("=")
                 k = khmer.nfc(k.strip())
                 forms = [x.strip().lower() for x in v.split(",") if ok.match(x.strip())]
-                if sep and k and forms and all(khmer.is_khmer_letter(c) for c in k):
+                if sep and k and forms and all(khmer.is_khmer_letter(c) for c in k) and \
+                        clean_line(line, "chhunneng", stats) is not None:
                     variants.setdefault(k, [])
                     variants[k] += [x for x in forms if x not in variants[k]]
     with open(os.path.join(folder, "khmer_words.txt"), encoding="utf-8") as f:
         for line in f:
             w = khmer.nfc(line.strip())
-            if w and all(khmer.is_khmer_letter(c) for c in w):
+            if w and all(khmer.is_khmer_letter(c) for c in w) and clean_line(w, "chhunneng", stats) is not None:
                 words.add(w)
     stats.add("chhunneng", "formal_words", len(formal))
     stats.add("chhunneng", "variant_words", len(variants))
@@ -182,10 +183,10 @@ def read_chhunneng(stats: Stats) -> tuple[dict[str, list[str]], dict[str, list[s
 
 
 def read_alt(stats: Stats) -> list[tuple[str, str]]:
-    import zipfile
+    import fetch  # read_member: one named member, with a size limit (the zip's SHA-256 is checked before)
     out = []
-    with zipfile.ZipFile(os.path.join(RAW, "alt-km", "ALT-Parallel-Corpus-20191206.zip")) as z:
-        data = z.read("ALT-Parallel-Corpus-20191206/data_khm.txt").decode("utf-8")
+    data = fetch.read_member(os.path.join(RAW, "alt-km", "ALT-Parallel-Corpus-20191206.zip"), "zip",
+                             "ALT-Parallel-Corpus-20191206/data_khm.txt", 20_000_000).decode("utf-8")
     for line in data.split("\n"):
         line = line.rstrip("\r")
         sid, sep, text = line.partition("\t")
@@ -496,7 +497,7 @@ def build(args) -> dict:
             words = []
             for part in name.split():
                 words += tokens_to_words([("khmer", part)], seg)
-            latin = ascii_name.lower().split()
+            latin = ascii_name.lower().split() if not scan.hits(ascii_name) else []
             extra = [" ".join(latin)] if latin and len(latin) == len(words) and \
                 all(re.fullmatch(r"[a-z']+", x) for x in latin) else []
             rows += make_rows(d, words, 2, sp, rng, {"source": "geonames-kh", "licence": lic["geonames-kh"],

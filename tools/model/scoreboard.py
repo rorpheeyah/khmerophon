@@ -275,7 +275,8 @@ def render(results: dict, sets: dict, args) -> str:
         o.append(f"| {r['label']} | `{r['folder']}` | `{r['sha']}` | {note} |")
     o += ["",
           "¹ Spellings from the upstream dictionary (`android/.../spellings.tsv`, CC BY-SA 4.0, read at run time, "
-          "origin open: L7); its Khmer words are also in v2's lexicon training data. Biased both ways; indicative only.",
+          "origin open: L7); its Khmer words are also in v2's lexicon training data. Biased both ways; indicative only." +
+          (dict_overlap(sets["dict"]) if "dict" in sets else ""),
           "",
           "² Our own held-out test split (`tools/model/data/build.py`, split by source document, never trained on); "
           "its Sing side is our romanizer's, so it favours v2. Rows outside a model's character set count as wrong.",
@@ -283,6 +284,23 @@ def render(results: dict, sets: dict, args) -> str:
           "The owner's sets (`real_chat.tsv`, `context.tsv`) decide; they are tiny until the collector page fills "
           "them (W0), so a 1-row difference is noise.", ""]
     return "\n".join(o)
+
+
+def dict_overlap(rows: list[dict]) -> str:
+    """How much of the dictionary sample is also in v2's training data (models/data/v2/train.jsonl)."""
+    path = os.path.join(REPO, "models", "data", "v2", "train.jsonl")
+    if not os.path.exists(path):
+        return ""
+    targets, pairs = set(), set()
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            r = json.loads(line)
+            targets.add(r["khmer"])
+            pairs.add((r["sing"], r["khmer"]))
+    t = sum(r["expected"] in targets for r in rows)
+    pr = sum((r["sing"], r["expected"]) in pairs for r in rows)
+    return (f" In the current v2 data build, {t} of the {len(rows)} expected outputs are also v2 training targets "
+            f"and {pr} are the same Sing -> Khmer pair.")
 
 
 def eval_hashes() -> dict:

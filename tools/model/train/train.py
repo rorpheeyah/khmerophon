@@ -272,7 +272,9 @@ def evaluate(model, val, vocab: Vocab, device, cfg: dict) -> dict:
         n = int((b["labels"] != -100).sum())
         loss_sum += float(model(**b).loss) * n
         tok += n
-    sample = val[: ev["decode_rows"]]
+    # a seeded sample across the whole val split (it is sorted by document: the first rows are all ALT)
+    pick = sorted(random.Random(0).sample(range(len(val)), min(ev["decode_rows"], len(val))))
+    sample = [val[i] for i in pick]
     edits = chars = exact = 0
     for s in range(0, len(sample), 64):
         part = sample[s:s + 64]
@@ -340,7 +342,7 @@ def main(argv=None) -> int:
     if args.resume:
         state = load_checkpoint(args.resume, model, opt)
         log(f"resumed from {args.resume} at step {state['step']}")
-    logf = open(os.path.join(out, "log.jsonl"), "a", encoding="utf-8")
+    logf = open(os.path.join(out, "log.jsonl"), "a" if args.resume else "w", encoding="utf-8")  # no mixed runs
 
     def write(rec: dict) -> None:
         logf.write(json.dumps(rec, sort_keys=True) + "\n")
@@ -440,6 +442,8 @@ def main(argv=None) -> int:
         "data_outputs": {k: v["sha256"] for k, v in manifest["outputs"].items()},
         "eval_hashes": {os.path.basename(k): v for k, v in manifest["eval_files"].items()},
         "git": git_head(), "device": str(device), "torch": torch.__version__,
+        "code_sha256": {"train.py": sha256_file(os.path.abspath(__file__)),
+                        "config": sha256_file(os.path.abspath(args.config))},
         "params": params, "params_m": round(params / 1e6, 2), "vocab": len(vocab),
         "train_pairs": len(train), "val_pairs": len(val), "epochs": epochs, "steps": state["step"],
         "steps_per_epoch": steps_per_epoch, "train_tokens": state["train_tokens"],
