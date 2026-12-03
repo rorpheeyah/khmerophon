@@ -388,3 +388,47 @@ status bar, `height: 100dvh`, main scrolls inside.
 
 No gradients, glow, blur or heavy shadows. No colour without a word. No Khmer in mono or uppercase. No new
 runtime dependency for UI. No remote font, icon or stylesheet.
+
+## 8. Landing page (`home.html`)
+
+A separate page entry (`web/home.html`, `web/src/home/`), not a view of the app: the site's first impression ("smooth,
+fast and smart", owner 2026-12-03), built from the same system. It links to the app (`./`) and to the Licences view
+(`./#licences`); links to the app carry `data-app-link` (the root switch moves them in one place).
+
+- **Same system, larger.** `home.css` pulls in `style.css` with a CSS `@import` (one stylesheet; a JS import shared with
+  `main.ts` would split the app's CSS into a shared chunk) and adds landing sizes as `--home-*` / `--text-hero` /
+  `--text-h2` / `--km-show` tokens in its own `:root`. Colours are the app's tokens only; buttons, `.label`, `.meta`,
+  `.pill`, `.status`, kbd and focus are the app's. The viewer's theme (`khmerophon.theme`) and accent
+  (`khmerophon.accent`) apply here too; the header has the theme button, no accent picker.
+- **Layout.** Sticky 56px header (`--color-bg`, hairline): brand mark + wordmark, section links (Demo, How it works,
+  Privacy, FAQ; hidden under 768px), the EN | ខ្មែរ segmented control, the theme icon button and "Start typing"
+  (primary, compact). Sections in a 1120px column, 80px apart (56px on phones); every other one a `--color-surface`
+  band with hairlines, whose cards are `--color-bg`. Order: hero (text + the hero card), live demo (text + chat frame),
+  spell it your way (three cards), how it works (three steps, then "Why it's smart" cards, "Fast" numbers + bar chart,
+  the full diagram in a collapsible), keyboards (four cards), privacy (five items), platforms (four cards with status
+  pills: success "Available now", accent "Planned", neutral "Later"), FAQ (`details` rows), credits, footer (privacy
+  line, App, Licences, GitHub). Two columns from 900px, one below; 375px phones have no sideways scroll.
+- **Hero card.** "You type" (Sing in Geist Mono 20px with an accent caret), "#1 suggestion" (Kantumruy Pro 600 at
+  `--km-show`, 44px / 32px phones, accent), the top 5 as the app's chips (fixed two rows, three under 480px, so nothing
+  moves), a caption and the example buttons + Pause. It replays the engine's recorded #1 key by key
+  (`src/home/frames.json`), then fades in the top 5 (200ms), holds 3.2s, next example; it stops when off screen or the
+  tab is hidden. Reduced motion: no autoplay, no caret blink, the end state; the buttons switch examples.
+- **Live demo.** A chat frame (`--color-border-strong`, 560px / 460px phones): header (avatar square in accent tint, name,
+  "Demo chat · stays on this page"), the log on `--color-bg` (incoming bubble raised + border, sent bubble accent fill
+  with the Latin typed under it in mono 11px), then the status row (`.status` dot + words, `role="status"`, changed only
+  when its words change, so each stage is announced once; beside it, not announced, the download's MB while loading and
+  then this device's #1 / top 5 times in mono), a 2px progress bar while the model loads, the suggestion row
+  (the app's chip look; stale chips at `--opacity-stale-chip`, not clickable), the field (16px) and a 40px primary send
+  button. Nothing of the engine loads before the visitor focuses the field or taps a "Try" example (or, when the
+  site's offline copy controls the page, on idle).
+- **Two languages.** Both are in the HTML (`.l-en` / `.l-km` with `lang="km"`), `html[data-lang]` shows one: no flash,
+  no script needed. Set before the first paint by the `<head>` script: the stored choice (`khmerophon.lang`, a UI
+  preference), else the browser's language. Khmer follows §3 (15px minimum, line-height 1.7, never uppercase or
+  letter-spaced: Khmer labels drop the mono caps style). Attributes, the title and the demo's words come from
+  `src/home/i18n.ts`.
+- **Honesty.** Every Sing → Khmer example on the page is the engine's output: `data-claim` elements are checked by
+  `scripts/home-examples.mjs` in every e2e run (and `frames.json` is recorded by it, never edited by hand). Numbers
+  quote `docs/BENCHMARKS.md` rows with their device and model; sizes come from the build's own pins. The model is named
+  with its author (FAQ) and credited in the Licences view; nothing calls it ours.
+- **Budget.** Before the demo: JS + CSS under 60 KB gzip, no layout shift (CLS < 0.1), no engine, model or runtime
+  request (e2e "landing").

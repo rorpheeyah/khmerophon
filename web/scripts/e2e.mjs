@@ -88,9 +88,17 @@
  *   A/B view        the panel's "Compare A/B" opens #ab (no reload): Compare runs A (original model) then B (KV-cache
  *                   model; only A when the build has none, said on the page): #1, top-5, per-key p50 / p95, a chart;
  *                   the engines stop when done; leaving the view mid-run stops them too
+ *   landing         the landing page (home.html, scripts/home-examples.mjs landingStep; own phone context, no service
+ *                   worker): before the demo it loads no engine, model or runtime, and its JS + CSS are under 60 KB gzip;
+ *                   no layout shift (CLS < 0.1); no sideways scroll at 375 px (EN, ខ្មែរ); EN / ខ្មែរ toggle (stored,
+ *                   kept on a reload) and theme button; the demo
+ *                   types "nh tv psar" key by key: #1 ខ្ញុំទៅផ្សារ and a top 5, Enter sends it into the chat; every
+ *                   example on the page and in src/home/frames.json is the engine's own output (checkLanding); shots
  *   offline ready   the service worker controls the page and has every file cached
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
  *   licences offline offline: the view opens and a full text not opened before loads from the offline copy
+ *   landing offline the landing page from the offline copy (the app's service worker covers it): its demo converts
+ *                   "nh tv psar" with the server stopped
  *   parity offline  the old address parity.html redirects to the parity view, which runs the eval files offline
  *   same-origin     every request of the run went to the site's own origin (others are blocked)
  *   no page errors  no uncaught error and no console.error
@@ -104,6 +112,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
 import { panelResize } from './e2e-panel.mjs';
+import { landingStep } from './home-examples.mjs';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'];
@@ -176,7 +185,7 @@ async function main() {
   await watchContext(context);
 
   const checks = [];
-  const out = { site: siteUrl, load: null, latency: null, offline: null, screenshots: [] };
+  const out = { site: siteUrl, load: null, latency: null, offline: null, landing: null, screenshots: [] };
   const check = async (name, fn) => {
     const t0 = Date.now();
     try {
@@ -1691,6 +1700,16 @@ async function main() {
       }
     });
 
+    await check('landing', async () => {
+      const saveShot = (p, name) => {
+        const path = join(args.shots, `${name}.png`);
+        out.screenshots.push(relative(web, path));
+        return p.screenshot({ path });
+      };
+      out.landing = await landingStep({ browser, siteUrl, watchContext, watch, fail, saveShot });
+      return out.landing;
+    });
+
     await check('offline ready', async () => {
       await page.waitForFunction(() => document.body.dataset.offline === 'ready' && navigator.serviceWorker.controller !== null,
         null, { timeout: 120_000 });
@@ -1740,6 +1759,27 @@ async function main() {
       await page.getByRole('link', { name: 'Playground', exact: true }).first().click();
       await page.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 5_000 });
       return got;
+    });
+
+    await check('landing offline', async () => {
+      const p = await context.newPage();
+      watch(p, 'home.html offline');
+      try {
+        await p.goto(new URL('home.html', siteUrl).href, { waitUntil: 'load' });
+        if (!(await p.evaluate(() => navigator.serviceWorker.controller !== null))) fail('home.html is not served by the offline copy');
+        const input = p.locator('#chat-input');
+        await input.click();
+        await input.pressSequentially('nh tv psar', { delay: 60 });
+        await p.waitForFunction(() => {
+          const row = document.getElementById('chat-sugg');
+          return row?.dataset.for === 'nh tv psar' && row.dataset.kind === 'top5';
+        }, null, { timeout: 60_000 });
+        const best = await p.locator('#chat-sugg button[data-text]').first().getAttribute('data-text');
+        if (best !== KHMER) fail(`offline landing demo #1: "${best}"`);
+        return { best };
+      } finally {
+        await p.close();
+      }
     });
 
     await check('parity page offline', async () => {
@@ -1797,6 +1837,11 @@ async function main() {
   if (out.offline) {
     lines.push(`Offline copy: version ${out.offline.version}, ${out.offline.files} files, ${(out.offline.bytes / 1e6).toFixed(1)} MB, ` +
       `scope ${out.offline.scope}${out.offline.reloadReadyMs ? `; offline reload ready after ${f1(out.offline.reloadReadyMs)} ms` : ''}`, '');
+  }
+  if (out.landing) {
+    const w = out.landing.weight;
+    lines.push(`Landing before the demo: JS + CSS ${(w.code / 1000).toFixed(1)} KB gzip (${w.codeFiles.join(', ')}), HTML ${(w.html / 1000).toFixed(1)} KB gzip, `
+      + `fonts ${(w.fonts / 1000).toFixed(1)} KB, ${w.files} requests; CLS ${out.landing.cls}; ${out.landing.claims} examples checked against the engine.`, '');
   }
   lines.push(`Network: ${Object.entries(byOrigin).map(([o, n]) => `${o} ${n}`).join(', ')} (${requests.length} requests).`, '');
   console.log(lines.join('\n'));

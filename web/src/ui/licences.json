@@ -27,7 +27,7 @@
       "versionFrom": { "json": "web/package.json", "key": "version" },
       "licence": "Apache-2.0",
       "by": "Khmerophon",
-      "what": "This page: its code and styles, the engine worker, the offline service worker, the brand icon and the eval files. All of it is our own code (ONNX Runtime inside the engine worker has its own entry below): the engine (steps E2 and E3) and the typing loop (E3b) were written from our own specs. History: the project started as a fork of Akkhara Keyboard by Ing Muyleang, and its repository still holds the upstream Android code (see the NOTICE).",
+      "what": "This page and the landing page (home.html): their code and styles, the engine worker, the offline service worker, the brand icon and the eval files. All of it is our own code (ONNX Runtime inside the engine worker has its own entry below): the engine (steps E2 and E3) and the typing loop (E3b) were written from our own specs. History: the project started as a fork of Akkhara Keyboard by Ing Muyleang, and its repository still holds the upstream Android code (see the NOTICE).",
       "home": "https://github.com/rorpheeyah/khmerophon",
       "texts": [
         { "title": "Apache License 2.0", "file": "licences/LICENSE.txt", "from": { "repo": "LICENSE" } },
@@ -35,8 +35,9 @@
       ],
       "ships": {
         "files": ["index.html", "parity.html", "sw.js", "assets/main-*.js", "assets/main-*.css", "assets/parity-*.js",
-          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
-        "modules": ["web/src/**", "web/index.html", "web/parity.html", "brand/icons/svg/*.svg"]
+          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json",
+          "home.html", "assets/home-*.js", "assets/home-*.css", "assets/demo-*.js", "assets/client-*.js", "assets/preload-helper-*.js", "assets/architecture-*.svg"],
+        "modules": ["web/src/**", "web/index.html", "web/parity.html", "web/home.html", "brand/icons/svg/*.svg", "docs/hf/khmerophon-mini-kv/images/architecture-*.svg"]
       }
     },
     {
@@ -71,7 +72,7 @@
         { "title": "ISC License (and MIT for the Feather icons)", "file": "licences/lucide-LICENSE.txt", "from": { "release": "lucide-react" } }
       ],
       "ships": {
-        "modules": ["web/src/ui/icons.ts"]
+        "modules": ["web/src/ui/icons.ts", "web/home.html"]
       }
     },
     {
