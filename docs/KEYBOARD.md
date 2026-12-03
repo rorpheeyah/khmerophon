@@ -89,9 +89,9 @@ One JSON file per layout. Example (`web/src/keyboard/layouts/khmer-nida.json`, a
     [{ "id": "q", "from": "physical", "code": "KeyQ", "alts": { "base": ["ៜ"], "shift": ["ៜ"] } }, "…",
      { "id": "o", "from": "physical", "code": "KeyO", "alts": { "base": ["ឱ", "ឲ", "ឳ"], "shift": ["ឱ", "ឲ", "ឳ"] } }, "…"],
     "…",
-    [{ "id": "symbols", "kind": "layer", "to": "num", "label": "១២៣", "name": "Khmer digits and punctuation", "width": 1.25 },
+    [{ "id": "symbols", "kind": "layer", "to": "num", "label": "១២៣", "name": "Khmer digits and punctuation", "width": 1.5 },
      { "id": "layout", "kind": "layout-switch" },
-     { "id": "level", "kind": "level", "label": "Alt", "name": "AltGr", "width": 1.25, "code": ["AltRight", "AltLeft"] },
+     { "id": "level", "kind": "level", "label": "Alt", "name": "AltGr", "width": 1, "code": ["AltRight", "AltLeft"] },
      { "id": "slash", "from": "physical", "code": "Slash" },
      { "id": "space", "from": "physical", "code": "Space", "width": 3,
        "label": { "base": "ខ្មែរ", "shift": "ZWSP", "alt": "NBSP", "alt-shift": "ខ្មែរ" },
@@ -336,8 +336,8 @@ button.kb-key[data-key][data-kind]` (every page; only the visible layer's page i
 another variant of it) builds again. It paints with `data-layer`, `data-page`, `data-layout`, `data-variant` (`wide`)
 and `lang` on the root, `data-pressed` on lit keys, `data-shift` / `data-level` + `aria-pressed` on Shift and the level
 key ("AltGr, locked"), `data-blank` + `aria-disabled` on a key with nothing on the layer shown, `data-word` on a key
-whose label is a word (ZWNJ, NBSP, Alt: drawn in the UI font, smaller), `data-alts` and `aria-haspopup="listbox"` on
-keys with alternatives, and the
+whose label is a word (ZWNJ, NBSP, Alt: drawn in the UI font, bundled Roboto, smaller), `data-alts` and
+`aria-haspopup="listbox"` on keys with alternatives, and the
 long-press row as `.kb-popup > .kb-alt[data-selected]` (`role=listbox` / `option`; the chosen one is not announced yet:
 K4b). Keys are not in the tab order and never take the
 focus (mousedown is cancelled), so the field keeps its caret. The keys have `touch-action: none`: a finger that drifts
@@ -348,6 +348,17 @@ it shows ("Q" on shift); a blank key is "blank". The names are English: in a lay
 `lang="en"` and its cap the layout's language, so a screen reader with a Khmer voice does not read "vowel sign i" in
 Khmer; the long-press items likewise. The special keys' glyphs (`dom/glyphs.ts`: shift, shift lock, backspace, enter, globe,
 emoji face) are drawn for this project, no third-party source.
+
+Shrink to fit (2026-12-03, after ZWNJ overflowed its key at 375px in Linux Chromium, a pixel of other text metrics): the
+view measures each label once in em on a canvas (no layout; again when a web font arrives) and sets `--kb-cap-em` on its
+cap; each key is a size container (`container-type: inline-size`), so CSS draws the label at its size or smaller, at
+most `--kb-cap-fit` (0.85) of the key's inner width, never under `--kb-cap-min` (Khmer 15px, DESIGN.md §1; Latin word
+labels no minimum). It holds on any phone width and any platform's metrics: at 375px ZWNJ is drawn at about 10px, ◌ោ
+about 16px; the phone row's ១២៣ key is 1.5 wide (Alt 1) so ១២៣ fits at 15px. Only Shift + ; (◌ោះ), held at the 15px
+minimum, fills its key under 390px: to its border at 360px, past it by about 2px at 320px. The e2e checks every label of
+every page it shows: 10 % of the key to spare (one held at 15px: inside its border), word labels in a bundled font
+(Chrome DevTools `CSS.getPlatformFontsForNode`). Not bundled yet: Kantumruy Pro has no Khmer Symbols (᧠–᧿, the lunar
+page), so those come from the system's Khmer font.
 
 A skin is CSS custom properties only, scoped to its id. `keyboard.css` holds the defaults: the `media-lab` skin, made
 of the page's tokens (docs/DESIGN.md).
@@ -362,6 +373,7 @@ of the page's tokens (docs/DESIGN.md).
 | `--kb-on-bg`, `--kb-on-fg`, `--kb-on-border` | accent tint | Shift and the level key once / locked (locked also changes Shift's glyph, underlines the level key's label), the open panel tab |
 | `--kb-font`, `--kb-font-size`, `--kb-font-weight`, `--kb-label-size`, `--kb-mod-font-size`, `--kb-glyph-size`, `--kb-word-size` | Roboto 16px 400, 12px, 14px, 18px, 12px | type (`--kb-word-size`: a word on a letter-sized key, ZWNJ) |
 | `--kb-font-km`, `--kb-font-size-km`, `--kb-label-size-km` | Kantumruy Pro, 18px, 15px | a Khmer layout (`.kb[lang="km"]`): keys, then space / layer labels (never under 15px) |
+| `--kb-cap-fit`, `--kb-cap-min` | 0.85, 0px (Khmer: `--kb-label-size-km`, word labels 0px) | shrink to fit: a label takes at most 0.85 of its key's inner width, never under the minimum (below) |
 | `--kb-popup-bg`, `--kb-popup-border`, `--kb-popup-shadow` | `--color-surface-raised`, `--color-border-strong`, `--shadow-overlay` | the long-press row |
 | `--kb-hint` | `--color-text-muted` | the dot on a key with alternatives |
 | `--kb-media-min-height`, `--kb-emoji-size`, `--kb-emoji-cell`, `--kb-emoji-font` | 256px, 26px, the key height, the system emoji fonts | the media panel (§8) |

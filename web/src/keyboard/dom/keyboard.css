@@ -40,6 +40,11 @@
   --kb-font-km: var(--font-khmer);
   --kb-font-size-km: 18px;
   --kb-label-size-km: 15px;
+  /* a label takes at most this share of its key's inner width: a wider one (◌ោះ, ᧭, ZWNJ on a phone's 11 columns) is
+     drawn smaller until it fits, by its measured width, whatever the platform's text metrics (KEYBOARD.md §4); never
+     under --kb-cap-min (Khmer: 15px, DESIGN.md §1) */
+  --kb-cap-fit: 0.85;
+  --kb-cap-min: 0px;
   /* long-press alternatives */
   --kb-popup-bg: var(--color-surface-raised);
   --kb-popup-border: var(--color-border-strong);
@@ -67,7 +72,7 @@
 .kb-keys, .kb-popup { touch-action: none; }
 .kb-keys, .kb-page { display: flex; flex-direction: column; gap: var(--kb-gap); }
 .kb-keys[hidden], .kb-page[hidden] { display: none; }
-.kb[lang="km"] { --kb-font: var(--kb-font-km); --kb-font-size: var(--kb-font-size-km); --kb-label-size: var(--kb-label-size-km); --kb-mod-font-size: var(--kb-label-size-km); }
+.kb[lang="km"] { --kb-font: var(--kb-font-km); --kb-font-size: var(--kb-font-size-km); --kb-label-size: var(--kb-label-size-km); --kb-mod-font-size: var(--kb-label-size-km); --kb-cap-min: var(--kb-label-size-km); }
 .kb[data-variant="wide"] { max-width: var(--kb-max-width-wide); }
 @media (pointer: coarse) {
   .kb { --kb-key-height: var(--target-coarse); }
@@ -101,12 +106,24 @@
     border-color var(--kb-release) var(--ease-out);
 }
 .kb-key:not([data-kind="char"]), .kb-key[data-space] { background: var(--kb-mod-bg); color: var(--kb-mod-fg); }
-.kb-key[data-space] .kb-cap { font-size: var(--kb-label-size); }
-.kb-key[data-kind="layer"] .kb-cap, .kb-key[data-kind="level"] .kb-cap { font-size: var(--kb-mod-font-size); }
-/* a word or an abbreviation on a key (ZWNJ, NBSP, Alt) is a label, not a letter: the UI font; on a letter-sized key
-   (ZWNJ, ZWJ) the word size, so it fits a phone's 11 columns */
+/* the label's size (--kb-cap-size), then shrunk to fit its key below */
+.kb-key { --kb-cap-size: var(--kb-font-size); }
+.kb-key[data-space] { --kb-cap-size: var(--kb-label-size); }
+.kb-key[data-kind="layer"], .kb-key[data-kind="level"] { --kb-cap-size: var(--kb-mod-font-size); }
+/* a word or an abbreviation on a key (ZWNJ, NBSP, Alt) is a label, not a letter: the UI font (bundled Roboto, never a
+   system face); on a letter-sized key (ZWNJ, ZWJ) the word size */
+.kb-key[data-word] { --kb-cap-min: 0px; } /* Latin: the Khmer minimum is not its rule */
 .kb-key[data-word] .kb-cap { font-family: var(--font-ui); }
-.kb-key[data-kind="char"][data-word]:not([data-space]) .kb-cap { font-size: var(--kb-word-size); }
+.kb-key[data-kind="char"][data-word]:not([data-space]) { --kb-cap-size: var(--kb-word-size); }
+.kb-cap { font-size: var(--kb-cap-size); white-space: nowrap; }
+/* shrink to fit: the view measures each label's width in em (--kb-cap-em, a canvas, no layout); the key is a size
+   container, so the label is at most --kb-cap-fit of the key's inner width, on any phone and any font metrics */
+@supports (width: 1cqi) {
+  .kb-key { container-type: inline-size; }
+  .kb-cap {
+    font-size: clamp(var(--kb-cap-min), calc(var(--kb-cap-fit) * 100cqi / var(--kb-cap-em, 0.01)), var(--kb-cap-size));
+  }
+}
 /* nothing on the layer shown (NiDA's AltGr + A): an empty key, it types nothing */
 .kb-key[data-blank] { cursor: default; }
 /* a key with long-press alternatives: a small mark in its corner */

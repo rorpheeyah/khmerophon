@@ -35,7 +35,9 @@
  *                   level (᧠); a blank key types nothing; Shift+Space = ZWSP (K1); the Khmer pages, apart from the
  *                   Latin ones: digits + punctuation (៙ ៚ via the lunar page, a digit's long press = its lunar digit),
  *                   ZWNJ / ZWJ, the lunar grid (32 keys, ᧠…᧿), Latin symbols; keys named by Unicode name (◌ិ = "vowel
- *                   sign i"), combining marks on a dotted circle; shots of every level and page, light and dark
+ *                   sign i"), combining marks on a dotted circle; shots of every level and page, light and dark;
+ *                   on each, every label fits its key with 10 % to spare (a Khmer one held at 15px: inside its
+ *                   border), word labels (ZWNJ, NBSP, Alt) in a bundled font; the same on English and Sing Khmer
  *   emoji panel     its data loads only when the panel opens; an emoji after Latin puts the #1 in first; a flag is
  *                   deleted whole; recents for this visit (nothing stored)
  *   desktop keys    desktop (Windows keys): hidden by default, Ctrl+K shows it, a held physical key and Shift light
@@ -50,7 +52,7 @@
  *   ខ្មែរ wide grid (Windows)  desktop 1280: the full NiDA grid (number row, 15 units); physical keys on all four
  *                   levels (Ctrl+Alt, Right Alt alone, Shift + AltGr: ᧠, ZWJ, ZWNJ, ×, +; AltGr + Y nothing); held
  *                   AltGr shows the alt layer; on-screen level key and pages; narrower = the phone rows, same layer;
- *                   shots of each level, light and dark
+ *                   shots of each level, light and dark, each with its labels fitting (as the phone check)
  *   layout keys (Windows)  Ctrl+Shift+Space switches; in Khmer the US keys type NiDA (K ក, Shift+J ញ, AltGr+E ឯ), a
  *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch;
  *                   back in Sing Khmer, Alt+→ → → ← and a mark insert suggestion 3, the page stays (no Back / Forward);
@@ -345,7 +347,47 @@ async function main() {
     if (await p.locator('#kbd .kb-popup').count()) fail('the popup stayed after letting go');
     return { items, selected };
   };
-  /** Shots of the on-screen keyboard alone (#kbd), light then dark; back to light. */
+  /**
+   * The labels of the keyboard page shown: each fits its key with 10 % of the key's inner width to spare, so another
+   * platform's text metrics (a pixel or two) can't flip it, while a real overflow still fails; one held at the Khmer
+   * minimum (15px, DESIGN.md §1) may fill its key but never cross its border. Word labels (ZWNJ, NBSP, Alt) are drawn
+   * in a bundled face (a web font), never a system one. Returns the problems.
+   */
+  const capFit = async (p) => {
+    await p.evaluate(() => document.fonts.ready);
+    const bad = await p.evaluate(() => {
+      const found = [];
+      for (const b of document.querySelectorAll('#kbd .kb-page:not([hidden]) .kb-key')) {
+        const c = b.querySelector('.kb-cap');
+        if (!c?.textContent) continue;
+        const w = c.getBoundingClientRect().width;
+        const size = parseFloat(getComputedStyle(c).fontSize);
+        const atMin = size <= parseFloat(getComputedStyle(b).getPropertyValue('--kb-cap-min')) + 0.01;
+        if (atMin ? w > b.getBoundingClientRect().width : w > 0.9 * b.clientWidth) {
+          found.push(`${b.dataset.key} "${c.textContent}" ${w.toFixed(1)} px in ${b.clientWidth} px at ${size.toFixed(1)} px`);
+        }
+      }
+      return found;
+    });
+    const cdp = await p.context().newCDPSession(p);
+    try {
+      await cdp.send('DOM.enable');
+      await cdp.send('CSS.enable');
+      const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+      const sel = '#kbd .kb-page:not([hidden]) .kb-key[data-word] .kb-cap';
+      const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: sel });
+      for (const nodeId of nodeIds) {
+        const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+        if (fonts.length && fonts.every((f) => f.isCustomFont)) continue;
+        const { outerHTML } = await cdp.send('DOM.getOuterHTML', { nodeId });
+        bad.push(`"${outerHTML.replace(/<[^>]*>/g, '')}" drawn in ${fonts.map((f) => f.familyName).join(' + ') || 'nothing'}, not a bundled font`);
+      }
+    } finally {
+      await cdp.detach();
+    }
+    return bad;
+  };
+  /** Shots of the on-screen keyboard alone (#kbd), light then dark; back to light. Then its labels must fit (capFit). */
   const kbShots = async (p, name) => {
     for (const scheme of ['light', 'dark']) {
       await p.emulateMedia({ colorScheme: scheme });
@@ -355,6 +397,8 @@ async function main() {
       out.screenshots.push(relative(web, path));
     }
     await p.emulateMedia({ colorScheme: 'light' });
+    const bad = await capFit(p);
+    if (bad.length) fail(`${name}, labels: ${bad.join('; ')}`);
   };
   /** A key's cap and accessible name. */
   const keyInfo = (p, id) => p.locator(`#kbd .kb-page:not([hidden]) .kb-key[data-key="${id}"]`).evaluate((b) => ({
@@ -760,8 +804,9 @@ async function main() {
       const lunarDigit = await longPress(page, 'num-1', 1); // ១: its Latin digit and its lunar digit
       if (lunarDigit.items.join(' ') !== '1 ៱' || lunarDigit.selected !== '៱') fail(`long press ១: ${JSON.stringify(lunarDigit)}`);
       const zwnj = await keyInfo(page, 'num-zwnj');
-      const geoZw = await page.locator('#kbd .kb-key[data-key="num-zwnj"] .kb-cap').evaluate((c) => c.getBoundingClientRect().width <= c.parentElement.getBoundingClientRect().width);
-      if (zwnj.cap !== 'ZWNJ' || zwnj.name !== 'Zero width non-joiner' || !geoZw) fail(`ZWNJ key: ${JSON.stringify(zwnj)}, fits ${geoZw}`);
+      // ZWNJ, the widest word on a letter-sized key: shrunk to fit with 10 % to spare (all the labels: kbShots)
+      const zwFit = await page.locator('#kbd .kb-key[data-key="num-zwnj"] .kb-cap').evaluate((c) => +(c.getBoundingClientRect().width / c.parentElement.clientWidth).toFixed(3));
+      if (zwnj.cap !== 'ZWNJ' || zwnj.name !== 'Zero width non-joiner' || !(zwFit <= 0.9)) fail(`ZWNJ key: ${JSON.stringify(zwnj)}, width ${zwFit} of its key`);
       await kbShots(page, 'phone375-khmer-numbers');
       // the lunar date grid: all 32 of U+19E0–U+19FF, plus ៙ ៚
       await tapKey(page, 'num-lunar');
@@ -784,9 +829,13 @@ async function main() {
       // the Latin layouts keep their own pages: no Khmer page there
       await tapKey(page, 'layout'); // -> English
       const latinPages = await page.evaluate(() => [...document.querySelectorAll('#kbd .kb-page')].map((p) => p.dataset.page).join(','));
+      const latinFit = await capFit(page);
       await tapKey(page, 'layout'); // -> Sing Khmer
-      if (latinPages !== 'letters,symbols' || (await layoutState(page)).id !== 'sing-qwerty') fail(`English pages: ${latinPages}`);
-      return { named, text: [...text].map((c) => c.codePointAt(0).toString(16)).join(' '), grid: grid.length };
+      latinFit.push(...await capFit(page));
+      if (latinPages !== 'letters,symbols' || (await layoutState(page)).id !== 'sing-qwerty' || latinFit.length) {
+        fail(`English pages: ${latinPages}; labels: ${latinFit.join('; ')}`);
+      }
+      return { named, text: [...text].map((c) => c.codePointAt(0).toString(16)).join(' '), grid: grid.length, zwnjWidth: zwFit };
     };
     await check('ខ្មែរ levels + pages (phone)', async () => {
       try {
