@@ -1,6 +1,6 @@
 /**
- * Khmerophon playground: the one page (index.html) with its views, Playground, Parity check, Licences and A/B engines
- * (ui/router.ts).
+ * Khmerophon playground: the one page (index.html) with its views, Playground, Parity check, Eval data, Licences and
+ * A/B engines (ui/router.ts).
  * One engine worker per page: the model loads once and both views use it, so switching views is instant.
  */
 import './style.css';
@@ -8,6 +8,7 @@ import './styles/loading.css';
 import './styles/views.css';
 import './styles/licences.css';
 import './styles/ab.css';
+import './styles/collect.css';
 import { initThemeToggle } from './theme';
 import { startApp } from './ui/app';
 import { startRouter } from './ui/router';
@@ -46,10 +47,26 @@ function showAb(): void {
     host.textContent = `The A/B view failed to load: ${e instanceof Error ? e.message : String(e)}`;
   });
 }
+let collectHost: HTMLElement | null = null;
+/** The Eval data view (ui/collect.ts): built the first time it opens and kept, with its rows (this tab's memory only). */
+function showCollect(): void {
+  if (!collectHost) {
+    collectHost = document.createElement('div');
+    collectHost.id = 'view-collect';
+    collectHost.className = 'page';
+    document.getElementById('main')!.append(collectHost);
+  }
+  const host = collectHost;
+  import('./ui/collect').then((m) => m.mountCollect(host, engine), (e: unknown) => {
+    host.textContent = `The eval data view failed to load: ${e instanceof Error ? e.message : String(e)}`;
+  });
+}
 startRouter((view) => {
   if (view !== 'playground') leavePlayground(); // a key held on the on-screen keyboard is let go, typing nothing
   if (view !== 'ab' && abHost) void import('./ui/ab').then((m) => m.leaveAb()); // its engines stop outside it
+  if (view !== 'collect' && collectHost) void import('./ui/collect').then((m) => m.leaveCollect()); // its keys too
   if (view === 'ab') { showAb(); return; }
+  if (view === 'collect') { showCollect(); return; }
   if (view === 'licences') { showLicences(); return; }
   if (view !== 'parity') return;
   if (!parityHost) {

@@ -1,0 +1,204 @@
+/* The Eval data view (ui/collect.ts, docs/DESIGN.md §5): body[data-view="collect"]. Like the Parity check, it lives in
+   #view-collect inside <main>; while it shows, everything else in <main> is hidden, not removed, so the playground keeps
+   its state and the engine keeps its model. Page frame, sections, tables, fields, chips and the on-screen keyboard are
+   the playground's and the Parity check's (style.css, typing.css). */
+body:not([data-view="collect"]) #view-collect { display: none; }
+body[data-view="collect"] .shell-main > :not(#view-collect) { display: none !important; }
+body[data-view="collect"] .shell-main { display: block; }
+body[data-view="collect"] #panel-toggle { display: none; } /* no inspector here */
+body[data-view="collect"] .sb-glance { display: none; }    /* the playground's settings glance */
+body[data-view="collect"] .sb-glance + .sb-fill { display: block; }
+@media (min-width: 1024px) {
+  body[data-view="collect"] .shell-main { overflow: auto; } /* the playground's grid turns main's own scroll off */
+}
+
+#view-collect {
+  --col-side: 440px;        /* the form's column, beside the files and rows from 960px of page width */
+  --col-cell-min: 160px;    /* Sing Khmer and Expected Khmer columns wrap from here */
+  --col-bar-height: 6px;
+  --col-gutter: 28px;       /* the row number beside a card */
+  container: col-page / inline-size;
+}
+.col-intro { gap: var(--space-2); }
+.col-privacy { align-self: flex-start; margin: 0; font-weight: 500; }
+
+/* one column; from 960px of page width the form and files sit left of the rows */
+.col-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.col-side, .col-main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+@container col-page (min-width: 960px) {
+  .col-layout { grid-template-columns: minmax(0, var(--col-side)) minmax(0, 1fr); }
+}
+
+/* ---- the form ------------------------------------------------------------------------------------------------------ */
+.col-form { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3) var(--space-4) var(--space-4); container: col-form / inline-size; }
+.col-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+fieldset.col-field { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+fieldset.col-field > legend { float: left; width: 100%; margin-bottom: var(--space-2); padding: 0; } /* a legend that lays out like a label */
+fieldset.col-field > legend + * { clear: left; }
+.col-input {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  min-height: calc(var(--leading-body) + 2 * var(--field-pad-y));
+  margin: 0;
+  padding: var(--field-pad-y) var(--field-pad-x);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  caret-color: var(--color-accent);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+.col-input:focus { outline: none; } /* the .field box shows the focus */
+.col-input::placeholder { color: var(--color-text-muted); opacity: 1; }
+.col-input:disabled { cursor: not-allowed; }
+.field:has(.col-input:focus) {
+  border-color: var(--color-accent);
+  outline: var(--focus-field-ring-width) solid var(--focus-color);
+  outline-offset: 0;
+}
+.field:has(.col-input:disabled) { opacity: var(--opacity-disabled); }
+/* the Expected Khmer: Khmer at the text box's size; the layout chip and keyboard button centred beside it */
+.col-km { font-family: var(--font-khmer); font-size: var(--text-khmer-lg); line-height: var(--leading-khmer); }
+.col-km-field { align-items: center; }
+.col-km-field .field-btn { margin-block: 0; }
+.col-km-field .field-btn:last-child { margin-inline-end: var(--space-0-5); }
+.col-guess .toolbar .meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* categories: the playground's segmented look, several on at once, wrapping */
+.segmented.col-seg { display: flex; flex-wrap: wrap; justify-self: stretch; }
+.segmented.col-seg label { min-height: max(var(--control-height-compact), var(--target-min)); padding: 0 var(--space-2); }
+.segmented.col-seg input:disabled + label { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.segmented.col-seg input:disabled:not(:checked) + label:hover { background: none; color: var(--color-text-secondary); }
+
+.col-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+@container col-form (min-width: 480px) {
+  .col-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.col-train { padding-block: 0; }
+.col-train label { cursor: pointer; }
+.col-train .sub { display: block; margin-top: var(--space-0-5); }
+
+/* notes under the form, in the files and in the list: icon + words, never colour alone */
+.col-msgs { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.col-msgs:empty { display: none; }
+.col-msg, .col-check, .col-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  color: var(--color-text-secondary);
+}
+.col-msg .icon, .col-check .icon { flex: none; width: var(--icon-xs); height: var(--icon-xs); margin-top: var(--space-0-5); }
+.col-msg.warn, .col-check.warn { color: var(--color-warning); }
+.col-msg.bad, .col-check.bad, .col-note.bad { color: var(--color-danger); }
+.col-msg.ok, .col-note.ok { color: var(--color-success); }
+.col-note:empty { display: none; }
+.col-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* ---- files ---------------------------------------------------------------------------------------------------------- */
+.col-files { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
+.pill.warn { background: var(--tint-warning); border-color: var(--tint-warning-border); color: var(--color-warning); }
+.col-saved { margin: 0; }
+.col-dl, .col-load { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.col-dl-n { font-size: var(--text-small); font-weight: 400; white-space: nowrap; }
+.col-dl-n::before { content: "·"; margin-inline-end: var(--space-1); }
+
+/* ---- rows ----------------------------------------------------------------------------------------------------------- */
+.col-rows { container: col-rows / inline-size; }
+.col-progress {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.col-count { display: flex; align-items: baseline; gap: var(--space-1); margin: 0; }
+.col-count-n { font-family: var(--font-mono); font-size: var(--text-display); line-height: var(--leading-display); font-weight: 600; font-variant-numeric: tabular-nums; }
+.col-bar { height: var(--col-bar-height); overflow: hidden; border-radius: var(--radius-pill); background: var(--color-selected); }
+.col-bar span { display: block; width: 0; height: 100%; background: var(--color-accent); transition: width var(--duration-base) var(--ease-out); }
+.col-bar.done span { background: var(--color-success); }
+.col-counts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-secondary); }
+.col-counts li { display: inline-flex; gap: var(--space-1); }
+.col-counts .mono { font-weight: 500; color: var(--color-text); }
+.col-counts li.zero, .col-counts li.zero .mono { color: var(--color-text-muted); font-weight: 400; } /* a gap in the spread */
+.col-undo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-2) var(--space-4); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-secondary); border-bottom: var(--border-width) solid var(--color-border); }
+.col-undo[hidden] { display: none; }
+.col-empty { margin: 0; padding: var(--space-4); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+.col-empty[hidden], .col-table[hidden] { display: none; }
+
+.col-table { width: 100%; }
+.col-table th.num, .col-table td { vertical-align: top; }
+.col-table .col-sing-cell { min-width: var(--col-cell-min); white-space: normal; overflow-wrap: anywhere; }
+.col-table .col-km-cell { min-width: var(--col-cell-min); white-space: normal; overflow-wrap: anywhere; }
+.col-table .col-km-cell .km { font-size: var(--text-khmer); line-height: var(--leading-khmer); }
+.col-table .col-grp, .col-table .col-checks { white-space: normal; }
+.col-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.col-file { font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-secondary); white-space: nowrap; }
+.col-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--badge-height);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.col-tag.train { background: var(--tint-success); border-color: var(--tint-success-border); color: var(--color-success); }
+.col-tag.none { border-style: dashed; color: var(--color-text-muted); }
+.col-row-note { display: block; margin-top: var(--space-1); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+.col-checks { min-width: var(--col-cell-min); }
+.col-checks .col-check + .col-check { margin-top: var(--space-1); }
+.col-check.muted { color: var(--color-text-muted); }
+.col-row-acts { white-space: nowrap; text-align: end; }
+.col-row-acts .btn { vertical-align: middle; }
+.col-table tr[data-editing] > * { background: var(--tint-accent); }
+
+/* a narrow list (a phone, or the column beside the form): each row is a card, nothing behind a sideways scroll. The
+   number is a gutter on the left, the actions top right; Latin and Khmer tell the two texts apart, so the column names
+   stay with screen readers (the header row is kept for them, and the table roles in ui/collect.ts keep it a table). */
+@container col-rows (max-width: 640px) {
+  .col-table thead {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .col-table tbody { display: block; }
+  .col-table tbody tr {
+    display: grid;
+    grid-template-columns: var(--col-gutter) minmax(0, 1fr) auto;
+    grid-template-areas: "num sing acts" "num km km" "num grp grp" "num chk chk";
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3) var(--space-3) var(--space-2);
+    border-bottom: var(--border-width) solid var(--color-border);
+  }
+  .col-table tbody tr:last-child { border-bottom: 0; }
+  .col-table tbody tr > * { display: block; min-width: 0; padding: 0; white-space: normal; border: 0; }
+  .col-table tbody tr > th.num { grid-area: num; padding-top: var(--space-1); text-align: end; color: var(--color-text-muted); }
+  .col-table tbody tr > .col-row-acts { grid-area: acts; display: flex; gap: var(--space-0-5); margin-top: calc(-1 * var(--space-1)); }
+  .col-table tbody tr > .col-sing-cell { grid-area: sing; align-self: center; }
+  .col-table tbody tr > .col-km-cell { grid-area: km; }
+  .col-table tbody tr > .col-grp { grid-area: grp; }
+  .col-table tbody tr > .col-checks { grid-area: chk; }
+  .col-table tbody tr > .col-checks:has(.col-check.muted:only-child) { display: none; } /* "–": nothing to say */
+  .col-table tbody tr[data-editing] { background: var(--tint-accent); }
+  .col-table tbody tr[data-editing] > * { background: none; }
+}
+
+@media (pointer: coarse) {
+  .col-input:not(.col-km) { font-size: var(--text-input-coarse); line-height: var(--leading-input-coarse); min-height: calc(var(--leading-input-coarse) + 2 * var(--field-pad-y)); }
+}
+
+/* the rail's third item (Eval data) on a phone: under 400px the top row has no room for the wordmark beside the icons
+   (at 375px it was 392px wide), so the brand mark stands alone there; its link keeps the name "Khmerophon, playground" */
+@media (max-width: 399px) {
+  .rail-home .wordmark { display: none; }
+}

@@ -68,6 +68,18 @@
  *                   every text link a same-origin file that loads; the ONNX Runtime notices expand as plain text;
  *                   Forward into the view with the help open closes it; back to Playground keeps the text and the
  *                   model (loaded once); light and dark shots
+ *   eval data view  the rail's "Eval data" opens #collect (no reload, model loaded once), "Stays on this device" line;
+ *                   phone: the ខ្មែរ keyboard under Expected Khmer (inputmode none); a sentinel row typed, Use #1, corrected
+ *                   with ខ្មែរ keys (a key, Backspace, the key again; focus stays), chat + mixed, for training too; a row left
+ *                   as the #1 gets the "#1 already gives this" check; a context row (ambiguous ng: no category or note);
+ *                   the same sentence in other case / spacing is refused; edit, delete and Undo; counts per category; no
+ *                   sideways scroll at 375 px; a reload with rows not downloaded asks first (beforeunload) and staying
+ *                   keeps them; real_chat.tsv, context.tsv and training_consent.tsv from Blob URLs, byte for byte;
+ *                   loaded back: the same rows and flags, nothing unsaved, the next downloads identical; the sentinel in
+ *                   no storage, cookie, URL, history, IndexedDB, cache, console message or request URL (the view makes
+ *                   GET requests only); desktop: real keys type NiDA (K ក, Shift+J ញ), ⌘⇧Space / Ctrl+Shift+Space
+ *                   switches to English and back; the site's eval files load as saved; 375 px and desktop shots, light
+ *                   and dark
  *   failed + Retry  (own profile, no service worker) the encoder download fails: failed state with Retry, Latin goes
  *                   in as typed; Retry loads the model and "nh tv psar" converts
  *   engine and model switch  (own profile) the engine is src/engine2 (an E2 "old" choice in storage is ignored, the
@@ -1325,6 +1337,262 @@ async function main() {
         await page.setViewportSize({ width: 390, height: 844 });
         if (await page.evaluate(() => document.body.dataset.view) !== 'playground') {
           await page.evaluate(() => document.getElementById('help')?.close());
+          await page.getByRole('link', { name: 'Playground', exact: true }).first().click({ timeout: 5_000 }).catch(() => {});
+        }
+      }
+    });
+
+    await check('eval data view', async () => {
+      const C = (p = page) => p.evaluate(() => ({ rows: window.khmerophonCollect.rows(), unsaved: window.khmerophonCollect.unsaved(),
+        guess: window.khmerophonCollect.guess(), pending: window.khmerophonCollect.pendingChecks() }));
+      const waitGuess = (p = page) => p.waitForFunction(() => ['ready', 'failed'].includes(window.khmerophonCollect?.guess()), null, { timeout: 30_000 });
+      const chips = (p = page) => p.locator('#col-top5 .chip .txt').allTextContents();
+      const expectedValue = (p = page) => p.locator('#col-expected').inputValue();
+      const tapKey = (id) => page.locator(`#col-kbd .kb-page:not([hidden]) .kb-key[data-key="${id}"]`).tap();
+      const tapKind = (kind) => page.locator(`#col-kbd .kb-page:not([hidden]) .kb-key[data-kind="${kind}"]`).tap();
+      const leaveGuard = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+      /** One row into the form: the Sing Khmer typed key by key, then the model's guess (top-5) */
+      const singRow = async (s) => {
+        await page.locator('#col-sing').fill('');
+        await page.locator('#col-sing').pressSequentially(s, { delay: 15 });
+        await waitGuess();
+        if ((await C()).guess !== 'ready') fail(`no model guess for "${s}"`);
+        const top5 = await chips();
+        if (top5.length < 1 || top5.length > 5 || !top5.every(hasKhmer)) fail(`top-5 for "${s}": ${JSON.stringify(top5)}`);
+        return top5;
+      };
+      const rowLoc = (s) => page.locator('#col-tbody tr').filter({ has: page.locator('.col-sing-cell', { hasText: new RegExp(`^${s}$`) }) });
+      const grab = async (sel, name, p = page) => {
+        const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10_000 }), p.locator(sel).click()]);
+        if (dl.suggestedFilename() !== name) fail(`download named ${dl.suggestedFilename()}, want ${name}`);
+        if (!dl.url().startsWith('blob:')) fail(`${name} came from ${dl.url()}, not a local Blob URL`);
+        return readFileSync(await dl.path());
+      };
+      const logs = []; // every console message while the view is used (the sentinel must be in none)
+      const onConsole = (m) => logs.push(`${m.type()}: ${m.text()}`);
+      page.on('console', onConsole);
+      const needles = [];
+      const SENT = 'nh tv psar zqjxw'; // the sentinel row's Sing Khmer ("zqjxw" is in nothing else)
+      try {
+        const before = await page.evaluate(() => { window.__samePage = true; return window.khmerophonApp.loads; });
+        // the rail item opens the view on the same page; the privacy line; the playground hidden
+        await page.locator('.rail-nav a[href="#collect"]').click();
+        await page.waitForFunction(() => document.body.dataset.view === 'collect' && Boolean(window.khmerophonCollect), null, { timeout: 10_000 });
+        if (new URL(page.url()).hash !== '#collect' || (await page.title()) !== 'Khmerophon eval data') fail(`url ${page.url()}, title ${await page.title()}`);
+        if ((await page.locator('#col-privacy').textContent()).trim() !== 'Stays on this device. Download to keep it.') fail('the privacy line is missing');
+        if (await page.locator('.workspace').isVisible()) fail('the playground is still shown in the eval data view');
+        // a phone: the ខ្មែរ keyboard is under Expected Khmer, the phone's own keyboard stays down there
+        const kb = await page.evaluate(() => ({ hidden: document.getElementById('col-kbd').hidden, im: document.getElementById('col-expected').inputMode,
+          layout: document.getElementById('col-kbd').dataset.layout, chip: document.getElementById('col-layout').textContent }));
+        if (kb.hidden || kb.im !== 'none' || kb.layout !== 'khmer-nida' || kb.chip !== 'ខ្មែរ') fail(`phone keyboard: ${JSON.stringify(kb)}`);
+
+        // row 1, the sentinel: Use #1, corrected on the ខ្មែរ keyboard (a key, Backspace, the key again); chat + mixed; for training
+        const top5a = await singRow(SENT);
+        await page.locator('#col-use1').tap();
+        if ((await expectedValue()) !== top5a[0]) fail(`Use #1 put "${await expectedValue()}", want "${top5a[0]}"`);
+        await tapKey('k');
+        if ((await expectedValue()) !== `${top5a[0]}ក`) fail(`the ក key: "${await expectedValue()}"`);
+        await tapKind('backspace');
+        if ((await expectedValue()) !== top5a[0]) fail(`Backspace: "${await expectedValue()}"`);
+        await tapKey('k');
+        const expA = `${top5a[0]}ក`;
+        if ((await expectedValue()) !== expA) fail(`the ក key again: "${await expectedValue()}"`);
+        if (await page.evaluate(() => document.activeElement?.id) !== 'col-expected') fail('the keys took the focus from Expected Khmer');
+        needles.push('zqjxw', expA);
+        if (!(await page.locator('#col-cat-chat').isChecked())) fail('chat is not the default category');
+        await page.locator('label[for="col-cat-mixed"]').tap();
+        if (await page.locator('#col-train').isChecked()) fail('"for training too" is on by default');
+        await page.locator('#col-train').tap();
+        await page.locator('#col-add').tap();
+        if ((await C()).rows !== 1) fail('row 1 was not added');
+        await shot('phone-collect-light');
+
+        // row 2: the model's #1 unchanged (allowed, with the "already right" check); row 3: a context row (ambiguous ng)
+        const top5b = await singRow('sok sabay te');
+        await page.locator('#col-use1').tap();
+        await page.locator('#col-add').tap();
+        const top5c = await singRow('mae ng ov');
+        await page.locator('#col-use1').tap();
+        await page.locator('#col-amb').fill('ng');
+        if (!(await page.locator('#col-cat-chat').isDisabled()) || !(await page.locator('#col-note').isDisabled())) fail('a context row still offers categories / a note');
+        await page.locator('#col-add').tap();
+        if ((await C()).rows !== 3) fail(`${(await C()).rows} rows, want 3`);
+        await page.waitForFunction(() => window.khmerophonCollect.pendingChecks() === 0, null, { timeout: 30_000 });
+        if (await rowLoc('sok sabay te').locator('[data-check="same"]').count() !== 1) fail('row 2 has no "#1 already gives this" check');
+        if (await rowLoc(SENT).locator('[data-check="same"]').count() !== 0) fail('row 1 (corrected) is flagged as the #1');
+
+        // dedupe: the same sentence in other case and spacing is refused, naming the row
+        await page.locator('#col-sing').fill('NH  tv psar zqjxw');
+        await page.locator('#col-expected').fill('ក');
+        await page.locator('#col-add').tap();
+        const dup = await page.locator('#col-form-msg').textContent();
+        if ((await C()).rows !== 3 || !dup.includes('Same Sing Khmer as row 1')) fail(`dedupe: ${(await C()).rows} rows, "${dup}"`);
+        await page.locator('#col-clear').tap();
+
+        // edit row 2 (a note), delete it and undo
+        await page.locator('#col-tbody button[aria-label="Edit row 2"]').tap();
+        if ((await page.locator('#col-sing').inputValue()) !== 'sok sabay te') fail('Edit did not fill the form');
+        await page.locator('#col-note').fill('from e2e');
+        await page.locator('#col-add').tap();
+        if (!(await rowLoc('sok sabay te').locator('.col-row-note').textContent()).includes('from e2e')) fail('the edit was not saved');
+        await page.locator('#col-tbody button[aria-label="Delete row 2"]').tap();
+        if ((await C()).rows !== 2) fail('Delete did not remove the row');
+        await page.locator('#col-undo-btn').tap();
+        if ((await C()).rows !== 3 || await page.locator('#col-tbody tr').nth(1).locator('.col-sing-cell').textContent() !== 'sok sabay te') fail('Undo did not put row 2 back in its place');
+        const counts = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('#col-counts li')].map((li) => [li.dataset.cat, Number(li.querySelector('.mono').textContent)])));
+        if (counts.chat !== 2 || counts.mixed !== 1 || counts.ambiguous !== 1 || counts.names !== 0 || (await page.locator('#col-count').textContent()) !== '3') fail(`counts: ${JSON.stringify(counts)}`);
+        await page.setViewportSize({ width: 375, height: 812 });
+        await page.waitForTimeout(200);
+        const wide = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, viewport: innerWidth }));
+        if (wide.page > 375 || wide.viewport !== 375) fail(`375 px: the page is ${wide.page} px wide (viewport ${wide.viewport})`);
+        await shot('phone375-collect-rows-light', '.col-rows');
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await shot('phone375-collect-rows-dark', '.col-rows');
+        await shot('phone375-collect-form-dark', '#col-form');
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.setViewportSize({ width: 390, height: 844 });
+
+        // the leave warning: rows not downloaded = beforeunload asks; staying keeps the page and its rows
+        if ((await C()).unsaved.join() !== 'real_chat.tsv,context.tsv,training_consent.tsv') fail(`unsaved: ${(await C()).unsaved}`);
+        if (!(await leaveGuard())) fail('no leave warning with rows not downloaded');
+        const asked = page.waitForEvent('dialog', { timeout: 10_000 });
+        await page.evaluate(() => { setTimeout(() => location.reload(), 0); });
+        const dialog = await asked;
+        const dialogType = dialog.type();
+        await dialog.dismiss();
+        if (dialogType !== 'beforeunload') fail(`a ${dialogType} dialog, want beforeunload`);
+        await page.waitForTimeout(500);
+        const stayed = await page.evaluate(() => ({ same: window.__samePage === true, rows: window.khmerophonCollect?.rows() }));
+        if (!stayed.same || stayed.rows !== 3) fail(`after staying: ${JSON.stringify(stayed)}`);
+
+        // the three files: exactly eval.py's formats (UTF-8, LF, one header, a final LF), local Blob URLs
+        const realB = await grab('#col-dl-real', 'real_chat.tsv');
+        const ctxB = await grab('#col-dl-context', 'context.tsv');
+        const conB = await grab('#col-dl-consent', 'training_consent.tsv');
+        const want = {
+          real: `sing\texpected\tnote\n${SENT}\t${expA}\tchat, mixed\nsok sabay te\t${top5b[0]}\tchat, from e2e\n`,
+          context: `sing\texpected\tambiguous\nmae ng ov\t${top5c[0]}\tng\n`,
+          consent: `file\tsing\texpected\nreal_chat.tsv\t${SENT}\t${expA}\n`,
+        };
+        for (const [k, got] of [['real', realB], ['context', ctxB], ['consent', conB]]) {
+          if (!Buffer.from(want[k], 'utf8').equals(got)) fail(`${k} bytes: ${JSON.stringify(got.toString('utf8'))}, want ${JSON.stringify(want[k])}`);
+        }
+        if ((await C()).unsaved.length || await leaveGuard()) fail('still unsaved after the downloads');
+        out.collect = { realChat: realB.toString('utf8'), context: ctxB.toString('utf8'), consent: conB.toString('utf8') };
+
+        // load them back into an empty list: the same rows, categories, note and training flag; nothing unsaved; and the
+        // next download is byte-identical
+        for (let i = 0; i < 3; i++) await page.locator('#col-tbody button[data-act="delete"]').first().tap();
+        if ((await C()).rows !== 0) fail('the rows were not all deleted');
+        await page.locator('#col-file').setInputFiles([
+          { name: 'real_chat.tsv', mimeType: 'text/tab-separated-values', buffer: realB },
+          { name: 'context.tsv', mimeType: 'text/tab-separated-values', buffer: ctxB },
+          { name: 'training_consent.tsv', mimeType: 'text/tab-separated-values', buffer: conB },
+        ]);
+        await page.waitForFunction(() => window.khmerophonCollect.rows() === 3, null, { timeout: 10_000 });
+        const back = await C();
+        if (back.unsaved.length) fail(`after loading the downloads: unsaved ${back.unsaved}`);
+        if (await rowLoc(SENT).locator('.col-tag.train').count() !== 1 || await page.locator('#col-tbody .col-tag.train').count() !== 1) fail('the training flag did not come back');
+        if ((await rowLoc(SENT).locator('.col-tag').allTextContents()).join() !== 'chat,mixed,for training too') fail('categories did not come back');
+        for (const [sel, name, bytes] of [['#col-dl-real', 'real_chat.tsv', realB], ['#col-dl-context', 'context.tsv', ctxB],
+          ['#col-dl-consent', 'training_consent.tsv', conB]]) {
+          if (!(await grab(sel, name)).equals(bytes)) fail(`${name} changed on a load / download round trip`);
+        }
+
+        // the sentinel: in no storage, cookie, URL, history entry, cache, console message or request
+        const found = await page.evaluate(async (ns) => {
+          const hits = [];
+          const has = (s) => ns.some((n) => String(s).includes(n));
+          for (const [name, st] of [['localStorage', localStorage], ['sessionStorage', sessionStorage]]) {
+            for (let i = 0; i < st.length; i++) if (has(st.key(i)) || has(st.getItem(st.key(i)))) hits.push(`${name} ${st.key(i)}`);
+          }
+          if (has(document.cookie)) hits.push('cookie');
+          if (has(location.href) || has(JSON.stringify(history.state))) hits.push('URL / history');
+          for (const { name } of await indexedDB.databases()) {
+            const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+            for (const store of db.objectStoreNames) {
+              const all = await new Promise((res) => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => res(r.result); r.onerror = () => res([]); });
+              if (has(JSON.stringify(all))) hits.push(`indexedDB ${name}/${store}`);
+            }
+            db.close();
+          }
+          const latin1 = new TextDecoder('latin1');
+          const bytesOf = (s) => latin1.decode(new TextEncoder().encode(s));
+          let cached = 0;
+          for (const cname of await caches.keys()) {
+            const c = await caches.open(cname);
+            for (const req of await c.keys()) {
+              cached++;
+              if (has(req.url)) hits.push(`cache ${cname} url ${req.url}`);
+              const body = latin1.decode(await (await c.match(req)).arrayBuffer());
+              if (ns.some((n) => body.includes(bytesOf(n)))) hits.push(`cache ${cname} ${req.url}`);
+            }
+          }
+          return { hits, cached, storage: [localStorage.length, sessionStorage.length] };
+        }, needles);
+        const inLogs = logs.filter((l) => needles.some((n) => l.includes(n)));
+        const inRequests = requests.filter((r) => needles.some((n) => r.url.includes(n) || r.url.includes(encodeURIComponent(n))));
+        if (found.hits.length || inLogs.length || inRequests.length) {
+          fail(`sentinel found: ${[...found.hits, ...inLogs, ...inRequests.map((r) => r.url)].join(' | ')}`);
+        }
+
+        // back to the playground: same page, the model loaded once
+        await page.getByRole('link', { name: 'Playground', exact: true }).first().click({ timeout: 5_000 });
+        await page.waitForFunction(() => document.body.dataset.view === 'playground', null, { timeout: 5_000 });
+        const same = await page.evaluate(() => ({ samePage: window.__samePage === true, loads: window.khmerophonApp.loads }));
+        if (!same.samePage || same.loads !== before) fail(`after the view: ${JSON.stringify(same)}, ${before} loads before`);
+
+        // desktop: keyboard hidden; real keys type NiDA in Expected (K ក, Shift+J ញ), the switch gives English and back;
+        // the site's own eval files load as already saved; shots light and dark
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', colorScheme: 'light' });
+        await watchContext(ctx);
+        const p = await ctx.newPage();
+        watch(p, 'eval data (desktop)');
+        p.on('console', onConsole);
+        try {
+          await p.goto(`${siteUrl}#collect`, { waitUntil: 'load' });
+          await p.waitForFunction(() => document.body.dataset.view === 'collect' && Boolean(window.khmerophonCollect), null, { timeout: 10_000 });
+          if (!(await p.locator('#col-kbd').isHidden())) fail('desktop: the on-screen keyboard is shown by default');
+          await p.locator('#col-expected').click();
+          await p.keyboard.press('KeyK');
+          await p.keyboard.press('Shift+KeyJ');
+          await p.keyboard.press('ControlOrMeta+Shift+Space');
+          const chipEn = await p.locator('#col-layout').textContent();
+          await p.keyboard.press('KeyK');
+          await p.keyboard.press('ControlOrMeta+Shift+Space');
+          const keysTyped = await expectedValue(p);
+          if (keysTyped !== 'កញk' || chipEn !== 'EN' || (await p.locator('#col-layout').textContent()) !== 'ខ្មែរ') fail(`desktop keys: "${keysTyped}", chip ${chipEn}`);
+          await p.locator('#col-expected').fill('');
+          await p.locator('#col-load-site').click();
+          await p.waitForFunction(() => window.khmerophonCollect.rows() > 0, null, { timeout: 10_000 });
+          const site = await C(p);
+          if (site.unsaved.length) fail(`the site's files loaded as unsaved: ${site.unsaved}`);
+          await p.locator('#col-sing').pressSequentially('tos nham bay ng mae', { delay: 15 });
+          await waitGuess(p);
+          await p.locator('#col-use1').click();
+          await p.waitForFunction(() => window.khmerophonCollect.pendingChecks() === 0, null, { timeout: 30_000 });
+          for (const scheme of ['light', 'dark']) {
+            await p.emulateMedia({ colorScheme: scheme });
+            await p.waitForTimeout(300);
+            const path = join(args.shots, `desktop-collect-${scheme}.png`);
+            await p.screenshot({ path });
+            out.screenshots.push(relative(web, path));
+          }
+          return { rows: 3, siteRows: site.rows, top5: top5a.length, keys: keysTyped, cachedChecked: found.cached, logs: logs.length };
+        } finally {
+          await ctx.close();
+        }
+      } finally { // a failure above must not leave the next checks in this view, or behind a leave warning
+        page.off('console', onConsole);
+        await page.emulateMedia({ colorScheme: 'light' });
+        await page.setViewportSize({ width: 390, height: 844 });
+        const left = await page.evaluate(() => window.khmerophonCollect?.unsaved() ?? []).catch(() => []);
+        for (const f of left) {
+          const sel = { 'real_chat.tsv': '#col-dl-real', 'context.tsv': '#col-dl-context', 'training_consent.tsv': '#col-dl-consent' }[f];
+          if (await page.evaluate(() => document.body.dataset.view) !== 'collect') await page.locator('.rail-nav a[href="#collect"]').click().catch(() => {});
+          await Promise.all([page.waitForEvent('download', { timeout: 5_000 }), page.locator(sel).click()]).catch(() => {});
+        }
+        if (await page.evaluate(() => document.body.dataset.view) !== 'playground') {
           await page.getByRole('link', { name: 'Playground', exact: true }).first().click({ timeout: 5_000 }).catch(() => {});
         }
       }

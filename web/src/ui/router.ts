@@ -1,6 +1,6 @@
 /**
  * Views of the one page (index.html): Playground (the default, URL without a hash), Parity check (#parity),
- * Licences (#licences) and A/B engines (#ab, reached from the experiment panel).
+ * Eval data (#collect), Licences (#licences) and A/B engines (#ab, reached from the experiment panel).
  * Switching is client-side, so the page, its engine worker and the loaded model stay alive: no reload, no second
  * model load. Rail links to this page are handled here (plain clicks only: Ctrl/Cmd/Shift/middle click still open a
  * new tab or window, which is a new page with its own model). Back and forward follow the views. Old links to
@@ -9,7 +9,7 @@
  * Other hashes (the skip link's #main) are not views and leave the view as it is; their history entries remember
  * the view they were made in, so Back and forward always land in the right one.
  */
-export type View = 'playground' | 'parity' | 'licences' | 'ab';
+export type View = 'playground' | 'parity' | 'collect' | 'licences' | 'ab';
 
 interface ViewText { title: string; name: string; desc: string; skip: string }
 const TEXT: Record<View, ViewText> = {
@@ -17,6 +17,8 @@ const TEXT: Record<View, ViewText> = {
     skip: 'Skip to the playground' },
   parity: { title: 'Khmerophon parity check', name: 'Parity check',
     desc: 'The eval files typed into the browser engine, like tools/model/eval.py', skip: 'Skip to the results' },
+  collect: { title: 'Khmerophon eval data', name: 'Eval data', desc: 'Write real eval rows, download them as TSV',
+    skip: 'Skip to the eval rows' },
   licences: { title: 'Khmerophon licences', name: 'Licences', desc: 'What this site ships, and under which licence',
     skip: 'Skip to the licences' },
   ab: { title: 'Khmerophon A/B engines', name: 'A/B engines', desc: 'One input, two engines and models, side by side',
@@ -32,6 +34,7 @@ export function viewOf(url: URL): View | null {
   if (/\/parity\.html$/.test(url.pathname)) return 'parity';
   const h = url.hash.replace(/^#\/?/, '');
   if (h === 'parity') return 'parity';
+  if (h === 'collect') return 'collect';
   if (h === 'licences') return 'licences';
   if (h === 'ab') return 'ab';
   if (h === '' || h === 'playground') return 'playground';
