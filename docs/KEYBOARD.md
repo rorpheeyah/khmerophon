@@ -185,12 +185,26 @@ ZWNJ, ZWJ or NBSP. Where ZWNJ and ZWJ were on the numbers page there are two bla
 named "blank", type nothing); AltGr + `` ` `` and AltGr + 1 are blank on the wide grid and type nothing on the real
 keys; the space bar types a space on every level, says `ខ្មែរ` and has no long press. The coverage test checks both.
 
+**The independent vowels first on Alt (K8b, owner, 2026-12-03).** "Khmer Independent Vowels ឥ, ឦ, ឧ, ឩ, ឪ, ឫ, ឬ,
+ឭ, ឮ, ឯ, ឰ, ឱ, ឳ: these should be prioritize and fill gap when Alt", then "prioritize basic before others rare. move it
+as first row or position. others rare place somewhere else left".
+
+| Alt level | Row 1 (Q … `[`) | Row 2 (A … `'`) | Row 3 (Z … M) |
+|---|---|---|---|
+| phone rows (an `out` for `alt` on each key, over the physical table) | ឥ ឦ ឧ ឩ ឪ ឫ ឬ ឭ ឮ ឯ ឰ | ឱ ឳ, then the rarer ones: ឨ ឝ ឞ ៜ ៝ + - ៖ ៈ | empty (`,` stays `,`) |
+| wide grid and real keys (the physical table) | NiDA: ៜ ៝ ឯ ឫ ឨ **ឥ ឧ** ឦ ឱ ឰ ឩ | + - · **ឬ ឭ ឮ ឪ** ឝ **ឳ** ៖ ៈ | NiDA: ឞ on B |
+
+The phone rows take the owner's order: the 13 vowels in Unicode order, first. The wide grid and the real keys keep
+NiDA's places, so a NiDA typist's AltGr still works as taught; the seven vowels NiDA lacks there fill its empty AltGr
+keys (bold). A real key lights the on-screen key that types the same character, so AltGr + E (ឯ) lights P on the
+phone rows. The long presses (ុ: ឧ ឩ ឪ, ល: ឮ ឭ, …) stay.
+
 **Three levels on screen (K8, K8b).** The letters page has the layers `base`, `shift` and `alt` (AltGr), and every
 letter key takes them from the physical table (`"from": "physical"`), so the screen and the real keys cannot disagree.
 (K8 had the standard's fourth, `alt-shift`, the lunar dates, until K8b.) The level key **Alt** (Google's "Ctrl + Alt";
 AltGr on Windows and Linux, Option on a Mac) shows `alt`, Shift with it too: once for one character, twice quickly
 locked (its label underlined), a third tap off, like Shift. Holding AltGr / Option on the real keyboard shows the same layer. A key with nothing on a level (NiDA
-has no AltGr + Y) is drawn empty, named "blank", and types nothing. Combining marks (vowel signs, ់ ្ ៌ …) are drawn on
+has no AltGr + D) is drawn empty, named "blank", and types nothing. Combining marks (vowel signs, ់ ្ ៌ …) are drawn on
 a dotted circle (◌ិ), and every key is announced by what it types, by its Unicode name ("vowel sign i", "independent
 vowel qe", "symbol muoy koet"; `web/src/keyboard/charnames.ts`), not by its picture.
 
@@ -253,6 +267,7 @@ which shows the Shift level). Plain, Shift and Ctrl + Alt match key for key, inc
 |---|---|---|
 | Space types a ZWSP ("ចន្លោះមើលមិនឃើញ"), Shift + Space a space | a space on every level, no ZWSP or NBSP | owner, K8b (K1 had Shift + Space = ZWSP, AltGr + Space = NBSP) |
 | no fourth level on screen | none either; Shift + Alt shows the Alt level | owner, K8b: the lunar dates are rarely or never used |
+| Ctrl + Alt: NiDA's places, Y, U, F, G, H, J, L empty | phone: the 13 common independent vowels first (top row), the rarer ones after; wide grid: NiDA + ឥ ឧ ឬ ឭ ឮ ឪ ឳ in its gaps | owner, K8b |
 | a Caps Lock key (shows the Shift level) | none; Caps Lock does nothing in ខ្មែរ | Caps Lock is Latin (K3); the wide grid has `១២៣` there |
 | "Ctrl + Alt" | "Alt" | one short label for Ctrl + Alt, Right Alt and a Mac's Option (the help and the name say AltGr) |
 | ZWJ / ZWNJ drawn as ⇔ / ⇹ | blank keys: no label, type nothing | owner, K8b |
@@ -267,8 +282,8 @@ ranges of its script. `KeyboardCore.physicalText(e)` returns:
 
 - null for a shortcut (⌘, or Ctrl / Alt without the third level), a key the table does not have (Enter, arrows), and a
   key whose character is in `system` (the person has the system's own Khmer layout on: its character goes in as typed);
-- "" for a key the table has with nothing on the level held: the key is taken and types nothing (Option + Y on a Mac
-  must not put "¥" into Khmer text);
+- "" for a key the table has with nothing on the level held: the key is taken and types nothing (Option + D on a Mac
+  must not put "∂" into Khmer text);
 - else the text at the level held: Shift, the third level = AltGr on Windows and Linux (Windows sends Ctrl + Alt; Ctrl
   + Alt works on both), **Right Alt alone** (K8: a US system layout reports it as a plain Alt, not AltGr; the adapter
   tracks its keydown / keyup) or Option on a Mac, on every key, digits too (Option / AltGr + 2…5 = @ ៑ $ €; + 1
@@ -452,7 +467,7 @@ built from data with `innerHTML` (key labels, emoji and names go in through `tex
 | K4 extras ✓ (2026-12-02) | long-press alternatives (`alts`, the row), symbol pages (`pages`, `kind: layer`, `to`), NiDA's extra levels on long presses; emoji panel in the media frame (§8) | e2e `symbols + long press`, `emoji panel` |
 | K4b later | row `height` (a shorter number row), a number row option, skin tones and search in the emoji panel, Khmer / English word suggestions (a licensed list first), a screen-reader path to the alternatives | owner decisions in the K3 + K4 report |
 | K8 full NiDA ✓ (2026-12-03) | the four levels on screen (level key, `from: physical`, blank keys), the wide grid (`wide`), ខ្មែរ's own pages (numbers, lunar, Latin), dotted circles, Unicode names, Right Alt as AltGr | `node web/scripts/keyboard-coverage.mjs` 140 / 140 on phone, wide and physical; e2e `ខ្មែរ levels + pages (phone)`, `ខ្មែរ wide grid (Windows)` |
-| K8b cleanup ✓ (2026-12-03, owner) | no layout chip in the field; the lunar date symbols out (page, fourth level); ZWSP / ZWNJ / ZWJ / NBSP keys blank, Space a space on every level | coverage 108 / 108 on phone, wide and physical, no invisible character; e2e `layouts`, `ខ្មែរ levels + pages (phone)`, `ខ្មែរ wide grid (Windows)`, `layout keys (Mac)` |
+| K8b cleanup ✓ (2026-12-03, owner) | no layout chip in the field; the lunar date symbols out (page, fourth level); ZWSP / ZWNJ / ZWJ / NBSP keys blank, Space a space on every level; the 13 common independent vowels first on the phone's Alt level, in NiDA's empty AltGr keys on the wide grid and real keys | coverage 108 / 108 on phone, wide and physical, no invisible character; e2e `layouts`, `ខ្មែរ levels + pages (phone)`, `ខ្មែរ wide grid (Windows)`, `layout keys (Mac)` |
 | K5 Android | a new Android keyboard (own code, §3.5) reading the same JSON files; golden test on both sides | the app draws from the shared files |
 | K6 polish | key preview bubble on touch, per-key hit areas wider than the drawn key, a sticky keyboard at the bottom on phones | measured: per-key handler time not worse (`node web/scripts/bench-typing.mjs`) |
 
