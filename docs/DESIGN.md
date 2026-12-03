@@ -136,7 +136,7 @@ status bar, `height: 100dvh`, main scrolls inside.
 │───────────────├──────────────────────────────────────┬──────────────────┤
 │ ⌨ Playground  │ workspace (padding 16, max 880)     ⋮│ inspector 320    │
 │ ✓ Parity check│  KHMER output          [Clear][Copy] │ ⚙ SETTINGS       │
-│               │  output · SUGGESTIONS #1 · top-5     │ ∿ LATENCY        │
+│ ▦ Eval data   │  output · SUGGESTIONS #1 · top-5     │ ∿ LATENCY        │
 │───────────────│  SING KHMER field ⌨, hints, Shortcuts│ ▤ MODEL LOAD     │
 │ ☀ Light theme │                                      │                  │
 │ ■ Blue accent │                                      │                  │
@@ -147,8 +147,8 @@ status bar, `height: 100dvh`, main scrolls inside.
 ```
 
 - **Rail** (`--rail-width` 176px; collapsed 56px, icons only with the label as `title` and accessible name):
-  home = the one-colour brand mark 18px in the accent (§2) + wordmark. Nav group: Playground (`keyboard`, `./`) and Parity check
-  (`flask-conical`, `#parity`): views of one page, switched without a reload (`ui/router.ts`; the model stays
+  home = the one-colour brand mark 18px in the accent (§2) + wordmark. Nav group: Playground (`keyboard`, `./`), Parity check
+  (`flask-conical`, `#parity`) and Eval data (`table`, `#collect`): views of one page, switched without a reload (`ui/router.ts`; the model stays
   loaded); the current view is active (`--color-selected`, 2px accent bar on the left,
   `aria-current="page"`). Foot (above a hairline): the theme button (`sun` / `moon` + Light / Dark, the theme in use,
   + the muted word "theme": "Light theme"; a click flips it; name "Light theme", the words on screen, so a voice
@@ -182,8 +182,9 @@ status bar, `height: 100dvh`, main scrolls inside.
   (container query). Nothing animates; under 1024px there is no splitter.
 - **768–1023px:** collapsed rail; the inspector follows the workspace as a collapsible section (a card whose
   summary is a chevron + "Experiment panel"); the top-bar toggle opens it and scrolls to it.
-- **Phones < 768px:** no rail. The top bar shows the brand mark + "Khmerophon", then icon-only nav
-  (Playground, Parity check), theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
+- **Phones < 768px:** no rail. The top bar shows the brand mark + "Khmerophon" (the mark alone under 400px: with
+  three nav icons the row is 392px wide at 375px otherwise), then icon-only nav (Playground, Parity check, Eval data),
+  theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
   (no fixed shell height). The model status stays visible above the input while the model loads.
   Built as one DOM: the rail becomes the left part of the top row (horizontal); the page name stays in the
   `h1` for screen readers only; the active nav item's 2px accent bar sits under the icon instead of on the left.
@@ -246,6 +247,35 @@ status bar, `height: 100dvh`, main scrolls inside.
   "DECODER CALLS mean"; row names in `--text-small`, like the other tables' cells) and JSON (`braces`, collapsed,
   `#parity-json`). `#run-status` in the badge is the run's live region; the status bar keeps the page's model status
   (`#model-status`), then privacy and Licences.
+- **Eval data view** (`./#collect`, rail item "Eval data", `table`; lane `eval-collector`, owner 2026-12-03 "Me + a
+  collector page"): the same page, like the Parity check: no inspector, no toggle, no settings glance; the playground's
+  dialogs close with their view; built once and kept, so its rows survive view switches (never a reload: they live in
+  the tab's memory only, no browser storage). Main (the parity page's frame, max 1200px): a success pill with `lock`
+  "Stays on this device. Download to keep it." and one explainer line; then, from 960px of page width, two columns
+  (the form 440px; files and rows beside it), one column below (form, files, rows). *New row* section (text-only head,
+  "Edit row n" while editing, a mono meta with the Enter hint): fields in the playground's `.field` box with the
+  label + meta toolbar: Sing Khmer (Latin), the model's guess (label "Model", meta "#1 and top-5, typed like eval.py";
+  the playground's top-5 chips, chip 1 accent-tinted, faded while a new guess runs; an empty row says what comes
+  there), Expected Khmer (Kantumruy Pro 18px; "Use #1" secondary compact button with `check` at the toolbar's end;
+  in the field the layout chip, ខ្មែរ / EN, and the keyboard button; the ខ្មែរ (NiDA) on-screen keyboard under the
+  field, shown by default on a touch-only screen with `inputmode="none"`, hidden with a fine pointer; real keys type
+  NiDA, ⌘⇧Space / Ctrl+Shift+Space switches, in key caps in the hint), Category (the segmented look with checkboxes,
+  several on, wrapping; disabled with a one-line reason for a context row), Ambiguous word and Note side by side from
+  480px of form width, "For training too" as a `.setting` row with the switch (off by default) and its sub-line, the
+  notes (icon + words: danger for "Same Sing Khmer as row n" and missing fields, warning for "#1 already gives this",
+  a word not in the sentence, an invisible character; secondary "Goes into …"), then Add row (primary, `plus`), Cancel
+  (while editing) and Clear (ghost, `eraser`). *Files* section: a pill ("Not downloaded yet: …" in warning, "Every file
+  is downloaded." in success, both with icon), the three downloads (real_chat.tsv primary, then context.tsv,
+  training_consent.tsv; each with "· n rows"), Load TSV… (secondary) and "Load this site's eval files" (ghost), and a
+  status line. *Rows* section (meta "real_chat.tsv n · context.tsv m", "· checking n" while the model checks rows): the
+  count in mono 24px "n of 100", a 6px progress bar (accent; success from 100), the count per category in
+  `--text-small` (zeros muted: the gaps in the spread); an Undo line after a delete; then a data table, newest first:
+  #, Sing Khmer, Expected Khmer (Khmer 16px), File · group (mono file name, tags as small outlined badges, "for
+  training too" success-tinted, "no category" dashed; the note muted under them), Checks (icon + words), Edit and a
+  `x` icon button named "Delete row n". When the list is under 640px wide (a phone, or beside the form) each row is a
+  card: the number as a muted gutter, Sing Khmer and the actions on the first line, then the Khmer, the tags, the
+  checks; the header row stays for screen readers and explicit table roles keep it a table. The row being edited is
+  accent-tinted. Coarse pointer: 44px targets, 16px Latin fields.
 - **Licences view** (`./#licences`, linked from the status bar; no rail item, so none is active there): the
   same page, like the Parity check: no inspector, no toggle, no settings glance; the playground's dialogs close with
   their view. Main (the parity page's frame, max 1200px): an intro (`--text-body`, at most 72ch) and an explainer line

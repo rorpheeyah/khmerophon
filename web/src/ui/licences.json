@@ -35,7 +35,7 @@
       ],
       "ships": {
         "files": ["index.html", "parity.html", "sw.js", "assets/main-*.js", "assets/main-*.css", "assets/parity-*.js",
-          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
+          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/collect-*.js", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json"],
         "modules": ["web/src/**", "web/index.html", "web/parity.html", "brand/icons/svg/*.svg"]
       }
     },
