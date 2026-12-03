@@ -111,7 +111,9 @@
      "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer_text_transliteration/data/raw/eng_khm_data.txt",
      "max_bytes": 2000000,
      "sha256": "20158d40982b4860c2072038f751610b22815983d7be445021e2bcbe04501550",
-     "bytes": 847221
+     "bytes": 847221,
+     "use": false,
+     "hold": "on hold until owner decision V8: origin undocumented (added in one bulk commit 4eb4ba317f, 2025-02-09, with the model files; the README only says 'Training data with English-Khmer word pairs', the notebook uploads it from the author's machine, no issue or PR says how it was made). If its spellings were made by a model, using them would break owner decision B4"
     },
     {
      "name": "khmer_words.txt",
