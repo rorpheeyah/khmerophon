@@ -113,6 +113,8 @@
 /* a word or an abbreviation on a key (ZWNJ, NBSP, Alt) is a label, not a letter: the UI font (bundled Roboto, never a
    system face); on a letter-sized key (ZWNJ, ZWJ) the word size */
 .kb-key[data-word] { --kb-cap-min: 0px; } /* Latin: the Khmer minimum is not its rule */
+/* words aim lower than letters: on Linux CI a word drew ~6 % wider than its canvas measure (0.85 -> 0.903 of the key) */
+.kb-key[data-word] { --kb-cap-fit: 0.78; }
 .kb-key[data-word] .kb-cap { font-family: var(--font-ui); }
 .kb-key[data-kind="char"][data-word]:not([data-space]) { --kb-cap-size: var(--kb-word-size); }
 .kb-cap { font-size: var(--kb-cap-size); white-space: nowrap; }
