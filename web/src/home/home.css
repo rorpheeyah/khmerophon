@@ -320,6 +320,7 @@ main:focus-visible { outline: none; }
 .h-fast { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--home-gap); align-items: start; }
 @media (max-width: 899px) { .h-fast { grid-template-columns: minmax(0, 1fr); } }
 .h-stats { display: grid; gap: var(--space-3); margin: 0; }
+.h-stats-col .h-fine { margin-top: var(--space-3); }
 .h-stat { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 var(--space-3); padding: var(--space-3) 0; border-bottom: var(--border-width) solid var(--color-border); }
 .h-stat dt { color: var(--color-text-secondary); }
 .h-stat dd { margin: 0; }
@@ -408,6 +409,22 @@ main:focus-visible { outline: none; }
 .h-foot-links { display: flex; gap: var(--space-4); margin-inline-start: auto; }
 @media (max-width: 559px) { .h-foot-links { margin-inline-start: 0; } }
 @media (pointer: coarse) { .h-foot-links a { display: inline-flex; align-items: center; min-height: var(--target-coarse); } }
+
+/* ---- a new version took over the tab while the demo held text: a note over the page (fixed: nothing moves) ---- */
+.h-update { position: fixed; inset-inline: 0; bottom: var(--space-4); z-index: var(--z-skip); display: flex; justify-content: center; padding: 0 var(--home-gutter); pointer-events: none; }
+.h-update-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); max-width: 100%; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--color-surface-raised); border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-overlay); font-size: var(--text-body); pointer-events: auto;
+}
+.h-update-box > .icon { color: var(--color-accent); }
+.h-update-words { font-weight: 500; }
+.h-update-hint { font-size: var(--text-small); color: var(--color-text-muted); }
+.h-update-hint .l-km { font-size: var(--text-khmer-sm); }
+@media (pointer: coarse) { .h-update-box .btn { min-height: var(--target-coarse); } .h-update-close { width: var(--target-coarse); } }
+@media (prefers-reduced-motion: no-preference) {
+  .h-update-box:not([hidden]) { animation: h-rise var(--duration-base) var(--ease-out); }
+}
 
 /* ---- reduced motion: nothing moves ------------------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {

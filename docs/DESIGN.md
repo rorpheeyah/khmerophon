@@ -460,6 +460,12 @@ fast and smart", owner 2026-12-03), built from the same system. It links to the 
   (the app's chip look; stale chips at `--opacity-stale-chip`, not clickable), the field (16px) and a 40px primary send
   button. Nothing of the engine loads before the visitor focuses the field or taps a "Try" example (or, when the
   site's offline copy controls the page, on idle).
+- **A new version takes over.** The landing never registers the service worker, but once a visitor has used the app
+  it is served by it; when another tab's Update (or the app's automatic update) brings a new version in, the old files
+  are deleted at once. Nothing typed in the demo (empty box, no sent message): the page reloads quietly. Text in the
+  demo: it stays, and a fixed note at the bottom (`--color-surface-raised`, strong border, `--shadow-overlay`, inside a
+  `role="status"` region) says "New version" with a compact primary Reload, "clears the demo chat" and a close button;
+  nothing moves under it. If the demo's code cannot load at all, its status line says so with a Reload button.
 - **Two languages.** Both are in the HTML (`.l-en` / `.l-km` with `lang="km"`), `html[data-lang]` shows one: no flash,
   no script needed. Set before the first paint by the `<head>` script: the stored choice (`khmerophon.lang`, a UI
   preference), else the browser's language. Khmer follows §3 (15px minimum, line-height 1.7, never uppercase or
@@ -467,7 +473,8 @@ fast and smart", owner 2026-12-03), built from the same system. It links to the 
   `src/home/i18n.ts`.
 - **Honesty.** Every Sing → Khmer example on the page is the engine's output: `data-claim` elements are checked by
   `scripts/home-examples.mjs` in every e2e run (and `frames.json` is recorded by it, never edited by hand). Numbers
-  quote `docs/BENCHMARKS.md` rows with their device and model; sizes come from the build's own pins. The model is named
+  quote `docs/BENCHMARKS.md` rows with their device and model (the stats: the newest row of the site's engine and model;
+  the bar chart: one session's three rows, so the bars compare fairly; each says its commit); sizes come from the build's own pins. The model is named
   with its author (FAQ) and credited in the Licences view; nothing calls it ours.
 - **Budget.** Before the demo: JS + CSS under 60 KB gzip, no layout shift (CLS < 0.1), no engine, model or runtime
   request (e2e "landing").

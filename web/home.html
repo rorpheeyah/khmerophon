@@ -266,11 +266,14 @@
 
           <h3 class="h-h3 h-sub-title"><span class="l-en">Fast</span><span class="l-km" lang="km">លឿន</span></h3>
           <div class="h-fast">
+            <div class="h-stats-col">
             <dl class="h-stats">
-              <div class="h-stat"><dt><span class="l-en">#1 suggestion, every key</span><span class="l-km" lang="km">ជម្រើសទី១ រាល់គ្រាប់ចុច</span></dt><dd class="mono">19.0 ms</dd><dd class="h-stat-sub"><span class="l-en">this site · Apple M4 laptop</span><span class="l-km" lang="km">គេហទំព័រនេះ · កុំព្យូទ័រ Apple M4</span></dd></div>
-              <div class="h-stat"><dt><span class="l-en">Top 5, per key</span><span class="l-km" lang="km">ជម្រើស ៥ ក្នុងមួយគ្រាប់ចុច</span></dt><dd class="mono">79.8 ms</dd><dd class="h-stat-sub"><span class="l-en">this site · Apple M4 laptop</span><span class="l-km" lang="km">គេហទំព័រនេះ · កុំព្យូទ័រ Apple M4</span></dd></div>
+              <div class="h-stat"><dt><span class="l-en">#1 suggestion, every key</span><span class="l-km" lang="km">ជម្រើសទី១ រាល់គ្រាប់ចុច</span></dt><dd class="mono">19.4 ms</dd><dd class="h-stat-sub"><span class="l-en">this site · Apple M4 laptop</span><span class="l-km" lang="km">គេហទំព័រនេះ · កុំព្យូទ័រ Apple M4</span></dd></div>
+              <div class="h-stat"><dt><span class="l-en">Top 5, per key</span><span class="l-km" lang="km">ជម្រើស ៥ ក្នុងមួយគ្រាប់ចុច</span></dt><dd class="mono">80.7 ms</dd><dd class="h-stat-sub"><span class="l-en">this site · Apple M4 laptop</span><span class="l-km" lang="km">គេហទំព័រនេះ · កុំព្យូទ័រ Apple M4</span></dd></div>
               <div class="h-stat"><dt><span class="l-en">The whole model</span><span class="l-km" lang="km">ម៉ូដែលទាំងមូល</span></dt><dd class="mono" data-size="model">18.5 MB</dd><dd class="h-stat-sub"><span class="l-en">int8, runs on your device</span><span class="l-km" lang="km">int8 ដំណើរការលើឧបករណ៍របស់អ្នក</span></dd></div>
             </dl>
+            <p class="h-fine"><span class="l-en">Newest run of this site’s engine and model, p50 per letter key: Apple M4 laptop, headless Chromium, 1 thread (<a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>, commit f5ee877, 2026-12-02).</span><span class="l-km" lang="km">ការវាស់ចុងក្រោយ នៃម៉ាស៊ីន និងម៉ូដែលរបស់គេហទំព័រនេះ p50 ក្នុងមួយគ្រាប់ចុចអក្សរ៖ កុំព្យូទ័រ Apple M4, Chromium, 1 thread (<a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>, commit f5ee877, 2026-12-02)។</span></p>
+            </div>
             <figure class="h-card h-chart" aria-labelledby="chart-title">
               <figcaption id="chart-title" class="h-chart-head">
                 <span class="label"><span class="l-en">Top 5 per key, in the browser</span><span class="l-km" lang="km">ជម្រើស ៥ ក្នុងមួយគ្រាប់ចុច ក្នុងកម្មវិធីរុករក</span></span>
@@ -281,7 +284,7 @@
                 <li style="--v: 79.8" class="is-live"><span class="h-bar-name"><span class="l-en">Our engine · original model <b>(this site)</b></span><span class="l-km" lang="km">ម៉ាស៊ីនរបស់យើង · ម៉ូដែលដើម <b>(គេហទំព័រនេះ)</b></span></span><span class="h-bar-track"><span class="h-bar-val"></span></span><span class="mono h-bar-num">79.8</span></li>
                 <li style="--v: 16.7" class="is-next"><span class="h-bar-name"><span class="l-en">Our engine · KV-cache export of the same model <b>(not on the site yet)</b></span><span class="l-km" lang="km">ម៉ាស៊ីនរបស់យើង · ម៉ូដែលដដែល នាំចេញជាមួយ KV cache <b>(មិនទាន់នៅលើគេហទំព័រ)</b></span></span><span class="h-bar-track"><span class="h-bar-val"></span></span><span class="mono h-bar-num">16.7</span></li>
               </ul>
-              <p class="h-fine"><span class="l-en">Engine time per letter key while typing the example sentences: Apple M4 laptop, headless Chromium, ONNX Runtime Web (wasm, 1 thread), 5 beams. A phone is slower; the demo above shows your own device. Source: <a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>, rows of 2026-12-02 (commit 7104144).</span><span class="l-km" lang="km">ពេលវេលារបស់ម៉ាស៊ីន ក្នុងមួយគ្រាប់ចុចអក្សរ ពេលវាយប្រយោគឧទាហរណ៍៖ កុំព្យូទ័រ Apple M4, Chromium, ONNX Runtime Web (wasm, 1 thread), 5 beams។ ទូរស័ព្ទយឺតជាងនេះ ហើយការសាកល្បងខាងលើ បង្ហាញឧបករណ៍របស់អ្នកផ្ទាល់។ ប្រភព៖ <a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a> ថ្ងៃទី 2026-12-02 (commit 7104144)។</span></p>
+              <p class="h-fine"><span class="l-en">Engine time per letter key while typing the example sentences: Apple M4 laptop, headless Chromium, ONNX Runtime Web (wasm, 1 thread), 5 beams. A phone is slower; the demo above shows your own device. Source: <a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>, the three rows of commit 7104144 (2026-12-02): one session, so the bars compare fairly. The 19.4 and 80.7 ms figures are a newer run of this site’s engine (f5ee877).</span><span class="l-km" lang="km">ពេលវេលារបស់ម៉ាស៊ីន ក្នុងមួយគ្រាប់ចុចអក្សរ ពេលវាយប្រយោគឧទាហរណ៍៖ កុំព្យូទ័រ Apple M4, Chromium, ONNX Runtime Web (wasm, 1 thread), 5 beams។ ទូរស័ព្ទយឺតជាងនេះ ហើយការសាកល្បងខាងលើ បង្ហាញឧបករណ៍របស់អ្នកផ្ទាល់។ ប្រភព៖ <a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a> ជួរទាំងបីនៃ commit 7104144 (2026-12-02)៖ វាស់ក្នុងវគ្គតែមួយ ដូច្នេះរបារទាំងបី ប្រៀបធៀបគ្នាបានត្រឹមត្រូវ។ លេខ 19.4 និង 80.7 ms គឺជាការវាស់ថ្មីជាងនេះ នៃម៉ាស៊ីនរបស់គេហទំព័រនេះ (f5ee877)។</span></p>
             </figure>
           </div>
 
@@ -416,6 +419,18 @@
         </ul>
       </div>
     </footer>
+
+    <!-- A new version of the site took over this tab while its demo held text (src/home/home.ts initUpdates): the old
+         files are gone, so the page offers a reload instead of reloading under the visitor. -->
+    <div class="h-update" id="update-note" role="status">
+      <div class="h-update-box" hidden>
+        <i data-icon="refresh-cw"></i>
+        <span class="h-update-words"><span class="l-en">New version</span><span class="l-km" lang="km">មានកំណែថ្មី</span></span>
+        <button type="button" class="btn primary compact" id="update-reload"><span class="l-en">Reload</span><span class="l-km" lang="km">ផ្ទុកឡើងវិញ</span></button>
+        <span class="h-update-hint"><span class="l-en">clears the demo chat</span><span class="l-km" lang="km">ការឆាតសាកល្បងនឹងត្រូវសម្អាត</span></span>
+        <button type="button" class="btn ghost icon-btn h-update-close" id="update-close" data-i18n-label="close" aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+    </div>
     <script type="module" src="/src/home/home.ts"></script>
   </body>
 </html>

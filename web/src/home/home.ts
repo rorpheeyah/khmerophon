@@ -239,13 +239,80 @@ function initDiagram(): void {
 // ---- the live demo: engine and model only on the visitor's first move ---------------------------------------------
 type DemoModule = typeof import('./demo');
 let demo: Promise<DemoModule> | null = null;
+/** Start the demo from an event: a failure is already on the page (demoFailed), nothing more to do here. */
+const startFromEvent = (): void => { startDemo().catch(() => { /* shown by demoFailed; the next move tries again */ }); };
 
 function startDemo(): Promise<DemoModule> {
   demo ??= import('./demo').then((m) => {
     m.mountDemo();
     return m;
+  }, (e: unknown) => {
+    demo = null; // a later move tries again
+    demoFailed();
+    throw e;
   });
   return demo;
+}
+
+/** The demo's code did not load (the site was updated under this tab, or the network is gone): say so, offer a reload. */
+function demoFailed(): void {
+  const status = $('chat-status');
+  if (!status) return;
+  const dot = document.createElement('span');
+  dot.className = 'status';
+  dot.dataset['state'] = 'failed';
+  dot.lang = lang();
+  const text = document.createElement('span');
+  text.className = 'h-status-text';
+  text.textContent = `${words().demoFailed} `;
+  const again = document.createElement('button');
+  again.type = 'button';
+  again.className = 'btn secondary compact h-retry';
+  again.textContent = words().reload;
+  again.addEventListener('click', () => location.reload());
+  text.append(again);
+  dot.append(text);
+  status.replaceChildren(dot);
+}
+
+/** Nothing typed into the demo: its box is empty and nothing was sent into the chat. */
+function demoEmpty(): boolean {
+  const input = $<HTMLInputElement>('chat-input');
+  return (input?.value.trim() ?? '') === '' && document.querySelector('#chat-log .h-msg.out') === null;
+}
+
+// ---- a new version of the site takes over this tab ----------------------------------------------------------------
+/**
+ * The page never registers the service worker (the app does, src/ui/offline.ts) but is served by it once a visitor
+ * has used the app. When a new version takes over (another tab's Update, or the app's automatic update), the old
+ * version's files are deleted at once, so files this page has not loaded yet (the demo's code, the diagram) are gone.
+ * Nothing typed into the demo: the page reloads quietly into the new version. Text in the demo: it stays, and a small
+ * note offers the reload (which clears the demo chat; it is never saved). The first control (an offline copy installed
+ * by another tab) changes no file under this page: nothing to do.
+ */
+function initUpdates(): void {
+  const sw = navigator.serviceWorker;
+  const note = $('update-note');
+  const box = note?.querySelector<HTMLElement>('.h-update-box');
+  if (!sw || !note || !box) return;
+  let controlled = sw.controller !== null;
+  /** where the focus was when the note appeared: it goes back there when the note is closed */
+  let back: Element | null = null;
+  $('update-reload')?.addEventListener('click', () => location.reload());
+  $('update-close')?.addEventListener('click', () => {
+    const inside = box.contains(document.activeElement);
+    box.hidden = true;
+    if (inside && back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
+  });
+  sw.addEventListener('controllerchange', () => {
+    const before = controlled;
+    controlled = sw.controller !== null;
+    if (!before) return;
+    if (demoEmpty()) { location.reload(); return; }
+    back = document.activeElement;
+    box.hidden = false; // inside the live region: announced
+    note.dataset['state'] = 'shown';
+  });
 }
 
 function initDemo(): void {
@@ -255,13 +322,14 @@ function initDemo(): void {
   // until the demo module is here, nothing may submit the form (it would reload the page)
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    void startDemo();
+    startFromEvent();
   });
-  for (const ev of ['focus', 'pointerdown', 'input'] as const) input.addEventListener(ev, () => void startDemo(), { once: true });
+  // every move asks: the module loads once (startDemo keeps it); after a failed load the next move tries again
+  for (const ev of ['focus', 'pointerdown', 'input'] as const) input.addEventListener(ev, startFromEvent);
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-try]')) {
     b.addEventListener('click', () => {
       const text = b.dataset['try'] ?? '';
-      void startDemo().then((m) => m.typeSample(text));
+      startDemo().then((m) => m.typeSample(text), () => { /* shown by demoFailed */ });
     });
   }
   // a returning visitor whose offline copy already holds the model: start it when the page is idle (no download)
@@ -270,12 +338,13 @@ function initDemo(): void {
       if ('requestIdleCallback' in window) requestIdleCallback(cb, { timeout: 4000 });
       else setTimeout(cb, 2000);
     };
-    addEventListener('load', () => idle(() => void startDemo()), { once: true });
+    addEventListener('load', () => idle(startFromEvent), { once: true });
   }
 }
 
 initTheme();
 initLang();
+initUpdates();
 initSizes();
 initShow();
 initDiagram();

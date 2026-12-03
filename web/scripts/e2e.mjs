@@ -121,6 +121,9 @@
  *   landing offline the landing page from the offline copy (the app's service worker covers it): its demo converts
  *                   "nh tv psar" with the server stopped
  *   parity offline  the old address parity.html redirects to the parity view, which runs the eval files offline
+ *   update: landing, nothing typed / with demo text   (home-examples.mjs landingUpdateChecks) an app tab's Update
+ *                   brings deploy B in under an open landing tab: with nothing typed in its demo it reloads once into B
+ *                   and the demo works; with demo text it keeps the text and shows "New version · Reload"
  *   update: empty page, no reload loop, typed text stays, offline after, typed in another view, Eval rows not
  *                   downloaded, Stay on the leave warning, two tabs   a deploy
  *                   (build B = this build with a marker, out/e2e-dist-b/, served at the same address): an empty page
@@ -141,7 +144,7 @@ import { chromium } from 'playwright';
 import { build, preview } from 'vite';
 import { panelResize } from './e2e-panel.mjs';
 import { buildDeployB, deployChecks } from './e2e-update.mjs';
-import { landingStep } from './home-examples.mjs';
+import { landingStep, landingUpdateChecks } from './home-examples.mjs';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'];
@@ -2292,6 +2295,20 @@ async function main() {
       await p.close();
       if (!(res.rows > 0)) fail('no eval rows ran');
       return res;
+    });
+
+    await landingUpdateChecks({
+      check, siteUrl, distA, distB, serve, watch, fail,
+      saveShot: (p, name) => {
+        const path = join(args.shots, `${name}.png`);
+        out.screenshots.push(relative(web, path));
+        return p.screenshot({ path });
+      },
+      newContext: async () => {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'allow', colorScheme: 'light' });
+        await watchContext(ctx);
+        return ctx;
+      },
     });
 
     await deployChecks({
