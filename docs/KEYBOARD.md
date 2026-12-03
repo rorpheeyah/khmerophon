@@ -349,16 +349,20 @@ it shows ("Q" on shift); a blank key is "blank". The names are English: in a lay
 Khmer; the long-press items likewise. The special keys' glyphs (`dom/glyphs.ts`: shift, shift lock, backspace, enter, globe,
 emoji face) are drawn for this project, no third-party source.
 
-Shrink to fit (2026-12-03, after ZWNJ overflowed its key at 375px in Linux Chromium, a pixel of other text metrics): the
-view measures each label once in em on a canvas (no layout; again when a web font arrives) and sets `--kb-cap-em` on its
-cap; each key is a size container (`container-type: inline-size`), so CSS draws the label at its size or smaller, at
-most `--kb-cap-fit` (0.85) of the key's inner width, never under `--kb-cap-min` (Khmer 15px, DESIGN.md §1; Latin word
-labels no minimum). It holds on any phone width and any platform's metrics: at 375px ZWNJ is drawn at about 10px, ◌ោ
-about 16px; the phone row's ១២៣ key is 1.5 wide (Alt 1) so ១២៣ fits at 15px. Only Shift + ; (◌ោះ), held at the 15px
-minimum, fills its key under 390px: to its border at 360px, past it by about 2px at 320px. The e2e checks every label of
-every page it shows: 10 % of the key to spare (one held at 15px: inside its border), word labels in a bundled font
-(Chrome DevTools `CSS.getPlatformFontsForNode`). Not bundled yet: Kantumruy Pro has no Khmer Symbols (᧠–᧿, the lunar
-page), so those come from the system's Khmer font.
+Shrink to fit (2026-12-03, after ZWNJ overflowed its key at 375px in Linux Chromium): each key is a size container
+(`container-type: inline-size`) and its cap carries the label's width in em (`--kb-cap-em`), so CSS draws the label at
+its size or smaller, at most `--kb-cap-fit` (0.85) of the key's inner width, never under `--kb-cap-min` (Khmer 15px,
+DESIGN.md §1; Latin word labels no minimum). The width comes in two steps: a canvas measure in the cap's own computed
+font (style, weight, family, letter-spacing; no layout), then, before the next frame after a label is first drawn, its
+drawn width over its drawn size (one layout read): what counts, since a platform may draw small text wider than a linear
+measure says (headless Linux Chromium hints glyph advances: ZWNJ at 9px drew 6 % wider, 0.903 of its key). A label more
+than 0.5 % off is fitted again, one more pass at the size that chose; again when the keys change width or a web font
+arrives (`document.fonts`). Tested by making the canvas measure 7 % low: every label still lands at 0.85. At 375px ZWNJ
+is drawn at about 10px, ◌ោ about 16px; the phone row's ១២៣ key is 1.5 wide (Alt 1) so ១២៣ fits at 15px. Only Shift + ;
+(◌ោះ), held at the 15px minimum, fills its key under 390px: to its border at 360px, past it by about 2px at 320px. The
+e2e checks every label of every page it shows against the key's exact inner width: 10 % to spare (one held at 15px:
+inside its border), word labels in a bundled font (Chrome DevTools `CSS.getPlatformFontsForNode`). Not bundled yet:
+Kantumruy Pro has no Khmer Symbols (᧠–᧿, the lunar page), so those come from the system's Khmer font.
 
 A skin is CSS custom properties only, scoped to its id. `keyboard.css` holds the defaults: the `media-lab` skin, made
 of the page's tokens (docs/DESIGN.md).
@@ -373,7 +377,7 @@ of the page's tokens (docs/DESIGN.md).
 | `--kb-on-bg`, `--kb-on-fg`, `--kb-on-border` | accent tint | Shift and the level key once / locked (locked also changes Shift's glyph, underlines the level key's label), the open panel tab |
 | `--kb-font`, `--kb-font-size`, `--kb-font-weight`, `--kb-label-size`, `--kb-mod-font-size`, `--kb-glyph-size`, `--kb-word-size` | Roboto 16px 400, 12px, 14px, 18px, 12px | type (`--kb-word-size`: a word on a letter-sized key, ZWNJ) |
 | `--kb-font-km`, `--kb-font-size-km`, `--kb-label-size-km` | Kantumruy Pro, 18px, 15px | a Khmer layout (`.kb[lang="km"]`): keys, then space / layer labels (never under 15px) |
-| `--kb-cap-fit`, `--kb-cap-min` | 0.85, 0px (Khmer: `--kb-label-size-km`, word labels 0px) | shrink to fit: a label takes at most 0.85 of its key's inner width, never under the minimum (below) |
+| `--kb-cap-fit`, `--kb-cap-min` | 0.85, 0px (Khmer: `--kb-label-size-km`, word labels 0px) | shrink to fit: a label takes at most 0.85 of its key's inner width, never under the minimum (shrink to fit, above) |
 | `--kb-popup-bg`, `--kb-popup-border`, `--kb-popup-shadow` | `--color-surface-raised`, `--color-border-strong`, `--shadow-overlay` | the long-press row |
 | `--kb-hint` | `--color-text-muted` | the dot on a key with alternatives |
 | `--kb-media-min-height`, `--kb-emoji-size`, `--kb-emoji-cell`, `--kb-emoji-font` | 256px, 26px, the key height, the system emoji fonts | the media panel (§8) |

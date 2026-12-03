@@ -362,9 +362,12 @@ async function main() {
         if (!c?.textContent) continue;
         const w = c.getBoundingClientRect().width;
         const size = parseFloat(getComputedStyle(c).fontSize);
-        const atMin = size <= parseFloat(getComputedStyle(b).getPropertyValue('--kb-cap-min')) + 0.01;
-        if (atMin ? w > b.getBoundingClientRect().width : w > 0.9 * b.clientWidth) {
-          found.push(`${b.dataset.key} "${c.textContent}" ${w.toFixed(1)} px in ${b.clientWidth} px at ${size.toFixed(1)} px`);
+        const bs = getComputedStyle(b);
+        const outer = b.getBoundingClientRect().width;
+        const inner = outer - parseFloat(bs.borderLeftWidth) - parseFloat(bs.borderRightWidth); // exact (clientWidth rounds)
+        const atMin = size <= parseFloat(bs.getPropertyValue('--kb-cap-min')) + 0.01;
+        if (atMin ? w > outer : w > 0.9 * inner) {
+          found.push(`${b.dataset.key} "${c.textContent}" ${w.toFixed(1)} px in ${inner.toFixed(1)} px at ${size.toFixed(1)} px`);
         }
       }
       return found;
@@ -805,7 +808,12 @@ async function main() {
       if (lunarDigit.items.join(' ') !== '1 ៱' || lunarDigit.selected !== '៱') fail(`long press ១: ${JSON.stringify(lunarDigit)}`);
       const zwnj = await keyInfo(page, 'num-zwnj');
       // ZWNJ, the widest word on a letter-sized key: shrunk to fit with 10 % to spare (all the labels: kbShots)
-      const zwFit = await page.locator('#kbd .kb-key[data-key="num-zwnj"] .kb-cap').evaluate((c) => +(c.getBoundingClientRect().width / c.parentElement.clientWidth).toFixed(3));
+      const zwFit = await page.locator('#kbd .kb-key[data-key="num-zwnj"] .kb-cap').evaluate((c) => {
+        const b = c.parentElement;
+        const bs = getComputedStyle(b);
+        const inner = b.getBoundingClientRect().width - parseFloat(bs.borderLeftWidth) - parseFloat(bs.borderRightWidth);
+        return +(c.getBoundingClientRect().width / inner).toFixed(3);
+      });
       if (zwnj.cap !== 'ZWNJ' || zwnj.name !== 'Zero width non-joiner' || !(zwFit <= 0.9)) fail(`ZWNJ key: ${JSON.stringify(zwnj)}, width ${zwFit} of its key`);
       await kbShots(page, 'phone375-khmer-numbers');
       // the lunar date grid: all 32 of U+19E0–U+19FF, plus ៙ ៚
