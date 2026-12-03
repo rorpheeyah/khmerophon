@@ -332,11 +332,11 @@ v2 replaces akkhara-mini for users only if it is at least as good on top-1 and t
 | Phase | State | Where |
 |---|---|---|
 | V2-0 | `eval.py --by-note` (categories `names`, `numbers`, `mixed`, `abbrev`, `long`, `glued`, `chat`; output unchanged without the flag); one scoreboard for every model | `bash tools/model/run_scoreboard.sh` -> `docs/eval/SCOREBOARD.md` |
-| V2-1 | licensed data, our romanizer, 438k pairs (since 2026-12-03 without Chhunneng's `eng_khm_data.txt`, on hold: origin undocumented, V8), reproducible (byte-identical rebuilds), 0 eval rows inside | `bash tools/model/run_data.sh`, `tools/model/data/`, manifest `tools/model/data/MANIFEST.json`, rows in `docs/ATTRIBUTION.md` |
+| V2-1 | licensed data, our romanizer, 437k pairs (since 2026-12-03 without Chhunneng's spellings and chat variants, on hold until V8: they came in or were changed in an undocumented bulk commit), reproducible (byte-identical rebuilds), 0 eval rows inside | `bash tools/model/run_data.sh`, `tools/model/data/`, manifest `tools/model/data/MANIFEST.json`, rows in `docs/ATTRIBUTION.md` |
 | V2-2 (first half) | training script; pilot (1 epoch on 60k pairs, a timing run, not a usable model: about 0%, e.g. 0/3 chat, 4/800 dictionary, 1/300 test split) exported with KV + int8 and on the scoreboard; overfit check (1,000 pairs learned, then exported): the app's engine gives back 74/100 of them, PyTorch 73/100, the same output on 88/100 rows (72 right on both), so trainer and engine agree | `tools/model/train/`, `docs/model-io-v2.md`, `docs/BENCHMARKS.md` |
 | V2-2 (second half) | **waiting for owner decision 7** (compute): the full run (`tools/model/train/configs/full.json`) | - |
 
-Full-run estimate (decision 7), 30 epochs on all 420,428 train pairs = 644M real tokens (845M with padding, 9.0 x 10^16 FLOPs):
+Full-run estimate (decision 7), 30 epochs on all 420,859 train pairs = about 644M real tokens (845M with padding, 9.0 x 10^16 FLOPs):
 
 | Where | Speed | Time per full run | Cost |
 |---|---|---|---|
@@ -348,4 +348,4 @@ A rented GPU needs one more step first: hash-pinned CUDA torch wheels (`requirem
 
 Data (Tier A only): Google lexicon, GeoNames, ALT Khmer, Tatoeba Khmer, Chhunneng; our own pairs: none marked for training yet. Not used: Wikipedia / Wiktionary, web crawls, the Akkhara dataset, `spellings.tsv`, any model output, anything users type.
 
-Open for the owner: decision 7 (compute); keep or drop ALT, Tatoeba and Chhunneng (added by the coordinator, each removable); a native speaker's look at `tools/model/data/chat_forms.tsv` and a sample of pairs (our romanizer's spellings are synthetic: akkhara-mini gets only 19% top-1 on our test split, so its spellings and ours differ, and only real rows can say which is closer to how people type).
+Open for the owner: decision 7 (compute); keep or drop ALT, Tatoeba and Chhunneng (added by the coordinator, each removable; Chhunneng's spellings are on hold, V8); a native speaker's look at `tools/model/data/chat_forms.tsv` and a sample of pairs (our romanizer's spellings are synthetic: akkhara-mini gets only 19% top-1 on our test split, so its spellings and ours differ, and only real rows can say which is closer to how people type).

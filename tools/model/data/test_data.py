@@ -99,6 +99,10 @@ class BuildTest(unittest.TestCase):
             counts[build.split_of(f"doc:{i}")] += 1
         self.assertTrue(0.94 < counts["train"] / 20000 < 0.98, counts)
 
+    def test_held_files_are_not_read(self):
+        held = {"eng_khm_data.txt", "variants_1.txt", "variants_2.txt", "variants_3.txt", "khmer_words.txt"}
+        self.assertEqual(build.read_chhunneng(build.Stats(), held), ({}, {}, set()))
+
     def test_leak_check(self):
         leak = build.LeakCheck.__new__(build.LeakCheck)
         leak.expected = {"ខ្ញុំទៅផ្សារ"}

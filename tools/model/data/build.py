@@ -142,16 +142,18 @@ def read_lexicon(stats: Stats) -> tuple[dict[str, list[str]], set[str]]:
     return lex, words
 
 
-def read_chhunneng(stats: Stats, with_formal: bool = True) -> tuple[dict[str, list[str]], dict[str, list[str]],
-                                                                    set[str]]:
-    """formal: eng_khm_data.txt 'ខ្មែរ: khmer' (only when not on hold); variants: 'ខ្មែរ=khmer,khmae';
-    words: khmer_words.txt."""
+def read_chhunneng(stats: Stats, held: set[str] = frozenset()) -> tuple[dict[str, list[str]],
+                                                                         dict[str, list[str]], set[str]]:
+    """formal: eng_khm_data.txt 'ខ្មែរ: khmer'; variants: 'ខ្មែរ=khmer,khmae'; words: khmer_words.txt.
+    A file named in `held` (on hold in sources.json) is not opened: it counts as empty."""
+    def src(name: str) -> str:
+        return os.devnull if name in held else os.path.join(folder, name)
     folder = os.path.join(RAW, "chhunneng")
     formal: dict[str, list[str]] = {}
     variants: dict[str, list[str]] = {}
     words: set[str] = set()
     ok = re.compile(r"^[A-Za-z][A-Za-z' ]*$")
-    with open(os.path.join(folder, "eng_khm_data.txt") if with_formal else os.devnull, encoding="utf-8") as f:
+    with open(src("eng_khm_data.txt"), encoding="utf-8") as f:
         for line in f:
             k, sep, v = line.rstrip("\n").partition(":")
             k, v = khmer.nfc(k.strip()), v.strip()
@@ -164,7 +166,7 @@ def read_chhunneng(stats: Stats, with_formal: bool = True) -> tuple[dict[str, li
             if v.lower() not in formal[k]:
                 formal[k].append(v.lower())
     for i in (1, 2, 3):
-        with open(os.path.join(folder, f"variants_{i}.txt"), encoding="utf-8") as f:
+        with open(src(f"variants_{i}.txt"), encoding="utf-8") as f:
             for line in f:
                 k, sep, v = line.rstrip("\n").partition("=")
                 k = khmer.nfc(k.strip())
@@ -173,7 +175,7 @@ def read_chhunneng(stats: Stats, with_formal: bool = True) -> tuple[dict[str, li
                         clean_line(line, "chhunneng", stats) is not None:
                     variants.setdefault(k, [])
                     variants[k] += [x for x in forms if x not in variants[k]]
-    with open(os.path.join(folder, "khmer_words.txt"), encoding="utf-8") as f:
+    with open(src("khmer_words.txt"), encoding="utf-8") as f:
         for line in f:
             w = khmer.nfc(line.strip())
             if w and all(khmer.is_khmer_letter(c) for c in w) and clean_line(w, "chhunneng", stats) is not None:
@@ -433,7 +435,7 @@ def build(args) -> dict:
 
     lex, lex_words = read_lexicon(stats) if "google-lexicon-km" in use else ({}, set())
     held = {(k, fi["name"]) for k, s in sources.items() for fi in s["files"] if not fi.get("use", True)}
-    formal, variants, chh_words = (read_chhunneng(stats, ("chhunneng", "eng_khm_data.txt") not in held)
+    formal, variants, chh_words = (read_chhunneng(stats, {n for k, n in held if k == "chhunneng"})
                                    if "chhunneng" in use else ({}, {}, set()))
     chat_ours = load_chat_forms(CHAT_FORMS)
     chat = {k: list(v) for k, v in variants.items()}
