@@ -8,6 +8,7 @@ __pycache__/
 # tools/model: Python venv and generated outputs (eval / bench JSON); model binaries never go in git
 tools/model/.venv/
 tools/model/.venv-export/
+tools/model/.venv-data/
 tools/model/out/
 *.onnx
 *.onnx.data
@@ -21,3 +22,5 @@ web/node_modules/
 web/dist/
 web/out/
 web/public/models/
+# v2 (docs/OWN_MODEL.md): training data (models/data/), checkpoints and exports (models/v2/) are under
+# models/ above; weights only as safetensors or ONNX, never in git
