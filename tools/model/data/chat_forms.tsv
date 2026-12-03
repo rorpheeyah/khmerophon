@@ -1,0 +1,92 @@
+# Chat spellings of common Khmer words, written for this repo (Apache-2.0) from general knowledge of how
+# Sing Khmer is typed in chat. Not copied from any list, model output or the eval files. The owner (a native
+# speaker) should review it; wrong lines only add noise, the eval leak check in build.py still applies.
+# Format: khmer <TAB> spellings, comma separated. Used by romanize.py in "chat" style (70% of the time when a
+# word is listed), next to the MIT Chhunneng variants.
+khmer	spellings
+ខ្ញុំ	knhom,khnhom,knh,nh,kh,knhum
+បាទ	bat,baat,b,ba
+ចាស	chas,jas,ja,cha,jah
+អូ	o,oh,ou
+ទៅ	tov,tv,tow,tou,tew
+មក	mok,mk,mor,mork
+អត់	ot,at,ort,ott
+ទេ	te,t,teh,tey
+ហើយ	haey,hz,hoy,heuy,hery,huy
+អ្នក	nak,neak,nk,anak
+យើង	yeung,yerng,yg,yung,yeng
+គេ	ke,keh,kae
+បង	bong,bg,bo
+អូន	oun,on,own,un
+ណាស់	nas,nah,ns,na
+ម៉េច	mech,mc,mej,meich
+អី	ey,ei,i,eiy
+អ្វី	avey,avei,ey,ei,avy
+ធ្វើ	tver,tveu,twer,tvee,tv
+ញ៉ាំ	nham,nyam,nhum,nh
+បាយ	bay,bai
+សុខ	sok,sukh,suk
+សប្បាយ	sabay,sabbay,sbay,sabai
+ចង់	chong,jong,jg,chg,jorng
+មិន	min,mn,mun
+បាន	ban,bn,baan
+នៅ	nov,nv,nou,now
+នេះ	nis,nih,ni,neh,nis
+នោះ	nus,noh,nuh,nos
+ហ្នឹង	hnung,nung,nhg,hnerng
+ដែរ	der,dae,de,dae
+ផង	phong,pong,phg
+ទៀត	tiet,teat,tt,tiat
+ពេល	pel,pl
+ថ្ងៃ	thngai,tngai,thgai,tgai
+ស្អែក	saek,sa'ek,sek,sa aek
+ឥឡូវ	elov,eylov,ilov,lov,lv
+ប៉ុន្មាន	ponman,ponmann,pm,bonman
+លុយ	luy,lui
+ទិញ	tinh,tin,ting
+អាច	ach,aj,ach
+ដឹង	deng,doeng,dg,dung,derng
+ចាំ	cham,jam,chom
+និយាយ	niyay,niyeay,nyay,nyeay
+ស្រលាញ់	srolanh,srolang,slanh,srolanh,srolan
+ល្អ	laor,lor,la or,lo
+សួស្តី	suosdey,sous dey,susdey,sursdey
+អរគុណ	orkun,akun,arkoun,okun,orkoun
+សុំទោស	som tos,somtos,sum tos,somtous
+ផ្ទះ	phteah,pteah,ptas,phtas
+រៀន	rean,rien,rien
+ខ្លួន	kluon,khlun,kloun
+គ្នា	knea,kna,khnea
+ប្រាប់	prab,brab,prap,pb
+ជាមួយ	jea muoy,chea mouy,jamouy,jea muy
+មួយ	muoy,mouy,muy,moy
+ពីរ	pi,pir,pii
+បី	bei,bey,bi
+ចឹង	cheng,jg,chg,jeng
+អ៊ីចឹង	ichheng,ey cheng,iching,ejg,eycheng
+ចុះ	choh,chos,jos,joh
+តោះ	tos,toh,tous
+ឡើង	laeng,leng,lerng,leung
+ចេញ	chenh,chen,jenh,jen
+ស្អី	sey,s'ey,sa ey,sa'ey
+វា	vea,va,wa
+នឹង	nung,neng,nerng,nig
+និង	ning,neng,nung,ng,nig
+ម៉ោង	maong,mong,mg
+ឆ្នាំ	chhnam,chnam,chhnum
+ប៉ុណ្ណឹង	ponnung,ponneng,ponning
+ណា	na,nar
+ទាំងអស់	teang os,tang ah,teangos
+ក៏	kor,ko,k
+ថា	tha,ta
+ដែល	del,dael,dl
+ព្រោះ	pros,proh,brous
+បើ	baeu,ber,bae
+ប្រហែល	prohael,brohel,prahel
+ត្រូវ	trov,trv,tro
+ច្រើន	chran,chreun,chrern,jran
+តិច	tich,tech,tij
+ពិត	pit,pet
+ម្ដង	mdong,mtong,mdg
+ធំ	thom,tom
+តូច	toch,touch,tuch

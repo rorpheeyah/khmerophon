@@ -1,0 +1,256 @@
+{
+ "code_sha256": {
+  "build.py": "985c852bacd36476dbf6872f8507d967c873572744e13926eff0c89deed5bdb5",
+  "chat_forms.tsv": "cafec60145e1324323772e979f635693d1dc356d23a8a45c6e0836dfb3b7ba89",
+  "fetch.py": "b25c9a707e1b8988f749a53fc84f8b434b211cac1f43cb628d408053811d7bd7",
+  "khmer.py": "5ab55ce953387dc92dd887bcab5c210fd307d44d6b9bc6c8bf4d65630988eab6",
+  "romanize.py": "1204efa23d8d72bdf3a11347eddea4bb32c2e7bd1d4ea9a6b3aea55bd39689ca",
+  "scan.py": "af844fb36cb90a543a88dfbf14dc20529c8b215d6c276c739e8bbee393c47db6",
+  "sources.json": "6f66ce485d5c6cfb0378168ca11fa0a772d43b362cbd281f95fcf9bf73109b26"
+ },
+ "eval_files": {
+  "docs/eval/context.tsv": "f6dc08c51e0aa326c40773a056c9f6858f2e7d18640fe1b81fbaa6217b4e587a",
+  "docs/eval/real_chat.tsv": "54bbbce5a73adba6155412bd57c8e76a70f3a7d622a707f2df40c29b08a3eaf1"
+ },
+ "format": 1,
+ "ours": {
+  "chat_forms.tsv": {
+   "licence": "Apache-2.0 (written for this repo)",
+   "sha256": "cafec60145e1324323772e979f635693d1dc356d23a8a45c6e0836dfb3b7ba89",
+   "words": 86
+  }
+ },
+ "outputs": {
+  "test.jsonl": {
+   "by_kind": {
+    "name": 319,
+    "sentence": 6011,
+    "word": 2523
+   },
+   "by_source": {
+    "alt-km": 5772,
+    "chhunneng": 268,
+    "geonames-kh": 319,
+    "google-lexicon-km": 2255,
+    "tatoeba-khm": 239
+   },
+   "rows": 8853,
+   "sha256": "0d5bfabe8a7d2ae42b7249883d47ab07c0efac956bd7ad6f8afb2b425a8464be"
+  },
+  "tokenizer.json": {
+   "sha256": "3b76e3edcf7be217706fdaaa35c1500608b465946edf77dcc4038549087a280f",
+   "vocab": 156
+  },
+  "train.jsonl": {
+   "by_kind": {
+    "name": 16445,
+    "sentence": 289565,
+    "word": 122574
+   },
+   "by_source": {
+    "alt-km": 281439,
+    "chhunneng": 12094,
+    "geonames-kh": 16445,
+    "google-lexicon-km": 110480,
+    "tatoeba-khm": 8126
+   },
+   "rows": 428584,
+   "sha256": "cced0987aaa3fc2c08dc5f7d009391e5adfa9b0f19c5ed9b1bd1b446e635abd0"
+  },
+  "val.jsonl": {
+   "by_kind": {
+    "name": 348,
+    "sentence": 5891,
+    "word": 2584
+   },
+   "by_source": {
+    "alt-km": 5696,
+    "chhunneng": 291,
+    "geonames-kh": 348,
+    "google-lexicon-km": 2293,
+    "tatoeba-khm": 195
+   },
+   "rows": 8823,
+   "sha256": "869359178b649df375de7a2486bb88ed80cbd3012bfa36877a6cf275e8598d2d"
+  }
+ },
+ "owner_pairs": {
+  "file": null,
+  "rows": 0
+ },
+ "seed": 20261203,
+ "settings": {
+  "capital_p": 0.03,
+  "chat_p": 0.6,
+  "glue_all_p": 0.05,
+  "glue_pair_p": 0.04,
+  "leak": {
+   "contains_min": 6,
+   "ngram": 20
+  },
+  "max_chars": 150,
+  "piece_words": [
+   2,
+   12
+  ],
+  "spellings_per_piece": [
+   2,
+   4
+  ],
+  "split_per_mille": {
+   "test": 1000,
+   "train": 960,
+   "val": 980
+  },
+  "split_word_p": 0.06
+ },
+ "sources": [
+  {
+   "credit": "Copyright 2018 Google Inc., licensed under CC BY 4.0 (file header)",
+   "files": [
+    {
+     "name": "lexicon.tsv",
+     "sha256": "b3f2e700d07d6c01a4c8cac5aa2f13b9a66885668ac482cc0c513f73c56495e5",
+     "url": "https://raw.githubusercontent.com/google/language-resources/a90601024f07ab7e96c911243324e0adeb16da96/km/data/lexicon.tsv"
+    }
+   ],
+   "home": "https://github.com/google/language-resources/tree/a90601024f07ab7e96c911243324e0adeb16da96/km",
+   "id": "google-lexicon-km",
+   "licence": "CC BY 4.0",
+   "name": "Google language-resources, Khmer pronunciation lexicon (km/data/lexicon.tsv)",
+   "used": true,
+   "version": "commit a90601024f07ab7e96c911243324e0adeb16da96 (2021-09-10)"
+  },
+  {
+   "credit": "GeoNames (www.geonames.org), CC BY 4.0",
+   "files": [
+    {
+     "name": "KH.zip",
+     "sha256": "480bf84da99256223b6eb7bab9a190b3682f94a4a0becd0e45a3e322efecbb02",
+     "url": "https://download.geonames.org/export/dump/KH.zip"
+    }
+   ],
+   "home": "https://download.geonames.org/export/dump/readme.txt",
+   "id": "geonames-kh",
+   "licence": "CC BY 4.0",
+   "name": "GeoNames, Cambodia extract (KH.zip)",
+   "used": true,
+   "version": "daily dump dated 2026-12-03 (Last-Modified 02:52 GMT), fetched 2026-12-03"
+  },
+  {
+   "credit": "Asian Language Treebank (ALT) Parallel Corpus, NICT, CC BY 4.0; translated from English Wikinews (CC BY 2.5)",
+   "files": [
+    {
+     "name": "ALT-Parallel-Corpus-20191206.zip",
+     "sha256": "05f7b31b517d4c4e074bb7fb57277758c0e3e15d1ad9cfc5727e9bce79b07bbd",
+     "url": "https://www2.nict.go.jp/astrec-att/member/mutiyama/ALT/ALT-Parallel-Corpus-20191206.zip"
+    }
+   ],
+   "home": "https://www2.nict.go.jp/astrec-att/member/mutiyama/ALT/",
+   "id": "alt-km",
+   "licence": "CC BY 4.0",
+   "name": "ALT Parallel Corpus (NICT), Khmer side",
+   "used": true,
+   "version": "release 20191206"
+  },
+  {
+   "credit": "Tatoeba (tatoeba.org), CC BY 2.0 FR; sentence ids kept per row",
+   "files": [
+    {
+     "name": "khm_sentences.tsv.bz2",
+     "sha256": "c3bb34ad37f3bcb58931d0d6a403b06298f5f90ab412afaeee47cd1fe6cffdea",
+     "url": "https://downloads.tatoeba.org/exports/per_language/khm/khm_sentences.tsv.bz2"
+    }
+   ],
+   "home": "https://tatoeba.org/en/downloads",
+   "id": "tatoeba-khm",
+   "licence": "CC BY 2.0 FR",
+   "name": "Tatoeba, Khmer sentences (per-language export, id + text only)",
+   "used": true,
+   "version": "weekly export dated 2026-11-28 (server listing), fetched 2026-12-03"
+  },
+  {
+   "credit": "Copyright (c) 2025 Chrea Chanchhunneng, MIT License (LICENSE kept in models/data/raw/chhunneng/)",
+   "files": [
+    {
+     "name": "LICENSE",
+     "sha256": "896eee0adc923a24e22b49d6ae966dbc69b90322d2999165df866e69ffe9fee0",
+     "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/LICENSE"
+    },
+    {
+     "name": "eng_khm_data.txt",
+     "sha256": "20158d40982b4860c2072038f751610b22815983d7be445021e2bcbe04501550",
+     "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer_text_transliteration/data/raw/eng_khm_data.txt"
+    },
+    {
+     "name": "khmer_words.txt",
+     "sha256": "13479971afd2648b76fd7a5616d2add6ad189d53964a3a08b5b4948d3535dbe9",
+     "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer_text_transliteration/data/raw/khmer_words.txt"
+    },
+    {
+     "name": "variants_1.txt",
+     "sha256": "bc9fe83e9a2c124c4be59fe7b1fb030857b95ab2a546827f3d275484b6071f71",
+     "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer-english-transliteration/khmer-english-transliteration_1.txt"
+    },
+    {
+     "name": "variants_2.txt",
+     "sha256": "cbd84520a0263639384f0e844045d2817cd619d7028072a31807c05c67508a76",
+     "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer-english-transliteration/khmer-english-transliteration_2.txt"
+    },
+    {
+     "name": "variants_3.txt",
+     "sha256": "e751a79c54bd41d00548a37b935dd64341e4db24725c125a32dc8207ee269b58",
+     "url": "https://raw.githubusercontent.com/Chhunneng/khmer-text-transliteration/fe8028f10296ba6299bebec5cea42b471a56dc0f/khmer-english-transliteration/khmer-english-transliteration_3.txt"
+    }
+   ],
+   "home": "https://github.com/Chhunneng/khmer-text-transliteration/tree/fe8028f10296ba6299bebec5cea42b471a56dc0f",
+   "id": "chhunneng",
+   "licence": "MIT",
+   "name": "Chhunneng/khmer-text-transliteration: romanized spellings, chat variants and word lists (text files only; no .pkl or .keras file is downloaded)",
+   "used": true,
+   "version": "commit fe8028f10296ba6299bebec5cea42b471a56dc0f (2025-02-17)"
+  }
+ ],
+ "stats": {
+  "alt-km": {
+   "dropped_duplicate": 3557,
+   "scan_dropped_handle": 3,
+   "scan_dropped_ip": 1,
+   "scan_dropped_lines": 54,
+   "scan_dropped_url": 53,
+   "sentences": 20106
+  },
+  "chhunneng": {
+   "dropped_duplicate": 7467,
+   "formal_skipped": 81,
+   "formal_words": 18004,
+   "list_words": 16595,
+   "variant_words": 299
+  },
+  "eval_leak": {
+   "dropped_contains": 8,
+   "dropped_equal": 8
+  },
+  "geonames-kh": {
+   "dropped_duplicate": 773,
+   "khmer_names": 9395,
+   "places": 19547
+  },
+  "google-lexicon-km": {
+   "dropped_duplicate": 2,
+   "no_phonemes": 61,
+   "skipped_not_khmer": 7246,
+   "words": 62165
+  },
+  "segmentation": {
+   "khmer_words_known": 593807,
+   "khmer_words_unknown": 17768
+  },
+  "tatoeba-khm": {
+   "dropped_duplicate": 126,
+   "dropped_eval_leak": 16,
+   "sentences": 2464
+  }
+ },
+ "what": "v2 training pairs, Sing Khmer -> Khmer (docs/OWN_MODEL.md option b). Built by tools/model/run_data.sh; the data itself is never committed (models/data/v2/, git-ignored)."
+}

@@ -1,0 +1,4 @@
+# tools/model/data (v2 training data build): Python 3.13, STANDARD LIBRARY ONLY, on purpose: no third-party
+# code reads the downloaded (untrusted) files. This file lists no packages. If one is ever added, it needs
+# exact pins and --hash lines (run_data.sh then installs with --require-hashes --only-binary :all:, like
+# requirements-export.txt, and refuses a line without a hash).
