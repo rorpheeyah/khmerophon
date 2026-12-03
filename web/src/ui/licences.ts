@@ -1,5 +1,5 @@
 /**
- * The Licences view (index.html#licences): what this site ships and under which licence, one row per component
+ * The Licences view (playground/#licences): what this site ships and under which licence, one row per component
  * (src/ui/licences.json), then every full text, collapsible. scripts/licences.mjs checks the list against a build.
  *
  * Every text is a file of this site (web/public/licences/, public/fonts/licenses/, the model's NOTICE.txt), so the view

@@ -137,7 +137,7 @@ jobs:
           fail=0
           err() { echo "::error::web/dist: $*"; fail=1; }
           sha256() { sha256sum "$1" | cut -d' ' -f1; }
-          for f in index.html parity.html eval/real_chat.tsv eval/context.tsv \
+          for f in index.html playground/index.html home.html parity.html eval/real_chat.tsv eval/context.tsv \
                    models/akkhara-mini/model.json models/akkhara-mini/NOTICE.txt; do
             [ -s "$f" ] || err "$f is missing"
           done
@@ -158,29 +158,33 @@ jobs:
             grep -lqF "$(basename "${wasm[0]}")" assets/*.js || err "no script in assets/ refers to ${wasm[0]}"
             echo "wasm=${wasm[0]}" >> "$GITHUB_OUTPUT"
           fi
-          # Content-Security-Policy in every page; the app page loads its script and styles from the base path;
-          # parity.html is only a redirect to ./#parity (old links), so it must stay one and load no app code
-          for page in *.html; do
+          # Content-Security-Policy in every page. The two app pages load their script and styles from the base path:
+          # index.html = the landing page (the site's home), playground/index.html = the playground. home.html (the
+          # landing's old address) and parity.html (old links to the parity view) are only redirects, so they must stay
+          # ones and load no app code
+          pages="$(find . -name '*.html' | sed 's#^\./##' | sort)"
+          for page in $pages; do
             grep -qF 'http-equiv="Content-Security-Policy"' "$page" || err "$page has no Content-Security-Policy"
+            case "$page" in index.html|playground/index.html|home.html|parity.html) ;; *) err "$page: a new page, add it to this check" ;; esac
           done
-          grep -qE "<script type=\"module\"[^>]* src=\"${KHMEROPHON_BASE}assets/[^\"]+\.js\"" index.html \
-            || err "index.html does not load its module script from ${KHMEROPHON_BASE}assets/"
-          grep -qE "<link rel=\"stylesheet\"[^>]* href=\"${KHMEROPHON_BASE}assets/[^\"]+\.css\"" index.html \
-            || err "index.html does not load its stylesheet from ${KHMEROPHON_BASE}assets/"
-          # home.html is the landing page: same rules as the app page (its own module script and stylesheet)
-          grep -qE "<script type=\"module\"[^>]* src=\"${KHMEROPHON_BASE}assets/[^\"]+\.js\"" home.html \
-            || err "home.html does not load its module script from ${KHMEROPHON_BASE}assets/"
-          grep -qE "<link rel=\"stylesheet\"[^>]* href=\"${KHMEROPHON_BASE}assets/[^\"]+\.css\"" home.html \
-            || err "home.html does not load its stylesheet from ${KHMEROPHON_BASE}assets/"
-          grep -qF "location.replace('./' + location.search + '#parity')" parity.html \
-            || err "parity.html does not redirect to ./#parity"
-          grep -qF 'http-equiv="refresh" content="0; url=./#parity"' parity.html \
-            || err "parity.html has no no-script redirect to ./#parity"
-          if grep -qE '<script[^>]+src=|rel="stylesheet"' parity.html; then
-            err "parity.html loads app code (it is a redirect page)"
-          fi
-          for page in *.html; do
-            case "$page" in index.html|parity.html|home.html) ;; *) err "$page: a new page, add it to this check" ;; esac
+          for page in index.html playground/index.html; do
+            grep -qE "<script type=\"module\"[^>]* src=\"${KHMEROPHON_BASE}assets/[^\"]+\.js\"" "$page" \
+              || err "$page does not load its module script from ${KHMEROPHON_BASE}assets/"
+            grep -qE "<link rel=\"stylesheet\"[^>]* href=\"${KHMEROPHON_BASE}assets/[^\"]+\.css\"" "$page" \
+              || err "$page does not load its stylesheet from ${KHMEROPHON_BASE}assets/"
+          done
+          grep -qF "location.replace('playground/' + location.search + '#parity')" parity.html \
+            || err "parity.html does not redirect to playground/#parity"
+          grep -qF 'http-equiv="refresh" content="0; url=playground/#parity"' parity.html \
+            || err "parity.html has no no-script redirect to playground/#parity"
+          grep -qF "location.replace('./' + location.search + location.hash)" home.html \
+            || err "home.html does not redirect to ./"
+          grep -qF 'http-equiv="refresh" content="0; url=./"' home.html \
+            || err "home.html has no no-script redirect to ./"
+          for page in parity.html home.html; do
+            if grep -qE '<script[^>]+src=|rel="stylesheet"' "$page"; then
+              err "$page loads app code (it is a redirect page)"
+            fi
           done
           {
             echo "## web/dist (base \`$KHMEROPHON_BASE\`, $(du -sh . | cut -f1))"
@@ -278,8 +282,13 @@ jobs:
             if [ "$i" = 6 ]; then echo "::error::${url}models/akkhara-mini/model.json: hf_sha '$got', want $HF_SHA"; exit 1; fi
             sleep 10
           done
-          page="$(get "$url")"  # read in full first: grep -q closing the pipe early would fail curl under pipefail
-          grep -qF 'http-equiv="Content-Security-Policy"' <<< "$page" || { echo "::error::${url} has no Content-Security-Policy"; exit 1; }
+          # the landing page (the site's home) at the root, the playground at playground/: each page's own marker
+          for pair in "${url}|<body class=\"home\">" "${url}playground/|<title>Khmerophon playground</title>"; do
+            u="${pair%%|*}"; mark="${pair#*|}"
+            page="$(get "$u")"  # read in full first: grep -q closing the pipe early would fail curl under pipefail
+            grep -qF 'http-equiv="Content-Security-Policy"' <<< "$page" || { echo "::error::${u} has no Content-Security-Policy"; exit 1; }
+            grep -qF "$mark" <<< "$page" || { echo "::error::${u} is not the expected page (no ${mark})"; exit 1; }
+          done
           get -I "${url}models/akkhara-mini/encoder.int8.onnx" >/dev/null
           type="$(get -I "${url}${WASM}" | tr -d '\r' | awk -F': *' 'tolower($1) == "content-type" { print $2 }')"
           echo "${url}${WASM}: $type"

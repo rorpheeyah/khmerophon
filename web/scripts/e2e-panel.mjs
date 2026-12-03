@@ -118,7 +118,7 @@ export async function panelResize({ page, context, siteUrl, watch, shot, fail })
 
   // a new tab: the first frame with the panel open already has the stored width
   const p2 = await context.newPage();
-  watch(p2, 'index.html (2nd tab)');
+  watch(p2, 'playground (2nd tab)');
   await p2.setViewportSize({ width: 1440, height: 900 });
   await p2.addInitScript(() => {
     window.__panelFirstFrame = null;

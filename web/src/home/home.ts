@@ -1,5 +1,5 @@
 /**
- * Khmerophon landing page (home.html): theme and language toggles, the hero card's recorded typing, the sizes the page
+ * Khmerophon landing page (index.html, the site's home): theme and language toggles, the hero card's recorded typing, the sizes the page
  * quotes (from this build's own pins), the architecture diagram (loaded when opened), and the live demo, whose engine
  * module and model load only when the visitor starts it (or on idle when the site's offline copy already has them).
  *

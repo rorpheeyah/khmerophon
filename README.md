@@ -3,8 +3,9 @@
 Type Khmer the way you chat: **Sing Khmer → ខ្មែរ**. Type `nh tv psar`, pick `ខ្ញុំទៅផ្សារ`. A small model on your
 own device makes the suggestions; nothing you type leaves it.
 
-> **Status: in development, web first.** What works today is the browser playground
-> ([rorpheeyah.github.io/khmerophon](https://rorpheeyah.github.io/khmerophon/)). The Android keyboard comes after the
+> **Status: in development, web first.** What works today is the website
+> ([rorpheeyah.github.io/khmerophon](https://rorpheeyah.github.io/khmerophon/): a landing page with a live demo) and the
+> browser playground ([…/khmerophon/playground/](https://rorpheeyah.github.io/khmerophon/playground/)). The Android keyboard comes after the
 > web track and will be **new code**: `android/` holds the upstream Android source, kept as reference only.
 >
 > Khmerophon is a fork of **[Akkhara Keyboard](https://github.com/MuyleangIng/akkhara-keyboard) by Ing Muyleang**

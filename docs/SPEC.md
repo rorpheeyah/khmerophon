@@ -13,7 +13,7 @@
 - **Constraints:** nothing typed leaves the device or the browser tab; the Android app has no internet permission; keep Apache-2.0 LICENSE/NOTICE and credit Ing Muyleang; keep the CC BY-SA dictionary attribution; Android 8.0+ (minSdk 26); Kotlin; existing model weights only.
 - **Assumptions (confirm or change):**
   - Package ID `io.github.rorpheeyah.khmerophon` (decided at the decision point).
-  - Web playground lives at `rorpheeyah.github.io/khmerophon`.
+  - Website at `rorpheeyah.github.io/khmerophon` (the landing page); the web playground at `rorpheeyah.github.io/khmerophon/playground/` (owner 2026-12-03).
   - Speed targets on a mid-range phone: #1 suggestion ≤ 30 ms and top-5 ≤ 100 ms per key, measured p95.
   - Hard fork, no upstream tracking.
   - Keys stay on Canvas; settings and onboarding move to Compose.

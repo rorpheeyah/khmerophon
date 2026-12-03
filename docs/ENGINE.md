@@ -75,11 +75,11 @@ Messages from the worker (`protocol.ts:61-73`):
 
 | Setting | Default | Panel range | Meaning | Learned from |
 |---|---|---|---|---|
-| `beams` | 5 | 1-10 | Beam width of top-k | `settings.ts:3-4,19`, `index.html:128` |
+| `beams` | 5 | 1-10 | Beam width of top-k | `settings.ts:3-4,19`, `playground/index.html:128` |
 | `k` | 5 | not in panel | Candidates returned | `settings.ts:5-6,20` |
-| `chunkWords` | 6 | 1-12 | Words per chunk | `settings.ts:7-8,21`, `index.html:136` |
-| `greedyOnly` | false | switch | No beam search anywhere: #1 greedy, candidate list = that one result, finished chunks greedy too | `settings.ts:9-13,22`, `index.html:151`, `live.ts:133-136`, `session.ts:106` |
-| `top5DelayMs` | 200 | 0-1000, step 50 | Typing pause before the top-k runs (session glue) | `settings.ts:14-15,23`, `index.html:145`, `session.ts:107` |
+| `chunkWords` | 6 | 1-12 | Words per chunk | `settings.ts:7-8,21`, `playground/index.html:136` |
+| `greedyOnly` | false | switch | No beam search anywhere: #1 greedy, candidate list = that one result, finished chunks greedy too | `settings.ts:9-13,22`, `playground/index.html:151`, `live.ts:133-136`, `session.ts:106` |
+| `top5DelayMs` | 200 | 0-1000, step 50 | Typing pause before the top-k runs (session glue) | `settings.ts:14-15,23`, `playground/index.html:145`, `session.ts:107` |
 | `WARMUP_TEXT` | `nh jg tv sala rean` | — | One `quick()` after load, not timed per key | `settings.ts:27`, `worker.ts:72-74` |
 
 | Rule | Learned from | Parity |

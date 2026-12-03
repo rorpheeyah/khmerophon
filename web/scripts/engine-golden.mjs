@@ -13,7 +13,7 @@
  *   node scripts/engine-golden.mjs --out test/<new>.json  # write a NEW fixture from today's engine (owner's yes first)
  *
  * How: the built site (vite build + vite preview, base /khmerophon/), headless Chromium, the page
- * index.html?manual=1#parity (its CSP applies). The script starts its OWN engine worker from dist/assets/ and talks
+ * playground/?manual=1#parity (its CSP applies). The script starts its OWN engine worker from dist/assets/ and talks
  * the worker protocol of src/engine/protocol.ts to it, nothing else: 'load', then 'call' ops (encode, greedy, topK,
  * logProbsAfter, direct, eval) and the typing session ('settings', 'update' -> 'quick' / 'top5', 'commitBest').
  * The worker is dist/assets/engine2-worker-*.js (--worker <regex> picks another file).
@@ -601,7 +601,7 @@ async function main() {
     const page = await context.newPage();
     page.on('pageerror', (e) => pageErrors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') pageErrors.push(`console.error: ${m.text()}`); });
-    await page.goto(new URL('?manual=1#parity', siteUrl).href, { waitUntil: 'load' });
+    await page.goto(new URL('playground/?manual=1#parity', siteUrl).href, { waitUntil: 'load' });
     const workerUrl = new URL(`assets/${workers[0]}`, siteUrl).href;
     const modelUrl = new URL(args['model-url'], siteUrl).href;
     console.error(`[golden] worker ${workers[0]}, model ${new URL(modelUrl).pathname}`);

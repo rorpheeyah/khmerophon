@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * The landing page's examples are the engine's real outputs, never written by hand (home.html, src/home/frames.json).
+ * The landing page's examples are the engine's real outputs, never written by hand (index.html, the site's home, and
+ * src/home/frames.json).
  * This script types them into the landing page's own live demo (the real engine and model, in headless Chromium) and
  * compares, or records them.
  *
@@ -8,11 +9,11 @@
  *   node scripts/home-examples.mjs --write              record src/home/frames.json again (the hero card's key-by-key #1
  *                                                       and top 5), then check
  *   node scripts/home-examples.mjs --explore "a|b|c"    print #1 and top 5 of each input (to pick new examples)
- *   --url <page>                                        a running site's home.html (default: vite build + preview)
+ *   --url <page>                                        a running site's landing page, its root (default: vite build + preview)
  *
  * What is checked (also by `npm run e2e`, step "landing", which imports checkLanding from here):
  *   - frames.json: for every example, the #1 after each key (the Latin typed so far) and the top 5 of the whole text
- *   - home.html: every element with data-claim="<Khmer>": its text (the Latin) gives that Khmer as #1, or as item n
+ *   - the landing page: every element with data-claim="<Khmer>": its text (the Latin) gives that Khmer as #1, or as item n
  *     of the top 5 with data-claim-rank="n"; the Khmer the page shows next to it ([data-km] in the same [data-claims]
  *     box) is that same text; every [data-claim-list] (the Latin): its [data-km-list] items are the engine's top 5
  *   - the hero card without scripts (what the page shows before home.ts runs) = the first example's end state
@@ -43,7 +44,7 @@ const KHMER = 'ខ្ញុំទៅផ្សារ';
  * stores a screenshot.
  */
 export async function landingStep({ browser, siteUrl, watchContext, watch, fail, saveShot }) {
-  const home = new URL('home.html', siteUrl).href;
+  const home = new URL('./', siteUrl).href; // the landing page is the site's root
   const base = new URL(siteUrl).pathname;
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true,
     hasTouch: true, colorScheme: 'light', serviceWorkers: 'block' });
@@ -52,7 +53,7 @@ export async function landingStep({ browser, siteUrl, watchContext, watch, fail,
   ctx.on('request', (r) => seen.push(new URL(r.url())));
   try {
     const p = await ctx.newPage();
-    watch(p, 'home.html');
+    watch(p, 'landing');
     await p.addInitScript(() => {
       window.khmerophonCls = 0;
       new PerformanceObserver((l) => {
@@ -71,7 +72,7 @@ export async function landingStep({ browser, siteUrl, watchContext, watch, fail,
     };
     const code = before.filter((path) => /\.(js|css)$/.test(path));
     const weight = {
-      files: before.length, html: gz(`${base}home.html`), code: code.reduce((s, path) => s + gz(path), 0),
+      files: before.length, html: gz(`${base}index.html`), code: code.reduce((s, path) => s + gz(path), 0),
       codeFiles: code.map((path) => path.slice(base.length)),
       fonts: before.filter((path) => path.endsWith('.woff2')).reduce((s, path) => s + readFileSync(join(web, 'dist', path.slice(base.length))).length, 0),
     };
@@ -140,7 +141,7 @@ export async function landingStep({ browser, siteUrl, watchContext, watch, fail,
   }
 }
 
-/** Start the demo on an open home.html and wait for the model. */
+/** Start the demo on an open landing page and wait for the model. */
 export async function startDemo(page, timeout = 90_000) {
   await page.locator('#chat-input').focus();
   await page.waitForFunction(() => {
@@ -177,7 +178,7 @@ export async function record(page, sing) {
   return { sing, keys, top5 };
 }
 
-/** The checks listed in the header. Returns { pass, rows, failures }. `page` = an open home.html of the site. */
+/** The checks listed in the header. Returns { pass, rows, failures }. `page` = an open landing page of the site. */
 export async function checkLanding(page, { siteHome } = {}) {
   await startDemo(page);
   const failures = [];
@@ -196,7 +197,7 @@ export async function checkLanding(page, { siteHome } = {}) {
   const claims = await page.evaluate(() => [...document.querySelectorAll('[data-claim]')].map((e) => ({
     sing: e.textContent.trim(), want: e.dataset.claim, rank: Number(e.dataset.claimRank ?? 1),
   })));
-  if (claims.length === 0) failures.push('home.html has no data-claim examples');
+  if (claims.length === 0) failures.push('the landing page has no data-claim examples');
   for (const c of claims) {
     const items = await suggest(page, c.sing, c.rank === 1 ? 'quick' : 'top5');
     const got = items[c.rank - 1];
@@ -251,9 +252,9 @@ export async function checkLanding(page, { siteHome } = {}) {
  *   update: landing with demo text   a message sent in the demo and Latin still in its box: no reload, the text and the
  *                                    chat stay, the note "New version · Reload" shows (a named button); Reload loads B
  */
-export async function landingUpdateChecks({ check, siteUrl, distB, distA, serve, newContext, watch, fail, saveShot }) {
+export async function landingUpdateChecks({ check, siteUrl, appUrl, distB, distA, serve, newContext, watch, fail, saveShot }) {
   const MARK = 'khmerophon-e2e-build';
-  const home = new URL('home.html', siteUrl).href;
+  const home = new URL('./', siteUrl).href; // the landing page is the site's root; appUrl = the playground
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   /** `fn` in the page until true, across reloads (an evaluate during a navigation just tries again). */
   const until = async (p, fn, arg, what, ms = 120_000) => {
@@ -281,7 +282,7 @@ export async function landingUpdateChecks({ check, siteUrl, distB, distA, serve,
   const setUp = async (ctx, label, landingFirst = false) => {
     await serve(distA);
     const land = landingFirst ? await open(ctx, `${label}: landing`, home) : null;
-    const app = await open(ctx, `${label}: app`, siteUrl);
+    const app = await open(ctx, `${label}: app`, appUrl);
     await until(app.p, () => document.body.dataset.offline === 'ready' && document.body.dataset.model === 'ready'
       && navigator.serviceWorker.controller !== null, null, 'the app on A with its offline copy');
     const l = land ?? await open(ctx, `${label}: landing`, home);
@@ -372,7 +373,7 @@ async function main() {
     console.error('[home-examples] vite build');
     await build({ root: web, logLevel: 'warn' });
     server = await preview({ root: web, logLevel: 'warn', preview: { host: '127.0.0.1', port: 4176, strictPort: false, open: false } });
-    url = new URL('home.html', server.resolvedUrls.local[0]).href;
+    url = new URL('./', server.resolvedUrls.local[0]).href; // the landing page
   }
   const browser = await chromium.launch();
   try {

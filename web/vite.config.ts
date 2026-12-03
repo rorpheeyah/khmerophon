@@ -1,6 +1,9 @@
 /**
  * Khmerophon web playground.
  *
+ * Pages: index.html = the landing page (src/home/), the site's home; playground/index.html = the playground (src/main.ts,
+ * its views #parity, #collect, #licences, #ab); home.html and parity.html = redirects from old addresses.
+ *
  * base: "/khmerophon/" for the build and `vite preview` (GitHub Pages: rorpheeyah.github.io/khmerophon/),
  * "/" for `vite` dev. Override with KHMEROPHON_BASE (for example "/" for a custom domain).
  *
@@ -9,8 +12,8 @@
  *  - ONNX Runtime Web: the .wasm is emitted into dist/assets/ (see src/engine/ort.ts); its size is the define
  *    __ORT_WASM_BYTES__ (the loading progress: servers that compress send no usable Content-Length)
  *  - eval files: docs/eval/*.tsv served at <base>eval/ and emitted into dist/eval/
- *  - brand icons: the pages point at ../brand/icons/svg/ (one source); the build hashes them into
- *    dist/assets/, the dev server serves that folder (the relative URL lands on /brand/icons/svg/)
+ *  - brand icons: the pages point at brand/icons/svg/ of the repository, relative to the page (one source); the
+ *    build hashes them into dist/assets/, the dev server serves that folder (the relative URL lands on /brand/icons/svg/)
  *  - UI icons: Lucide glyphs from src/ui/icons.ts, inlined into the pages as SVG (khmerophon-icons)
  *  - web fonts: public/fonts/*.woff2 (+ licenses/), copied to dist/fonts/; style.css points at /fonts/...,
  *    which Vite prefixes with the base in the build
@@ -205,7 +208,9 @@ function serviceWorker(): Plugin {
         return e.isDirectory() ? walk(p) : [relative(outDir, p).split(sep).join('/')];
       });
       const files = walk(outDir).filter((f) => f !== 'sw.js' && !NOT_PRECACHED.test(f)).sort();
-      if (!files.includes('index.html')) throw new Error(`khmerophon-sw: ${outDir} has no index.html`);
+      for (const page of ['index.html', 'playground/index.html']) {
+        if (!files.includes(page)) throw new Error(`khmerophon-sw: ${outDir} has no ${page}`);
+      }
       const all = createHash('sha256');
       const precache = files.map((path) => {
         const bytes = readFileSync(resolve(outDir, path));
@@ -252,9 +257,10 @@ export default defineConfig(({ command, isPreview }) => ({
     chunkSizeWarningLimit: 600,
     rolldownOptions: {
       input: {
-        main: resolve(here, 'index.html'),
-        parity: resolve(here, 'parity.html'),
-        home: resolve(here, 'home.html'), // the landing page (src/home/)
+        main: resolve(here, 'playground/index.html'), // the playground (src/main.ts)
+        parity: resolve(here, 'parity.html'), // redirect: old address of the parity view
+        home: resolve(here, 'index.html'), // the landing page (src/home/), the site's home
+        homeOld: resolve(here, 'home.html'), // redirect: old address of the landing page
       },
     },
   },

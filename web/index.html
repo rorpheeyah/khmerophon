@@ -2,217 +2,440 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="description" content="Type Sing Khmer, get Khmer script. Runs in your browser; nothing you type leaves this page." />
+    <meta name="description" content="Type Khmer in Latin letters, the way you chat, and pick the Khmer script from smart suggestions. Runs on your device; nothing you type is sent." />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)" />
-    <title>Khmerophon playground</title>
+    <title>Khmerophon: type Khmer the way you chat</title>
     <link rel="icon" type="image/svg+xml" href="../brand/icons/svg/khmerophon-icon.svg" />
-    <script>try{var d=document.documentElement,s=localStorage,t=s.getItem('khmerophon.theme'),a=s.getItem('khmerophon.accent');d.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(a&&/^[a-z]+$/.test(a))d.dataset.accent=a;if(s.getItem('khmerophon.rail')==='collapsed')d.dataset.rail='collapsed';var w=s.getItem('khmerophon.panelWidth');if(/^\d{3}$/.test(w))d.style.setProperty('--inspector-width',w+'px')}catch(e){}</script>
+    <!-- The playground lived at this address until the landing page became the site's home; it is at playground/ now.
+         Its old addresses go on there before the first paint, query kept: a view's hash (#parity, #collect, #licences,
+         #ab), and a tab of the old playground reloading here (its history entry holds the view it was in, e.g. the
+         reload of an update). The landing's own anchors (#demo, #faq, ...) stay. -->
+    <script>try{var r=/^(playground|parity|collect|licences|ab)$/,v=location.hash.replace(/^#\/?/,''),k=history.state&&history.state.khView;v=r.test(v)?v:typeof k==='string'&&r.test(k)?k:'';if(v){var h=document.documentElement;h.style.visibility='hidden';setTimeout(function(){h.style.visibility=''},3000);location.replace('playground/'+location.search+(v==='playground'?'':'#'+v))}}catch(e){}</script>
+    <!-- the hero's title, text and Khmer #1 fonts arrive with the stylesheet; more preloads delay a phone's first paint -->
+    <link rel="preload" href="/fonts/Roboto-Bold.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Roboto-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/KantumruyPro-SemiBold.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Theme, accent and language before the first paint (UI preferences only, this browser): the stored choice, else
+         the system's theme and the browser's language. Both languages are in the page; CSS shows one (no flash). -->
+    <script>try{var d=document.documentElement,s=localStorage,t=s.getItem('khmerophon.theme'),a=s.getItem('khmerophon.accent'),l=s.getItem('khmerophon.lang');d.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(a&&/^[a-z]+$/.test(a))d.dataset.accent=a;if(l!=='en'&&l!=='km')l=/^km\b/i.test(navigator.language||'')?'km':'en';d.dataset.lang=l;d.lang=l}catch(e){}</script>
   </head>
-  <body data-model="loading">
-    <div class="shell">
-      <a class="skip-link" href="#main">Skip to the playground</a>
+  <body class="home">
+    <a class="skip-link" href="#main"><span class="l-en">Skip to content</span><span class="l-km" lang="km">រំលងទៅខ្លឹមសារ</span></a>
 
-      <aside class="rail" id="rail" aria-label="Khmerophon">
-        <a class="rail-home" href="./" aria-label="Khmerophon, playground">
+    <header class="h-top">
+      <div class="h-wrap h-top-row">
+        <a class="h-brand" href="#top" aria-label="Khmerophon">
           <i data-brand="khmerophon-icon-mono"></i>
-          <span class="wordmark">Khmerophon</span>
+          <span class="h-wordmark">Khmerophon</span>
         </a>
-        <nav class="rail-nav" aria-label="Pages">
+        <nav class="h-nav" data-i18n-label="sections" aria-label="Sections">
           <ul>
-            <li><a class="rail-item active" href="./" aria-current="page"><i data-icon="keyboard"></i><span class="rail-label">Playground</span></a></li>
-            <li><a class="rail-item" href="#parity"><i data-icon="flask-conical"></i><span class="rail-label">Parity check</span></a></li>
-            <li><a class="rail-item" href="#collect"><i data-icon="table"></i><span class="rail-label">Eval data</span></a></li>
+            <li><a href="#demo"><span class="l-en">Demo</span><span class="l-km" lang="km">សាកល្បង</span></a></li>
+            <li><a href="#how"><span class="l-en">How it works</span><span class="l-km" lang="km">របៀបដំណើរការ</span></a></li>
+            <li><a href="#privacy"><span class="l-en">Privacy</span><span class="l-km" lang="km">ឯកជនភាព</span></a></li>
+            <li><a href="#faq"><span class="l-en">FAQ</span><span class="l-km" lang="km">សំណួរ</span></a></li>
           </ul>
         </nav>
-        <div class="rail-foot">
-          <button class="rail-item" id="theme" type="button"><i data-icon="sun"></i><span class="rail-label">Light</span><span class="rail-suffix" aria-hidden="true">theme</span></button>
-          <button class="rail-item" id="accent" type="button"><span class="accent-dot" aria-hidden="true"></span><span class="rail-label">Blue</span><span class="rail-suffix" aria-hidden="true">accent</span></button>
-          <button class="rail-item rail-toggle" id="rail-toggle" type="button" aria-controls="rail" aria-expanded="true" aria-keyshortcuts="["><i data-icon="panel-left-close"></i><span class="rail-label">Collapse</span><kbd class="rail-kbd" aria-hidden="true">[</kbd></button>
+        <div class="h-tools">
+          <div class="h-lang" role="group" data-i18n-label="langGroup" aria-label="Language">
+            <button type="button" class="h-seg" data-set-lang="en" lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="h-seg" data-set-lang="km" lang="km" aria-pressed="false">ខ្មែរ</button>
+          </div>
+          <button type="button" class="btn ghost icon-btn h-theme" id="theme" data-i18n-label="themeDark" aria-label="Switch to dark theme"><i data-icon="moon" class="i-moon"></i><i data-icon="sun" class="i-sun"></i></button>
+          <a class="btn primary compact h-start" href="playground/" data-app-link><span class="l-en">Start typing</span><span class="l-km" lang="km">ចាប់ផ្តើមវាយ</span></a>
         </div>
-      </aside>
+      </div>
+    </header>
 
-      <header class="topbar">
-        <div class="topbar-heading">
-          <h1 class="topbar-name">Playground</h1>
-          <p class="topbar-desc">Sing Khmer to Khmer script, in this browser</p>
-        </div>
-        <div class="topbar-actions">
-          <button class="btn primary compact" id="update" type="button" hidden><i data-icon="refresh-cw"></i><span class="btn-label">Update</span></button>
-          <button class="btn ghost icon-btn" id="panel-toggle" type="button" aria-controls="panel" aria-expanded="false" aria-label="Experiment panel" title="Experiment panel"><i data-icon="panel-right"></i></button>
-        </div>
-      </header>
-
-      <main id="main" class="shell-main" tabindex="-1">
-        <div class="work-col">
-          <section class="workspace" aria-label="Type Sing Khmer">
-            <p class="loading-line" aria-hidden="true"><span class="status" data-state="loading">Loading model… you can type already</span></p>
-
-            <div class="block output-block">
-              <div class="toolbar">
-                <span class="label" id="result-label">Khmer</span>
-                <span class="meta">output</span>
-                <span class="spacer"></span>
-                <button id="clear" class="btn secondary" type="button" disabled><i data-icon="eraser"></i><span class="btn-label">Clear</span></button>
-                <button id="copy" class="btn primary" type="button" disabled><i data-icon="copy"></i><span class="btn-label">Copy</span></button>
-              </div>
-              <div id="result" class="result km" lang="km" role="textbox" aria-readonly="true" aria-multiline="true" aria-labelledby="result-label" tabindex="0"></div>
+    <main id="main" tabindex="-1">
+      <!-- 1. Hero ------------------------------------------------------------------------------------------------>
+      <section class="h-hero" id="top" aria-labelledby="hero-title">
+        <div class="h-wrap h-hero-grid">
+          <div class="h-hero-text">
+            <p class="label"><span class="l-en">Sing Khmer → Khmer script</span><span class="l-km" lang="km">វាយអក្សរឡាតាំង → បានអក្សរខ្មែរ</span></p>
+            <h1 id="hero-title" class="h-title"><span class="l-en">Type Khmer the way you chat.</span><span class="l-km" lang="km">វាយខ្មែរ ដូចអ្នកឆាតរាល់ថ្ងៃ។</span></h1>
+            <p class="h-lead">
+              <span class="l-en">Write Khmer in Latin letters, like <code class="h-code" lang="km-Latn">nh tv psar</code>, and get <span class="km-inline" lang="km">ខ្ញុំទៅផ្សារ</span>. A small model on your device reads each word with the words around it and offers its top&nbsp;5 as you type.</span>
+              <span class="l-km" lang="km">សរសេរខ្មែរជាអក្សរឡាតាំង ដូចជា <code class="h-code" lang="km-Latn">nh tv psar</code> ហើយទទួលបាន <span class="km-inline">ខ្ញុំទៅផ្សារ</span>។ ម៉ូដែលតូចមួយនៅលើឧបករណ៍របស់អ្នក អានពាក្យនីមួយៗ ជាមួយពាក្យនៅជុំវិញ ហើយផ្តល់ជម្រើសល្អបំផុត ៥ ពេលអ្នកវាយ។</span>
+            </p>
+            <div class="h-cta">
+              <a class="btn primary h-btn-lg" href="playground/" data-app-link><i data-icon="keyboard"></i><span class="l-en">Start typing</span><span class="l-km" lang="km">ចាប់ផ្តើមវាយ</span></a>
+              <a class="btn secondary h-btn-lg" href="#how"><span class="l-en">How it works</span><span class="l-km" lang="km">របៀបដំណើរការ</span></a>
             </div>
+            <ul class="h-facts">
+              <li><i data-icon="check"></i><span class="l-en">Free and open source</span><span class="l-km" lang="km">ឥតគិតថ្លៃ និងជាកូដចំហ</span></li>
+              <li><i data-icon="wifi-off"></i><span class="l-en">Works offline once you have opened the app</span><span class="l-km" lang="km">ប្រើបានក្រៅបណ្តាញ ក្រោយពេលអ្នកបើកកម្មវិធីម្តង</span></li>
+              <li><i data-icon="lock"></i><span class="l-en">Nothing you type leaves your device</span><span class="l-km" lang="km">អ្វីដែលអ្នកវាយ មិនចេញពីឧបករណ៍របស់អ្នកទេ</span></li>
+            </ul>
+          </div>
 
-            <div class="block suggestions">
-              <div class="toolbar sugg-bar">
-                <span class="label">Suggestions</span>
-                <span id="best-meta" class="meta"></span>
-                <span id="top5-meta" class="meta"></span>
-              </div>
-              <button id="best" class="best placeholder" type="button" disabled aria-describedby="best-hint">Type Sing Khmer below</button>
-              <span id="best-hint" class="sr-only">Insert the first suggestion</span>
-              <ol id="top5" class="chips" aria-label="Top-5 suggestions"></ol>
-              <p id="top5-hint" class="chips-hint">The top-5 appears here once the model is ready.</p>
+          <!-- The hero card: real #1 suggestions of the engine, key by key (src/home/frames.json, made and checked by
+               scripts/home-examples.mjs). Without scripts it shows the first example's end state. -->
+          <figure class="h-card h-show" id="show" data-example="0" aria-labelledby="show-note">
+            <div class="h-show-row">
+              <span class="label"><span class="l-en">You type</span><span class="l-km" lang="km">អ្នកវាយ</span></span>
+              <span class="meta h-show-keys" id="show-keys" aria-hidden="true"><span class="l-en">10 / 10 keys</span><span class="l-km" lang="km">10 / 10 គ្រាប់ចុច</span></span>
             </div>
+            <p class="h-show-sing" aria-hidden="true"><span id="show-sing" lang="km-Latn">nh tv psar</span><span class="h-caret"></span></p>
+            <div class="h-show-row h-show-row-km">
+              <span class="label"><span class="l-en">#1 suggestion</span><span class="l-km" lang="km">ជម្រើសទី១</span></span>
+              <span class="meta" id="show-meta" aria-hidden="true"><span class="l-en">+ top 5 after a pause</span><span class="l-km" lang="km">+ ជម្រើស ៥ ក្រោយការឈប់</span></span>
+            </div>
+            <p class="h-show-best" id="show-best" lang="km" aria-hidden="true">ខ្ញុំទៅផ្សារ</p>
+            <ol class="h-show-top5" id="show-top5" aria-hidden="true">
+              <li lang="km">ខ្ញុំទៅផ្សារ</li><li lang="km">ញ៉ាំទៅផ្សារ</li><li lang="km">នេះទៅផ្សារ</li><li lang="km">នោះទៅផ្សារ</li><li lang="km">ណាទៅផ្សារ</li>
+            </ol>
+            <p class="sr-only" id="show-sr" lang="km"><span lang="km-Latn">nh tv psar</span> → ខ្ញុំទៅផ្សារ</p>
+            <figcaption class="h-show-foot">
+              <span class="h-show-note" id="show-note"><span class="l-en">Real output of the engine, recorded key by key.</span><span class="l-km" lang="km">លទ្ធផលពិតរបស់ម៉ូដែល ថតតាមគ្រាប់ចុចនីមួយៗ។</span></span>
+              <span class="h-show-ctrl">
+                <span class="h-show-pick" role="group" data-i18n-label="examples" aria-label="Examples">
+                  <button type="button" class="h-dot" data-pick="0" aria-pressed="true" lang="km-Latn">nh tv psar</button>
+                  <button type="button" class="h-dot" data-pick="1" aria-pressed="false" lang="km-Latn">sok sabay te</button>
+                  <button type="button" class="h-dot" data-pick="2" aria-pressed="false" lang="km-Latn">tos nham bay</button>
+                </span>
+                <button type="button" class="btn ghost compact h-play" id="show-play" hidden>Pause</button>
+              </span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
 
-            <div class="block input-block">
-              <div class="toolbar">
-                <label class="label" for="sing">Sing Khmer</label>
-                <span class="meta">type here, in Latin letters</span>
-              </div>
-              <div class="field">
-                <textarea id="sing" class="sing" rows="1" placeholder="Type Sing Khmer, e.g. nh tv psar"
-                  autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
-                  enterkeyhint="done" inputmode="text" aria-describedby="sing-hint"></textarea>
-                <button id="kbd-toggle" class="field-btn" type="button" aria-pressed="false" aria-controls="kbd" aria-label="On-screen keyboard" aria-keyshortcuts="Control+K"><i data-icon="keyboard"></i></button>
-              </div>
-              <div id="kbd" class="kbd-host" hidden></div>
-              <div class="hint-row">
-                <p class="hint" id="sing-hint">
-                  <span>Space keeps typing.</span>
-                  <span><kbd>,</kbd> <kbd>.</kbd> <kbd>?</kbd> <kbd>"</kbd> <kbd>!</kbd> and <span data-keys="Enter"><kbd>Enter</kbd></span> insert the #1.</span>
-                  <span>Tap a suggestion to insert it.</span>
-                  <span class="fine-only"><span data-keys="alt ←"><kbd>Alt</kbd>+<kbd>←</kbd></span> <span data-keys="alt →"><kbd>Alt</kbd>+<kbd>→</kbd></span> chooses one.</span>
+      <!-- 2. Live demo ------------------------------------------------------------------------------------------->
+      <section class="h-sec" id="demo" aria-labelledby="demo-title">
+        <div class="h-wrap h-demo-grid">
+          <div class="h-demo-text">
+            <p class="label"><span class="l-en">Live demo</span><span class="l-km" lang="km">សាកល្បងផ្ទាល់</span></p>
+            <h2 class="h-h2" id="demo-title"><span class="l-en">Try it in a chat.</span><span class="l-km" lang="km">សាកល្បងក្នុងការឆាត។</span></h2>
+            <p class="h-p">
+              <span class="l-en">Type Sing Khmer in the box. The #1 changes with every key; the top&nbsp;5 follow when you pause. <kbd>Enter</kbd> sends the #1, or tap another one.</span>
+              <span class="l-km" lang="km">វាយខ្មែរជាអក្សរឡាតាំងក្នុងប្រអប់។ ជម្រើសទី១ ប្តូរតាមគ្រាប់ចុចនីមួយៗ ហើយជម្រើស ៥ បង្ហាញពេលអ្នកឈប់មួយភ្លែត។ ចុច <kbd>Enter</kbd> ដើម្បីផ្ញើជម្រើសទី១ ឬប៉ះជម្រើសផ្សេង។</span>
+            </p>
+            <div class="h-try">
+              <span class="label"><span class="l-en">Try</span><span class="l-km" lang="km">សាកល្បង</span></span>
+              <ul class="h-try-list">
+                <li><button type="button" class="h-try-btn" data-try="nh tv psar" lang="km-Latn">nh tv psar</button></li>
+                <li><button type="button" class="h-try-btn" data-try="sok sabay te" lang="km-Latn">sok sabay te</button></li>
+                <li><button type="button" class="h-try-btn" data-try="tos nham bay" lang="km-Latn">tos nham bay</button></li>
+                <li><button type="button" class="h-try-btn" data-try="mae ng ov" lang="km-Latn">mae ng ov</button></li>
+              </ul>
+            </div>
+            <p class="h-note"><i data-icon="cpu"></i>
+              <span class="l-en">The model starts when you do: a <span class="mono" data-size="download">33 MB</span> download, then it runs on this device. The timings in the chat are your device’s own.</span>
+              <span class="l-km" lang="km">ម៉ូដែលចាប់ផ្តើម ពេលអ្នកចាប់ផ្តើម៖ ទាញយក <span class="mono" data-size="download">33 MB</span> រួចវាដំណើរការលើឧបករណ៍នេះ។ ពេលវេលាក្នុងការឆាត គឺរបស់ឧបករណ៍អ្នកផ្ទាល់។</span>
+            </p>
+          </div>
+
+          <div class="h-chat" id="chat">
+            <div class="h-chat-head">
+              <span class="h-avatar" aria-hidden="true" lang="km">ដ</span>
+              <span class="h-chat-who">
+                <span class="h-chat-name"><span class="l-en">Dara</span><span class="l-km" lang="km">ដារា</span></span>
+                <span class="h-chat-sub"><span class="l-en">Demo chat · stays on this page</span><span class="l-km" lang="km">ការឆាតសាកល្បង · នៅតែលើទំព័រនេះ</span></span>
+              </span>
+            </div>
+            <ol class="h-chat-log" id="chat-log" role="log" aria-live="polite" data-i18n-label="chatLog" aria-label="Messages">
+              <li class="h-msg in"><span class="h-bubble" lang="km">សួស្តី! ទៅណាហ្នឹង?</span></li>
+            </ol>
+            <div class="h-chat-foot">
+              <div class="h-chat-statusrow">
+                <p class="h-chat-status" id="chat-status" role="status">
+                  <span class="status" data-state="idle"><span class="l-en">Tap the box or a “Try” example to start.</span><span class="l-km" lang="km">ប៉ះប្រអប់ ឬឧទាហរណ៍ «សាកល្បង» ដើម្បីចាប់ផ្តើម។</span></span>
                 </p>
-                <button id="help-open" class="btn ghost compact" type="button" aria-haspopup="dialog" aria-controls="help" aria-keyshortcuts="? Control+/"><span class="btn-label">Shortcuts</span><kbd aria-hidden="true">?</kbd></button>
+                <span class="meta h-chat-time" id="chat-time"></span>
               </div>
+              <div class="h-bar" id="chat-bar" aria-hidden="true"><span class="h-bar-fill"></span></div>
+              <ol class="h-sugg" id="chat-sugg" data-i18n-label="suggestions" aria-label="Suggestions">
+                <li class="h-sugg-empty"><span class="l-en">Suggestions appear here</span><span class="l-km" lang="km">ជម្រើសនឹងបង្ហាញនៅទីនេះ</span></li>
+              </ol>
+              <form class="h-compose" id="chat-form" autocomplete="off">
+                <input id="chat-input" class="h-input" type="text" lang="km-Latn" data-i18n-placeholder="placeholder" placeholder="Type Sing Khmer, e.g. nh tv psar"
+                  data-i18n-label="input" aria-label="Message in Sing Khmer" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" />
+                <button class="btn primary icon-btn h-send" id="chat-send" type="submit" data-i18n-label="send" aria-label="Send the #1">
+                  <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+                </button>
+              </form>
             </div>
-            <p id="announce" class="sr-only" aria-live="polite" lang="km"></p>
-
-            <dialog id="help" class="dialog" aria-labelledby="help-title">
-              <div class="dialog-head">
-                <h2 class="dialog-title" id="help-title">Keyboard shortcuts</h2>
-                <button id="help-close" class="btn ghost icon-btn" type="button" aria-label="Close"><i data-icon="x"></i></button>
-              </div>
-              <div class="dialog-body">
-                <div class="help-platform">
-                  <fieldset class="segmented" id="help-platform">
-                    <legend class="sr-only">Show the keys of</legend>
-                  </fieldset>
-                </div>
-                <div id="help-body"></div>
-              </div>
-            </dialog>
-          </section>
+          </div>
         </div>
+        <div class="h-wrap">
+          <p class="h-more"><span class="l-en">Want the on-screen keyboard, Copy and the other layouts?</span><span class="l-km" lang="km">ចង់បានក្តារចុចលើអេក្រង់ ការចម្លង និងប្លង់ផ្សេងទៀត?</span>
+            <a href="playground/" data-app-link><span class="l-en">Open the app</span><span class="l-km" lang="km">បើកកម្មវិធី</span></a></p>
+        </div>
+      </section>
 
-        <details id="panel" class="panel">
-          <summary>
-            <i data-icon="chevron-down" class="chevron"></i>
-            <span class="summary-title">Experiment panel</span>
-          </summary>
-          <div class="panel-body">
-            <details class="panel-sec" data-group="settings" open>
-              <summary><h2 id="set-h"><i data-icon="sliders-horizontal"></i><span>Settings</span> <span class="meta">apply live</span></h2><i data-icon="chevron-down" class="chevron"></i></summary>
-              <div class="sec-body">
-                <div class="setting">
-                  <span>Beam size</span>
-                  <div class="stepper" data-key="beams" data-min="1" data-max="10">
-                    <button type="button" data-step="-1" aria-label="Smaller beam"><i data-icon="minus"></i></button>
-                    <output aria-live="polite">5</output>
-                    <button type="button" data-step="1" aria-label="Larger beam"><i data-icon="plus"></i></button>
-                  </div>
-                </div>
-                <div class="setting">
-                  <span>Chunk size <span class="sub">words</span></span>
-                  <div class="stepper" data-key="chunkWords" data-min="1" data-max="12">
-                    <button type="button" data-step="-1" aria-label="Smaller chunks"><i data-icon="minus"></i></button>
-                    <output aria-live="polite">6</output>
-                    <button type="button" data-step="1" aria-label="Larger chunks"><i data-icon="plus"></i></button>
-                  </div>
-                </div>
-                <div class="setting">
-                  <label for="delay">Top-5 delay</label>
-                  <span class="range">
-                    <input id="delay" type="range" min="0" max="1000" step="50" value="200" />
-                    <output id="delay-out" for="delay">200 ms</output>
-                  </span>
-                </div>
-                <div class="setting">
-                  <label for="greedy">Greedy only <span class="sub">no beam, no top-5</span></label>
-                  <input id="greedy" class="toggle" type="checkbox" role="switch" />
-                </div>
-                <div class="sec-foot">
-                  <button id="defaults" class="btn secondary compact" type="button"><i data-icon="rotate-ccw"></i><span class="btn-label">App defaults</span></button>
-                  <span id="applied" class="meta"></span>
-                </div>
+      <!-- 3. Spell it your way ----------------------------------------------------------------------------------->
+      <section class="h-sec h-band" id="spell" aria-labelledby="spell-title">
+        <div class="h-wrap">
+          <p class="label"><span class="l-en">Spell it your way</span><span class="l-km" lang="km">សរសេរតាមរបៀបរបស់អ្នក</span></p>
+          <h2 class="h-h2" id="spell-title"><span class="l-en">There is no one right way to write Khmer in Latin letters.</span><span class="l-km" lang="km">ការសរសេរខ្មែរជាអក្សរឡាតាំង គ្មានរបៀបតែមួយដែលត្រូវនោះទេ។</span></h2>
+          <p class="h-p"><span class="l-en">Short or long, with an h or without: write it the way you text, and the model lands on the same Khmer.</span><span class="l-km" lang="km">ខ្លី ឬវែង មាន h ឬគ្មាន៖ សរសេរដូចពេលអ្នកផ្ញើសារ ហើយម៉ូដែលនឹងរកឃើញពាក្យខ្មែរដដែល។</span></p>
+          <div class="h-spell-grid" id="spell-grid">
+            <article class="h-card h-spell" data-claims>
+              <ul class="h-spell-list">
+                <li><code class="h-code" lang="km-Latn" data-claim="ខ្ញុំទៅផ្សារ">nh tv psar</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="ខ្ញុំទៅផ្សារ">knhom tov psar</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="ខ្ញុំទៅផ្សារ">khnhom tv phsar</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="ខ្ញុំទៅផ្សារ">nhom tou phsar</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="ខ្ញុំទៅផ្សារ">knh tov psa</code></li>
+              </ul>
+              <p class="h-spell-arrow"><span aria-hidden="true">↓</span><span class="l-en">the #1 for each</span><span class="l-km" lang="km">ជម្រើសទី១ នៃនីមួយៗ</span></p>
+              <p class="h-spell-km" lang="km" data-km>ខ្ញុំទៅផ្សារ</p>
+              <p class="h-spell-gloss l-en">“I’m going to the market.”</p>
+            </article>
+            <article class="h-card h-spell" data-claims>
+              <ul class="h-spell-list">
+                <li><code class="h-code" lang="km-Latn" data-claim="សុខសប្បាយទេ">sok sabay te</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="សុខសប្បាយទេ">sok sbay te</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="សុខសប្បាយទេ">sok sabai te</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="សុខសប្បាយទេ">sok sabay tee</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="សុខសប្បាយទេ">sk sb te</code></li>
+              </ul>
+              <p class="h-spell-arrow"><span aria-hidden="true">↓</span><span class="l-en">the #1 for each</span><span class="l-km" lang="km">ជម្រើសទី១ នៃនីមួយៗ</span></p>
+              <p class="h-spell-km" lang="km" data-km>សុខសប្បាយទេ</p>
+              <p class="h-spell-gloss l-en">“How are you?”</p>
+            </article>
+            <article class="h-card h-spell" data-claims>
+              <ul class="h-spell-list">
+                <li><code class="h-code" lang="km-Latn" data-claim="អរគុណ">orkun</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="អរគុណ">arkun</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="អរគុណ">akun</code></li>
+                <li><code class="h-code" lang="km-Latn" data-claim="អរគុណ">or kun</code></li>
+              </ul>
+              <p class="h-spell-arrow"><span aria-hidden="true">↓</span><span class="l-en">the #1 for each</span><span class="l-km" lang="km">ជម្រើសទី១ នៃនីមួយៗ</span></p>
+              <p class="h-spell-km" lang="km" data-km>អរគុណ</p>
+              <p class="h-spell-gloss l-en">“Thank you.”</p>
+            </article>
+          </div>
+          <p class="h-fine"><span class="l-en">Each spelling’s #1 suggestion, from the engine with the model this site serves. The site’s tests type every one again on each run.</span><span class="l-km" lang="km">ជម្រើសទី១ នៃការសរសេរនីមួយៗ ពីម៉ាស៊ីនជាមួយម៉ូដែលដែលគេហទំព័រនេះប្រើ។ ការតេស្តរបស់គេហទំព័រ វាយវាទាំងអស់ម្តងទៀតរាល់ពេល។</span></p>
+        </div>
+      </section>
+
+      <!-- 4. Why it's smart, how it works, fast ------------------------------------------------------------------>
+      <section class="h-sec" id="how" aria-labelledby="how-title">
+        <div class="h-wrap">
+          <p class="label"><span class="l-en">How it works</span><span class="l-km" lang="km">របៀបដំណើរការ</span></p>
+          <h2 class="h-h2" id="how-title"><span class="l-en">It reads whole phrases, not one letter at a time.</span><span class="l-km" lang="km">វាអានជាឃ្លា មិនមែនមួយអក្សរម្តងៗទេ។</span></h2>
+
+          <ol class="h-steps">
+            <li class="h-step">
+              <span class="h-step-n mono" aria-hidden="true">1</span>
+              <h3 class="h-h3"><span class="l-en">You type Latin letters</span><span class="l-km" lang="km">អ្នកវាយអក្សរឡាតាំង</span></h3>
+              <p class="h-p-sm"><span class="l-en">Any spelling you use in chat. <kbd>Space</kbd> keeps typing; a mark like <kbd>.</kbd> or <kbd>Enter</kbd> puts the #1 in.</span><span class="l-km" lang="km">ការសរសេរណាក៏បាន ដែលអ្នកប្រើក្នុងការឆាត។ <kbd>Space</kbd> បន្តវាយ ហើយសញ្ញាដូចជា <kbd>.</kbd> ឬ <kbd>Enter</kbd> ដាក់ជម្រើសទី១ ចូល។</span></p>
+            </li>
+            <li class="h-step">
+              <span class="h-step-n mono" aria-hidden="true">2</span>
+              <h3 class="h-h3"><span class="l-en">The model reads it on your device</span><span class="l-km" lang="km">ម៉ូដែលអានវា លើឧបករណ៍របស់អ្នក</span></h3>
+              <p class="h-p-sm"><span class="l-en">Our engine runs a small model in your browser. The #1 comes on every key, the top&nbsp;5 after a short pause.</span><span class="l-km" lang="km">ម៉ាស៊ីនរបស់យើង ដំណើរការម៉ូដែលតូចមួយក្នុងកម្មវិធីរុករករបស់អ្នក។ ជម្រើសទី១ មករាល់គ្រាប់ចុច ហើយជម្រើស ៥ មកក្រោយការឈប់បន្តិច។</span></p>
+            </li>
+            <li class="h-step">
+              <span class="h-step-n mono" aria-hidden="true">3</span>
+              <h3 class="h-h3"><span class="l-en">You pick the Khmer</span><span class="l-km" lang="km">អ្នកជ្រើសពាក្យខ្មែរ</span></h3>
+              <p class="h-p-sm"><span class="l-en">Tap a suggestion or press <kbd>Enter</kbd>. Then copy the text into any app.</span><span class="l-km" lang="km">ប៉ះជម្រើសមួយ ឬចុច <kbd>Enter</kbd>។ រួចចម្លងអត្ថបទទៅកម្មវិធីណាក៏បាន។</span></p>
+            </li>
+          </ol>
+
+          <h3 class="h-h3 h-sub-title"><span class="l-en">Why it’s smart</span><span class="l-km" lang="km">ហេតុអ្វីវាឆ្លាត</span></h3>
+          <div class="h-smart">
+            <article class="h-card h-smart-card">
+              <h4 class="h-h4"><span class="l-en">Context across words</span><span class="l-km" lang="km">បរិបទរវាងពាក្យ</span></h4>
+              <p class="h-p-sm"><span class="l-en">The same <code class="h-code" lang="km-Latn">nh</code> is <span class="km-inline" lang="km">ខ្ញុំ</span> “I” before <code class="h-code" lang="km-Latn">tv psar</code> and <span class="km-inline" lang="km">ញ៉ាំ</span> “eat” before <code class="h-code" lang="km-Latn">bay</code>; <code class="h-code" lang="km-Latn">ng</code> is <span class="km-inline" lang="km">និង</span> “and” or <span class="km-inline" lang="km">ហ្នឹង</span> “that”. The words around them decide.</span><span class="l-km" lang="km"><code class="h-code" lang="km-Latn">nh</code> ដដែល ជា <span class="km-inline">ខ្ញុំ</span> នៅមុខ <code class="h-code" lang="km-Latn">tv psar</code> ហើយជា <span class="km-inline">ញ៉ាំ</span> នៅមុខ <code class="h-code" lang="km-Latn">bay</code>។ <code class="h-code" lang="km-Latn">ng</code> ជា <span class="km-inline">និង</span> ឬ <span class="km-inline">ហ្នឹង</span>។ ពាក្យនៅជុំវិញ ជាអ្នកសម្រេច។</span></p>
+              <div class="h-ex">
+                <div class="h-ex-row" data-claims><code class="h-code" lang="km-Latn" data-claim="ខ្ញុំទៅផ្សារ">nh tv psar</code><span class="to" aria-hidden="true">→</span><span class="h-ex-km" lang="km" data-km><b class="hit">ខ្ញុំ</b>ទៅផ្សារ</span></div>
+                <div class="h-ex-row" data-claims><code class="h-code" lang="km-Latn" data-claim="ញ៉ាំបាយ">nh bay</code><span class="to" aria-hidden="true">→</span><span class="h-ex-km" lang="km" data-km><b class="hit">ញ៉ាំ</b>បាយ</span></div>
+                <div class="h-ex-row" data-claims><code class="h-code" lang="km-Latn" data-claim="ម៉ែនិងឪ">mae ng ov</code><span class="to" aria-hidden="true">→</span><span class="h-ex-km" lang="km" data-km>ម៉ែ<b class="hit">និង</b>ឪ</span></div>
+                <div class="h-ex-row" data-claims><code class="h-code" lang="km-Latn" data-claim="ហ្នឹងហើយ">ng hz</code><span class="to" aria-hidden="true">→</span><span class="h-ex-km" lang="km" data-km><b class="hit">ហ្នឹង</b>ហើយ</span></div>
               </div>
+            </article>
+            <article class="h-card h-smart-card">
+              <h4 class="h-h4"><span class="l-en">Top 5, not one guess</span><span class="l-km" lang="km">ជម្រើស ៥ មិនមែនការទាយតែមួយ</span></h4>
+              <p class="h-p-sm"><span class="l-en">Some words can be read more than one way. The top&nbsp;5 keeps the other readings one tap away.</span><span class="l-km" lang="km">ពាក្យខ្លះ អាចអានបានច្រើនរបៀប។ ជម្រើស ៥ ទុកការអានផ្សេងទៀត នៅត្រឹមតែមួយប៉ះ។</span></p>
+              <div class="h-ex" data-claims-list>
+                <div class="h-ex-row"><code class="h-code" lang="km-Latn" data-claim-list>ey</code><span class="to" aria-hidden="true">→</span><span class="h-ex-note"><span class="l-en">top 5</span><span class="l-km" lang="km">ជម្រើស ៥</span></span></div>
+                <ol class="h-ex-list" data-km-list><li lang="km">អី</li><li lang="km">អ្វី</li><li lang="km">អើយ</li><li lang="km">អ្វីៗ</li><li lang="km">អីទេ</li></ol>
+              </div>
+            </article>
+            <article class="h-card h-smart-card">
+              <h4 class="h-h4"><span class="l-en">Short forms you already use</span><span class="l-km" lang="km">ពាក្យកាត់ដែលអ្នកប្រើរួចហើយ</span></h4>
+              <p class="h-p-sm"><span class="l-en">Chat shortcuts work: in <code class="h-code" lang="km-Latn">nh jg tv sala rean</code>, nh is <span class="km-inline" lang="km">ខ្ញុំ</span>, jg is <span class="km-inline" lang="km">ចង់</span> and tv is <span class="km-inline" lang="km">ទៅ</span>. Names of institutions too: <code class="h-code" lang="km-Latn">rupp</code> gives the full name as suggestion 2.</span><span class="l-km" lang="km">ពាក្យកាត់ក្នុងការឆាត ប្រើបាន៖ ក្នុង <code class="h-code" lang="km-Latn">nh jg tv sala rean</code> nh ជា <span class="km-inline">ខ្ញុំ</span> jg ជា <span class="km-inline">ចង់</span> ហើយ tv ជា <span class="km-inline">ទៅ</span>។ ឈ្មោះស្ថាប័នក៏បានដែរ៖ <code class="h-code" lang="km-Latn">rupp</code> ផ្តល់ឈ្មោះពេញ ជាជម្រើសទី២។</span></p>
+              <div class="h-ex">
+                <div class="h-ex-row" data-claims><code class="h-code" lang="km-Latn" data-claim="ខ្ញុំចង់ទៅសាលារៀន">nh jg tv sala rean</code><span class="to" aria-hidden="true">→</span><span class="h-ex-km" lang="km" data-km>ខ្ញុំចង់ទៅសាលារៀន</span></div>
+                <div class="h-ex-row" data-claims><code class="h-code" lang="km-Latn" data-claim="សាកលវិទ្យាល័យភូមិន្ទភ្នំពេញ" data-claim-rank="2">rupp</code><span class="to" aria-hidden="true">→</span><span class="h-rank-tag mono">#2</span><span class="h-ex-km" lang="km" data-km>សាកលវិទ្យាល័យភូមិន្ទភ្នំពេញ</span></div>
+              </div>
+            </article>
+          </div>
+
+          <h3 class="h-h3 h-sub-title"><span class="l-en">Fast</span><span class="l-km" lang="km">លឿន</span></h3>
+          <div class="h-fast">
+            <div class="h-stats-col">
+            <dl class="h-stats">
+              <div class="h-stat"><dt><span class="l-en">#1 suggestion, every key</span><span class="l-km" lang="km">ជម្រើសទី១ រាល់គ្រាប់ចុច</span></dt><dd class="mono">19.4 ms</dd><dd class="h-stat-sub"><span class="l-en">this site · Apple M4 laptop</span><span class="l-km" lang="km">គេហទំព័រនេះ · កុំព្យូទ័រ Apple M4</span></dd></div>
+              <div class="h-stat"><dt><span class="l-en">Top 5, per key</span><span class="l-km" lang="km">ជម្រើស ៥ ក្នុងមួយគ្រាប់ចុច</span></dt><dd class="mono">80.7 ms</dd><dd class="h-stat-sub"><span class="l-en">this site · Apple M4 laptop</span><span class="l-km" lang="km">គេហទំព័រនេះ · កុំព្យូទ័រ Apple M4</span></dd></div>
+              <div class="h-stat"><dt><span class="l-en">The whole model</span><span class="l-km" lang="km">ម៉ូដែលទាំងមូល</span></dt><dd class="mono" data-size="model">18.5 MB</dd><dd class="h-stat-sub"><span class="l-en">int8, runs on your device</span><span class="l-km" lang="km">int8 ដំណើរការលើឧបករណ៍របស់អ្នក</span></dd></div>
+            </dl>
+            <p class="h-fine"><span class="l-en">Newest run of this site’s engine and model, p50 per letter key: Apple M4 laptop, headless Chromium, 1 thread (<a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>, commit f5ee877, 2026-12-02).</span><span class="l-km" lang="km">ការវាស់ចុងក្រោយ នៃម៉ាស៊ីន និងម៉ូដែលរបស់គេហទំព័រនេះ p50 ក្នុងមួយគ្រាប់ចុចអក្សរ៖ កុំព្យូទ័រ Apple M4, Chromium, 1 thread (<a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>, commit f5ee877, 2026-12-02)។</span></p>
+            </div>
+            <figure class="h-card h-chart" aria-labelledby="chart-title">
+              <figcaption id="chart-title" class="h-chart-head">
+                <span class="label"><span class="l-en">Top 5 per key, in the browser</span><span class="l-km" lang="km">ជម្រើស ៥ ក្នុងមួយគ្រាប់ចុច ក្នុងកម្មវិធីរុករក</span></span>
+                <span class="meta"><span class="l-en">p50, ms, lower is better</span><span class="l-km" lang="km">p50, ms, តិចជាងល្អជាង</span></span>
+              </figcaption>
+              <ul class="h-bars">
+                <li style="--v: 86.1"><span class="h-bar-name"><span class="l-en">First engine (a port, now retired) · original model</span><span class="l-km" lang="km">ម៉ាស៊ីនដំបូង (កូដចម្លងពីកម្មវិធីដើម ឈប់ប្រើហើយ) · ម៉ូដែលដើម</span></span><span class="h-bar-track"><span class="h-bar-val"></span></span><span class="mono h-bar-num">86.1</span></li>
+                <li style="--v: 79.8" class="is-live"><span class="h-bar-name"><span class="l-en">Our engine · original model <b>(this site)</b></span><span class="l-km" lang="km">ម៉ាស៊ីនរបស់យើង · ម៉ូដែលដើម <b>(គេហទំព័រនេះ)</b></span></span><span class="h-bar-track"><span class="h-bar-val"></span></span><span class="mono h-bar-num">79.8</span></li>
+                <li style="--v: 16.7" class="is-next"><span class="h-bar-name"><span class="l-en">Our engine · KV-cache export of the same model <b>(not on the site yet)</b></span><span class="l-km" lang="km">ម៉ាស៊ីនរបស់យើង · ម៉ូដែលដដែល នាំចេញជាមួយ KV cache <b>(មិនទាន់នៅលើគេហទំព័រ)</b></span></span><span class="h-bar-track"><span class="h-bar-val"></span></span><span class="mono h-bar-num">16.7</span></li>
+              </ul>
+              <p class="h-fine"><span class="l-en">Engine time per letter key while typing the example sentences: Apple M4 laptop, headless Chromium, ONNX Runtime Web (wasm, 1 thread), 5 beams. A phone is slower; the demo above shows your own device. Source: <a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a>, the three rows of commit 7104144 (2026-12-02): one session, so the bars compare fairly. The 19.4 and 80.7 ms figures are a newer run of this site’s engine (f5ee877).</span><span class="l-km" lang="km">ពេលវេលារបស់ម៉ាស៊ីន ក្នុងមួយគ្រាប់ចុចអក្សរ ពេលវាយប្រយោគឧទាហរណ៍៖ កុំព្យូទ័រ Apple M4, Chromium, ONNX Runtime Web (wasm, 1 thread), 5 beams។ ទូរស័ព្ទយឺតជាងនេះ ហើយការសាកល្បងខាងលើ បង្ហាញឧបករណ៍របស់អ្នកផ្ទាល់។ ប្រភព៖ <a href="https://github.com/rorpheeyah/khmerophon/blob/main/docs/BENCHMARKS.md">docs/BENCHMARKS.md</a> ជួរទាំងបីនៃ commit 7104144 (2026-12-02)៖ វាស់ក្នុងវគ្គតែមួយ ដូច្នេះរបារទាំងបី ប្រៀបធៀបគ្នាបានត្រឹមត្រូវ។ លេខ 19.4 និង 80.7 ms គឺជាការវាស់ថ្មីជាងនេះ នៃម៉ាស៊ីនរបស់គេហទំព័រនេះ (f5ee877)។</span></p>
+            </figure>
+          </div>
+
+          <details class="h-diagram" id="diagram">
+            <summary><i data-icon="chevron-down" class="chevron"></i><span class="l-en">The full diagram: how a key becomes Khmer (drawn for the KV-cache export, which is not on the site yet)</span><span class="l-km" lang="km">ដ្យាក្រាមពេញ៖ របៀបដែលគ្រាប់ចុចមួយក្លាយជាអក្សរខ្មែរ (គូរសម្រាប់ការនាំចេញជាមួយ KV cache ដែលមិនទាន់នៅលើគេហទំព័រ)</span></summary>
+            <div class="h-diagram-body">
+              <img id="diagram-img" alt="" width="1040" height="1228" decoding="async" data-i18n-alt="diagramAlt" />
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- 5. Keyboards ------------------------------------------------------------------------------------------->
+      <section class="h-sec h-band" id="keyboards" aria-labelledby="kb-title">
+        <div class="h-wrap">
+          <p class="label"><span class="l-en">Keyboards</span><span class="l-km" lang="km">ក្តារចុច</span></p>
+          <h2 class="h-h2" id="kb-title"><span class="l-en">Three layouts and emoji, one key apart.</span><span class="l-km" lang="km">ប្លង់ ៣ និងអេម៉ូជី ប្តូរបានដោយគ្រាប់ចុចតែមួយ។</span></h2>
+          <div class="h-kb-grid">
+            <article class="h-card h-kb is-smart">
+              <div class="h-kb-head"><h3 class="h-h3">Sing Khmer</h3><span class="pill h-pill-accent"><span class="l-en">Smart</span><span class="l-km" lang="km">ឆ្លាត</span></span></div>
+              <p class="h-p-sm"><span class="l-en">Latin letters in, Khmer script out, with the top&nbsp;5.</span><span class="l-km" lang="km">វាយអក្សរឡាតាំង ចេញអក្សរខ្មែរ ជាមួយជម្រើស ៥។</span></p>
+              <div class="h-keys" aria-hidden="true"><span class="h-sugg-mini" lang="km">ខ្ញុំទៅផ្សារ</span><span class="h-keyrow"><kbd>q</kbd><kbd>w</kbd><kbd>e</kbd><kbd>r</kbd><kbd>t</kbd><kbd>y</kbd><kbd>u</kbd></span></div>
+            </article>
+            <article class="h-card h-kb">
+              <div class="h-kb-head"><h3 class="h-h3"><span lang="km">ខ្មែរ</span> NiDA</h3></div>
+              <p class="h-p-sm"><span class="l-en">The standard Khmer layout. Letters go straight into the text.</span><span class="l-km" lang="km">ប្លង់ខ្មែរស្តង់ដារ។ អក្សរចូលក្នុងអត្ថបទផ្ទាល់។</span></p>
+              <div class="h-keys" aria-hidden="true"><span class="h-keyrow h-keyrow-km" lang="km"><kbd>ឆ</kbd><kbd>ឹ</kbd><kbd>េ</kbd><kbd>រ</kbd><kbd>ត</kbd><kbd>យ</kbd><kbd>ុ</kbd></span></div>
+            </article>
+            <article class="h-card h-kb">
+              <div class="h-kb-head"><h3 class="h-h3">English</h3></div>
+              <p class="h-p-sm"><span class="l-en">QWERTY, straight into the text.</span><span class="l-km" lang="km">QWERTY ចូលក្នុងអត្ថបទផ្ទាល់។</span></p>
+              <div class="h-keys" aria-hidden="true"><span class="h-keyrow"><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd><kbd>U</kbd></span></div>
+            </article>
+            <article class="h-card h-kb">
+              <div class="h-kb-head"><h3 class="h-h3"><span class="l-en">Emoji</span><span class="l-km" lang="km">អេម៉ូជី</span></h3></div>
+              <p class="h-p-sm"><span class="l-en">By category, with the ones you used on this visit first.</span><span class="l-km" lang="km">តាមប្រភេទ ហើយអ្វីដែលអ្នកទើបប្រើក្នុងការចូលនេះ នៅមុនគេ។</span></p>
+              <div class="h-keys" aria-hidden="true"><span class="h-keyrow h-keyrow-emoji"><kbd>🙂</kbd><kbd>🙏</kbd><kbd>❤️</kbd><kbd>👍</kbd><kbd>😂</kbd><kbd>🇰🇭</kbd><kbd>🎉</kbd></span></div>
+            </article>
+          </div>
+          <p class="h-fine"><span class="l-en">Switch with the globe key on the on-screen keyboard, or <kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd> on a Mac and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> elsewhere. Every visit starts in Sing Khmer.</span><span class="l-km" lang="km">ប្តូរដោយគ្រាប់ចុចរូបភពផែនដី លើក្តារចុចលើអេក្រង់ ឬ <kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd> លើ Mac និង <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> លើកុំព្យូទ័រផ្សេង។ រាល់ការចូល ចាប់ផ្តើមជាមួយ Sing Khmer។</span></p>
+        </div>
+      </section>
+
+      <!-- 6. Private by design ----------------------------------------------------------------------------------->
+      <section class="h-sec" id="privacy" aria-labelledby="privacy-title">
+        <div class="h-wrap">
+          <p class="label"><span class="l-en">Privacy</span><span class="l-km" lang="km">ឯកជនភាព</span></p>
+          <h2 class="h-h2" id="privacy-title"><span class="l-en">Private by design.</span><span class="l-km" lang="km">ឯកជនភាព តាំងពីការរចនា។</span></h2>
+          <ul class="h-priv">
+            <li><i data-icon="cpu"></i><div><h3 class="h-h4"><span class="l-en">On your device</span><span class="l-km" lang="km">នៅលើឧបករណ៍របស់អ្នក</span></h3>
+              <p class="h-p-sm"><span class="l-en">The model runs in your browser. No server ever sees your words.</span><span class="l-km" lang="km">ម៉ូដែលដំណើរការក្នុងកម្មវិធីរុករករបស់អ្នក។ គ្មានម៉ាស៊ីនមេណាឃើញពាក្យរបស់អ្នកទេ។</span></p></div></li>
+            <li><i data-icon="lock"></i><div><h3 class="h-h4"><span class="l-en">Nothing sent</span><span class="l-km" lang="km">គ្មានអ្វីត្រូវបានផ្ញើ</span></h3>
+              <p class="h-p-sm"><span class="l-en">The site downloads only its own files, and its security policy blocks requests to anywhere else.</span><span class="l-km" lang="km">គេហទំព័រទាញយកតែឯកសាររបស់ខ្លួន ហើយគោលការណ៍សុវត្ថិភាពរបស់វា រារាំងការស្នើទៅកន្លែងផ្សេង។</span></p></div></li>
+            <li><i data-icon="wifi-off"></i><div><h3 class="h-h4"><span class="l-en">Works offline</span><span class="l-km" lang="km">ប្រើបានក្រៅបណ្តាញ</span></h3>
+              <p class="h-p-sm"><span class="l-en">Once you have opened the app, it keeps an offline copy on your device and types with no connection at all.</span><span class="l-km" lang="km">ក្រោយពេលអ្នកបើកកម្មវិធីម្តង វារក្សាច្បាប់ចម្លងក្រៅបណ្តាញ នៅលើឧបករណ៍របស់អ្នក ហើយវាយបាន ទោះគ្មានអ៊ីនធឺណិត។</span></p></div></li>
+            <li><i data-icon="circle-check"></i><div><h3 class="h-h4"><span class="l-en">No account, no tracking</span><span class="l-km" lang="km">គ្មានគណនី គ្មានការតាមដាន</span></h3>
+              <p class="h-p-sm"><span class="l-en">Nothing to sign up for. No analytics, no ads. Your theme and language stay in this browser.</span><span class="l-km" lang="km">មិនចាំបាច់ចុះឈ្មោះ។ គ្មាន analytics គ្មានពាណិជ្ជកម្ម។ ផ្ទៃ និងភាសាដែលអ្នកជ្រើស នៅតែក្នុងកម្មវិធីរុករកនេះ។</span></p></div></li>
+            <li><i data-icon="eraser"></i><div><h3 class="h-h4"><span class="l-en">Nothing kept or learned</span><span class="l-km" lang="km">មិនរក្សាទុក មិនរៀនពីអ្នក</span></h3>
+              <p class="h-p-sm"><span class="l-en">What you type is not stored and never used for training. The engine’s caches of it are emptied when you insert a word or switch away from the page.</span><span class="l-km" lang="km">អ្វីដែលអ្នកវាយ មិនត្រូវបានរក្សាទុក ហើយមិនដែលប្រើសម្រាប់បង្ហាត់ម៉ូដែលទេ។ ឃ្លាំងសម្ងាត់ (cache) របស់ម៉ាស៊ីន ត្រូវបានសម្អាត ពេលអ្នកដាក់ពាក្យចូល ឬប្តូរចេញពីទំព័រ។</span></p></div></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 7. Platforms ------------------------------------------------------------------------------------------->
+      <section class="h-sec h-band" id="platforms" aria-labelledby="plat-title">
+        <div class="h-wrap">
+          <p class="label"><span class="l-en">Platforms</span><span class="l-km" lang="km">វេទិកា</span></p>
+          <h2 class="h-h2" id="plat-title"><span class="l-en">Where you can use it.</span><span class="l-km" lang="km">កន្លែងដែលអ្នកអាចប្រើវា។</span></h2>
+          <ul class="h-plat">
+            <li class="h-card"><div class="h-plat-head"><h3 class="h-h3">Web</h3><span class="pill ok"><i data-icon="circle-check"></i><span class="l-en">Available now</span><span class="l-km" lang="km">មានហើយ</span></span></div>
+              <p class="h-p-sm"><span class="l-en">Any modern browser, on a computer or a phone.</span><span class="l-km" lang="km">កម្មវិធីរុករកទំនើបណាមួយ លើកុំព្យូទ័រ ឬទូរស័ព្ទ។</span> <a href="playground/" data-app-link><span class="l-en">Open it</span><span class="l-km" lang="km">បើក</span></a></p></li>
+            <li class="h-card"><div class="h-plat-head"><h3 class="h-h3">Android</h3><span class="pill h-pill-accent"><span class="l-en">Planned</span><span class="l-km" lang="km">គ្រោងនឹងធ្វើ</span></span></div>
+              <p class="h-p-sm"><span class="l-en">A new keyboard app, written from scratch, with the same rule: nothing typed leaves the phone.</span><span class="l-km" lang="km">កម្មវិធីក្តារចុចថ្មី សរសេរពីដំបូង ជាមួយច្បាប់ដដែល៖ អ្វីដែលវាយ មិនចេញពីទូរស័ព្ទទេ។</span></p></li>
+            <li class="h-card"><div class="h-plat-head"><h3 class="h-h3">iPhone, iPad</h3><span class="pill"><span class="l-en">Later</span><span class="l-km" lang="km">ពេលក្រោយ</span></span></div>
+              <p class="h-p-sm"><span class="l-en">No app yet. The web app works in Safari today.</span><span class="l-km" lang="km">មិនទាន់មានកម្មវិធីទេ។ កម្មវិធីលើវេប ដំណើរការក្នុង Safari ថ្ងៃនេះ។</span></p></li>
+            <li class="h-card"><div class="h-plat-head"><h3 class="h-h3">Windows, macOS, Linux</h3><span class="pill"><span class="l-en">Later</span><span class="l-km" lang="km">ពេលក្រោយ</span></span></div>
+              <p class="h-p-sm"><span class="l-en">No system keyboard yet. Use the web app, with shortcuts for a physical keyboard.</span><span class="l-km" lang="km">មិនទាន់មានក្តារចុចប្រព័ន្ធទេ។ ប្រើកម្មវិធីលើវេប ដែលមានផ្លូវកាត់សម្រាប់ក្តារចុចពិត។</span></p></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 8. FAQ ------------------------------------------------------------------------------------------------->
+      <section class="h-sec" id="faq" aria-labelledby="faq-title">
+        <div class="h-wrap h-faq-wrap">
+          <p class="label">FAQ</p>
+          <h2 class="h-h2" id="faq-title"><span class="l-en">Questions, short answers.</span><span class="l-km" lang="km">សំណួរ និងចម្លើយខ្លីៗ។</span></h2>
+          <div class="h-faq">
+            <details>
+              <summary><span class="l-en">How is this different from a Khmer (NiDA) keyboard?</span><span class="l-km" lang="km">តើវាខុសពីក្តារចុចខ្មែរ (NiDA) យ៉ាងដូចម្តេច?</span><i data-icon="chevron-down" class="chevron"></i></summary>
+              <p><span class="l-en">A NiDA keyboard gives each key one Khmer letter, so you learn the layout and type every letter and sign. With Sing Khmer you type the sound in Latin letters, the way you already chat, and pick the Khmer. Khmerophon has NiDA too, for when you want it.</span><span class="l-km" lang="km">ក្តារចុច NiDA ផ្តល់អក្សរខ្មែរមួយ ឲ្យគ្រាប់ចុចនីមួយៗ ដូច្នេះអ្នកត្រូវរៀនប្លង់ ហើយវាយគ្រប់អក្សរ និងសញ្ញា។ ជាមួយ Sing Khmer អ្នកវាយសំឡេងជាអក្សរឡាតាំង ដូចអ្នកឆាតរាល់ថ្ងៃ ហើយជ្រើសពាក្យខ្មែរ។ Khmerophon ក៏មាន NiDA ដែរ ពេលអ្នកត្រូវការ។</span></p>
             </details>
-
-            <details class="panel-sec" data-group="latency" open>
-              <summary><h2 id="lat-h"><i data-icon="activity"></i><span>Latency per key</span> <span class="meta">ms</span></h2><i data-icon="chevron-down" class="chevron"></i></summary>
-              <div class="sec-body">
-                <div class="table-wrap">
-                  <table class="num-table">
-                    <thead><tr><th><span class="sr-only">Measure</span></th><th>Samples</th><th>p50</th><th>p95</th><th class="col-last">Last</th></tr></thead>
-                    <tbody>
-                      <tr id="lat-quick"><th><i class="swatch c-quick"></i>#1 <span class="sub">every key</span></th><td>0</td><td>–</td><td>–</td><td class="col-last">–</td></tr>
-                      <tr id="lat-top5"><th><i class="swatch c-top5"></i>Top-5 <span class="sub">after pause</span></th><td>0</td><td>–</td><td>–</td><td class="col-last">–</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div class="charts">
-                  <figure>
-                    <figcaption><span>#1, last 60 keys</span><span id="chart-quick-max" class="meta"></span></figcaption>
-                    <div id="chart-quick" class="chart-box"></div>
-                  </figure>
-                  <figure>
-                    <figcaption><span>Top-5, last 30</span><span id="chart-top5-max" class="meta"></span></figcaption>
-                    <div id="chart-top5" class="chart-box"></div>
-                  </figure>
-                </div>
-                <p class="legend"><i class="line-key p50"></i>p50 <i class="line-key p95"></i>p95 <i class="line-key mark"></i>settings changed</p>
-                <div class="sec-foot">
-                  <button id="lat-reset" class="btn secondary compact" type="button"><i data-icon="rotate-ccw"></i><span class="btn-label">Reset</span></button>
-                </div>
-              </div>
+            <details>
+              <summary><span class="l-en">Does it need the internet?</span><span class="l-km" lang="km">តើវាត្រូវការអ៊ីនធឺណិតទេ?</span><i data-icon="chevron-down" class="chevron"></i></summary>
+              <p><span class="l-en">Only the first time you open the app, to download it and the model (<span class="mono" data-size="download">33 MB</span> for the model and its runtime). After that the app works offline.</span><span class="l-km" lang="km">ត្រូវការតែលើកដំបូង ដែលអ្នកបើកកម្មវិធី ដើម្បីទាញយកវា និងម៉ូដែល (<span class="mono" data-size="download">33 MB</span> សម្រាប់ម៉ូដែល និងកម្មវិធីដំណើរការវា)។ បន្ទាប់មក កម្មវិធីដំណើរការដោយគ្មានអ៊ីនធឺណិត។</span></p>
             </details>
-
-            <details class="panel-sec wide" data-group="load" open>
-              <summary><h2 id="load-h"><i data-icon="cpu"></i><span>Model load</span> <span id="load-total" class="meta"></span></h2><i data-icon="chevron-down" class="chevron"></i></summary>
-              <div class="sec-body">
-                <div id="load-stack" class="stack" aria-hidden="true"></div>
-                <div class="table-wrap">
-                  <table class="num-table" id="load-table">
-                    <thead><tr><th>Step</th><th>ms</th></tr></thead>
-                    <tbody></tbody>
-                  </table>
-                </div>
-                <p id="load-note" class="meta"></p>
-                <p id="offline-detail" class="meta"></p>
-              </div>
+            <details>
+              <summary><span class="l-en">Is what I type sent anywhere?</span><span class="l-km" lang="km">តើអ្វីដែលខ្ញុំវាយ ត្រូវបានផ្ញើទៅកន្លែងណាទេ?</span><i data-icon="chevron-down" class="chevron"></i></summary>
+              <p><span class="l-en">No. The model runs on your device, the site sends nothing you type, and its security policy blocks requests to other servers. There are no analytics. The code is public, so anyone can check.</span><span class="l-km" lang="km">ទេ។ ម៉ូដែលដំណើរការលើឧបករណ៍របស់អ្នក គេហទំព័រមិនផ្ញើអ្វីដែលអ្នកវាយទេ ហើយគោលការណ៍សុវត្ថិភាពរបស់វា រារាំងការស្នើទៅម៉ាស៊ីនមេផ្សេង។ គ្មាន analytics ទេ។ កូដគឺចំហ ដូច្នេះអ្នកណាក៏អាចពិនិត្យបាន។</span></p>
+            </details>
+            <details>
+              <summary><span class="l-en">Which model does it use?</span><span class="l-km" lang="km">តើវាប្រើម៉ូដែលអ្វី?</span><i data-icon="chevron-down" class="chevron"></i></summary>
+              <p><span class="l-en">akkhara-mini by Ing Muyleang (Apache-2.0): a small character-level T5 model, <span class="mono" data-size="model">18.5 MB</span>, served unchanged. Khmerophon’s own part is the engine that runs it in your browser and the keyboard around it. The full credits are on the <a href="playground/#licences" data-app-link="licences">Licences</a> page.</span><span class="l-km" lang="km">akkhara-mini ដោយ Ing Muyleang (Apache-2.0)៖ ម៉ូដែល T5 តូចមួយ កម្រិតតួអក្សរ ទំហំ <span class="mono" data-size="model">18.5 MB</span> ប្រើដោយមិនកែប្រែ។ ផ្នែករបស់ Khmerophon ផ្ទាល់ គឺម៉ាស៊ីនដែលដំណើរការវាក្នុងកម្មវិធីរុករករបស់អ្នក និងក្តារចុចជុំវិញវា។ ឥណទានពេញលេញ មាននៅទំព័រ <a href="playground/#licences" data-app-link="licences">អាជ្ញាប័ណ្ណ</a>។</span></p>
+            </details>
+            <details>
+              <summary><span class="l-en">Is it free? Is it open source?</span><span class="l-km" lang="km">តើវាឥតគិតថ្លៃទេ? តើវាជាកូដចំហទេ?</span><i data-icon="chevron-down" class="chevron"></i></summary>
+              <p><span class="l-en">Free, with no ads. The code is open source under the Apache-2.0 licence, on <a href="https://github.com/rorpheeyah/khmerophon">GitHub</a>.</span><span class="l-km" lang="km">ឥតគិតថ្លៃ គ្មានពាណិជ្ជកម្ម។ កូដជាកូដចំហ ក្រោមអាជ្ញាប័ណ្ណ Apache-2.0 នៅលើ <a href="https://github.com/rorpheeyah/khmerophon">GitHub</a>។</span></p>
             </details>
           </div>
-        </details>
-      </main>
+        </div>
+      </section>
 
-      <footer class="statusbar" aria-label="Status">
-        <div class="sb-cell"><span id="model-status" class="sb-item status" data-state="loading" role="status">Loading model… you can type already</span></div>
-        <div class="sb-cell sb-offline"><span class="sb-item"><span id="offline-status" class="pill" hidden></span><button id="offline-update" class="pill pill-action" type="button" title="Reload the page with the new version" hidden><i data-icon="refresh-cw"></i>New version ready <span aria-hidden="true">·</span> <span class="pill-cta">Update</span></button></span></div>
-        <div class="sb-cell sb-glance"><span id="panel-glance" class="sb-item meta glance"></span><span id="latency-glance" class="sb-item meta glance" hidden></span></div>
-        <div class="sb-fill"></div>
-        <div class="sb-cell sb-end"><p class="sb-item privacy"><i data-icon="lock"></i><span>Nothing you type leaves this page.</span></p><p class="sb-item credits"><a href="#licences">Licences</a></p></div>
-      </footer>
+      <!-- 9. Credits --------------------------------------------------------------------------------------------->
+      <section class="h-sec h-credits" id="credits" aria-labelledby="credits-title">
+        <div class="h-wrap h-credits-row">
+          <div>
+            <h2 class="h-h3" id="credits-title"><span class="l-en">Credits and licences</span><span class="l-km" lang="km">ឥណទាន និងអាជ្ញាប័ណ្ណ</span></h2>
+            <p class="h-p-sm"><span class="l-en">Khmerophon is built on open work: the model, the runtime, the fonts and the icons. Each one, with its licence and full text, is on the Licences page.</span><span class="l-km" lang="km">Khmerophon ត្រូវបានបង្កើតលើស្នាដៃបើកចំហ៖ ម៉ូដែល កម្មវិធីដំណើរការ ពុម្ពអក្សរ និងរូបតំណាង។ នីមួយៗ ជាមួយអាជ្ញាប័ណ្ណ និងអត្ថបទពេញ មាននៅទំព័រអាជ្ញាប័ណ្ណ។</span></p>
+          </div>
+          <a class="btn secondary" href="playground/#licences" data-app-link="licences"><span class="l-en">Open the Licences page</span><span class="l-km" lang="km">បើកទំព័រអាជ្ញាប័ណ្ណ</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="h-foot">
+      <div class="h-wrap h-foot-row">
+        <span class="h-foot-brand"><i data-brand="khmerophon-icon-mono"></i>Khmerophon</span>
+        <p class="h-foot-privacy"><i data-icon="lock"></i><span class="l-en">Nothing you type leaves your device.</span><span class="l-km" lang="km">អ្វីដែលអ្នកវាយ មិនចេញពីឧបករណ៍របស់អ្នកទេ។</span></p>
+        <ul class="h-foot-links">
+          <li><a href="playground/" data-app-link><span class="l-en">App</span><span class="l-km" lang="km">កម្មវិធី</span></a></li>
+          <li><a href="playground/#licences" data-app-link="licences"><span class="l-en">Licences</span><span class="l-km" lang="km">អាជ្ញាប័ណ្ណ</span></a></li>
+          <li><a href="https://github.com/rorpheeyah/khmerophon">GitHub</a></li>
+        </ul>
+      </div>
+    </footer>
+
+    <!-- A new version of the site took over this tab while its demo held text (src/home/home.ts initUpdates): the old
+         files are gone, so the page offers a reload instead of reloading under the visitor. -->
+    <div class="h-update" id="update-note" role="status">
+      <div class="h-update-box" hidden>
+        <i data-icon="refresh-cw"></i>
+        <span class="h-update-words"><span class="l-en">New version</span><span class="l-km" lang="km">មានកំណែថ្មី</span></span>
+        <button type="button" class="btn primary compact" id="update-reload"><span class="l-en">Reload</span><span class="l-km" lang="km">ផ្ទុកឡើងវិញ</span></button>
+        <span class="h-update-hint"><span class="l-en">clears the demo chat</span><span class="l-km" lang="km">ការឆាតសាកល្បងនឹងត្រូវសម្អាត</span></span>
+        <button type="button" class="btn ghost icon-btn h-update-close" id="update-close" data-i18n-label="close" aria-label="Close"><i data-icon="x"></i></button>
+      </div>
     </div>
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="/src/home/home.ts"></script>
   </body>
 </html>

@@ -26,7 +26,7 @@
  *             and NOTICE are identical to them; texts from npm packages equal the installed package's file; texts
  *             fetched from a release start with a header line (source URL, release, SHA-256 of the text below) that
  *             matches the text and the entry's version; every file in public/licences/ is listed
- *   link      dist/index.html links the Licences view (#licences)
+ *   link      the playground (dist/playground/index.html) links the Licences view (#licences)
  *
  * Limits: a module is matched by where it lives. Everything under web/src/ counts as this repo's (Apache-2.0); code
  * copied into it from elsewhere (like the Lucide path data in src/ui/icons.ts) needs its own entry claiming that file
@@ -402,7 +402,7 @@ async function main() {
   }
 
   // the way in
-  if (!readFileSync(join(dist, 'index.html'), 'utf8').includes('href="#licences"')) bad('link', 'dist/index.html has no link to #licences');
+  if (!readFileSync(join(dist, 'playground/index.html'), 'utf8').includes('href="#licences"')) bad('link', 'dist/playground/index.html has no link to #licences');
 
   // report
   const lines = ['## Licences (web/src/ui/licences.json against web/dist)', '',

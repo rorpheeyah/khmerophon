@@ -49,11 +49,12 @@ export const versionOf = (dir) => {
 };
 
 /**
+ * `siteUrl`: the site's root (base); `appUrl`: the playground (playground/), the page these checks open.
  * `serve(dir)`: the site's server now serves `dir` at the same address; `stopServer()`: no server at all.
  * `newContext()`: a fresh profile (service workers allowed, own-origin only, requests logged by e2e.mjs).
  * Screenshots go to `shots` (status bar with the update button, light and dark); `noteShot(path)` lists them.
  */
-export async function deployChecks({ check, siteUrl, distA, distB, serve, stopServer, newContext, watch, fail, out, shots, noteShot }) {
+export async function deployChecks({ check, siteUrl, appUrl, distA, distB, serve, stopServer, newContext, watch, fail, out, shots, noteShot }) {
   const vA = versionOf(distA);
   const vB = versionOf(distB);
   if (vA === vB) throw new Error('deploy B has the same version as A');
@@ -154,11 +155,11 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     try {
       const tab = await open(ctx, 'update: empty');
       const { p } = tab;
-      await p.goto(siteUrl, { waitUntil: 'load' });
+      await p.goto(appUrl, { waitUntil: 'load' });
       await ready(p, 'A', vA);
       await serve(distB); // the deploy
       tab.loads = 0;
-      await p.goto(siteUrl, { waitUntil: 'load' }); // a returning visit
+      await p.goto(appUrl, { waitUntil: 'load' }); // a returning visit
       const t0 = Date.now();
       await ready(p, 'B', vB);
       const tookMs = Date.now() - t0;
@@ -180,11 +181,11 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     try {
       const tab = await open(ctx, 'update: loop');
       const { p } = tab;
-      await p.goto(siteUrl, { waitUntil: 'load' });
+      await p.goto(appUrl, { waitUntil: 'load' });
       await ready(p, 'A', vA);
       await serve(distB);
       tab.loads = 0;
-      await p.goto(siteUrl, { waitUntil: 'load' });
+      await p.goto(appUrl, { waitUntil: 'load' });
       await ready(p, 'B', vB); // one automatic reload into B (as above)
       await visibilityProbe(p);
       // the server goes back to A: for this tab A is a new version, never applied on its own before
@@ -217,7 +218,7 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     try {
       const tab = await open(ctx, 'update: typed');
       const { p } = tab;
-      await p.goto(siteUrl, { waitUntil: 'load' });
+      await p.goto(appUrl, { waitUntil: 'load' });
       await ready(p, 'A', vA);
       await visibilityProbe(p);
       const before = await typeText(p);
@@ -316,7 +317,7 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     try {
       const tab = await open(ctx, 'update: A/B input');
       const { p } = tab;
-      await p.goto(siteUrl, { waitUntil: 'load' });
+      await p.goto(appUrl, { waitUntil: 'load' });
       await ready(p, 'A', vA);
       await visibilityProbe(p);
       await p.evaluate(() => { location.hash = 'ab'; });
@@ -346,7 +347,7 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     try {
       const tab = await open(ctx, 'update: eval rows');
       const { p } = tab;
-      await p.goto(siteUrl, { waitUntil: 'load' });
+      await p.goto(appUrl, { waitUntil: 'load' });
       await ready(p, 'A', vA);
       await visibilityProbe(p);
       await unsavedRows(p);
@@ -383,7 +384,7 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     try {
       const tab = await open(ctx, 'update: stay');
       const { p } = tab;
-      await p.goto(siteUrl, { waitUntil: 'load' });
+      await p.goto(appUrl, { waitUntil: 'load' });
       await ready(p, 'A', vA);
       await unsavedRows(p);
       await serve(distB);
@@ -412,14 +413,14 @@ export async function deployChecks({ check, siteUrl, distA, distB, serve, stopSe
     const ctx = await newContext();
     try {
       const one = await open(ctx, 'update: tab with text');
-      await one.p.goto(siteUrl, { waitUntil: 'load' });
+      await one.p.goto(appUrl, { waitUntil: 'load' });
       await ready(one.p, 'A', vA);
       await visibilityProbe(one.p);
       const before = await typeText(one.p);
       const two = await open(ctx, 'update: empty tab');
       await serve(distB);
       one.loads = 0;
-      await two.p.goto(siteUrl, { waitUntil: 'load' }); // a second tab opens after the deploy
+      await two.p.goto(appUrl, { waitUntil: 'load' }); // a second tab opens after the deploy
       await waitUpdate(two.p);
       await sleep(3000);
       if (two.loads !== 1) fail(`the empty tab reloaded on its own with another tab open (${two.loads - 1})`);

@@ -1,12 +1,12 @@
 /**
- * The Parity check view (index.html#parity): types every row of the eval TSVs into a fresh engine exactly like
+ * The Parity check view (playground/#parity): types every row of the eval TSVs into a fresh engine exactly like
  * tools/model/eval.py and shows the results in the shape of eval.json (window.khmerophonParity.result and the
  * JSON section).
  *
- *   ./#parity             runs docs/eval/*.tsv (served at <base>eval/) with the app's settings, the first time
+ *   #parity               runs docs/eval/*.tsv (served at <base>eval/) with the app's settings, the first time
  *                         the view opens; "Run again" runs it again
  *   ./?manual=1#parity    waits: scripts/parity.mjs and e2e.mjs call window.khmerophonParity.run({...})
- *   parity.html[?…]       old address: redirects to ./[?…]#parity
+ *   parity.html[?…]       old address: redirects to playground/[?…]#parity
  *
  * Everything runs in the page's one engine worker, on the model the Playground already loaded (EngineClient.call):
  * this page's thread never runs the model, so the page never freezes, and switching views never loads it again.

@@ -9,9 +9,9 @@ files, and the built pages carry a Content-Security-Policy that blocks every oth
 ```
 npm ci --ignore-scripts     # exact versions from package-lock.json
 npm run model               # fill public/models/akkhara-mini/ (see below)
-npm run dev                 # http://localhost:5173/          (base "/")
+npm run dev                 # http://localhost:5173/          (base "/"; the playground at /playground/)
 npm run build               # type check + dist/              (base "/khmerophon/", GitHub Pages)
-npm run preview             # serve dist/ at http://localhost:4173/khmerophon/
+npm run preview             # serve dist/ at http://localhost:4173/khmerophon/ (playground: …/khmerophon/playground/)
 npm run parity:refs         # Python references (needs tools/model/.venv: bash tools/model/run_eval.sh once)
 npm run parity              # build, then headless Chromium vs the Python references; exit 1 on a gated mismatch
 npm run e2e                 # build, then the playground end to end (typing, panel, offline); exit 1 on a failure
@@ -62,8 +62,8 @@ for the moment of the swap, checked again when the new version takes control, on
 version in a tab (`sessionStorage` `khmerophon.updated`: build hashes only); no `inert`, no automatic update. Otherwise it
 waits: **New version ready · Update** in the status bar or **Update** in the top bar applies it (asking first
 if there is typed text, which a reload clears and which is never saved), and so does the next empty load. The
-page itself stays cache-first, also `index.html`: the model files and fonts have fixed names, so a
-network-first page could start a new `index.html` on the old version's files. The SW only answers same-origin
+pages stay cache-first too (`playground/index.html`, `index.html`): the model files and fonts have fixed names, so a
+network-first page could start a new `playground/index.html` on the old version's files. The SW only answers same-origin
 GET requests in its scope. `npm run dev` has no service worker (it serves source modules on the fly); use
 `npm run build && npm run preview` to try offline.
 
@@ -79,8 +79,13 @@ is deployed with the site and served same-origin. Never commit these files.
 ## Layout
 
 ```
-index.html                  the page: branded shell, views Playground (./) and Parity check (./#parity)
-parity.html                 redirect to ./#parity (old links; the query is kept, e.g. ?manual=1)
+index.html                  the landing page, the site's home (src/home/, docs/DESIGN.md §8); its <head> sends the
+                            playground's old addresses on to playground/ (a view's hash, or a tab of the old playground
+                            reloading there: its history entry holds the view)
+playground/index.html       the playground: branded shell, views Playground (playground/), Parity check (#parity), Eval
+                            data (#collect), Licences (#licences), A/B engines (#ab)
+home.html                   redirect to ./ (the landing page's old address; query and hash kept)
+parity.html                 redirect to playground/#parity (old links; the query is kept, e.g. ?manual=1)
 src/style.css               Media Lab tokens + shell and component styles (docs/DESIGN.md)
 src/theme.ts                Light / Dark (the system's until the viewer picks one; stored), wires the accent picker
 src/styles/                 appearance.css (accent presets, rail foot, accent picker, brand mark), loading.css

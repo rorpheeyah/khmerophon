@@ -90,7 +90,7 @@ async function main() {
   const page = await context.newPage();
   const result = { site: siteUrl, sentences: SENTENCES.length, rounds, runs: [] };
   try {
-    await page.goto(siteUrl, { waitUntil: 'load' });
+    await page.goto(new URL('playground/', siteUrl).href, { waitUntil: 'load' }); // the site's root is the landing page
     const hasKeyboard = (await page.locator('#kbd-toggle').count()) > 0;
     const hasLayouts = (await page.locator('#kbd-layout').count()) > 0;
     const modes = hasKeyboard ? ['keyboard hidden', 'keyboard shown'] : ['no on-screen keyboard'];

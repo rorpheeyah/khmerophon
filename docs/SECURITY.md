@@ -154,12 +154,12 @@ Owner decision 2026-12-02: online GIF search comes later, **off by default**, be
 | W2 `innerHTML` constants only | 3 uses, all constants with a comment: `web/src/parity.ts:120`, `web/src/ui/icon-dom.ts:6`, `web/src/keyboard/dom/glyphs.ts:17` (header comment `glyphs.ts:4`, constants `:6-11`) |
 | R1 no console | `grep -rn "console\." web/src` finds nothing (only `web/scripts/*.mjs`, which are Node tools) |
 | W3 same-origin | Code: `web/src/engine/model.ts:139`, `model.ts:258`, `web/src/engine/worker.ts:100`; test: `web/scripts/e2e.mjs:117-118`, `e2e.mjs:881-887`, `web/scripts/parity.mjs:152-155`. Exception: `web/src/parity.ts:99-103` has no origin check (only the CSP blocks it), see G4 |
-| W4 input attributes | `web/index.html:82-83` |
-| W5 storage = UI prefs | 2026-12-03: + `khmerophon.model` (`web/src/engine/client.ts:34`), `khmerophon.lang` (`web/src/home/i18n.ts:12`), `sessionStorage` `khmerophon.updated` (`web/src/ui/offline.ts:50`, build hashes), `khmerophon.layout` removed; `#collect` keeps rows in memory and its one `innerHTML` is a constant with no row text. Keys: `web/src/theme.ts:13`, `web/src/ui/accent.ts:25`, `web/src/ui/panel.ts:19-20`, `web/src/ui/resize.ts:20`, `web/src/ui/onscreen.ts:21`, `web/src/ui/shell.ts:8`; head script `web/index.html:13` |
+| W4 input attributes | `web/playground/index.html:82-83` |
+| W5 storage = UI prefs | 2026-12-03: + `khmerophon.model` (`web/src/engine/client.ts:34`), `khmerophon.lang` (`web/src/home/i18n.ts:12`), `sessionStorage` `khmerophon.updated` (`web/src/ui/offline.ts:50`, build hashes), `khmerophon.layout` removed; `#collect` keeps rows in memory and its one `innerHTML` is a constant with no row text. Keys: `web/src/theme.ts:13`, `web/src/ui/accent.ts:25`, `web/src/ui/panel.ts:19-20`, `web/src/ui/resize.ts:20`, `web/src/ui/onscreen.ts:21`, `web/src/ui/shell.ts:8`; head script `web/playground/index.html:13` |
 | W6 service worker | Same-origin scope: `web/src/sw.js:81`; half-filled cache deleted: `sw.js:45`; version = hash of all files: `web/vite.config.ts:160-166` |
 | W8 no source maps | `web/vite.config.ts:194` |
 | R3 clipboard write only | `web/src/ui/dom.ts:15-16` |
-| Referrer | `<meta name="referrer" content="no-referrer">`: `web/index.html:6` |
+| Referrer | `<meta name="referrer" content="no-referrer">`: `web/playground/index.html:6` |
 | D1 npm | `web/.npmrc:1`, exact devDependencies `web/package.json:23-29`, `allowScripts` `package.json:30-32`, `npm ci --ignore-scripts` `pages.yml:100`; `npm audit` today: 0 vulnerabilities (83 packages) |
 | C1 pinned Actions | e.g. `pages.yml:53`, `:68`, `:74`, `:87`, `:115`, `:219`, `:230`, `:254`; `eval.yml:35`, `:39`, `:52`, `:71` |
 | C2 permissions | `pages.yml:28-29`, `:41-43`, `:240-242`; `eval.yml:20-21`; `persist-credentials: false` `pages.yml:54-55`, `eval.yml:36-37` |

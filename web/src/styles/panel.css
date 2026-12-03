@@ -1,5 +1,5 @@
 /* Experiment panel: the resizable right inspector (from 1024px). resize.ts makes the handle and keeps the width
-   (localStorage khmerophon.panelWidth); the <head> script in index.html puts a stored width on <html> as
+   (localStorage khmerophon.panelWidth); the <head> script in playground/index.html puts a stored width on <html> as
    --inspector-width before the first paint. The default (320px) stays in style.css. Loaded after style.css
    (imported by panel.ts), so the grid column below replaces the fixed one there. Splitter look from Kalofon
    (components/ResizablePanel.css). Nothing animates but the hover colour (gone under reduced motion, style.css). */

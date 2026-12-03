@@ -25,7 +25,7 @@
  *               engine's logic, independent of ONNX Runtime kernels
  *   real model  top-1 must be identical (docs/PLAN.md W1). Greedy #1 / top-5 differences are listed as
  *               kernel numerics (ONNX Runtime wasm vs native CPU); --strict makes them fail too
- * The eval runs in the parity view (index.html#parity, reached through the old address parity.html?manual=1,
+ * The eval runs in the parity view (playground/#parity, reached through the old address parity.html?manual=1,
  * which redirects) in the page's engine worker, on the model the page loaded.
  * UI path: the eval sentences are typed key by key through a second EngineClient (its own worker, the app's
  * typing loop and top-5 pause); the top-5 after the pause must equal a direct engine's (gated).
@@ -152,8 +152,8 @@ async function main() {
   if (!args['no-build']) {
     console.error('[parity] vite build');
     await build({ root: web, logLevel: 'warn' });
-  } else if (!existsSync(join(web, 'dist/parity.html')) || !existsSync(join(web, 'dist/index.html'))) {
-    throw new UsageError('dist/ has no index.html or parity.html: run without --no-build (or npm run build)');
+  } else if (!existsSync(join(web, 'dist/parity.html')) || !existsSync(join(web, 'dist/playground/index.html'))) {
+    throw new UsageError('dist/ has no playground/index.html or parity.html: run without --no-build (or npm run build)');
   }
   const server = await preview({ root: web, logLevel: 'warn', preview: { host: '127.0.0.1', port: 4173, strictPort: false, open: false } });
   const siteUrl = server.resolvedUrls?.local[0];
@@ -189,9 +189,9 @@ async function main() {
   try {
     // 1. the parity view of the page, through the old address (a redirect that keeps the query)
     const page = await context.newPage();
-    watch(page, 'index.html#parity');
+    watch(page, 'playground/#parity');
     await page.goto(new URL('parity.html?manual=1', siteUrl).href, { waitUntil: 'load' });
-    await page.waitForURL((u) => u.pathname === new URL(siteUrl).pathname && u.search === '?manual=1' && u.hash === '#parity',
+    await page.waitForURL((u) => u.pathname === new URL('playground/', siteUrl).pathname && u.search === '?manual=1' && u.hash === '#parity',
       { timeout: 30_000 });
     await page.waitForFunction(() => window.khmerophonParity?.ready === true, null, { timeout: 30_000 });
 

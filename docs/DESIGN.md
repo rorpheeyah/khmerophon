@@ -428,11 +428,15 @@ status bar, `height: 100dvh`, main scrolls inside.
 No gradients, glow, blur or heavy shadows. No colour without a word. No Khmer in mono or uppercase. No new
 runtime dependency for UI. No remote font, icon or stylesheet.
 
-## 8. Landing page (`home.html`)
+## 8. Landing page (`index.html`, the site's home)
 
-A separate page entry (`web/home.html`, `web/src/home/`), not a view of the app: the site's first impression ("smooth,
-fast and smart", owner 2026-12-03), built from the same system. It links to the app (`./`) and to the Licences view
-(`./#licences`); links to the app carry `data-app-link` (the root switch moves them in one place).
+A separate page entry (`web/index.html`, `web/src/home/`), not a view of the app: the site's first impression ("smooth,
+fast and smart", owner 2026-12-03), built from the same system. Since the root switch (owner 2026-12-03) it is the site's
+root; the playground is at `playground/`. It links to the playground (`playground/`) and to the Licences view
+(`playground/#licences`); those links carry `data-app-link`. Old addresses: `home.html` redirects to `./`; at the root,
+a view's hash (`#parity`, `#collect`, `#licences`, `#ab`) and a tab of the old playground reloading there (its history
+entry holds `khView`, e.g. the reload of an update) go on to `playground/` from the `<head>`, before the first paint
+(the page stays hidden for that moment, 3 s at most); the landing's own anchors stay.
 
 - **Same system, larger.** `home.css` pulls in `style.css` with a CSS `@import` (one stylesheet; a JS import shared with
   `main.ts` would split the app's CSS into a shared chunk) and adds landing sizes as `--home-*` / `--text-hero` /

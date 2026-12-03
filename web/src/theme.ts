@@ -4,7 +4,7 @@
  *
  * Theme: light or dark, always set on <html data-theme>. With no stored choice it is the system's preference and
  * follows it; the button flips Light <-> Dark and stores the choice in this browser (localStorage khmerophon.theme).
- * The inline script in index.html's <head> applies it before first paint.
+ * The inline script in the <head> of playground/index.html (and of the landing page, index.html) applies it before first paint.
  */
 import { initAccentPicker } from './ui/accent';
 import { iconNode } from './ui/icon-dom';

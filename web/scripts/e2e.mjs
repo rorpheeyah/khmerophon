@@ -66,7 +66,7 @@
  *   panel resize    desktop: drag, keyboard, max clamp, stored width in a new tab's first frame (e2e-panel.mjs)
  *   appearance      theme: the system's on a first visit and followed, the button flips Light <-> Dark and stores it;
  *                   accent picker by keyboard (focus, arrows, Home / End, Escape, focus back) and by touch (tap,
- *                   tap outside); every preset >= 4.5:1 in both themes, measured; the <head> script of index.html
+ *                   tap outside); every preset >= 4.5:1 in both themes, measured; the <head> script of the playground
  *                   sets the stored theme and accent before any module runs; the rail mark takes the accent
  *   views           rail "Parity check" and back: one page (no reload), the model loaded once; the parity run starts
  *                   on that model; typing in the playground while the run goes on still gets its #1; Back works,
@@ -111,18 +111,22 @@
  *   A/B view        the panel's "Compare A/B" opens #ab (no reload): Compare runs A (original model) then B (KV-cache
  *                   model; only A when the build has none, said on the page): #1, top-5, per-key p50 / p95, a chart;
  *                   the engines stop when done; leaving the view mid-run stops them too
- *   landing         the landing page (home.html, scripts/home-examples.mjs landingStep; own phone context, no service
+ *   landing         the landing page (the site's root, scripts/home-examples.mjs landingStep; own phone context, no service
  *                   worker): before the demo it loads no engine, model or runtime, and its JS + CSS are under 60 KB gzip;
  *                   no layout shift (CLS < 0.1); no sideways scroll at 375 px (EN, ខ្មែរ); EN / ខ្មែរ toggle (stored,
  *                   kept on a reload) and theme button; the demo
  *                   types "nh tv psar" key by key: #1 ខ្ញុំទៅផ្សារ and a top 5, Enter sends it into the chat; every
  *                   example on the page and in src/home/frames.json is the engine's own output (checkLanding); shots
+ *   old addresses   the playground lived at the root until the landing page took it: a view's hash there (#licences)
+ *                   goes on to playground/ with the query; a tab of the old playground reloading at the root (its
+ *                   history entry holds a view) lands in that view of playground/; the landing's own anchors (#faq) stay
  *   offline ready   the service worker controls the page and has every file cached
  *   offline reload  offline + server stopped, reload: page and model load, "nh tv psar" still converts
  *   licences offline offline: the view opens and a full text not opened before loads from the offline copy
- *   landing offline the landing page from the offline copy (the app's service worker covers it): its demo converts
- *                   "nh tv psar" with the server stopped
- *   parity offline  the old address parity.html redirects to the parity view, which runs the eval files offline
+ *   landing offline the landing page's old address home.html goes to the root, from the offline copy (the app's
+ *                   service worker covers it); its demo converts "nh tv psar" with the server stopped
+ *   parity offline  the old address parity.html redirects to the parity view (playground/#parity), which runs the
+ *                   eval files offline
  *   update: landing, nothing typed / with demo text   (home-examples.mjs landingUpdateChecks) an app tab's Update
  *                   brings deploy B in under an open landing tab: with nothing typed in its demo it reloads once into B
  *                   and the demo works; with demo text it keeps the text and shows "New version · Reload"
@@ -191,6 +195,7 @@ async function main() {
   if (!siteUrl) throw new Error('vite preview did not report a URL');
   const origin = new URL(siteUrl).origin;
   const base = new URL(siteUrl).pathname; // "/khmerophon/" unless KHMEROPHON_BASE says otherwise
+  const appUrl = new URL('playground/', siteUrl).href; // the playground; the site's root is the landing page
   let serverOpen = true;
   const stopServer = async () => {
     if (!serverOpen) return;
@@ -414,7 +419,7 @@ async function main() {
 
   try {
     await check('load', async () => {
-      await page.goto(siteUrl, { waitUntil: 'load' });
+      await page.goto(appUrl, { waitUntil: 'load' });
       await waitReady();
       const h = await page.evaluate(() => window.khmerophonApp.load);
       out.load = { fetchMs: h.loadTimes.fetchMs, encoderSessionMs: h.loadTimes.encoderSessionMs,
@@ -900,7 +905,7 @@ async function main() {
     const helpText = (p) => p.locator('#help-body').innerText();
 
     await check('desktop keys', async () => {
-      await pc.goto(siteUrl, { waitUntil: 'load' });
+      await pc.goto(appUrl, { waitUntil: 'load' });
       await pc.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
       let st = await kbState(pc);
       if (st.shown || !st.hidden) fail('mouse device: the on-screen keyboard is shown by default');
@@ -1176,7 +1181,7 @@ async function main() {
       const mac = await desk.newPage();
       watch(mac, 'index.html (desktop, Mac keys)');
       await mac.addInitScript(asPlatform, 'mac');
-      await mac.goto(siteUrl, { waitUntil: 'load' });
+      await mac.goto(appUrl, { waitUntil: 'load' });
       await mac.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
       const ms = mac.locator('#sing');
       const hint = await mac.locator('#sing-hint').innerText();
@@ -1226,7 +1231,7 @@ async function main() {
       const mac = await desk.newPage();
       watch(mac, 'index.html (desktop, Mac keys, layouts)');
       await mac.addInitScript(asPlatform, 'mac');
-      await mac.goto(siteUrl, { waitUntil: 'load' });
+      await mac.goto(appUrl, { waitUntil: 'load' });
       await mac.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
       const ms = mac.locator('#sing');
       await ms.focus();
@@ -1313,7 +1318,7 @@ async function main() {
       return { quick, top5, chartBars: { quick: bars, top5: bars5 }, text: await resultText() };
     });
 
-    await check('panel resize', () => panelResize({ page, context, siteUrl, watch, shot, fail }));
+    await check('panel resize', () => panelResize({ page, context, siteUrl: appUrl, watch, shot, fail }));
     await check('appearance: theme and accent', async () => {
       const st = () => page.evaluate(() => {
         const d = document.documentElement;
@@ -1426,7 +1431,7 @@ async function main() {
           obs.disconnect();
         }).observe(document, { childList: true, subtree: true });
       });
-      await p2.goto(new URL('./', siteUrl).href, { waitUntil: 'load' }); // index.html, the playground view
+      await p2.goto(appUrl, { waitUntil: 'load' }); // playground/index.html, the playground view
       const pre = await p2.evaluate(() => ({ ...window.__beforeModules,
         mark: getComputedStyle(document.querySelector('.rail-home .brand-mark')).color }));
       await p2.close();
@@ -1839,7 +1844,7 @@ async function main() {
         watch(p, 'eval data (desktop)');
         p.on('console', onConsole);
         try {
-          await p.goto(`${siteUrl}#collect`, { waitUntil: 'load' });
+          await p.goto(`${appUrl}#collect`, { waitUntil: 'load' });
           await p.waitForFunction(() => document.body.dataset.view === 'collect' && Boolean(window.khmerophonCollect), null, { timeout: 10_000 });
           if (!(await p.locator('#col-kbd').isHidden())) fail('desktop: the on-screen keyboard is shown by default');
           await p.locator('#col-expected').click();
@@ -1899,7 +1904,7 @@ async function main() {
       const p = await ctx.newPage();
       p.on('pageerror', (e) => pageErrors.push(`retry page: ${e.message}`));
       try {
-        await p.goto(siteUrl, { waitUntil: 'load' });
+        await p.goto(appUrl, { waitUntil: 'load' });
         await p.waitForFunction(() => document.body.dataset.model === 'failed', null, { timeout: 60_000 });
         const status = await p.locator('#model-status').textContent();
         if (!/^Model failed to load/.test(status)) fail(`status line: ${status}`);
@@ -1950,7 +1955,7 @@ async function main() {
       const p = await ctx.newPage();
       watch(p, 'engine and model switch');
       try {
-        await p.goto(siteUrl, { waitUntil: 'load' });
+        await p.goto(appUrl, { waitUntil: 'load' });
         await readyIn(p);
         // E2 let a visitor keep the port ("old"); that key is ignored now: the engine is src/engine2
         await p.evaluate(() => localStorage.setItem('khmerophon.engine', 'old'));
@@ -2067,7 +2072,7 @@ async function main() {
       const seen = [];
       p.on('pageerror', (e) => pageErrors.push(`model check page: ${e.message}`));
       try {
-        await p.goto(siteUrl, { waitUntil: 'load' });
+        await p.goto(appUrl, { waitUntil: 'load' });
         await p.waitForFunction(() => document.body.dataset.model === 'failed', null, { timeout: 60_000 });
         const s1 = await p.locator('#model-status').textContent();
         if (!/tokenizer\.json/.test(s1) || !/SHA-256/.test(s1)) fail(`changed byte: ${s1}`);
@@ -2111,7 +2116,7 @@ async function main() {
         return null;
       }, tok);
       try {
-        await p.goto(siteUrl, { waitUntil: 'load' });
+        await p.goto(appUrl, { waitUntil: 'load' });
         await readyIn(p);
         await p.waitForFunction(() => document.body.dataset.offline === 'ready' && navigator.serviceWorker.controller !== null,
           null, { timeout: 120_000 });
@@ -2146,7 +2151,7 @@ async function main() {
       const p = await ctx.newPage();
       watch(p, 'engine2 worker');
       try {
-        await p.goto(new URL('index.html?manual=1#parity', siteUrl).href, { waitUntil: 'load' });
+        await p.goto(new URL('index.html?manual=1#parity', appUrl).href, { waitUntil: 'load' });
         await readyIn(p); // the page's own model first: one fetch per file at a time
         const r = await p.evaluate(async ({ workerUrl, modelUrl }) => {
           const w = new Worker(workerUrl, { type: 'module', name: 'e2e-engine2' });
@@ -2210,7 +2215,7 @@ async function main() {
       const p = await ctx.newPage();
       watch(p, 'A/B view');
       try {
-        await p.goto(siteUrl, { waitUntil: 'load' });
+        await p.goto(appUrl, { waitUntil: 'load' });
         await readyIn(p);
         const url0 = p.url();
         await p.locator('#panel a[href="#ab"]').click();
@@ -2256,6 +2261,41 @@ async function main() {
       };
       out.landing = await landingStep({ browser, siteUrl, watchContext, watch, fail, saveShot });
       return out.landing;
+    });
+
+    await check('old addresses', async () => {
+      // no service worker here: the redirects are the pages' own (the offline copy is checked by "landing offline")
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', colorScheme: 'light' });
+      await watchContext(ctx);
+      const p = await ctx.newPage();
+      watch(p, 'old addresses');
+      const app = new URL(appUrl).pathname;
+      const at = (u) => `${new URL(u).pathname}${new URL(u).search}${new URL(u).hash}`;
+      const view = () => p.waitForFunction(() => document.body.dataset.view ?? null, null, { timeout: 30_000 }).then((h) => h.jsonValue());
+      try {
+        const got = {};
+        await p.goto(new URL('?from=e2e#licences', siteUrl).href, { waitUntil: 'load' }); // a view's hash at the root
+        await p.waitForURL((u) => u.pathname === app, { timeout: 30_000 });
+        got.hash = { url: at(p.url()), view: await view() };
+        if (got.hash.url !== `${app}?from=e2e#licences` || got.hash.view !== 'licences') fail(`#licences at the root: ${JSON.stringify(got.hash)}`);
+        // a tab of the old playground: its history entry at the root holds the view it was in; the update's reload
+        for (const [v, want] of [['collect', `${app}#collect`], ['playground', app]]) {
+          await p.goto(siteUrl, { waitUntil: 'load' });
+          if (new URL(p.url()).pathname !== base) fail(`the root did not stay the landing: ${p.url()}`);
+          await p.evaluate((khView) => history.replaceState({ khView }, ''), v);
+          await p.reload({ waitUntil: 'load' });
+          await p.waitForURL((u) => u.pathname === app, { timeout: 30_000 });
+          got[v] = { url: at(p.url()), view: await view() };
+          if (got[v].url !== want || got[v].view !== v) fail(`old playground tab (${v}) reloading at the root: ${JSON.stringify(got[v])}`);
+        }
+        await p.goto(new URL('#faq', siteUrl).href, { waitUntil: 'load' }); // the landing's own anchor stays
+        await p.waitForTimeout(500);
+        got.anchor = at(p.url());
+        if (got.anchor !== `${base}#faq` || !(await p.locator('body.home').count())) fail(`#faq at the root: ${got.anchor}`);
+        return got;
+      } finally {
+        await ctx.close();
+      }
     });
 
     await check('offline ready', async () => {
@@ -2311,10 +2351,12 @@ async function main() {
 
     await check('landing offline', async () => {
       const p = await context.newPage();
-      watch(p, 'home.html offline');
+      watch(p, 'landing offline');
       try {
-        await p.goto(new URL('home.html', siteUrl).href, { waitUntil: 'load' });
-        if (!(await p.evaluate(() => navigator.serviceWorker.controller !== null))) fail('home.html is not served by the offline copy');
+        await p.goto(new URL('home.html', siteUrl).href, { waitUntil: 'load' }); // the landing's old address
+        await p.waitForURL((u) => u.pathname === base, { timeout: 30_000 });
+        await p.waitForLoadState('load');
+        if (!(await p.evaluate(() => navigator.serviceWorker.controller !== null))) fail('the landing is not served by the offline copy');
         const input = p.locator('#chat-input');
         await input.click();
         await input.pressSequentially('nh tv psar', { delay: 60 });
@@ -2334,7 +2376,7 @@ async function main() {
       const p = await context.newPage();
       watch(p, 'parity.html');
       await p.goto(new URL('parity.html?manual=1', siteUrl).href, { waitUntil: 'load' }); // the old address
-      await p.waitForURL((u) => u.search === '?manual=1' && u.hash === '#parity', { timeout: 30_000 });
+      await p.waitForURL((u) => u.pathname === new URL(appUrl).pathname && u.search === '?manual=1' && u.hash === '#parity', { timeout: 30_000 });
       await p.waitForFunction(() => window.khmerophonParity?.ready === true, null, { timeout: 30_000 });
       const res = await p.evaluate(async () => {
         const r = await window.khmerophonParity.run();
@@ -2347,7 +2389,7 @@ async function main() {
     });
 
     await landingUpdateChecks({
-      check, siteUrl, distA, distB, serve, watch, fail,
+      check, siteUrl, appUrl, distA, distB, serve, watch, fail,
       saveShot: (p, name) => {
         const path = join(args.shots, `${name}.png`);
         out.screenshots.push(relative(web, path));
@@ -2361,7 +2403,7 @@ async function main() {
     });
 
     await deployChecks({
-      check, siteUrl, distA, distB, serve, stopServer, watch, fail, out,
+      check, siteUrl, appUrl, distA, distB, serve, stopServer, watch, fail, out,
       shots: args.shots, noteShot: (path) => out.screenshots.push(relative(web, path)),
       newContext: async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'allow', colorScheme: 'light' });

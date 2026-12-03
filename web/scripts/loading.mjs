@@ -9,7 +9,8 @@
  *   npm run loading -- --no-build --dist /path/to/other/dist   # e.g. a build of an older commit (before/after)
  *
  * One run = one fresh browser profile, desktop size (1280 x 900):
- *   cold       open the playground (no offline copy yet): load stages from window.khmerophonApp.load,
+ *   cold       open the playground (playground/; the site's root in a build from before the landing page took it;
+ *              no offline copy yet): load stages from window.khmerophonApp.load,
  *              time to "ready", main-thread long tasks (PerformanceObserver "longtask") until ready
  *   offline    wait for the offline copy, reload: the same numbers with the files from the service worker
  *   repeat     4 more reloads, 1.5 s apart (Chrome has written its compiled-code cache for the .wasm by then):
@@ -132,7 +133,9 @@ async function main() {
     preview: { host: '127.0.0.1', port: 4180, strictPort: false, open: false } });
   const siteUrl = server.resolvedUrls?.local[0];
   const origin = new URL(siteUrl).origin;
-  console.error(`[loading] serving dist/ at ${siteUrl}`);
+  // the playground: playground/ since the landing page is the site's root; an older build (--dist) has it at the root
+  const appUrl = new URL(existsSync(join(resolve(args.dist ?? join(web, 'dist')), 'playground/index.html')) ? 'playground/' : './', siteUrl).href;
+  console.error(`[loading] serving dist/ at ${siteUrl}, the playground at ${appUrl}`);
   const browser = await chromium.launch({ headless: !args.headed });
   const runs = [];
   const requests = [];
@@ -152,7 +155,7 @@ async function main() {
       page.on('console', (m) => { if (m.type() === 'error') pageErrors.push(`console.error: ${m.text()}`); });
       const run = {};
       let t0 = Date.now();
-      await page.goto(siteUrl, { waitUntil: 'commit' });
+      await page.goto(appUrl, { waitUntil: 'commit' });
       t0 = await page.evaluate(() => performance.timeOrigin);
       run.cold = await loadSample(page, t0);
       console.error(`[loading] run ${r + 1}: cold ready after ${f0(run.cold.readyAfterOpenMs)} ms`);
@@ -220,7 +223,7 @@ async function main() {
     pageErrors.length ? `Page errors: ${pageErrors.join(' | ')}` : 'No page errors.', '');
   console.log(lines.join('\n'));
   mkdirSync(dirname(resolve(args.out)), { recursive: true });
-  writeFileSync(resolve(args.out), `${JSON.stringify({ site: siteUrl, runs, foreign: offOrigin, pageErrors }, null, 1)}\n`);
+  writeFileSync(resolve(args.out), `${JSON.stringify({ site: appUrl, runs, foreign: offOrigin, pageErrors }, null, 1)}\n`);
   console.error(`[loading] results in ${relative(process.cwd(), resolve(args.out))}`);
   return offOrigin.length || pageErrors.length ? 1 : 0;
 }

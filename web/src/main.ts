@@ -1,5 +1,5 @@
 /**
- * Khmerophon playground: the one page (index.html) with its views, Playground, Parity check, Eval data, Licences and
+ * Khmerophon playground: the one page (playground/index.html) with its views, Playground, Parity check, Eval data, Licences and
  * A/B engines (ui/router.ts).
  * One engine worker per page: the model loads once and both views use it, so switching views is instant.
  */

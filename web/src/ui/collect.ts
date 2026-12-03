@@ -1,5 +1,5 @@
 /**
- * The Eval data view (index.html#collect): the owner writes real eval rows, one at a time, and downloads them as the
+ * The Eval data view (playground/#collect): the owner writes real eval rows, one at a time, and downloads them as the
  * TSV files of docs/eval/ (formats: ui/collect-tsv.ts). A view of the one page like the Parity check: built the first
  * time it opens and kept; switching views keeps the loaded model and these rows.
  *

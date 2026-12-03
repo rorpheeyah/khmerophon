@@ -1,10 +1,10 @@
 /**
- * The landing page's two languages (EN, ខ្មែរ). The page's own text is in home.html in both languages (`.l-en` /
+ * The landing page's two languages (EN, ខ្មែរ). The page's own text is in index.html in both languages (`.l-en` /
  * `.l-km`, CSS shows one: no flash, no script needed); this file holds only what scripts write: attributes (labels,
  * placeholder, alt), the title, and the demo's and the hero card's words.
  *
  * The choice is a UI preference kept in this browser (localStorage `khmerophon.lang`), set before the first paint by
- * the inline script in home.html's <head> (stored choice, else the browser's language). Khmer strings: written for
+ * the inline script in index.html's <head> (stored choice, else the browser's language). Khmer strings: written for
  * this page, to be checked by the owner (list in the lane's report).
  */
 export type Lang = 'en' | 'km';

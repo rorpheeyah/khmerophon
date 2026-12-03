@@ -1,7 +1,7 @@
 /**
  * The per-row eval of tools/model/eval.py, in the browser: same TSV reading, same typing procedure
  * (typeRow on a fresh engine per row, src/engine2/keys.ts), same metrics and the same JSON shape as eval.json.
- * Used by the parity view (index.html#parity, in the engine worker) and, later, the in-browser eval page (W3).
+ * Used by the parity view (playground/#parity, in the engine worker) and, later, the in-browser eval page (W3).
  */
 import { PUNCT, type SegmentResult, type TypedRow } from '../engine2/keys';
 import { DEFAULT_SETTINGS, type EngineSettings } from './settings';
@@ -211,7 +211,7 @@ export async function runEval(model: EvalModel, files: { realChat: EvalFile; con
   }
   for (const k of [...tmp.keys()].sort(codePointCompare)) byWord[k] = tmp.get(k)!;
   return {
-    tool: 'web/index.html#parity',
+    tool: 'web/playground/index.html#parity',
     format: 1,
     model: { dir: opts.modelDir, sha256: opts.sha256, abbreviations: model.abbreviations.size },
     runtime: opts.runtime,

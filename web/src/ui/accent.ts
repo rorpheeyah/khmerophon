@@ -1,7 +1,7 @@
 /**
  * Accent colour (docs/DESIGN.md §2, §6): a per-viewer preference from a few presets, kept in this browser
  * (localStorage khmerophon.accent; blue, the default, is not stored) and applied before first paint by the inline
- * script in index.html's <head> as data-accent on <html>. The colours live in styles/appearance.css only.
+ * script in the <head> of playground/index.html as data-accent on <html>. The colours live in styles/appearance.css only.
  *
  * The picker (Kalofon Popover + SegmentedControl keys + Menu rows): the rail-foot button opens a non-modal popover
  * holding a radio group. Focus goes to the chosen colour; arrows (and Home / End) move the choice and apply it at

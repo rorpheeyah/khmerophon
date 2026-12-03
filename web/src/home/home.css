@@ -1,4 +1,4 @@
-/* Khmerophon landing page (home.html): the Media Lab system of the app (docs/DESIGN.md; tokens, base, buttons, labels,
+/* Khmerophon landing page (index.html, the site's home): the Media Lab system of the app (docs/DESIGN.md; tokens, base, buttons, labels,
    pills and the status dot come from src/style.css), set larger for a first impression. Landing-only sizes are tokens
    here (--home-*); colours are the app's tokens only. Both languages are in the page: html[data-lang] shows one.
    style.css is pulled in with a CSS @import (inlined by the build), not from home.ts: a JS import shared with the app's

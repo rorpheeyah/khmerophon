@@ -10,7 +10,7 @@
  *    CSS does the clamping, so a stored width that no longer fits the window is shown clamped before the first
  *    paint and on every window resize; the stored value stays as it is (it comes back when there is room again).
  *  - The width lives in `--inspector-width` on <html> and in localStorage `khmerophon.panelWidth` (whole px).
- *    The <head> script in index.html applies the stored value before the first paint, so there is no jump.
+ *    The <head> script in playground/index.html applies the stored value before the first paint, so there is no jump.
  *
  * Under 1024px the handle is hidden (the panel is a section after the workspace) and nothing changes.
  * Nothing animates: the width follows the pointer directly.
