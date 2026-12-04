@@ -97,6 +97,22 @@ def git_head() -> str:
         return "?"
 
 
+def hardware(device) -> dict:
+    """What ran the training: for CUDA the GPU, driver, CUDA and cuDNN versions (recorded in log and run.json)."""
+    hw = {"device": str(device), "torch": torch.__version__}
+    if device.type == "cuda":
+        try:
+            driver = subprocess.run(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
+                                    capture_output=True, text=True, timeout=30).stdout.strip().splitlines()[0]
+        except Exception:
+            driver = "?"
+        hw.update(gpu=torch.cuda.get_device_name(0), driver=driver, cuda=torch.version.cuda,
+                  cudnn=torch.backends.cudnn.version(), gpu_count=torch.cuda.device_count())
+    elif device.type == "mps":
+        hw["gpu"] = "Apple MPS"
+    return hw
+
+
 def seed_all(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
@@ -348,6 +364,10 @@ def main(argv=None) -> int:
         logf.write(json.dumps(rec, sort_keys=True) + "\n")
         logf.flush()
 
+    hw = hardware(device)
+    write({"kind": "hardware", "step": state["step"], **hw})
+    log(f"hardware: {hw}")
+
     model.train()
     ev = cfg["eval"]
     amp = cfg.get("amp")
@@ -441,7 +461,7 @@ def main(argv=None) -> int:
         "data_manifest_sha256": sha256_file(os.path.join(data_dir, "MANIFEST.json")),
         "data_outputs": {k: v["sha256"] for k, v in manifest["outputs"].items()},
         "eval_hashes": {os.path.basename(k): v for k, v in manifest["eval_files"].items()},
-        "git": git_head(), "device": str(device), "torch": torch.__version__,
+        "git": git_head(), "device": str(device), "torch": torch.__version__, "hardware": hw,
         "code_sha256": {"train.py": sha256_file(os.path.abspath(__file__)),
                         "config": sha256_file(os.path.abspath(args.config))},
         "params": params, "params_m": round(params / 1e6, 2), "vocab": len(vocab),

@@ -266,7 +266,7 @@ def render(results: dict, sets: dict, args) -> str:
         if info:
             note = (f"run `{info.get('run', '?')}`: {info.get('params_m', '?')} M parameters, trained on "
                     f"{info.get('train_pairs', '?')} pairs for {info.get('epochs', '?')} epoch(s) "
-                    f"({info.get('train_hours', '?')} h on {info.get('device', '?')}); data manifest "
+                    f"({info.get('train_hours', '?')} h on {info.get('hardware', {}).get('gpu') or info.get('device', '?')}); data manifest "
                     f"`{str(info.get('data_manifest_sha256', '?'))[:12]}`")
             if info.get("eval_hashes") and info["eval_hashes"] != eval_hashes():
                 note += "; **docs/eval changed after its data build: rebuild the data to re-check leakage**"
