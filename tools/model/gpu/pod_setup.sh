@@ -44,7 +44,7 @@ if [ -z "$py" ] && [ "$(id -u)" = 0 ] && command -v apt-get >/dev/null && grep -
 fi
 [ -n "$py" ] || { echo "needs Python 3.12 or 3.13 (numpy 2.5.5): pick an image with one (README: Ubuntu 24.04 / py3.12)"; exit 1; }
 echo "python: $py ($("$py" --version))"
-if ! venv/bin/python -c 'import sys' 2>/dev/null; then  # missing or half-made: make it again (--clear)
+if ! venv/bin/python -m pip --version >/dev/null 2>&1; then  # missing or half-made (no pip): make it again
   "$py" -m venv --clear venv || { echo "python venv failed: apt-get install python3.12-venv, then re-run"; exit 1; }
 fi
 venv/bin/python -m pip install -q --disable-pip-version-check --no-input --require-hashes --only-binary :all: \

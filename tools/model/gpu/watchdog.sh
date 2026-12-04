@@ -11,7 +11,9 @@
 #            container; an SSH session may not see them, so they are read from /proc/1/environ when missing)
 #   vast     vastai stop instance $CONTAINER_ID, with the instance's own CONTAINER_API_KEY (same lookup)
 #   systemd  shutdown -h now, only on a real VM (systemd running, not a container), as root
-# `check` proves runpod / vast with one read-only call (get pod / show instance). Keys are never printed or logged.
+# `check` proves runpod / vast with one read-only call (get pod / show instance, whose answer must name this machine).
+# `arm` records the proven method; at the deadline it runs that stop command directly and retries it every 60 s
+# until the machine is gone, logging only attempt numbers and exit codes. Keys are never printed or logged.
 # UNTESTED ON A REAL PROVIDER until the first machine's `check` passes; the cap does not survive a machine restart
 # (after a restart: pod_train.sh cap HOURS).
 set -uo pipefail
@@ -30,13 +32,13 @@ method() {  # prints the stop method that works here, or "none"
   local id key
   if command -v runpodctl >/dev/null; then
     id="$(envvar RUNPOD_POD_ID)" key="$(envvar RUNPOD_API_KEY)"
-    if [ -n "$id" ] && [ -n "$key" ] && RUNPOD_API_KEY="$key" runpodctl get pod "$id" >/dev/null 2>&1; then
+    if [ -n "$id" ] && [ -n "$key" ] && RUNPOD_API_KEY="$key" runpodctl get pod "$id" 2>/dev/null | grep -qF "$id"; then
       echo runpod; return
     fi
   fi
   if command -v vastai >/dev/null; then
     id="$(envvar CONTAINER_ID)" key="$(envvar CONTAINER_API_KEY)"
-    if [ -n "$id" ] && [ -n "$key" ] && vastai show instance "$id" --api-key "$key" >/dev/null 2>&1; then
+    if [ -n "$id" ] && [ -n "$key" ] && vastai show instance "$id" --api-key "$key" 2>/dev/null | grep -qF "$id"; then
       echo vast; return
     fi
   fi
@@ -47,18 +49,23 @@ method() {  # prints the stop method that works here, or "none"
   echo none
 }
 
-stop_now() {
-  local m
-  m="$(method)"
+stop_now() {  # stop_now METHOD: the method `arm` proved; tried every 60 s until the machine is gone
+  local m="$1" n=0 rc
   echo "$(date -u +%FT%TZ) cap reached: stopping the machine ($m)"
   pkill -f "train/train.py" || true
   sync
-  case "$m" in
-    runpod) RUNPOD_API_KEY="$(envvar RUNPOD_API_KEY)" runpodctl stop pod "$(envvar RUNPOD_POD_ID)" >/dev/null 2>&1 ;;
-    vast) vastai stop instance "$(envvar CONTAINER_ID)" --api-key "$(envvar CONTAINER_API_KEY)" >/dev/null 2>&1 ;;
-    systemd) shutdown -h now ;;
-    *) echo "no way to stop this machine from inside: stop it in the provider's console" ;;
-  esac
+  while true; do
+    n=$((n + 1))
+    case "$m" in
+      runpod) RUNPOD_API_KEY="$(envvar RUNPOD_API_KEY)" runpodctl stop pod "$(envvar RUNPOD_POD_ID)" >/dev/null 2>&1 ;;
+      vast) vastai stop instance "$(envvar CONTAINER_ID)" --api-key "$(envvar CONTAINER_API_KEY)" >/dev/null 2>&1 ;;
+      systemd) shutdown -h now >/dev/null 2>&1 ;;
+      *) false ;;
+    esac
+    rc=$?
+    echo "$(date -u +%FT%TZ) stop attempt $n ($m): exit code $rc"
+    sleep 60
+  done
 }
 
 valid_hours() { awk -v h="${1:-}" 'BEGIN { exit !(h ~ /^[0-9]+(\.[0-9]+)?$/ && h > 0 && h <= 72) }'; }
@@ -77,12 +84,14 @@ case "${1:-check}" in
     ;;
   arm)
     valid_hours "${2:-}" || { echo "hours must be a number in (0, 72]"; exit 2; }
+    m="$(method)"
+    [ "$m" != none ] || { echo "$(date -u +%FT%TZ) not armed: no proven way to stop this machine"; exit 1; }
     secs="$(awk -v h="$2" 'BEGIN { printf "%d", h * 3600 }')"
-    echo "$(date -u -d "@$(( $(date +%s) + secs ))" +%FT%TZ) pid $$" > logs/watchdog.deadline.new
+    echo "$(date -u -d "@$(( $(date +%s) + secs ))" +%FT%TZ) pid $$ method $m" > logs/watchdog.deadline.new
     mv logs/watchdog.deadline.new logs/watchdog.deadline
     echo "$(date -u +%FT%TZ) armed for $2 h: $(cat logs/watchdog.deadline)"
     sleep "$secs"
-    stop_now
+    stop_now "$m"
     ;;
   rearm)
     valid_hours "${2:-}" || { echo "hours must be a number in (0, 72]"; exit 2; }
@@ -92,7 +101,7 @@ case "${1:-check}" in
     ok=0
     for _ in 1 2 3 4 5; do
       sleep 1
-      if kill -0 "$new" 2>/dev/null && grep -q " pid $new\$" logs/watchdog.deadline 2>/dev/null; then ok=1; break; fi
+      if kill -0 "$new" 2>/dev/null && grep -q " pid $new method " logs/watchdog.deadline 2>/dev/null; then ok=1; break; fi
     done
     if [ "$ok" != 1 ]; then
       echo "cap NOT armed (the old one, if any, is still running): see logs/watchdog.log"
