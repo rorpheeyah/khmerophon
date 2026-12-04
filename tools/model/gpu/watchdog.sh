@@ -29,17 +29,17 @@ envvar() {  # value of $1 from this shell, else from the container's main proces
 }
 
 method() {  # prints the stop method that works here, or "none"
-  local id key
+  local id key out
   if command -v runpodctl >/dev/null; then
     id="$(envvar RUNPOD_POD_ID)" key="$(envvar RUNPOD_API_KEY)"
-    if [ -n "$id" ] && [ -n "$key" ] && RUNPOD_API_KEY="$key" runpodctl get pod "$id" 2>/dev/null | grep -qF "$id"; then
-      echo runpod; return
+    if [ -n "$id" ] && [ -n "$key" ] && out="$(RUNPOD_API_KEY="$key" runpodctl get pod "$id" 2>/dev/null)"; then
+      case "$out" in *"$id"*) echo runpod; return ;; esac
     fi
   fi
   if command -v vastai >/dev/null; then
     id="$(envvar CONTAINER_ID)" key="$(envvar CONTAINER_API_KEY)"
-    if [ -n "$id" ] && [ -n "$key" ] && vastai show instance "$id" --api-key "$key" 2>/dev/null | grep -qF "$id"; then
-      echo vast; return
+    if [ -n "$id" ] && [ -n "$key" ] && out="$(vastai show instance "$id" --api-key "$key" 2>/dev/null)"; then
+      case "$out" in *"$id"*) echo vast; return ;; esac
     fi
   fi
   if [ "$(id -u)" = 0 ] && command -v shutdown >/dev/null && [ -d /run/systemd/system ] \
@@ -99,7 +99,7 @@ case "${1:-check}" in
     nohup bash "$0" arm "$2" >> logs/watchdog.log 2>&1 &
     new=$!
     ok=0
-    for _ in 1 2 3 4 5; do
+    for _ in $(seq 1 30); do  # arm makes one provider call first: allow a slow API
       sleep 1
       if kill -0 "$new" 2>/dev/null && grep -q " pid $new method " logs/watchdog.deadline 2>/dev/null; then ok=1; break; fi
     done
