@@ -18,8 +18,12 @@ echo "== pod_setup $(date -u +%FT%TZ)"
 
 echo "-- 0. safety cap"
 bash tools/model/gpu/watchdog.sh check || exit 1
-bash tools/model/gpu/watchdog.sh rearm 2
-echo "the machine stops in 2 h unless the full run re-arms the cap (bash tools/model/gpu/pod_train.sh full HOURS)"
+if pgrep -f "train/train.py" >/dev/null; then
+  echo "a training run is running: its cap stays as it is"
+else
+  bash tools/model/gpu/watchdog.sh rearm 2 || exit 1
+  echo "the machine stops in 2 h unless the full run re-arms the cap (bash tools/model/gpu/pod_train.sh full HOURS)"
+fi
 
 echo "-- 1. GPU"
 command -v nvidia-smi >/dev/null || { echo "no nvidia-smi: this machine has no NVIDIA GPU driver"; exit 1; }
@@ -40,7 +44,9 @@ if [ -z "$py" ] && [ "$(id -u)" = 0 ] && command -v apt-get >/dev/null && grep -
 fi
 [ -n "$py" ] || { echo "needs Python 3.12 or 3.13 (numpy 2.5.5): pick an image with one (README: Ubuntu 24.04 / py3.12)"; exit 1; }
 echo "python: $py ($("$py" --version))"
-[ -x venv/bin/python ] || "$py" -m venv venv || { echo "python venv failed: apt-get install python3.12-venv, then re-run"; exit 1; }
+if ! venv/bin/python -c 'import sys' 2>/dev/null; then  # missing or half-made: make it again (--clear)
+  "$py" -m venv --clear venv || { echo "python venv failed: apt-get install python3.12-venv, then re-run"; exit 1; }
+fi
 venv/bin/python -m pip install -q --disable-pip-version-check --no-input --require-hashes --only-binary :all: \
   -r tools/model/gpu/requirements-gpu.txt
 
@@ -55,7 +61,8 @@ print(f"torch {torch.__version__}, CUDA {torch.version.cuda}, cuDNN {torch.backe
 EOF
 
 echo "-- 4. files and data"
-sha256sum -c --quiet SHA256SUMS && echo "every uploaded file matches SHA256SUMS"
+sha256sum -c --quiet SHA256SUMS || { echo "uploaded files do not match SHA256SUMS: push again"; exit 1; }
+echo "every uploaded file matches SHA256SUMS"
 venv/bin/python - <<'EOF'
 import hashlib, json
 m = json.load(open("models/data/v2/MANIFEST.json", encoding="utf-8"))

@@ -6,6 +6,7 @@
 #   bash tools/model/gpu/pod.sh USER@HOST PORT timing [PRICE]  # ~5-10 min timing run -> hours and cost estimate
 #   bash tools/model/gpu/pod.sh USER@HOST PORT full HOURS      # arm the HOURS cap, start the 30-epoch run (detached)
 #   bash tools/model/gpu/pod.sh USER@HOST PORT resume HOURS    # same, from the newest checkpoint
+#   bash tools/model/gpu/pod.sh USER@HOST PORT cap HOURS       # re-arm the cap only (after a machine restart)
 #   bash tools/model/gpu/pod.sh USER@HOST PORT status          # progress, checkpoints, cap
 #   bash tools/model/gpu/pod.sh USER@HOST PORT fetch [RUN]     # weights back to the Mac, SHA-256 checked both sides
 #
@@ -22,7 +23,7 @@ host="$1" port="$2" cmd="$3"
 shift 3
 mkdir -p tools/model/out/gpu
 ssh_opts=(-p "$port" -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30
-          -o UserKnownHostsFile=tools/model/out/gpu/known_hosts)
+          -o UserKnownHostsFile=tools/model/out/gpu/known_hosts -o ForwardAgent=no -o ClearAllForwardings=yes)
 [ -n "${KHM_SSH_KEY:-}" ] && ssh_opts+=(-i "$KHM_SSH_KEY" -o IdentitiesOnly=yes)
 remote() { ssh "${ssh_opts[@]}" "$host" "$@"; }
 case "$host" in local:*)  # test only: a local folder plays the machine (dry run of push / fetch without a rental)
@@ -53,15 +54,18 @@ case "$cmd" in
     # the data must be the committed build, and nothing secret-looking may go up
     tools/model/.venv-data/bin/python -I - <<'EOF'
 import hashlib, json
-m = json.load(open("tools/model/data/MANIFEST.json", encoding="utf-8"))
-local = open("models/data/v2/MANIFEST.json", encoding="utf-8").read()
-assert local == open("tools/model/data/MANIFEST.json", encoding="utf-8").read(), "models/data/v2 is not the committed build"
+import subprocess
+committed = subprocess.run(["git", "show", "HEAD:tools/model/data/MANIFEST.json"], capture_output=True, text=True,
+                           check=True).stdout
+assert open("models/data/v2/MANIFEST.json", encoding="utf-8").read() == committed, \
+    "models/data/v2 is not the build in the committed tools/model/data/MANIFEST.json"
+m = json.loads(committed)
 for f in ("train.jsonl", "val.jsonl", "tokenizer.json"):
     assert hashlib.sha256(open(f"models/data/v2/{f}", "rb").read()).hexdigest() == m["outputs"][f]["sha256"], f
 print(f"data = committed build: {sum(m['outputs'][f]['rows'] for f in ('train.jsonl', 'val.jsonl', 'test.jsonl'))} pairs "
       f"(train {m['outputs']['train.jsonl']['rows']}, val {m['outputs']['val.jsonl']['rows']}; test stays on the Mac)")
 EOF
-    if grep -lE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{30}|github_pat_|hf_[A-Za-z0-9]{30}|sk-[A-Za-z0-9_-]{20}|AKIA[0-9A-Z]{16}|xox[abprs]-' "${BUNDLE[@]}"; then
+    if grep -lE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{30}|github_pat_|hf_[A-Za-z0-9]{30}|sk-[A-Za-z0-9_-]{20}|AKIA[0-9A-Z]{16}|xox[abprs]-|rpa_[A-Za-z0-9]{20}' "${BUNDLE[@]}"; then
       echo "refusing to upload: a file above looks like it holds a secret"; exit 1
     fi
     commit="$(git rev-parse --short HEAD)$(git status --porcelain -- tools/model | grep -q . && echo +dirty || true)"
@@ -70,7 +74,7 @@ EOF
       > tools/model/out/gpu/bundle.json
     sha256 "${BUNDLE[@]}" > tools/model/out/gpu/SHA256SUMS
     echo "uploading ${#BUNDLE[@]} files ($(du -ch "${BUNDLE[@]}" | tail -1 | cut -f1)) to $host:$rdir"
-    COPYFILE_DISABLE=1 tar -czf - --no-xattrs "${BUNDLE[@]}" \
+    COPYFILE_DISABLE=1 tar -czf - --no-xattrs --uid 0 --gid 0 --uname root --gname root "${BUNDLE[@]}" \
         -C tools/model/out/gpu SHA256SUMS bundle.json \
       | remote "mkdir -p '$rdir' && tar -xzf - -C '$rdir' && cd '$rdir' && sha256sum -c --quiet SHA256SUMS && echo 'on the machine: every file matches SHA256SUMS'"
     ;;
@@ -83,6 +87,7 @@ EOF
     [ $# -ge 1 ] || { echo "give the hard cap in hours (estimate.md says which)"; exit 2; }
     remote "bash '$rdir/tools/model/gpu/pod_train.sh' $cmd '$1'"
     ;;
+  cap) remote "bash '$rdir/tools/model/gpu/pod_train.sh' cap '${1:?hours}'" ;;
   status) remote "bash '$rdir/tools/model/gpu/pod_train.sh' status ${1:-full-gpu}" ;;
   fetch)
     run="${1:-full-gpu}"
