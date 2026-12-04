@@ -1,0 +1,17 @@
+{
+ "run": "mac-3ep",
+ "note": "V7 first step (owner, 2026-12-04: Start the run): full.json with 3 epochs instead of 30, on this Mac, to see whether accuracy rises before a full run. Same seed, data, model, optimizer, batch and evals as full.json.",
+ "seed": 20261203,
+ "device": null,
+ "data": {"dir": "models/data/v2", "train_rows": null, "val_rows": 3000},
+ "model": {"encoder_layers": 6, "decoder_layers": 3, "d_model": 384, "d_ff": 1024, "d_kv": 64, "heads": 6,
+           "ffn": "gated-gelu", "rel_buckets": 32, "rel_max_distance": 128, "dropout": 0.1},
+ "optim": {"lr": 0.001, "warmup_steps": 2000, "min_lr_ratio": 0.05, "betas": [0.9, 0.98], "eps": 1e-8,
+           "weight_decay": 0.01, "clip": 1.0},
+ "batch": {"max_tokens": 12000, "max_batch": 256},
+ "epochs": 3,
+ "max_steps": null,
+ "log_every": 100,
+ "eval": {"every": 2000, "decode_rows": 500},
+ "amp": null
+}
