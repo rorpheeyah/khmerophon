@@ -200,7 +200,8 @@ def main(argv=None) -> int:
                             for f in (model.encoder_file, model.decoder_file)) / 1e6,
              "info": v2_info(folder)}
         for name, rows in sets.items():
-            ck = sha256_bytes(f"acc|{mh}|{name}|{set_keys[name]}|{settings_key}|{ort.__version__}".encode())
+            ck = sha256_bytes(f"acc|{mh}|{name}|{set_keys[name]}|{settings_key}|{ort.__version__}|"
+                              f"{evalmod.SCORING}".encode())
             r["sets"][name] = cached(ck, lambda m=model, rows=rows, name=name: run_set(m, rows, name))
         if not args.no_bench:
             bk = sha256_bytes(f"bench|{mh}|{set_keys['real_chat']}|{settings_key}|{ort.__version__}|"
@@ -227,7 +228,8 @@ def render(results: dict, sets: dict, args) -> str:
              f"{SETTINGS['chunk']}-word chunks, keyboard Sing-mode rules · every model with akkhara-mini's "
              "abbreviation table (same engine; only the model differs).")
     o.append("")
-    o.append("Cells: **top-1 / top-5 / CER top-1** (counts, then percent). `n` = rows in the set.")
+    o.append("Cells: **top-1 / top-5 / CER top-1** (counts, then percent). `n` = rows in the set. "
+             "Subscript ta ្ត and subscript da ្ដ count as equal (they look the same; `eval.py`, owner 2026-12-05).")
     o.append("")
     head = "| Set | n | " + " | ".join(results[k]["label"] for k in keys) + " |"
     sep = "|---|---|" + "---|" * len(keys)
