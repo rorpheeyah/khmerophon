@@ -47,6 +47,7 @@ Round 2, done, all five: `own-model-plan` -> `panel-resize` -> `appearance` -> `
 
 ## Queued
 
+- v2 docs + learning lane (owner 2026-12-05, "After the results"): start once the full v2 run is scored. Technical report (paper style, later PDF for arXiv), v2 model card + datasheet for Hugging Face, learning guide `docs/learn/` (~10 chapters from our own code) with CPU notebooks. Own lane: `docs/research/**`, `docs/learn/**`, `docs/hf/v2/**`; no `tools/model/**` edits. Credit facts for it: weights no licence duty to akkhara-mini (option b, cite it as baseline); data sources need CC BY credit; LICENSE/NOTICE stay; the site keeps akkhara-mini and its credit until v2 passes rule 5 on 100+ real rows.
 - Owner ideas held back by `ux-polish` (each changes the layout or an owner choice): round / outlined accent swatch on phones; input at the bottom with the output growing upward (chat style); one loading message instead of three; hide the hint lines on phones while the on-screen keyboard shows; on-screen keyboard as wide as the field.
 - Licences page (found by `own-model-plan`): neither the site nor the APK ships the Apache `LICENSE` / `NOTICE` text or the ONNX Runtime notices. In PLAN "Open decisions"; web part goes to a `web-ui` lane, APK part to `release`.
 - Word suggestions in ខ្មែរ and English modes: after the owner picks licensed word lists; uses the hook `keyboard-layouts` leaves.
