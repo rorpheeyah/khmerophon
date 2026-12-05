@@ -184,9 +184,9 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **768–1023px:** collapsed rail; the inspector follows the workspace as a collapsible section (a card whose
   summary is a chevron + "Experiment panel"); the top-bar toggle opens it and scrolls to it.
 - **Phones < 768px:** no rail. The top bar shows the brand mark + "Khmerophon" (the mark alone under 400px: with
-  three nav icons the row is 392px wide at 375px otherwise; with the Docs link in the rail foot it is 334px wide
-  at 320px, which scrolls sideways by 14px: 375px fits), then icon-only nav (Playground, Parity check, Eval data),
-  theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
+  three nav icons the row is 392px wide at 375px otherwise; the Docs link in the rail foot goes under 340px, where the
+  row would be 334px wide at 320px), then icon-only nav (Playground, Parity check, Eval data),
+  Docs (from 340px), theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
   (no fixed shell height). The model status stays visible above the input while the model loads.
   Built as one DOM: the rail becomes the left part of the top row (horizontal); the page name stays in the
   `h1` for screen readers only; the active nav item's 2px accent bar sits under the icon instead of on the left.

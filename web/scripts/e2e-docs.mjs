@@ -14,7 +14,8 @@
  *                   are links only, never loaded; the offline copy (sw.js) holds no docs file; gzip sizes of the docs'
  *                   HTML, JS and CSS
  *   docs links      the landing page's nav (desktop) and footer (phone) and the playground's rail link to the docs hub;
- *                   the playground's link is not marked as its current view
+ *                   the playground's link is not marked as its current view; at 320px no sideways scroll on the
+ *                   landing page, the playground (its Docs link hidden) and three docs pages
  *   docs theme      the system's theme on a first visit; the rail button flips it, stores khmerophon.theme, and a
  *                   reload paints it before any module runs; the choice is shared with the playground both ways; the
  *                   accent picker (keyboard) stores khmerophon.accent, which the playground uses too; "[" collapses the
@@ -168,7 +169,24 @@ export async function docsChecks({ browser, siteUrl, watchContext, watch, fail, 
       if (marked) fail('the playground marks its Docs link as the current view');
       await link.click();
       await atHub('the playground rail\'s Docs');
-      return null;
+      // the narrowest phones (320px): no sideways scroll on the pages that carry a Docs link (DESIGN §5, §9)
+      await p.setViewportSize({ width: 320, height: 700 });
+      const widths = {};
+      const sideways = async (key, url, what, ready) => {
+        await p.goto(url, { waitUntil: 'load' });
+        if (ready) await ready();
+        const [page, screen] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        widths[key] = page;
+        if (page > screen) fail(`${what} at 320px is ${page}px wide (sideways scroll)`);
+      };
+      await sideways('landing', siteUrl, 'the landing page');
+      // measured once the model is ready: while it loads, the status bar's text is wider (older, not the rail)
+      await sideways('playground', appUrl, 'the playground', () => p.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 }));
+      if (await p.locator('.rail a[href="../docs/"]').isVisible()) fail('the playground shows its Docs link at 320px (expected: hidden under 340px)');
+      await sideways('hub', hub, 'the docs hub');
+      await sideways('report', pageUrl(siteUrl, 'report/numbers.html'), 'a report page');
+      await sideways('learn', pageUrl(siteUrl, 'learn/07-decoding.html'), 'a guide chapter');
+      return { at320: widths };
     } finally {
       await ctx.close();
     }
