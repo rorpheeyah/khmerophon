@@ -152,7 +152,11 @@ def discover(args) -> list[tuple[str, str, str]]:
         if os.path.isdir(folder) and all(m[2] != folder for m in models):
             name = os.path.basename(os.path.dirname(folder)) if os.path.basename(folder) == "onnx" else \
                 os.path.basename(folder)
-            models.append((f"v2-{name}", f"v2 `{name}` (ours, KV int8)", folder))
+            if v2_info(folder).get("init"):  # train.py "init": akkhara-mini's weights, trained further by us
+                models.append((f"ft-{name}", f"akkhara-mini fine-tune `{name}` (Ing Muyleang's model + our data, "
+                                             "KV int8)", folder))
+            else:
+                models.append((f"v2-{name}", f"v2 `{name}` (ours, KV int8)", folder))
     return models
 
 
@@ -265,8 +269,11 @@ def render(results: dict, sets: dict, args) -> str:
         r = results[k]
         info = r["info"]
         note = ""
+        if info.get("init"):
+            note = ("fine-tune of akkhara-mini by Ing Muyleang (Apache-2.0, huggingface.co/muyleanging/"
+                    "Akkhara-Mini-Khmer-ONNX), its weights and tokenizer, trained further by Khmerophon; EVAL ONLY; ")
         if info:
-            note = (f"run `{info.get('run', '?')}`: {info.get('params_m', '?')} M parameters, trained on "
+            note += (f"run `{info.get('run', '?')}`: {info.get('params_m', '?')} M parameters, trained on "
                     f"{info.get('train_pairs', '?')} pairs for {info.get('epochs', '?')} epoch(s) "
                     f"({info.get('train_hours', '?')} h on {info.get('hardware', {}).get('gpu') or info.get('device', '?')}); data manifest "
                     f"`{str(info.get('data_manifest_sha256', '?'))[:12]}`")

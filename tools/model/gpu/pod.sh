@@ -95,6 +95,7 @@ EOF
     ;;
   setup) remote "bash '$rdir/tools/model/gpu/pod_setup.sh'" ;;
   timing)
+    case "${1:-0}" in *[!0-9.]*) echo "PRICE must be a number (dollars per hour)"; exit 2 ;; esac
     remote "bash '$rdir/tools/model/gpu/pod_train.sh' timing ${1:-}" | tee tools/model/out/gpu/estimate.md
     echo "(saved: tools/model/out/gpu/estimate.md)"
     ;;
@@ -105,7 +106,9 @@ EOF
     case "$1" in *[!0-9.]*|"") echo "HOURS must be a number"; exit 2 ;; esac
     remote "bash '$rdir/tools/model/gpu/pod_train.sh' $cmd '$1' '$run'"
     ;;
-  cap) remote "bash '$rdir/tools/model/gpu/pod_train.sh' cap '${1:?hours}'" ;;
+  cap)
+    case "${1:-}" in *[!0-9.]*|"") echo "HOURS must be a number"; exit 2 ;; esac
+    remote "bash '$rdir/tools/model/gpu/pod_train.sh' cap '$1'" ;;
   accept-unproven-cap)
     remote "mkdir -p '$rdir/logs' && echo \"$(date -u +%FT%TZ) owner accepted an unproven RunPod stop; the prepaid credit is the limit\" > '$rdir/logs/cap.accepted'"
     echo "recorded on the machine: logs/cap.accepted" ;;
@@ -125,7 +128,8 @@ EOF
     remote "cd '$rdir' && find $files -type f ! -name optimizer.safetensors ! -path '*.part/*' 2>/dev/null | sort | xargs sha256sum" > "tools/model/out/gpu/$run-remote.sha256"
     stage="tools/model/out/gpu/fetch-$run-$(date -u +%Y%m%dT%H%M%SZ)"  # one folder per fetch: logs never mix
     mkdir -p "$stage"
-    remote "cd '$rdir' && tar -czf - --exclude=optimizer.safetensors --exclude='*.part' $(echo $files) 2>/dev/null" | tar -xzf - -C "$stage" 2>/dev/null || true
+    # $files goes into the remote command as text: its checkpoint glob expands on the machine, never on the Mac
+    remote "cd '$rdir' && tar -czf - --exclude=optimizer.safetensors --exclude='*.part' $files 2>/dev/null" | tar -xzf - -C "$stage" 2>/dev/null || true
     mkdir -p "models/v2/$run"
     rsync -a "$stage/models/v2/$run/" "models/v2/$run/"
     # local files the machine does not have (an older fetch or a test): named, never deleted
@@ -141,7 +145,11 @@ EOF
     done < "tools/model/out/gpu/$run-remote.sha256"
     if [ "$bad" -eq 0 ] && [ "$ok" -gt 0 ] && [ -f "models/v2/$run/final/model.safetensors" ]; then
       echo "VERIFIED: $ok files of $run on the Mac match the machine's SHA-256 (models/v2/$run/)."
-      echo "It is now safe to STOP the machine in the provider's console. Next: bash tools/model/train/export_v2.sh models/v2/$run"
+      case "$run" in
+        ft-*) next="bash tools/model/train/score_ft.sh models/v2/$run   (a fine-tune of akkhara-mini: every step)" ;;
+        *) next="bash tools/model/train/export_v2.sh models/v2/$run" ;;
+      esac
+      echo "It is now safe to STOP the machine in the provider's console. Next: $next"
     else
       echo "NOT VERIFIED ($bad mismatches, $ok ok): do not stop the machine yet; run fetch again"; exit 1
     fi

@@ -166,6 +166,9 @@ def load_split(path: str, vocab: Vocab, limit: int | None, seed: int,
     if not skip_unknown:
         return out, 0
     kept = [r for r in out if UNK not in r[1]]
+    unk_in = sum(UNK in r[0] for r in kept)
+    if unk_in:
+        log(f"{os.path.basename(path)}: {unk_in} kept rows have input letters outside the vocabulary (<unk>)")
     return kept, len(out) - len(kept)
 
 

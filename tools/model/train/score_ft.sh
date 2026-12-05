@@ -22,12 +22,15 @@ steps="$(ls -d "$run_dir"/checkpoint-* | sed 's/.*checkpoint-//' | grep -E '^[0-
 dirs=()
 for s in $steps; do
   d="$out/step-$s/onnx"
-  if [ ! -f "$d/SHA256SUMS" ]; then
+  want="$(shasum -a 256 "$run_dir/checkpoint-$s/model.safetensors" | cut -d' ' -f1)"
+  have="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("checkpoint_sha256", ""))' \
+          "$d/v2.json" 2>/dev/null || true)"
+  if [ ! -f "$d/SHA256SUMS" ] || [ "$have" != "$want" ]; then  # a re-fetched run re-exports its changed steps
     bash tools/model/run_export.sh --checkpoint "$run_dir/checkpoint-$s" --out "$d" > "$out/export-$s.log" 2>&1 \
       || { tail -5 "$out/export-$s.log"; exit 1; }
   fi
   tools/model/.venv/bin/python tools/model/eval.py --model "$d" --real-chat "$rows" --threads 1 --by-note \
-    --json "$out/rows-$s.json" > "$out/rows-$s.md" 2>/dev/null
+    --json "$out/rows-$s.json" > "$out/rows-$s.md" 2> "$out/rows-$s.log" || { tail -5 "$out/rows-$s.log"; exit 1; }
   dirs+=("$d")
   echo "step $s: exported and scored on $(basename "$rows")" >&2
 done
@@ -44,7 +47,7 @@ def cell(row_name, step):
     if not line:
         return "-"
     vals = [c.strip() for c in line.strip("|").split("|")]
-    i = next((k for k, c in enumerate(cols) if f"`step-{step}`" in c), None)
+    i = next((k for k, c in enumerate(cols) if f"`step-{step}`" in c), None)  # the step's own column
     return re.sub(r"<br>.*", "", vals[i]) if i is not None else "-"
 print(f"| {run} step | owner rows top-1 / top-5 | dictionary 800 top-1 / top-5 / CER | v2 test 300 top-1 / top-5 / CER |")
 print("|---|---|---|---|")
