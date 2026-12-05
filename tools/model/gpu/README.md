@@ -13,7 +13,9 @@ SSH once you give it the machine's SSH line. Claude never creates accounts, pays
 |---|---|
 | Prepaid credit, auto top-up **off** (e.g. $10) | The bill can never be more than the credit. The strongest guard: set it first |
 | Timing run first (~10 min, ~$0.10) | Measures the real speed; you see hours and cost before the full run starts |
-| Hard cap | From the first minute: `setup` arms 2 h (setup, timing run and your decision fit in it); `full HOURS` replaces it with the run's cap. It stops the machine even if training hangs or SSH is gone, **if** `setup`'s check proved a stop method on that machine (RunPod `runpodctl`, Vast's `vastai`, or `shutdown` on a real VM). Otherwise setup stops before training. **Not yet tested on a real provider**: the first machine's check is the test. A machine restart drops the cap; `pod.sh ... cap HOURS` re-arms it |
+| Hard cap | From the first minute: `setup` arms 2 h (setup, timing run and your decision fit in it); `full HOURS` replaces it with the run's cap. It stops the machine even if training hangs or SSH is gone, **if** `setup`'s check proved a stop method on that machine (RunPod `runpodctl`, Vast's `vastai`, or `shutdown` on a real VM). Otherwise setup stops before training. **Not yet tested on a real provider**: the first machine's check is the test. On RunPod (2026-12-05) the pod's own key
+was refused for the read-only check (`Unauthorized`); the owner then chose `accept-unproven-cap`: the cap still calls
+`runpodctl stop pod`, unproven, and the prepaid credit is the real limit. A machine restart drops the cap; `pod.sh ... cap HOURS` re-arms it |
 | Weights fetched and checked first | `fetch` copies them to the Mac and compares every SHA-256; only after **VERIFIED** do you stop the machine |
 
 A stopped RunPod pod still bills for its volume disk (at the provider's storage price) until you **terminate** it, which
@@ -34,7 +36,7 @@ scripts need no API key or token.
 |---|---|---|
 | 1 | You | RunPod account (runpod.io). Billing: add **$10** prepaid credit, auto top-up **off** |
 | 2 | You | Settings → SSH Public Keys: paste your Mac's public key (`cat ~/.ssh/id_ed25519.pub`; make one with `ssh-keygen -t ed25519` if missing) |
-| 3 | You | Deploy a Pod: **Secure Cloud, 1 × RTX 4090**, a **RunPod PyTorch template with Python 3.12 and CUDA 12.8** (RunPod's templates run an SSH server; a bare `nvidia/cuda` image does not), container disk 30 GB, volume 20 GB at `/workspace`, **SSH over exposed TCP** on. Note the hourly price on the page |
+| 3 | You | Deploy a Pod: **Secure Cloud, 1 × RTX 4090**, the RunPod **PyTorch 2.8.0** template on **Ubuntu 24.04** (`runpod/pytorch:2.2.0-cu1320-torch280-ubuntu2404` on 2026-12-05; its CUDA 13.2 is fine: setup installs its own pinned PyTorch with CUDA 12.8, which runs on newer drivers; RunPod's templates run an SSH server, a bare `nvidia/cuda` image does not), container disk 30 GB, volume 20 GB at `/workspace`, **SSH over exposed TCP** on. Note the hourly price on the page |
 | 4 | You | Copy the pod's SSH line, e.g. `ssh root@203.0.113.7 -p 22105`, and give it to Claude |
 | 5 | Claude | `bash tools/model/gpu/pod.sh root@HOST PORT push` (upload, SHA-256 checked on the machine) |
 | 6 | Claude | `bash tools/model/gpu/pod.sh root@HOST PORT setup`: the cap check first (if it says FAILED, stop the pod and try another template), the 2 h cap, GPU / driver / CUDA recorded, pinned packages, data check |
@@ -55,11 +57,11 @@ and an SSH server. The cap check in step 6 decides whether a long run may start 
 |---|---|---|
 | Speed | RTX 4090, bf16: roughly 50-150k tokens/s (this Mac: 12.2k measured) | _from `estimate.md`_ |
 | Full run (644M tokens + 40 checks) | about 1.5-4 h | _from `estimate.md`_ |
-| Cost at the pod's price (example $0.69/h) | about $1-3 | _from `estimate.md`_ |
-| Worst case: setup cap + run cap all used (cap = run x 1.3 + 1 h) | up to ~9 h → ~$6 at $0.69/h; never more than the prepaid credit | _from `estimate.md`_ |
+| Cost at the pod's price (RTX 4090 Secure Cloud showed $0.90/h on 2026-12-05) | about $1.50-3.50 | _from `estimate.md`_ |
+| Worst case: setup cap + run cap all used (cap = run x 1.3 + 1 h) | up to ~9 h → ~$8 at $0.90/h; never more than the prepaid credit | _from `estimate.md`_ |
 | For comparison: this Mac | 14.8 h, $0 | - |
 
-Prices are the ones on the provider's page that day; $0.69/h is only an example, not a quote. The timing run takes
+Prices are the ones on the provider's page that day; $0.90/h is what the page showed on 2026-12-05, not a quote. The timing run takes
 about 10 minutes of that price.
 
 ## Files

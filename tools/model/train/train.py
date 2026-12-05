@@ -165,7 +165,7 @@ def rnd(n: int) -> int:
 def batches(data, max_tokens: int, max_batch: int, rng: random.Random) -> list[list[int]]:
     """Fixed shapes: rows grouped by (input, output) length class (LENGTHS); every batch of a class has the
     same number of rows (max_tokens / padded row length, a multiple of 8, at most max_batch), the last one
-    filled up with empty rows (-1: all padding, no loss). So training uses at most len(LENGTHS)^2 tensor
+    filled up with empty rows (-1: a single </s> as input, no loss). So training uses at most len(LENGTHS)^2 tensor
     shapes, each compiled once on MPS (a new shape per step made MPS 5-30x slower). Rows shuffled inside
     classes, batch order shuffled (seeded)."""
     idx = list(range(len(data)))
@@ -190,7 +190,8 @@ def collate(data, ids: list[int], device) -> dict:
     x = torch.full((len(ids), li), PAD, dtype=torch.long)
     y = torch.full((len(ids), lo), -100, dtype=torch.long)
     for r, i in enumerate(ids):
-        if i < 0:  # an empty row filling up the last batch of a shape class
+        if i < 0:  # an empty row filling up the last batch of a shape class: one </s> in, no loss (labels -100).
+            x[r, 0] = EOS  # never a fully masked row: under bf16 that gives softmax(-inf...) = NaN gradients
             continue
         a, b = data[i][0], data[i][1]
         x[r, :len(a)] = torch.tensor(a)

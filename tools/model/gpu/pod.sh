@@ -7,6 +7,8 @@
 #   bash tools/model/gpu/pod.sh USER@HOST PORT full HOURS      # arm the HOURS cap, start the 30-epoch run (detached)
 #   bash tools/model/gpu/pod.sh USER@HOST PORT resume HOURS    # same, from the newest checkpoint
 #   bash tools/model/gpu/pod.sh USER@HOST PORT cap HOURS       # re-arm the cap only (after a machine restart)
+#   bash tools/model/gpu/pod.sh USER@HOST PORT accept-unproven-cap   # OWNER'S CHOICE ONLY: RunPod stop without a
+#                                    read-only proof (pod key may not read pod details); prepaid credit is the limit
 #   bash tools/model/gpu/pod.sh USER@HOST PORT status          # progress, checkpoints, cap
 #   bash tools/model/gpu/pod.sh USER@HOST PORT fetch [RUN]     # weights back to the Mac, SHA-256 checked both sides
 #
@@ -88,6 +90,9 @@ EOF
     remote "bash '$rdir/tools/model/gpu/pod_train.sh' $cmd '$1'"
     ;;
   cap) remote "bash '$rdir/tools/model/gpu/pod_train.sh' cap '${1:?hours}'" ;;
+  accept-unproven-cap)
+    remote "mkdir -p '$rdir/logs' && echo \"$(date -u +%FT%TZ) owner accepted an unproven RunPod stop; the prepaid credit is the limit\" > '$rdir/logs/cap.accepted'"
+    echo "recorded on the machine: logs/cap.accepted" ;;
   status) remote "bash '$rdir/tools/model/gpu/pod_train.sh' status ${1:-full-gpu}" ;;
   fetch)
     run="${1:-full-gpu}"

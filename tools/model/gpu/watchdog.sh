@@ -12,6 +12,9 @@
 #   vast     vastai stop instance $CONTAINER_ID, with the instance's own CONTAINER_API_KEY (same lookup)
 #   systemd  shutdown -h now, only on a real VM (systemd running, not a container), as root
 # `check` proves runpod / vast with one read-only call (get pod / show instance, whose answer must name this machine).
+# RunPod's pod-scoped key may not read pod details (`get pod`: Unauthorized, seen 2026-12-05). Then the method is
+# "runpod-unproven" only if the owner accepted it on this machine (logs/cap.accepted, written by
+# `pod.sh ... accept-unproven-cap`), with the prepaid credit as the real limit.
 # `arm` records the proven method; at the deadline it runs that stop command directly and retries it every 60 s
 # until the machine is gone, logging only attempt numbers and exit codes. Keys are never printed or logged.
 # UNTESTED ON A REAL PROVIDER until the first machine's `check` passes; the cap does not survive a machine restart
@@ -35,6 +38,9 @@ method() {  # prints the stop method that works here, or "none"
     if [ -n "$id" ] && [ -n "$key" ] && out="$(RUNPOD_API_KEY="$key" runpodctl get pod "$id" 2>/dev/null)"; then
       case "$out" in *"$id"*) echo runpod; return ;; esac
     fi
+    if [ -n "$id" ] && [ -n "$key" ] && [ -f logs/cap.accepted ]; then
+      echo runpod-unproven; return
+    fi
   fi
   if command -v vastai >/dev/null; then
     id="$(envvar CONTAINER_ID)" key="$(envvar CONTAINER_API_KEY)"
@@ -57,7 +63,7 @@ stop_now() {  # stop_now METHOD: the method `arm` proved; tried every 60 s until
   while true; do
     n=$((n + 1))
     case "$m" in
-      runpod) RUNPOD_API_KEY="$(envvar RUNPOD_API_KEY)" runpodctl stop pod "$(envvar RUNPOD_POD_ID)" >/dev/null 2>&1 ;;
+      runpod|runpod-unproven) RUNPOD_API_KEY="$(envvar RUNPOD_API_KEY)" runpodctl stop pod "$(envvar RUNPOD_POD_ID)" >/dev/null 2>&1 ;;
       vast) vastai stop instance "$(envvar CONTAINER_ID)" --api-key "$(envvar CONTAINER_API_KEY)" >/dev/null 2>&1 ;;
       systemd) shutdown -h now >/dev/null 2>&1 ;;
       *) false ;;
@@ -80,7 +86,11 @@ case "${1:-check}" in
       echo "cap check FAILED: no proven way to stop this machine from inside. Do not start a long run here."
       exit 1
     fi
-    echo "cap check ok: this machine can be stopped from inside ($m)"
+    if [ "$m" = runpod-unproven ]; then
+      echo "cap check: RunPod stop NOT proven (the pod key may not read pod details); accepted by the owner: $(cat logs/cap.accepted)"
+    else
+      echo "cap check ok: this machine can be stopped from inside ($m)"
+    fi
     ;;
   arm)
     valid_hours "${2:-}" || { echo "hours must be a number in (0, 72]"; exit 2; }
