@@ -334,7 +334,7 @@ v2 replaces akkhara-mini for users only if it is at least as good on top-1 and t
 | V2-0 | `eval.py --by-note` (categories `names`, `numbers`, `mixed`, `abbrev`, `long`, `glued`, `chat`; output unchanged without the flag); one scoreboard for every model | `bash tools/model/run_scoreboard.sh` -> `docs/eval/SCOREBOARD.md` |
 | V2-1 | licensed data, our romanizer, 438k pairs (since 2026-12-03 without Chhunneng's spellings and chat variants, on hold until V8: they came in or were changed in an undocumented bulk commit), reproducible (byte-identical rebuilds), 0 eval rows inside | `bash tools/model/run_data.sh`, `tools/model/data/`, manifest `tools/model/data/MANIFEST.json`, rows in `docs/ATTRIBUTION.md` |
 | V2-2 (first half) | training script; pilot (1 epoch on 60k pairs, a timing run, not a usable model: about 0%, e.g. 0/3 chat, 4/800 dictionary, 1/300 test split) exported with KV + int8 and on the scoreboard; overfit check (1,000 pairs learned, then exported): the app's engine gives back 74/100 of them, PyTorch 73/100, the same output on 88/100 rows (72 right on both), so trainer and engine agree | `tools/model/train/`, `docs/model-io-v2.md`, `docs/BENCHMARKS.md` |
-| V2-2 (second half) | 3-epoch Mac run done (V7 first step, 2026-12-05): val top-1 0.6% -> 28.6%, CER 88% -> 20% over the run, 12.2k tokens/s, 1 h 29 min; still far below akkhara-mini on the dictionary sample (10% vs 33% top-1). The full 30-epoch run (`tools/model/train/configs/full.json`, ~14.6 h on this Mac) **waits for the owner** | `docs/eval/SCOREBOARD.md`, `docs/BENCHMARKS.md` |
+| V2-2 (second half) | 3-epoch Mac run done (V7 first step, 2026-12-05): val top-1 0.6% -> 28.6%, CER 88% -> 20% over the run, 12.2k tokens/s, 1 h 29 min; still far below akkhara-mini on the dictionary sample (10% vs 33% top-1). **Full 30-epoch run done** (2026-12-05, owner's go; rented RTX 4090, `tools/model/gpu/`): 1.7 h at 105k tokens/s, about $2; val top-1 42% (CER 10%), flat from epoch 20; dictionary sample 13% top-1 / 24% top-5 (akkhara-mini 33% / 50%), our test split 46% / 68% (akkhara-mini 21% / 30%), real_chat 1/3 top-1, 3/3 top-5 (akkhara-mini 3/3). Not as good as akkhara-mini on real rows or the dictionary: the shipped weights stay akkhara-mini | `docs/eval/SCOREBOARD.md`, `docs/BENCHMARKS.md` |
 
 Full-run estimate (decision 7), 30 epochs on all 420,859 train pairs = about 644M real tokens (845M with padding, 9.0 x 10^16 FLOPs):
 
@@ -343,6 +343,7 @@ Full-run estimate (decision 7), 30 epochs on all 420,859 train pairs = about 644
 | This Mac (Apple M4, 16 GB, MPS, fp32), measured | 7.4k tokens/s (pilot, machine shared) to ~13k (idle, fixed-shape probe) | 14-25 h (1-2 nights), GPU and 3-7 GB memory busy | $0 |
 | Rented GPU, estimated from FLOPs (not measured): L4 / A10G class, bf16 | 10-20 TFLOP/s effective (a model this small may use a GPU worse) | 1.3-2.5 h | ~$1-3 |
 | Rented GPU, estimated: A100 class, bf16 | 30-60 TFLOP/s effective | 0.5-1 h (+ setup) | ~$1-3 |
+| **Rented RTX 4090 (RunPod), bf16, measured 2026-12-05** | 105k tokens/s | 1.7 h (+ about 20 min setup and timing) | about $2 at $0.90/h |
 
 A rented GPU needs one more step first: hash-pinned CUDA torch wheels (`requirements-export.txt` pins the CPU wheel on Linux). It would get only the licensed public data above (no user text exists in this pipeline).
 
