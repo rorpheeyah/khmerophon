@@ -1,0 +1,133 @@
+{
+ "what": "every file of the original akkhara-mini repo at one commit (tools/model/mirror.py)",
+ "model": "akkhara-mini",
+ "author": "Ing Muyleang",
+ "licence": "Apache-2.0 (the original's model card)",
+ "source": "https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX/tree/0670120da6f63c4dcf8a3a1b77aa1dde93b980bc",
+ "hf_repo": "muyleanging/Akkhara-Mini-Khmer-ONNX",
+ "hf_sha": "0670120da6f63c4dcf8a3a1b77aa1dde93b980bc",
+ "commit_date": "2026-11-11T03:41:03.000Z",
+ "checked": "size + Hugging Face's own id (LFS SHA-256 or git blob SHA-1) + our pins in scripts/get_model.sh and train/configs/finetune-gpu.json",
+ "files": [
+  {
+   "path": ".gitattributes",
+   "size": 1720,
+   "sha256": "adfaae0c221de4d235980f743f0d6619d59ddd9cdc8e98657a1d227b4b75323a",
+   "hf_id": "git blob 3971c129d502395b10d7d1ef60cc4ef9faeff5de"
+  },
+  {
+   "path": "README.md",
+   "size": 5478,
+   "sha256": "f8c7ec64d8606a945d309311288ee05655ac791ac1a019d3fc8e44be207da26d",
+   "hf_id": "git blob 7b7843500dc4de221f94f2162e1a3d3ad8aef28e"
+  },
+  {
+   "path": "config.json",
+   "size": 771,
+   "sha256": "18e6eef69894466fd005bd441d4df37649d9655d0a8c471377e470126a948758",
+   "hf_id": "git blob 5f29659efcd92add8bed70b7566c5f2886c5976b"
+  },
+  {
+   "path": "generation_config.json",
+   "size": 226,
+   "sha256": "3e86730fbbf95c76021b894c3af32bf3500029fe2379240ca8894b1b834c6280",
+   "hf_id": "git blob 10f8725e28a21b477e0e1371b4d43b47e67e4a67"
+  },
+  {
+   "path": "images/fig0_mini_architecture.png",
+   "size": 652243,
+   "sha256": "4605f3ab2071bed86a73a0076b5f21c1c1631727a7509ed93939c041e155052f",
+   "hf_id": "lfs sha256 4605f3ab2071bed86a73a0076b5f21c1c1631727a7509ed93939c041e155052f"
+  },
+  {
+   "path": "images/fig5_benchmark_latest.png",
+   "size": 108175,
+   "sha256": "f15cb6134efb5340d00f1f769c73f9d5935dab99e74f3eb6069714213d8b0518",
+   "hf_id": "lfs sha256 f15cb6134efb5340d00f1f769c73f9d5935dab99e74f3eb6069714213d8b0518"
+  },
+  {
+   "path": "model.safetensors",
+   "size": 71200832,
+   "sha256": "bceda7d90c61bab80210c84e942540e0b26ea18561f1a14f02cca75e1c3620a2",
+   "hf_id": "lfs sha256 bceda7d90c61bab80210c84e942540e0b26ea18561f1a14f02cca75e1c3620a2"
+  },
+  {
+   "path": "onnx/abbreviations.tsv",
+   "size": 4217,
+   "sha256": "6e00e1f60762cf3c3e2598929453a79fafd23674a94e71aec5eb29d0b792369a",
+   "hf_id": "git blob 0a8affc42c4fe3181cd1991cd269aa095891e987"
+  },
+  {
+   "path": "onnx/config.json",
+   "size": 771,
+   "sha256": "18e6eef69894466fd005bd441d4df37649d9655d0a8c471377e470126a948758",
+   "hf_id": "git blob 5f29659efcd92add8bed70b7566c5f2886c5976b"
+  },
+  {
+   "path": "onnx/decoder.int8.onnx",
+   "size": 7526748,
+   "sha256": "5fcf75c450f5333cd37acf0a23623eee813561a89e89ea3ea3ee631da4edcd36",
+   "hf_id": "lfs sha256 5fcf75c450f5333cd37acf0a23623eee813561a89e89ea3ea3ee631da4edcd36"
+  },
+  {
+   "path": "onnx/decoder.onnx",
+   "size": 29218018,
+   "sha256": "bfd22270c110c72c74546aa2d2729509816bc42d3451bd370b3b259b4c1d183d",
+   "hf_id": "lfs sha256 bfd22270c110c72c74546aa2d2729509816bc42d3451bd370b3b259b4c1d183d"
+  },
+  {
+   "path": "onnx/encoder.int8.onnx",
+   "size": 10965311,
+   "sha256": "085f618b8059c6cb4311bd66becf7febea1ed90fcc2faca4aa64fde7650b44b4",
+   "hf_id": "lfs sha256 085f618b8059c6cb4311bd66becf7febea1ed90fcc2faca4aa64fde7650b44b4"
+  },
+  {
+   "path": "onnx/encoder.onnx",
+   "size": 42989919,
+   "sha256": "85e8f9a5e9f8861d959a601a7186bbb640625bdaae59c698a469a8a7654ada40",
+   "hf_id": "lfs sha256 85e8f9a5e9f8861d959a601a7186bbb640625bdaae59c698a469a8a7654ada40"
+  },
+  {
+   "path": "onnx/generation_config.json",
+   "size": 226,
+   "sha256": "3e86730fbbf95c76021b894c3af32bf3500029fe2379240ca8894b1b834c6280",
+   "hf_id": "git blob 10f8725e28a21b477e0e1371b4d43b47e67e4a67"
+  },
+  {
+   "path": "onnx/metrics.json",
+   "size": 86,
+   "sha256": "acc9cfda6282a449ff9d3da9fbb8e0a16a876f8ef29d5ec6cfafe96bda29398c",
+   "hf_id": "git blob a152c6add89c81500eecf6777587eff4139a5c21"
+  },
+  {
+   "path": "onnx/tokenizer.json",
+   "size": 5866,
+   "sha256": "da53503df6597fca5363f0d6912cd50675d55021669ffaf7ca5378a324d37d71",
+   "hf_id": "git blob b55156cb0c63b441c1fae537e5c8f622cd2bc197"
+  },
+  {
+   "path": "onnx/tokenizer_config.json",
+   "size": 438,
+   "sha256": "5bf1ac9d7f0d89139851d4e0fedc216517bd31a4e9f40b7c84fe829d45268eee",
+   "hf_id": "git blob 0a6302c5ad50baa8682075cc57397e509c8c0abb"
+  },
+  {
+   "path": "tokenizer.json",
+   "size": 5866,
+   "sha256": "da53503df6597fca5363f0d6912cd50675d55021669ffaf7ca5378a324d37d71",
+   "hf_id": "git blob b55156cb0c63b441c1fae537e5c8f622cd2bc197"
+  },
+  {
+   "path": "tokenizer_config.json",
+   "size": 438,
+   "sha256": "5bf1ac9d7f0d89139851d4e0fedc216517bd31a4e9f40b7c84fe829d45268eee",
+   "hf_id": "git blob 0a6302c5ad50baa8682075cc57397e509c8c0abb"
+  },
+  {
+   "path": "validation_metrics.json",
+   "size": 86,
+   "sha256": "acc9cfda6282a449ff9d3da9fbb8e0a16a876f8ef29d5ec6cfafe96bda29398c",
+   "hf_id": "git blob a152c6add89c81500eecf6777587eff4139a5c21"
+  }
+ ]
+}
