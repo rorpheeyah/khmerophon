@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>3 · Neural networks · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03" aria-current="page"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">04</span><span>Transformers <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">05</span><span>Training seq2seq <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">06</span><span>Data and licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">07</span><span>Decoding <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">08</span><span>Fast and small <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">09</span><span>Evaluation <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">10</span><span>Input methods and HCI <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">11</span><span>Ethics, privacy, licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">12</span><span>From project to research <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03" aria-current="page"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">04</span><span>Transformers <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">05</span><span>Training seq2seq <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">06</span><span>Data and licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">07</span><span>Decoding <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">08</span><span>Fast and small <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">09</span><span>Evaluation <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">10</span><span>Input methods and HCI <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">11</span><span>Ethics, privacy, licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">12</span><span>From project to research <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 3</p>
+<h1>Neural networks in one chapter</h1>
+<p class="lead">A neural network is a function with millions of adjustable numbers. Training means: show it examples, measure how wrong it is, nudge every number a little in the direction that makes it less wrong, repeat. This chapter gives you each word in that sentence.</p>
+
+<dl class="terms box">
+<div><dt>Neural network</dt><dd lang="km">បណ្ដាញសរសៃប្រសាទសិប្បនិម្មិត <span class="check">check</span></dd></div>
+<div><dt>Parameter (weight)</dt><dd lang="km">ប៉ារ៉ាម៉ែត្រ (ទម្ងន់)</dd></div>
+<div><dt>Probability</dt><dd lang="km">ប្រូបាប៊ីលីតេ</dd></div>
+<div><dt>Loss function</dt><dd lang="km">អនុគមន៍ខាតបង់ <span class="check">check</span></dd></div>
+<div><dt>Gradient</dt><dd lang="km">ជម្រាល <span class="check">check</span></dd></div>
+<div><dt>Training</dt><dd lang="km">ការបណ្ដុះបណ្ដាល</dd></div>
+<div><dt>Overfitting</dt><dd lang="km">ការរៀនទន្ទេញហួសហេតុ <span class="check">check</span></dd></div>
+<div><dt>Test set</dt><dd lang="km">សំណុំទិន្នន័យសាកល្បង <span class="check">check</span></dd></div>
+</dl>
+
+<h2 id="tensors">1. Tensors: numbers in boxes with a shape</h2>
+<p>Everything inside the model is a <strong>tensor</strong>: a box of numbers with a <strong>shape</strong>. Read shapes as "how many along each axis".</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Shape</th><th>Name</th><th>In akkhara-mini (<code>docs/model-io.md</code>)</th></tr></thead>
+<tbody>
+<tr><td class="mono">[384]</td><td>vector</td><td>one letter's representation (<code>d_model</code> = 384)</td></tr>
+<tr><td class="mono">[243, 384]</td><td>matrix</td><td>the embedding table: one row per vocabulary entry</td></tr>
+<tr><td class="mono">[1, S, 384]</td><td>3-D tensor</td><td>encoder output: batch 1, <code>S</code> positions, 384 numbers each</td></tr>
+<tr><td class="mono">[b, 1, 243]</td><td>3-D tensor</td><td>decoder logits: one score per vocabulary entry, for each of <code>b</code> beams</td></tr>
+</tbody>
+</table></div>
+<p>When code fails with "shape mismatch", draw the shapes on paper. Most bugs in ML code are shape bugs or off-by-one bugs.</p>
+
+<h2 id="layer">2. A layer: multiply, add, bend</h2>
+<p>A <strong>layer</strong> takes a vector <i>x</i>, multiplies it by a matrix <i>W</i>, adds a vector <i>b</i>, and passes each number through a bend (an <strong>activation function</strong> such as ReLU or GELU):</p>
+<p class="mono">y = activation(W·x + b)</p>
+<p>Without the bend, ten layers would collapse into one matrix multiply. With it, stacked layers can draw almost any function. The numbers in <i>W</i> and <i>b</i> are the <strong>parameters</strong>. akkhara-mini has 17.8 million of them (its model card); chapter 4 counts where they sit.</p>
+
+<h2 id="softmax">3. From scores to probabilities: softmax</h2>
+<p>For each next letter the decoder outputs 243 raw scores, <strong>logits</strong>. <strong>Softmax</strong> turns them into probabilities that are positive and sum to 1:</p>
+<p class="mono">p<sub>i</sub> = e<sup>z<sub>i</sub></sup> / Σ<sub>j</sub> e<sup>z<sub>j</sub></sup></p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 236" width="440" role="img" aria-labelledby="f31t">
+<title id="f31t">Toy example: four logits become four probabilities; the correct letter gets 0.681 and the loss is 0.384.</title>
+<text x="8" y="18" class="t-sm">Toy example: only 4 possible next letters (the real model has 243)</text>
+<text x="8" y="44" class="t-sm t-b">letter</text><text x="70" y="44" class="t-sm t-b">logit z</text><text x="150" y="44" class="t-sm t-b">probability p = softmax(z)</text>
+<text x="20" y="76" class="t-km" lang="km">ខ</text><text x="76" y="76" class="t-mono">3.0</text>
+<rect x="150" y="60" width="204" height="22" rx="2" class="b-ok"/><text x="362" y="76" class="t-mono">0.681</text>
+<text x="20" y="110" class="t-km" lang="km">ញ</text><text x="76" y="110" class="t-mono">2.0</text>
+<rect x="150" y="94" width="75" height="22" rx="2" class="b-acc"/><text x="233" y="110" class="t-mono">0.251</text>
+<text x="20" y="144" class="t-km" lang="km">ន</text><text x="76" y="144" class="t-mono">0.5</text>
+<rect x="150" y="128" width="17" height="22" rx="2" class="b-acc"/><text x="175" y="144" class="t-mono">0.056</text>
+<text x="20" y="178" class="t-km" lang="km">ក</text><text x="72" y="178" class="t-mono">−1.0</text>
+<rect x="150" y="162" width="4" height="22" rx="1" class="b-acc"/><text x="162" y="178" class="t-mono">0.012</text>
+<text x="8" y="214" class="t-b">If the right letter is ខ: loss = −ln 0.681 = 0.384</text>
+<text x="8" y="232" class="t-sm">If the right letter were ញ: loss = −ln 0.251 = 1.384</text>
+</svg>
+</div>
+<figcaption>Figure 3.1. Softmax and the loss on a toy example (made-up logits). The model is rewarded for putting high probability on the letter that is actually next.</figcaption>
+</figure>
+
+<h2 id="loss">4. Loss: one number for "how wrong"</h2>
+<p>For a sequence model the usual loss is <strong>cross-entropy</strong>: minus the log of the probability the model gave to the correct next letter, averaged over all letters in the batch. It is 0 when the model is sure and right, and large when it is sure and wrong.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Probability on the right letter</th><th class="num">Loss −ln p</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>0.9</td><td class="num">0.105</td><td>confident and right</td></tr>
+<tr><td>0.5</td><td class="num">0.693</td><td>a coin flip</td></tr>
+<tr><td>0.1</td><td class="num">2.303</td><td>mostly wrong</td></tr>
+<tr><td>1/243</td><td class="num">5.493</td><td>knows nothing: equal bets on all 243 entries</td></tr>
+</tbody>
+</table></div>
+<p>The last row is a useful check: a freshly started model with a 243-entry vocabulary should log a loss in that area. A first loss far below it means the model may be seeing the answers (a data bug).</p>
+
+<h2 id="gradient">5. Gradients: which way is downhill</h2>
+<p>The loss depends on every parameter. The <strong>gradient</strong> is the list of slopes: for each parameter, how much the loss would change if that parameter grew a tiny bit. <strong>Gradient descent</strong> moves each parameter a small step against its slope:</p>
+<p class="mono">w ← w − lr × ∂loss/∂w</p>
+<p><i>lr</i> is the <strong>learning rate</strong>, the step size. <strong>Backpropagation</strong> computes all the slopes at once by applying the chain rule from the loss back through every layer; PyTorch does it when you call <code>loss.backward()</code>.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 214" width="440" role="img" aria-labelledby="f32t">
+<title id="f32t">A loss curve over one parameter, with gradient descent steps getting smaller as the slope flattens near the minimum.</title>
+<defs><marker id="ar3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow-acc"/></marker></defs>
+<line x1="30" y1="192" x2="430" y2="192" class="ln-soft"/>
+<line x1="30" y1="192" x2="30" y2="14" class="ln-soft"/>
+<text x="232" y="210" class="t-sm" text-anchor="middle">value of one parameter w</text>
+<text x="20" y="104" class="t-sm" text-anchor="middle" transform="rotate(-90 20 104)">loss</text>
+<polyline points="40,25.1 50,38.9 60,52.0 70,64.5 80,76.3 90,87.5 100,98.1 110,108.0 120,117.3 130,125.9 140,133.9 150,141.3 160,148.0 170,154.1 180,159.5 190,164.3 200,168.5 210,172.0 220,174.9 230,177.1 240,178.7 250,179.7 260,180.0 270,179.7 280,178.7 290,177.1 300,174.9 310,172.0 320,168.5 330,164.3 340,159.5 350,154.1 360,148.0 370,141.3 380,133.9 390,125.9 400,117.3 410,108.0 420,98.1 430,87.5" class="ln"/>
+<circle cx="40" cy="25.1" r="5" class="fill-acc"/>
+<circle cx="139" cy="133.1" r="5" class="fill-acc"/>
+<circle cx="193.4" cy="165.8" r="5" class="fill-acc"/>
+<circle cx="223.4" cy="175.7" r="4.5" class="fill-acc"/>
+<circle cx="239.9" cy="178.7" r="4" class="fill-acc"/>
+<path d="M46,32 L132,126" class="ln-acc" marker-end="url(#ar3)"/>
+<path d="M145,138 L187,161" class="ln-acc" marker-end="url(#ar3)"/>
+<path d="M199,168 L217,173" class="ln-acc" marker-end="url(#ar3)"/>
+<text x="56" y="20" class="t-sm">start: steep slope, big step</text>
+<text x="292" y="32" class="t-sm">near the bottom the slope</text><text x="292" y="48" class="t-sm">is flat: steps get small</text><line x1="300" y1="56" x2="246" y2="170" class="ln-soft dash"/>
+<text x="150" y="70" class="t-sm">step = −lr × slope</text>
+</svg>
+</div>
+<figcaption>Figure 3.2. Gradient descent on one parameter (a sketch). The real model does this for 17.8 million parameters at once, in a landscape with many valleys.</figcaption>
+</figure>
+<p>Plain gradient descent is rarely used as is. <strong>Adam</strong> (Kingma and Ba, 2015) keeps a running average of past gradients (momentum) and scales each parameter's step by how noisy its gradient is. <strong>AdamW</strong> adds weight decay, a gentle pull of every weight towards zero.</p>
+
+<h2 id="loop">6. The training loop</h2>
+<p>One pass over a batch is a <strong>step</strong>; one pass over the whole training set is an <strong>epoch</strong>. The loop is the same in every project:</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 214" width="440" role="img" aria-labelledby="f33t">
+<title id="f33t">The training loop: take a batch, forward pass, loss, backward pass, clip and step, zero the gradients, repeat.</title>
+<defs><marker id="ar4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<rect x="8" y="14" width="128" height="66" rx="2" class="b"/>
+<text x="20" y="36" class="t-b">1. Batch</text><text x="20" y="56" class="t-sm">padded ids,</text><text x="20" y="71" class="t-sm">mask, labels</text>
+<rect x="156" y="14" width="128" height="66" rx="2" class="b"/>
+<text x="168" y="36" class="t-b">2. Forward</text><text x="168" y="56" class="t-mono-sm">model(**b)</text><text x="168" y="71" class="t-sm">makes logits</text>
+<rect x="304" y="14" width="128" height="66" rx="2" class="b-warn"/>
+<text x="316" y="36" class="t-b">3. Loss</text><text x="316" y="56" class="t-mono-sm">.loss</text><text x="316" y="71" class="t-sm">cross-entropy</text>
+<rect x="304" y="132" width="128" height="66" rx="2" class="b"/>
+<text x="316" y="154" class="t-b">4. Backward</text><text x="316" y="174" class="t-mono-sm">loss.backward()</text><text x="316" y="189" class="t-sm">all the slopes</text>
+<rect x="156" y="132" width="128" height="66" rx="2" class="b-acc"/>
+<text x="168" y="154" class="t-b">5. Update</text><text x="168" y="174" class="t-mono-sm">clip, opt.step()</text><text x="168" y="189" class="t-sm">move parameters</text>
+<rect x="8" y="132" width="128" height="66" rx="2" class="b"/>
+<text x="20" y="154" class="t-b">6. Reset</text><text x="20" y="174" class="t-mono-sm">opt.zero_grad()</text><text x="20" y="189" class="t-sm">next batch</text>
+<line x1="136" y1="47" x2="153" y2="47" class="ln" marker-end="url(#ar4)"/>
+<line x1="284" y1="47" x2="301" y2="47" class="ln" marker-end="url(#ar4)"/>
+<line x1="368" y1="80" x2="368" y2="129" class="ln" marker-end="url(#ar4)"/>
+<line x1="304" y1="165" x2="287" y2="165" class="ln" marker-end="url(#ar4)"/>
+<line x1="156" y1="165" x2="139" y2="165" class="ln" marker-end="url(#ar4)"/>
+<line x1="72" y1="132" x2="72" y2="83" class="ln" marker-end="url(#ar4)"/>
+</svg>
+</div>
+<figcaption>Figure 3.3. The loop. Our training script does exactly these six things per step.</figcaption>
+</figure>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<pre><code>loss = model(**b).loss
+loss.backward()
+torch.nn.utils.clip_grad_norm_(model.parameters(), o.get("clip", 1.0))
+opt.step()
+opt.zero_grad(set_to_none=True)</code></pre>
+<span class="src">tools/model/train/train.py (the step inside main())</span>
+<p>The optimizer is AdamW (<code>torch.optim.AdamW</code>), set in the run's config file, for example <code>tools/model/train/configs/full.json</code>: <code>"lr": 0.001</code>, <code>"betas": [0.9, 0.98]</code>, <code>"weight_decay": 0.01</code>, <code>"clip": 1.0</code>. Gradient clipping caps the size of one step so a single bad batch cannot throw the parameters far away.</p>
+</div>
+
+<h2 id="generalise">7. Learning vs memorising</h2>
+<p>The goal is not a low loss on the training examples; it is good output on sentences the model has never seen. A model that memorises its training set but fails on new text is <strong>overfitting</strong>. So data is split in three, and each part has one job:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Split</th><th>Used for</th><th>Rule</th></tr></thead>
+<tbody>
+<tr><td><strong>Train</strong></td><td>computing gradients</td><td>the only data the model learns from</td></tr>
+<tr><td><strong>Validation</strong> (dev)</td><td>watching progress, choosing settings and the checkpoint</td><td>never trained on</td></tr>
+<tr><td><strong>Test</strong></td><td>the final, honest number</td><td>looked at once, at the end; never used to choose anything</td></tr>
+</tbody>
+</table></div>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 226" width="440" role="img" aria-labelledby="f34t">
+<title id="f34t">Sketch of learning curves: training loss keeps falling, validation loss falls and then rises; the best checkpoint is at the validation minimum.</title>
+<line x1="40" y1="190" x2="430" y2="190" class="ln-soft"/>
+<line x1="40" y1="190" x2="40" y2="14" class="ln-soft"/>
+<text x="236" y="212" class="t-sm" text-anchor="middle">training steps</text>
+<text x="26" y="102" class="t-sm" text-anchor="middle" transform="rotate(-90 26 102)">loss</text>
+<path d="M44,24 C90,110 140,150 220,165 C300,176 360,180 428,182" class="ln-acc"/>
+<path d="M44,30 C90,112 140,140 200,146 C250,150 300,140 428,104" class="ln-danger dash"/>
+<line x1="222" y1="40" x2="222" y2="190" class="ln-soft dash"/>
+<circle cx="222" cy="147" r="5" class="fill-c3"/>
+<text x="230" y="52" class="t-sm">best validation loss:</text>
+<text x="230" y="68" class="t-sm">keep this checkpoint</text>
+<text x="330" y="100" class="t-sm t-danger">validation</text>
+<text x="330" y="176" class="t-sm t-acc">train</text>
+<text x="336" y="152" class="t-sm">gap: overfitting</text>
+</svg>
+</div>
+<figcaption>Figure 3.4. A sketch, not real data. When validation stops improving while training still does, the model has started to memorise. Common cures: more data, dropout, weight decay, stopping early.</figcaption>
+</figure>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<ul>
+<li><strong>Splits by document</strong>, not by row: <code>split_of()</code> in <code>tools/model/data/build.py</code> hashes the source document id (<code>sha256("split:" + doc)</code>) into train 96%, val 2%, test 2%, "so one sentence, word or name never lands in two splits".</li>
+<li><strong>Eval files kept out:</strong> the same script drops any training pair that equals, contains or shares 20 letters in a row with a row of <code>docs/eval/</code> (class <code>LeakCheck</code>). Chapter 6 explains why.</li>
+<li><strong>Best checkpoint, not last:</strong> <code>train.py</code> evaluates on the validation split every few thousand steps and copies "the checkpoint with the best val CER" to <code>final/</code>.</li>
+<li><strong>Regularisation:</strong> <code>"dropout": 0.1</code> and <code>"weight_decay": 0.01</code> in <code>configs/full.json</code>.</li>
+<li><strong>The overfit check</strong> turns overfitting into a test: <code>configs/overfit.json</code> trains on 1,000 pairs with no dropout to "learn 1,000 pairs by heart", then checks the app's engine gives them back. If a model cannot even memorise 1,000 pairs, the pipeline is broken (tokenizer, start token, export), and a long run would be wasted.</li>
+</ul>
+</div>
+
+<div class="box">
+<p class="box-title">Run it</p>
+<p>Notebook 02, sections 1 to 3: the softmax and loss of Figure 3.1, and the descent of Figure 3.2, once with a good step size and once with one that is too big. Notebook 03 runs the whole loop of Figure 3.3 on a 0.8-million-parameter T5 for four minutes and scores it on words it never saw (its numbers describe that toy only). Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/02_attention_numpy.py
+tools/model/.venv-export/bin/python docs/book/learn/notebooks/03_tiny_transliterator.py</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>Compute softmax([2, 1, 0]) by hand (e ≈ 2.718).</p>
+<details class="ans"><summary>Answer</summary><p>e<sup>2</sup> = 7.389, e<sup>1</sup> = 2.718, e<sup>0</sup> = 1; sum 11.107. Probabilities 0.665, 0.245, 0.090.</p></details></li>
+<li><p>What shape is the encoder output for <code>nh tv psar</code>? How many floating-point numbers is that?</p>
+<details class="ans"><summary>Answer</summary><p>[1, 11, 384] (10 characters + <code>&lt;/s&gt;</code>), so 4,224 numbers, about 17 KB in float32.</p></details></li>
+<li><p>A run logs a first loss of 0.3 with a 243-entry vocabulary. Is that good news?</p>
+<details class="ans"><summary>Answer</summary><p>No: suspicious. An untrained model should be near ln 243 ≈ 5.5. A tiny first loss suggests the answer leaks into the input (for example labels fed as inputs, or the decoder seeing future letters). Check the data and masks before celebrating.</p></details></li>
+<li><p>Why does <code>build.py</code> split by document and not by row?</p>
+<details class="ans"><summary>Answer</summary><p>One document yields many rows: the same sentence spelled 2–4 ways, overlapping pieces of it, the same word in several sentences. Splitting by row would put near-copies in train and test, so the test score would measure memory, not skill. Hashing the document id keeps each document's rows together.</p></details></li>
+<li><p>The overfit check passes. Does that mean the model will be good? What does it tell you?</p>
+<details class="ans"><summary>Answer</summary><p>No. It only shows the pipeline is wired correctly: the trainer, the export and the app's engine agree on tokens, start token and end token, and the model can learn. Whether it generalises is a question for the validation and test sets and the real eval files (chapter 9).</p></details></li>
+<li><p>Run notebook 03 twice: with the default <code>--lr 1e-3</code> and with <code>--lr 3e-3</code>. Compare the loss lines and the held-out scores. What happened, and which figure in this chapter explains it?</p>
+<details class="ans"><summary>Answer</summary><p>With 3e-3 the loss falls more slowly and stalls higher, and far fewer held-out words come out right. The steps are too big for this model: like the "too big a step" case of notebook 02 and Figure 3.2, it overshoots instead of settling. The real configs use a peak of 0.001 with warmup (chapter 5). Your exact numbers will differ from run to run and machine to machine; the pattern is the lesson.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Goodfellow, I., Bengio, Y. and Courville, A. <em>Deep Learning</em>. MIT Press, 2016. Chapters 6 (feedforward networks) and 8 (optimisation). <span class="why">The reference textbook.</span></li>
+<li>Nielsen, M. <em>Neural Networks and Deep Learning</em> (free online book, 2015). <span class="why">The gentlest explanation of backpropagation.</span></li>
+<li>Rumelhart, D. E., Hinton, G. E. and Williams, R. J. "Learning representations by back-propagating errors". <em>Nature</em> 323, 1986. <span class="why">The backpropagation paper.</span></li>
+<li>Kingma, D. P. and Ba, J. "Adam: A Method for Stochastic Optimization". ICLR 2015. <span class="why">The optimizer.</span> Loshchilov, I. and Hutter, F. "Decoupled Weight Decay Regularization". ICLR 2019. <span class="why">AdamW.</span></li>
+<li>Srivastava, N. et al. "Dropout: A Simple Way to Prevent Neural Networks from Overfitting". <em>JMLR</em> 15, 2014.</li>
+<li>Karpathy, A. "A Recipe for Training Neural Networks" (blog post, 2019). <span class="why">Practical habits, including "overfit a single batch" first.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="03"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="02-text-as-numbers.html"><span>Previous</span>Text as numbers</a>
+<a class="next" href="glossary.html"><span>Next</span>Glossary</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>

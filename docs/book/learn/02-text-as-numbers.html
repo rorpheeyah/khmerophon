@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>2 · Text as numbers · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02" aria-current="page"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">04</span><span>Transformers <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">05</span><span>Training seq2seq <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">06</span><span>Data and licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">07</span><span>Decoding <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">08</span><span>Fast and small <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">09</span><span>Evaluation <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">10</span><span>Input methods and HCI <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">11</span><span>Ethics, privacy, licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">12</span><span>From project to research <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02" aria-current="page"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">04</span><span>Transformers <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">05</span><span>Training seq2seq <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">06</span><span>Data and licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">07</span><span>Decoding <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">08</span><span>Fast and small <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">09</span><span>Evaluation <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">10</span><span>Input methods and HCI <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">11</span><span>Ethics, privacy, licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">12</span><span>From project to research <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 2</p>
+<h1>Text as numbers</h1>
+<p class="lead">A neural network only does arithmetic. Before it can read <code>nh tv psar</code>, every letter must become a number, and the numbers must line up in rectangles. This chapter is about that step: Unicode, tokens, vocabularies and padding.</p>
+
+<dl class="terms box">
+<div><dt>Character</dt><dd lang="km">តួអក្សរ</dd></div>
+<div><dt>Code point</dt><dd lang="km">ចំណុចកូដ <span class="check">check</span></dd></div>
+<div><dt>Token</dt><dd lang="km">ថូខឹន (ឯកតាអត្ថបទ) <span class="check">check</span></dd></div>
+<div><dt>Vocabulary</dt><dd lang="km">វាក្យសព្ទ</dd></div>
+<div><dt>Word segmentation</dt><dd lang="km">ការកាត់ពាក្យ <span class="check">check</span></dd></div>
+<div><dt>Padding</dt><dd lang="km">ការបំពេញ <span class="check">check</span></dd></div>
+</dl>
+
+<h2 id="unicode">1. Unicode: one number per character</h2>
+<p>Unicode gives every character a number, its <strong>code point</strong>, written U+ and four or more hex digits. <span lang="km">ខ</span> is U+1781. A file stores code points as bytes; the usual encoding, <strong>UTF-8</strong>, uses 1 byte for ASCII and 3 bytes for every Khmer code point.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Text</th><th class="num">Code points</th><th class="num">UTF-8 bytes</th></tr></thead>
+<tbody>
+<tr><td><code>nh tv psar</code></td><td class="num">10</td><td class="num">10</td></tr>
+<tr><td lang="km">ខ្ញុំ</td><td class="num">5</td><td class="num">15</td></tr>
+<tr><td lang="km">ខ្ញុំទៅផ្សារ</td><td class="num">12</td><td class="num">36</td></tr>
+</tbody>
+</table></div>
+<p>One more trap: the same visible text can have two code point sequences. <code>é</code> can be one code point (U+00E9) or two (<code>e</code> + U+0301). <strong>Normalisation</strong> (NFC, NFD) picks one form. Our data build normalises to NFC (<code>nfc()</code> in <code>tools/model/data/khmer.py</code>); the engine does not normalise what you type (rule T-1 in <code>docs/ENGINE.md</code>), so the two can differ. Keep this in mind when a result looks impossible. For Khmer letters NFC changes nothing: no character of the Khmer block has a canonical decomposition (notebook 01 checks this). The Khmer trap is a different one: the same signs typed in two orders that look alike on screen (Chapter 1, stored order), which NFC does not fix.</p>
+
+<h2 id="tokens">2. Tokens: how big is one piece?</h2>
+<p>A <strong>tokenizer</strong> cuts text into pieces (tokens) and gives each an id from a fixed list, the <strong>vocabulary</strong>. The size of a piece is a design choice with real costs:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Piece</th><th class="num">Tokens in / out for <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span></th><th>Vocabulary</th><th>Unknown text</th><th>Used by</th></tr></thead>
+<tbody>
+<tr><td>Words</td><td class="num">3 / 3</td><td>tens of thousands of entries</td><td>any new word → unknown</td><td>older systems; needs Khmer word segmentation first</td></tr>
+<tr><td>Subwords (BPE, SentencePiece)</td><td class="num">depends on training</td><td>8k–250k entries</td><td>rare</td><td>most large models (T5, mT5, GPT)</td></tr>
+<tr><td><strong>Characters</strong></td><td class="num">10 / 12, plus <code>&lt;/s&gt;</code></td><td><strong>243</strong> entries</td><td>a character not in the list → <code>&lt;unk&gt;</code></td><td><strong>akkhara-mini</strong></td></tr>
+<tr><td>Bytes</td><td class="num">10 / 36, plus <code>&lt;/s&gt;</code></td><td>256 bytes + 3 special (+125 unused extra ids)</td><td>never</td><td>ByT5 (Xue et al., 2022)</td></tr>
+</tbody>
+</table></div>
+<p>Characters suit transliteration: Sing Khmer letters map to Khmer letters, the vocabulary is tiny, and the output never needs word segmentation. The price is length: 12 decoder steps for one short sentence. Bytes make it three times longer again for Khmer.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 492 300" width="492" role="img" aria-labelledby="f21t">
+<title id="f21t">The word khnhom as 5 character ids plus end token in akkhara-mini, and as 15 UTF-8 bytes, ids byte plus 3, in ByT5.</title>
+<text x="8" y="18" class="t-b">Characters (akkhara-mini): 5 + 1 ids</text>
+<rect x="8" y="28" width="70" height="62" rx="2" class="b-acc"/>
+<text x="43.0" y="52" class="t-km" text-anchor="middle" lang="km">ខ</text>
+<text x="43.0" y="78" class="t-mono t-b" text-anchor="middle">123</text>
+<rect x="86" y="28" width="70" height="62" rx="2" class="b-acc"/>
+<text x="121.0" y="50" class="t-sm" text-anchor="middle">coeng</text>
+<text x="121.0" y="78" class="t-mono t-b" text-anchor="middle">199</text>
+<rect x="164" y="28" width="70" height="62" rx="2" class="b-acc"/>
+<text x="199.0" y="52" class="t-km" text-anchor="middle" lang="km">ញ</text>
+<text x="199.0" y="78" class="t-mono t-b" text-anchor="middle">131</text>
+<rect x="242" y="28" width="70" height="62" rx="2" class="b-acc"/>
+<text x="277.0" y="50" class="t-sm" text-anchor="middle">u</text>
+<text x="277.0" y="78" class="t-mono t-b" text-anchor="middle">176</text>
+<rect x="320" y="28" width="70" height="62" rx="2" class="b-acc"/>
+<text x="355.0" y="50" class="t-sm" text-anchor="middle">nikahit</text>
+<text x="355.0" y="78" class="t-mono t-b" text-anchor="middle">187</text>
+<rect x="398" y="28" width="70" height="62" rx="2" class="b"/>
+<text x="433.0" y="50" class="t-sm" text-anchor="middle">&lt;/s&gt;</text>
+<text x="433.0" y="78" class="t-mono t-b" text-anchor="middle">1</text>
+<text x="8" y="122" class="t-b">UTF-8 bytes: 3 per Khmer code point</text>
+<rect x="8" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="21.5" y="151" class="t-mono-sm" text-anchor="middle">e1</text>
+<rect x="36" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="49.5" y="151" class="t-mono-sm" text-anchor="middle">9e</text>
+<rect x="64" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="77.5" y="151" class="t-mono-sm" text-anchor="middle">81</text>
+<rect x="98" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="111.5" y="151" class="t-mono-sm" text-anchor="middle">e1</text>
+<rect x="126" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="139.5" y="151" class="t-mono-sm" text-anchor="middle">9f</text>
+<rect x="154" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="167.5" y="151" class="t-mono-sm" text-anchor="middle">92</text>
+<rect x="188" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="201.5" y="151" class="t-mono-sm" text-anchor="middle">e1</text>
+<rect x="216" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="229.5" y="151" class="t-mono-sm" text-anchor="middle">9e</text>
+<rect x="244" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="257.5" y="151" class="t-mono-sm" text-anchor="middle">89</text>
+<rect x="278" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="291.5" y="151" class="t-mono-sm" text-anchor="middle">e1</text>
+<rect x="306" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="319.5" y="151" class="t-mono-sm" text-anchor="middle">9e</text>
+<rect x="334" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="347.5" y="151" class="t-mono-sm" text-anchor="middle">bb</text>
+<rect x="368" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="381.5" y="151" class="t-mono-sm" text-anchor="middle">e1</text>
+<rect x="396" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="409.5" y="151" class="t-mono-sm" text-anchor="middle">9f</text>
+<rect x="424" y="132" width="27" height="30" rx="2" class="b-soft"/>
+<text x="437.5" y="151" class="t-mono-sm" text-anchor="middle">86</text>
+<text x="8" y="196" class="t-b">Bytes (ByT5): id = byte + 3, 15 + 1 ids</text>
+<rect x="8" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="21.5" y="225" class="t-mono-sm" text-anchor="middle">228</text>
+<rect x="36" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="49.5" y="225" class="t-mono-sm" text-anchor="middle">161</text>
+<rect x="64" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="77.5" y="225" class="t-mono-sm" text-anchor="middle">132</text>
+<rect x="98" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="111.5" y="225" class="t-mono-sm" text-anchor="middle">228</text>
+<rect x="126" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="139.5" y="225" class="t-mono-sm" text-anchor="middle">162</text>
+<rect x="154" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="167.5" y="225" class="t-mono-sm" text-anchor="middle">149</text>
+<rect x="188" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="201.5" y="225" class="t-mono-sm" text-anchor="middle">228</text>
+<rect x="216" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="229.5" y="225" class="t-mono-sm" text-anchor="middle">161</text>
+<rect x="244" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="257.5" y="225" class="t-mono-sm" text-anchor="middle">140</text>
+<rect x="278" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="291.5" y="225" class="t-mono-sm" text-anchor="middle">228</text>
+<rect x="306" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="319.5" y="225" class="t-mono-sm" text-anchor="middle">161</text>
+<rect x="334" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="347.5" y="225" class="t-mono-sm" text-anchor="middle">190</text>
+<rect x="368" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="381.5" y="225" class="t-mono-sm" text-anchor="middle">228</text>
+<rect x="396" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="409.5" y="225" class="t-mono-sm" text-anchor="middle">162</text>
+<rect x="424" y="206" width="27" height="30" rx="2" class="b-warn"/>
+<text x="437.5" y="225" class="t-mono-sm" text-anchor="middle">137</text>
+<rect x="458" y="206" width="27" height="30" rx="2" class="b"/>
+<text x="471.5" y="225" class="t-mono-sm" text-anchor="middle">1</text>
+<text x="49.5" y="262" class="t-km" text-anchor="middle" lang="km">ខ</text>
+<text x="139.5" y="258" class="t-sm" text-anchor="middle">coeng</text>
+<text x="229.5" y="262" class="t-km" text-anchor="middle" lang="km">ញ</text>
+<text x="319.5" y="258" class="t-sm" text-anchor="middle">u</text>
+<text x="409.5" y="258" class="t-sm" text-anchor="middle">nikahit</text>
+<text x="8" y="290" class="t-sm">To write this word: 6 decoder steps as characters, 16 as bytes.</text>
+</svg>
+</div>
+<figcaption>Figure 2.1. The same word as character ids (akkhara-mini) and as byte ids (ByT5). The numbers are real: from akkhara-mini's <code>tokenizer.json</code>, and ByT5's rule id = byte + 3 (<code>docs/model-io-byt5.md</code>). Five tokens against fifteen.</figcaption>
+</figure>
+
+<div class="box">
+<p class="box-title">A real comparison from this repo (v1, eval only)</p>
+<p><code>docs/eval/BYT5.md</code> measured Ing Muyleang's ByT5-Small Khmer model next to akkhara-mini on the desktop: bytes need <strong>3 decoder steps per Khmer letter</strong>, the model is 16x bigger (301.1 MB vs 18.5 MB int8), and one key costs 45.6 ms vs 2.9 ms for the #1 (p50, 1 thread). The accuracy gain on dictionary words was small (+2.6 points top-1). The token choice is a speed and size choice as much as an accuracy one.</p>
+</div>
+
+<h2 id="vocab">3. akkhara-mini's vocabulary</h2>
+<div class="table-wrap"><table>
+<thead><tr><th class="num">Id</th><th>Token</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td class="num">0</td><td><code>&lt;pad&gt;</code></td><td>padding; also the decoder's start token (a T5 habit)</td></tr>
+<tr><td class="num">1</td><td><code>&lt;/s&gt;</code></td><td>end of sequence (EOS)</td></tr>
+<tr><td class="num">2</td><td><code>&lt;unk&gt;</code></td><td>any character not in the list</td></tr>
+<tr><td class="num">3</td><td>space</td><td>the only whitespace in the vocabulary</td></tr>
+<tr><td class="num">4–242</td><td>239 single characters</td><td>Latin letters and digits, most ASCII punctuation, 94 Khmer letters, signs and digits, some accented letters and symbols</td></tr>
+</tbody>
+</table></div>
+<p>The rules, as our engine implements them (<code>docs/ENGINE.md</code> §2.3, T-1 to T-6): one id per code point, exact lookup, case-sensitive, no normalisation; unknown → 2; at most 159 ids, then <code>&lt;/s&gt;</code>; when decoding, ids 0, 1 and 2 vanish.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Input</th><th>Ids</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>nh tv psar</code></td><td class="mono">78 72 3 84 86 3 80 83 65 82 1</td><td>10 characters, then EOS</td></tr>
+<tr><td><code>a😀b</code></td><td class="mono">65 2 66 1</td><td>the emoji is not in the list → <code>&lt;unk&gt;</code></td></tr>
+<tr><td>🇰🇭 (a flag)</td><td class="mono">2 2 1</td><td>a flag is two code points, both unknown</td></tr>
+<tr><td><code>nh tv ✓</code></td><td>output <span lang="km">ខ្ញុំទៅ</span></td><td>the unknown sign reaches the model as id 2 and vanishes (fixture <code>i-unknown-symbol</code>)</td></tr>
+</tbody>
+</table></div>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<p>The web engine's tokenizer is a dozen lines. <code>for (const ch of text)</code> walks code points (not UTF-16 halves), which is exactly rule T-1:</p>
+<pre><code>encode(text: string): number[] {
+  const out: number[] = [];
+  for (const ch of text) {
+    if (out.length === MAX_IN - 1) break;
+    out.push(this.ids.get(ch) ?? UNK);
+  }
+  out.push(EOS);
+  return out;
+}</code></pre>
+<span class="src">web/src/engine2/vocab.ts</span>
+<p>The Python twin used by the eval tools is <code>Tokenizer.encode</code> in <code>tools/model/mini_model.py</code>. For v2, <code>tools/model/data/build.py</code> step 7 builds a new character vocabulary from the training split (characters seen at least twice, plus ASCII letters, digits and space), with the same three special ids so the same engine can run it.</p>
+</div>
+
+<h2 id="padding">4. Padding: making rectangles</h2>
+<p>Training runs many sentences at once (a <strong>batch</strong>) because hardware is fast on big rectangles of numbers. Sentences have different lengths, so short ones are filled with <code>&lt;pad&gt;</code> (id 0), and an <strong>attention mask</strong> (1 = real, 0 = padding) tells the model to ignore the filler. On the output side, padded positions get the label <code>-100</code>, which PyTorch's loss skips.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 232" width="440" role="img" aria-labelledby="f22t">
+<title id="f22t">Three inputs of 3, 8 and 13 ids padded with zeros to length 16, with their attention masks.</title>
+<text x="8" y="20" class="t-sm">nh: 3 real ids, 13 padding</text>
+<rect x="8.0" y="28" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="19.8" y="47" class="t-mono" text-anchor="middle">n</text>
+<rect x="33.5" y="28" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="45.2" y="47" class="t-mono" text-anchor="middle">h</text>
+<rect x="59.0" y="28" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="70.8" y="47" class="t-mono t-sm" text-anchor="middle">/s</text>
+<rect x="84.5" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="96.2" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="110.0" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="121.8" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="135.5" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="147.2" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="161.0" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="172.8" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="186.5" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="198.2" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="212.0" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="223.8" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="237.5" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="249.2" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="263.0" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="274.8" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="288.5" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="300.2" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="314.0" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="325.8" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="339.5" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="351.2" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="365.0" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="376.8" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="390.5" y="28" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="402.2" y="47" class="t-mono t-muted" text-anchor="middle">0</text>
+<text x="8" y="84" class="t-sm">tv psar: 8 real ids, 8 padding</text>
+<rect x="8.0" y="92" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="19.8" y="111" class="t-mono" text-anchor="middle">t</text>
+<rect x="33.5" y="92" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="45.2" y="111" class="t-mono" text-anchor="middle">v</text>
+<rect x="59.0" y="92" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="70.8" y="111" class="t-mono" text-anchor="middle">␣</text>
+<rect x="84.5" y="92" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="96.2" y="111" class="t-mono" text-anchor="middle">p</text>
+<rect x="110.0" y="92" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="121.8" y="111" class="t-mono" text-anchor="middle">s</text>
+<rect x="135.5" y="92" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="147.2" y="111" class="t-mono" text-anchor="middle">a</text>
+<rect x="161.0" y="92" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="172.8" y="111" class="t-mono" text-anchor="middle">r</text>
+<rect x="186.5" y="92" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="198.2" y="111" class="t-mono t-sm" text-anchor="middle">/s</text>
+<rect x="212.0" y="92" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="223.8" y="111" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="237.5" y="92" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="249.2" y="111" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="263.0" y="92" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="274.8" y="111" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="288.5" y="92" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="300.2" y="111" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="314.0" y="92" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="325.8" y="111" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="339.5" y="92" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="351.2" y="111" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="365.0" y="92" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="376.8" y="111" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="390.5" y="92" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="402.2" y="111" class="t-mono t-muted" text-anchor="middle">0</text>
+<text x="8" y="148" class="t-sm">sok sabay te: 13 real ids, 3 padding</text>
+<rect x="8.0" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="19.8" y="175" class="t-mono" text-anchor="middle">s</text>
+<rect x="33.5" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="45.2" y="175" class="t-mono" text-anchor="middle">o</text>
+<rect x="59.0" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="70.8" y="175" class="t-mono" text-anchor="middle">k</text>
+<rect x="84.5" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="96.2" y="175" class="t-mono" text-anchor="middle">␣</text>
+<rect x="110.0" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="121.8" y="175" class="t-mono" text-anchor="middle">s</text>
+<rect x="135.5" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="147.2" y="175" class="t-mono" text-anchor="middle">a</text>
+<rect x="161.0" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="172.8" y="175" class="t-mono" text-anchor="middle">b</text>
+<rect x="186.5" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="198.2" y="175" class="t-mono" text-anchor="middle">a</text>
+<rect x="212.0" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="223.8" y="175" class="t-mono" text-anchor="middle">y</text>
+<rect x="237.5" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="249.2" y="175" class="t-mono" text-anchor="middle">␣</text>
+<rect x="263.0" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="274.8" y="175" class="t-mono" text-anchor="middle">t</text>
+<rect x="288.5" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="300.2" y="175" class="t-mono" text-anchor="middle">e</text>
+<rect x="314.0" y="156" width="23.5" height="28" rx="2" class="b-acc"/>
+<text x="325.8" y="175" class="t-mono t-sm" text-anchor="middle">/s</text>
+<rect x="339.5" y="156" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="351.2" y="175" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="365.0" y="156" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="376.8" y="175" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="390.5" y="156" width="23.5" height="28" rx="2" class="b-soft"/>
+<text x="402.2" y="175" class="t-mono t-muted" text-anchor="middle">0</text>
+<rect x="8" y="206" width="16" height="14" rx="2" class="b-acc"/><text x="30" y="218" class="t-sm">real id, attention_mask = 1</text>
+<rect x="230" y="206" width="16" height="14" rx="2" class="b-soft"/><text x="252" y="218" class="t-sm">&lt;pad&gt; = 0, mask = 0</text>
+</svg>
+</div>
+<figcaption>Figure 2.2. A batch of three inputs padded to the length class 16. Blue cells are real ids (mask 1), grey cells are padding (mask 0). Here 24 of 48 cells are filler: wasted work. Grouping sentences of similar length reduces it.</figcaption>
+</figure>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<pre><code>LENGTHS = (16, 32, 48, 64, 96, 128, 160)  <span class="c"># every batch is padded to one of these lengths (in and out)</span>
+...
+x = torch.full((len(ids), li), PAD, dtype=torch.long)
+y = torch.full((len(ids), lo), -100, dtype=torch.long)
+...
+return {"input_ids": x.to(device), "attention_mask": (x != PAD).long().to(device), "labels": y.to(device)}</code></pre>
+<span class="src">tools/model/train/train.py (LENGTHS, collate)</span>
+<p>Why fixed length classes? The docstring of <code>batches()</code> says it: on Apple's MPS backend "a new shape per step made MPS 5-30x slower", so every batch is padded to one of 7 lengths and each shape is compiled once. Sentences are grouped by length class, so padding stays small. Chapter 5 shows a real bug that came from the filler rows.</p>
+</div>
+
+<h2 id="embed">5. From id to vector</h2>
+<p>An id is just a name. The model's first layer, the <strong>embedding</strong>, is a table with one row of numbers per id. akkhara-mini's rows have 384 numbers (<code>d_model</code>), so its table is 243 × 384. Training moves these numbers until letters that behave alike get similar rows. Chapter 3 explains how training moves numbers; chapter 4 what happens to the rows next.</p>
+
+<div class="box">
+<p class="box-title">Run it</p>
+<p>Notebook 01, sections 2 to 6: the UTF-8 bytes and ByT5 ids, the check that NFC leaves Khmer alone, the 243-entry vocabulary read from the real <code>tokenizer.json</code>, the ids of <code>nh tv psar</code>, and the padding of Figure 2.2. Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<pre><code>python3 docs/book/learn/notebooks/01_tokenize_khmer.py</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>How many input ids does akkhara-mini get for <code>sok sabay te</code>? How many decoder steps does it need to write <span lang="km">សុខសប្បាយទេ</span>?</p>
+<details class="ans"><summary>Answer</summary><p>12 characters + <code>&lt;/s&gt;</code> = 13 input ids. The output has 11 code points (<span lang="km">ស ុ ខ ស ប ្ ប ា យ ទ េ</span>), so 11 steps plus one step that outputs <code>&lt;/s&gt;</code> = 12.</p></details></li>
+<li><p>For <span lang="km">ខ្ញុំទៅផ្សារ</span>, how many decoder steps would a byte model need? If one step costs the same, how much slower is it?</p>
+<details class="ans"><summary>Answer</summary><p>36 bytes + <code>&lt;/s&gt;</code> = 37 steps against 13: about 2.8x more steps. In reality a ByT5 step is also more expensive (a bigger model), which is why <code>docs/eval/BYT5.md</code> measured 16x on the #1.</p></details></li>
+<li><p>Look at Figure 2.2. Which length class would a batch get if its longest input had 17 ids? How much padding would the "nh" row get then?</p>
+<details class="ans"><summary>Answer</summary><p>32 (the next value in <code>LENGTHS</code> that is ≥ 17). "nh" has 3 real ids, so 29 pads. That is why <code>batches()</code> groups rows by length class before it makes batches.</p></details></li>
+<li><p>The engine does not normalise input, but the training data is NFC. Name one way this could hurt, and one way to check whether it does.</p>
+<details class="ans"><summary>Answer</summary><p>If a phone keyboard produced a decomposed form the training data never had, some ids would be <code>&lt;unk&gt;</code> or rare, and the output could be wrong. Check: type the same text in both forms (for Latin, <code>é</code> as one or two code points; the fixture <code>t-combining</code> does this) and compare the ids and results. Any change would need an eval and a benchmark row (hard rule 5).</p></details></li>
+<li><p>How many numbers are in akkhara-mini's embedding table? Run <code>notebooks/01_tokenize_khmer.py</code> and check the vocabulary size it prints.</p>
+<details class="ans"><summary>Answer</summary><p>243 × 384 = 93,312 numbers. The script reads the real <code>tokenizer.json</code> and prints 243 entries.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Sennrich, R., Haddow, B. and Birch, A. "Neural Machine Translation of Rare Words with Subword Units". ACL 2016. <span class="why">Byte-pair encoding (BPE), the start of subword tokens.</span></li>
+<li>Kudo, T. and Richardson, J. "SentencePiece: A simple and language independent subword tokenizer and detokenizer for Neural Text Processing". EMNLP 2018 (system demonstrations). <span class="why">Subwords without needing spaces first: useful for Khmer.</span></li>
+<li>Xue, L. et al. "ByT5: Towards a Token-Free Future with Pre-trained Byte-to-Byte Models". <em>TACL</em> 10, 2022. <span class="why">The byte model in Figure 2.1, and its costs.</span></li>
+<li>Clark, J. H., Garrette, D., Turc, I. and Wieting, J. "CANINE: Pre-training an Efficient Tokenization-Free Encoder for Language Representation". <em>TACL</em> 10, 2022. <span class="why">Character input without a vocabulary.</span></li>
+<li>Unicode Standard Annex #15, "Unicode Normalization Forms". <span class="why">NFC and NFD, exactly.</span></li>
+<li>Jurafsky and Martin, <em>Speech and Language Processing</em>, 3rd ed. draft: the chapter on words, tokens and edit distance. <span class="why">Tokenization in the standard textbook.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="02"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="01-task.html"><span>Previous</span>The task</a>
+<a class="next" href="03-neural-networks.html"><span>Next</span>Neural networks</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>1 · The task · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01" aria-current="page"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">04</span><span>Transformers <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">05</span><span>Training seq2seq <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">06</span><span>Data and licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">07</span><span>Decoding <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">08</span><span>Fast and small <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">09</span><span>Evaluation <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">10</span><span>Input methods and HCI <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">11</span><span>Ethics, privacy, licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">12</span><span>From project to research <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01" aria-current="page"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">04</span><span>Transformers <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">05</span><span>Training seq2seq <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">06</span><span>Data and licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">07</span><span>Decoding <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">08</span><span>Fast and small <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">09</span><span>Evaluation <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">10</span><span>Input methods and HCI <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">11</span><span>Ethics, privacy, licences <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a aria-disabled="true" class="soon"><span class="n">12</span><span>From project to research <small class="muted">(soon)</small></span><span></span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 1</p>
+<h1>The task: Sing Khmer to Khmer script</h1>
+<p class="lead">Before any model: what exactly is the problem, how Khmer script is built, and why turning <code>nh tv psar</code> into <span lang="km">ខ្ញុំទៅផ្សារ</span> is harder than a lookup table.</p>
+
+<dl class="terms box">
+<div><dt>Translation</dt><dd lang="km">ការបកប្រែ</dd></div>
+<div><dt>Transliteration</dt><dd lang="km">ការចម្លងអក្សរ <span class="check">check</span></dd></div>
+<div><dt>Romanization</dt><dd lang="km">ការសរសេរជាអក្សរឡាតាំង <span class="check">check</span></dd></div>
+<div><dt>Consonant</dt><dd lang="km">ព្យញ្ជនៈ</dd></div>
+<div><dt>Vowel (dependent / independent)</dt><dd lang="km">ស្រៈនិស្ស័យ / ស្រៈពេញតួ</dd></div>
+<div><dt>Subscript consonant</dt><dd lang="km">ជើងអក្សរ</dd></div>
+<div><dt>Diacritic</dt><dd lang="km">វណ្ណយុត្តិ</dd></div>
+<div><dt>Ambiguity</dt><dd lang="km">ភាពមិនច្បាស់លាស់ <span class="check">check</span></dd></div>
+<div><dt>Context</dt><dd lang="km">បរិបទ</dd></div>
+</dl>
+
+<h2 id="idea">1. Translation or transliteration?</h2>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>Translation</th><th>Transliteration</th></tr></thead>
+<tbody>
+<tr><td>What changes</td><td>the language</td><td>only the letters (the script)</td></tr>
+<tr><td>Example</td><td><code>I go to the market</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span></td><td><code>knhom tov psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span></td></tr>
+<tr><td>What the model must know</td><td>two vocabularies, two grammars, meaning</td><td>how sounds are spelled in both scripts, and enough context to pick a word</td></tr>
+<tr><td>Typical model size</td><td>hundreds of millions of parameters and up</td><td>can be small: akkhara-mini has 17.8M</td></tr>
+</tbody>
+</table></div>
+<p><strong>Sing Khmer</strong> is the informal way people write Khmer with Latin letters in chats. It is not a standard. Official romanizations exist (for example the UN's UNGEGN system for place names, or ALA-LC for libraries), but nobody chats in them. So the task is <strong>back-transliteration from an informal, noisy romanization</strong>: you have to guess which Khmer the writer meant.</p>
+
+<h2 id="script">2. Khmer script in one page</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Khmer</th><th>Examples</th><th>Unicode</th></tr></thead>
+<tbody>
+<tr><td>Consonants: 33 in use, in two series (first series, second series). The series decides how a vowel sign is pronounced.</td><td lang="km">ព្យញ្ជនៈ</td><td><span lang="km">ក ខ ច</span> (1st), <span lang="km">គ ឃ ជ</span> (2nd)</td><td>U+1780–U+17A2 (35 code points; 2 are rare letters for Sanskrit loans)</td></tr>
+<tr><td>Subscript consonants: a second consonant written under the first</td><td lang="km">ជើងអក្សរ</td><td><span lang="km">ខ្ញ ផ្ស ប្ប</span></td><td>COENG U+17D2 + the consonant</td></tr>
+<tr><td>Dependent vowels: drawn before, above, below, after or around the consonant</td><td lang="km">ស្រៈនិស្ស័យ</td><td><span lang="km">កា កិ កុ កេ កោ</span></td><td>U+17B6–U+17C5</td></tr>
+<tr><td>Independent vowels: full letters of their own</td><td lang="km">ស្រៈពេញតួ</td><td><span lang="km">ឥ ឧ ឪ ឯ</span></td><td>U+17A3–U+17B3</td></tr>
+<tr><td>Signs: nikahit, reahmuk, bantoc, series shifters and others</td><td lang="km">វណ្ណយុត្តិ</td><td><span lang="km">ំ ះ ់ ៉ ៊ ៍</span></td><td>U+17C6–U+17D1, U+17D3, U+17DD</td></tr>
+<tr><td>Digits and punctuation</td><td lang="km">លេខ និងវិរាមសញ្ញា</td><td><span lang="km">០ ១ ២ ។ ៕ ៗ</span></td><td>U+17E0–U+17E9, U+17D4–U+17DA</td></tr>
+</tbody>
+</table></div>
+<p>Khmer is written <strong>without spaces between words</strong>; a space marks a pause, like a comma. That is why the engine glues Khmer pieces together and only puts a space next to a Latin word (<code>join</code> in <code>tools/model/live_engine.py</code>, rule J-1 in <code>docs/ENGINE.md</code>).</p>
+
+<h3>Stored order is not drawn order</h3>
+<p>Unicode stores Khmer in <strong>logical order</strong>: the base consonant first, then subscripts, then the vowel sign, then other signs. The font decides where each mark is drawn. The vowel <span lang="km">េ</span> in <span lang="km">ទេ</span> is drawn on the left but stored after <span lang="km">ទ</span>.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 268" width="440" role="img" aria-labelledby="f11t">
+<title id="f11t">The word khnhom is five code points in Unicode order; the font draws them as one stacked cluster.</title>
+<defs><marker id="ar1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<text x="8" y="18" class="t-sm">Stored: 5 code points, in this order</text>
+<rect x="8" y="28" width="78" height="86" rx="2" class="b-acc"/>
+<text x="47" y="62" class="t-km" text-anchor="middle" lang="km">ខ</text>
+<text x="47" y="86" class="t-mono t-muted" text-anchor="middle">U+1781</text>
+<text x="47" y="104" class="t-sm" text-anchor="middle">consonant</text>
+<rect x="94" y="28" width="78" height="86" rx="2" class="b"/>
+<text x="133" y="60" text-anchor="middle" class="t-b">coeng</text>
+<text x="133" y="86" class="t-mono t-muted" text-anchor="middle">U+17D2</text>
+<text x="133" y="104" class="t-sm" text-anchor="middle">stacks next</text>
+<rect x="180" y="28" width="78" height="86" rx="2" class="b-acc"/>
+<text x="219" y="62" class="t-km" text-anchor="middle" lang="km">ញ</text>
+<text x="219" y="86" class="t-mono t-muted" text-anchor="middle">U+1789</text>
+<text x="219" y="104" class="t-sm" text-anchor="middle">consonant</text>
+<rect x="266" y="28" width="78" height="86" rx="2" class="b"/>
+<text x="305" y="60" text-anchor="middle" class="t-b">vowel u</text>
+<text x="305" y="86" class="t-mono t-muted" text-anchor="middle">U+17BB</text>
+<text x="305" y="104" class="t-sm" text-anchor="middle">drawn below</text>
+<rect x="352" y="28" width="78" height="86" rx="2" class="b"/>
+<text x="391" y="60" text-anchor="middle" class="t-b">nikahit</text>
+<text x="391" y="86" class="t-mono t-muted" text-anchor="middle">U+17C6</text>
+<text x="391" y="104" class="t-sm" text-anchor="middle">drawn above</text>
+<line x1="220" y1="122" x2="220" y2="146" class="ln" marker-end="url(#ar1)"/>
+<text x="232" y="140" class="t-sm">the font shapes them</text>
+<rect x="120" y="152" width="200" height="100" rx="2" class="b-ok"/>
+<text x="220" y="222" text-anchor="middle" class="t-km-xl" lang="km">ខ្ញុំ</text>
+</svg>
+</div>
+<figcaption>Figure 1.1. <span lang="km">ខ្ញុំ</span> ("I") is one visual cluster but five code points. The model reads and writes code points, one at a time, in the stored order (chapter 2).</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Word</th><th>Stored order (code points)</th><th class="num">Count</th></tr></thead>
+<tbody>
+<tr><td lang="km">ទៅ</td><td><span lang="km">ទ</span> U+1791, vowel AU U+17C5</td><td class="num">2</td></tr>
+<tr><td lang="km">ទេ</td><td><span lang="km">ទ</span> U+1791, vowel E U+17C1 (drawn on the left)</td><td class="num">2</td></tr>
+<tr><td lang="km">ផ្សារ</td><td><span lang="km">ផ</span> U+1795, coeng U+17D2, <span lang="km">ស</span> U+179F, vowel AA U+17B6, <span lang="km">រ</span> U+179A</td><td class="num">5</td></tr>
+<tr><td lang="km">ញ៉ាំ</td><td><span lang="km">ញ</span> U+1789, muusikatoan U+17C9 (series shifter), vowel AA U+17B6, nikahit U+17C6</td><td class="num">4</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="hard">3. Why it is hard</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Problem</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td><strong>Many spellings for one word.</strong> No standard; people drop vowels and shorten.</td><td><span lang="km">ខ្ញុំ</span>: <code>knhom</code>, <code>knh</code>, <code>nh</code>. <span lang="km">ទៅ</span>: <code>tov</code>, <code>tow</code>, <code>tou</code>, <code>tv</code></td></tr>
+<tr><td><strong>Many words for one spelling.</strong> Short forms collide.</td><td><code>nh</code> = <span lang="km">ខ្ញុំ</span> ("I") or <span lang="km">ញ៉ាំ</span> ("eat"); <code>tv</code> = <span lang="km">ទៅ</span> ("go") or <span lang="km">ធ្វើ</span> ("do")</td></tr>
+<tr><td><strong>Context decides.</strong> The right word depends on its neighbours.</td><td><code>mae ng ov</code> → <span lang="km">ម៉ែនិងឪ</span>: <code>ng</code> means "and" here (<code>docs/eval/context.tsv</code>)</td></tr>
+<tr><td><strong>Spelling follows letters and sounds at once.</strong> Consonants are spelled from the letter, vowels from the sound, and the sound depends on the consonant series.</td><td><span lang="km">កា</span> and <span lang="km">គា</span> have the same vowel sign but different vowel sounds</td></tr>
+<tr><td><strong>Silent and borrowed spellings.</strong> Pali and Sanskrit loans keep letters nobody pronounces.</td><td>the sign <span lang="km">៍</span> marks a silent letter</td></tr>
+<tr><td><strong>Mixed text.</strong> English words, names, numbers in the same message.</td><td><code>nh chhob work</code> → <span lang="km">ខ្ញុំឈប់</span> work (a real model output, <code>docs/ENGINE.md</code> P-1)</td></tr>
+<tr><td><strong>No word boundaries in the output.</strong> The model must also learn where Khmer words join.</td><td>3 typed words, 0 spaces out: <span lang="km">ខ្ញុំទៅផ្សារ</span></td></tr>
+</tbody>
+</table></div>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 262" width="440" role="img" aria-labelledby="f12t">
+<title id="f12t">Many spellings map to one word, and one short spelling maps to several words.</title>
+<text x="8" y="18" class="t-sm">Sing Khmer</text>
+<text x="432" y="18" class="t-sm" text-anchor="end">Khmer</text>
+<!-- group 1 -->
+<g>
+<text x="16" y="48" class="t-mono">knhom</text>
+<text x="16" y="76" class="t-mono">knh</text>
+<text x="16" y="104" class="t-mono t-acc t-b">nh</text>
+<text x="16" y="132" class="t-mono">nham</text>
+<line x1="72" y1="44" x2="330" y2="62" class="ln-soft"/>
+<line x1="72" y1="72" x2="330" y2="66" class="ln-soft"/>
+<line x1="72" y1="100" x2="330" y2="70" class="ln-acc"/>
+<line x1="72" y1="100" x2="330" y2="114" class="ln-acc"/>
+<line x1="72" y1="128" x2="330" y2="118" class="ln-soft"/>
+<rect x="336" y="46" width="96" height="36" rx="2" class="b"/>
+<text x="384" y="71" class="t-km" text-anchor="middle" lang="km">ខ្ញុំ</text>
+<rect x="336" y="98" width="96" height="36" rx="2" class="b"/>
+<text x="384" y="123" class="t-km" text-anchor="middle" lang="km">ញ៉ាំ</text>
+</g>
+<!-- group 2 -->
+<g>
+<text x="16" y="182" class="t-mono">tov</text>
+<text x="16" y="210" class="t-mono t-acc t-b">tv</text>
+<text x="16" y="238" class="t-mono">tveu</text>
+<line x1="72" y1="178" x2="330" y2="186" class="ln-soft"/>
+<line x1="72" y1="206" x2="330" y2="190" class="ln-acc"/>
+<line x1="72" y1="206" x2="330" y2="232" class="ln-acc"/>
+<line x1="72" y1="234" x2="330" y2="236" class="ln-soft"/>
+<rect x="336" y="170" width="96" height="36" rx="2" class="b"/>
+<text x="384" y="195" class="t-km" text-anchor="middle" lang="km">ទៅ</text>
+<rect x="336" y="216" width="96" height="36" rx="2" class="b"/>
+<text x="384" y="241" class="t-km" text-anchor="middle" lang="km">ធ្វើ</text>
+</g>
+</svg>
+</div>
+<figcaption>Figure 1.2. Many-to-many. Blue lines: a short form with two meanings. akkhara-mini's own top-5 for <code>nh tv aba</code> shows both: <span lang="km">ខ្ញុំធ្វើ</span> aba and <span lang="km">ញ៉ាំទៅ</span> aba are in it (<code>web/test/engine-golden.json</code>). The spellings come from our romanizer's rules (<code>tools/model/data/romanize.py</code>), not from a survey.</figcaption>
+</figure>
+
+<h2 id="here">4. Where it lives in Khmerophon</h2>
+<div class="box here">
+<p class="box-title">Khmer script as code</p>
+<p><code>tools/model/data/khmer.py</code> names the script's parts and cuts words into clusters, so a word is never split inside a cluster:</p>
+<pre><code>COENG = "្"           <span class="c"># subscript marker</span>
+...
+def clusters(word: str) -&gt; list[str]:
+    <span class="c">"""Orthographic clusters: a base letter with its subscripts (coeng + consonant), vowel signs and marks.
+    A word is only ever split between clusters."""</span></code></pre>
+<span class="src">tools/model/data/khmer.py</span>
+<p>Our romanizer spells a consonant from its <em>letter</em> and a vowel from its <em>sound</em>, with weights for how often people choose each spelling. Each table row is: series, phoneme classes, start-of-syllable spellings, end-of-syllable spellings.</p>
+<pre><code>"ផ": (1, {"ph", "p"}, [("ph", 5), ("p", 5)], [("p", 9)]),
+"ទ": (2, {"t", "ɗ"}, [("t", 9)], [("t", 9)]),</code></pre>
+<span class="src">tools/model/data/romanize.py (letter table L)</span>
+<p>Its docstring gives the rule in words: "a consonant is spelled from its LETTER the way people do (ផ -&gt; ph / p, ថ -&gt; th, final ស -&gt; s), and the vowels from the phonemes (the sound, which depends on the consonant series)". Chapter 6 shows how it makes training pairs.</p>
+</div>
+<p>The test sets show the hard cases on purpose: <code>docs/eval/context.tsv</code> has a column <code>ambiguous</code> naming the word that needs context, and <code>docs/eval/README.md</code> asks for rows tagged <code>abbrev</code>, <code>mixed</code>, <code>names</code>, <code>numbers</code>, <code>glued</code>, <code>long</code>.</p>
+
+<div class="box">
+<p class="box-title">Run it</p>
+<p>Notebook 01, sections 1 and 3, prints the five code points of <span lang="km">ខ្ញុំ</span> and cuts five words into clusters with our <code>clusters()</code>. Setup and commands: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<pre><code>python3 docs/book/learn/notebooks/01_tokenize_khmer.py</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>Write the code points of <span lang="km">ទៅ</span> and <span lang="km">ខ្ញុំ</span> in stored order. How many letters will the model have to write for <span lang="km">ខ្ញុំទៅផ្សារ</span>?</p>
+<details class="ans"><summary>Answer</summary><p><span lang="km">ទៅ</span>: U+1791, U+17C5. <span lang="km">ខ្ញុំ</span>: U+1781, U+17D2, U+1789, U+17BB, U+17C6. The sentence is 5 + 2 + 5 = 12 code points, so 12 decoder steps, plus one more for the end token <code>&lt;/s&gt;</code>.</p></details></li>
+<li><p>Translation or transliteration? (a) <code>hello</code> → <span lang="km">សួស្តី</span>; (b) <code>Phnom Penh</code> → <span lang="km">ភ្នំពេញ</span>; (c) <code>sok sabay te</code> → <span lang="km">សុខសប្បាយទេ</span>; (d) <span lang="km">ខ្ញុំ</span> → <code>knhom</code>.</p>
+<details class="ans"><summary>Answer</summary><p>(a) translation (English to Khmer). (b) back-transliteration (a romanized Khmer name back to Khmer script). (c) back-transliteration. (d) romanization, which is transliteration in the other direction: what our romanizer does to build training data.</p></details></li>
+<li><p><code>nh tv psar</code> has at least four readings from Figure 1.2. List them. Why does akkhara-mini still rank <span lang="km">ខ្ញុំទៅផ្សារ</span> first?</p>
+<details class="ans"><summary>Answer</summary><p><span lang="km">ខ្ញុំទៅផ្សារ</span>, <span lang="km">ខ្ញុំធ្វើផ្សារ</span>, <span lang="km">ញ៉ាំទៅផ្សារ</span>, <span lang="km">ញ៉ាំធ្វើផ្សារ</span>. The model learned from many sentences that "I go to the market" is far more common: <span lang="km">ផ្សារ</span> after the verb makes <span lang="km">ទៅ</span> likely, and a sentence usually starts with its subject. The golden fixture has <span lang="km">ញ៉ាំទៅផ្សារ</span> as a lower candidate. That is context at work, which a lookup table cannot do.</p></details></li>
+<li><p>Find in <code>tools/model/data/romanize.py</code> the series of <span lang="km">ក</span> and <span lang="km">គ</span>. Why does the romanizer need the series at all?</p>
+<details class="ans"><summary>Answer</summary><p><span lang="km">ក</span> is series 1, <span lang="km">គ</span> series 2 (the first number of each row in table <code>L</code>). The same vowel sign is pronounced differently after a first- or second-series consonant (<span lang="km">កា</span> vs <span lang="km">គា</span>), and people spell what they hear, so the romanizer must know the series to choose the vowel's Latin spelling.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Huffman, F. E. <em>Cambodian System of Writing and Beginning Reader</em>. Yale University Press, 1970. <span class="why">The classic English description of Khmer script and its two series.</span></li>
+<li>The Unicode Consortium. <em>The Unicode Standard</em>, chapter "South and Southeast Asia", section on Khmer. <span class="why">Why the stored order is what it is; coeng; how fonts shape clusters.</span></li>
+<li>Knight, K. and Graehl, J. "Machine Transliteration". <em>Computational Linguistics</em> 24(4), 1998. <span class="why">The classic paper on back-transliteration (Japanese katakana back to English).</span></li>
+<li>Karimi, S., Scholer, F. and Turpin, A. "Machine Transliteration Survey". <em>ACM Computing Surveys</em> 43(3), 2011. <span class="why">An overview of methods before neural networks.</span></li>
+<li>Roark, B. et al. "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset". LREC 2020. <span class="why">The closest research cousin of Sing Khmer: romanized Hindi, Tamil and others, with a public dataset and baselines.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="01"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="00-start.html"><span>Previous</span>Start here: the map</a>
+<a class="next" href="02-text-as-numbers.html"><span>Next</span>Text as numbers</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>
