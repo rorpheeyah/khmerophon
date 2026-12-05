@@ -223,7 +223,7 @@ shifted_input_ids[..., 0] = decoder_start_token_id</code></pre>
 <rect x="195.4" y="82" width="74.2" height="26" rx="2" class="b"/>
 <text x="153" y="100" class="t-mono-sm" text-anchor="middle">8</text>
 <text x="232.5" y="100" class="t-mono-sm" text-anchor="middle">7</text>
-<text x="100" y="124" class="t-sm">same range, ~3 digits</text>
+<text x="100" y="124" class="t-sm">same range, ~2-3 digits</text>
 <text x="8" y="153" class="t-mono t-b">float16</text>
 <rect x="100" y="134" width="10.6" height="26" rx="2" class="b-danger"/>
 <rect x="110.6" y="134" width="53" height="26" rx="2" class="b-acc"/>
@@ -428,7 +428,7 @@ for fix in (False, True):
 <li><p>How many rows does a batch of length class (48, 64) get with <code>max_tokens</code> 12000 and <code>max_batch</code> 256?</p>
 <details class="ans"><summary>Answer</summary><p>12000 // (48 + 64) = 12000 // 112 = 107; min(256, 107) = 107; rounded down to a multiple of 8: 104 rows.</p></details></li>
 <li><p>Why does bf16 training not need the "loss scaling" that float16 training usually needs? What does bf16 give up instead?</p>
-<details class="ans"><summary>Answer</summary><p>Loss scaling multiplies the loss so small gradients do not underflow to 0 in float16's narrow range (largest value 65,504, small values vanish early). bf16 has float32's 8 exponent bits and the same range, so small gradients survive. It gives up precision: 7 fraction bits, about 3 decimal digits, which is why the weights and the optimizer stay in float32.</p></details></li>
+<details class="ans"><summary>Answer</summary><p>Loss scaling multiplies the loss so small gradients do not underflow to 0 in float16's narrow range (largest value 65,504, small values vanish early). bf16 has float32's 8 exponent bits and the same range, so small gradients survive. It gives up precision: 7 fraction bits, about 2 to 3 significant decimal digits, which is why the weights and the optimizer stay in float32.</p></details></li>
 <li><p>Run notebook 03 with <code>--minutes 1</code> and with <code>--minutes 4</code>. Look at the schedule line it prints and at the last loss and the held-out score. What changed, and why does the schedule change too?</p>
 <details class="ans"><summary>Answer</summary><p>The notebook measures its speed for 50 steps and stretches the cosine decay over the time you gave it, so the 4-minute run decays over about four times as many steps. More steps usually means a lower loss and more held-out words right. <code>train.py</code> does the same thing from the other side: it knows its data, so it computes the total steps (steps per epoch × epochs) before it starts. Your exact numbers depend on your machine.</p></details></li>
 </ol>

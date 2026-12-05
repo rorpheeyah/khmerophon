@@ -278,7 +278,7 @@
 </div>
 
 <h2 id="t5">6. What makes it a T5</h2>
-<p>T5 (Raffel et al., 2020) is a Transformer with a few specific choices. akkhara-mini keeps all of them (its <code>config.json</code>: <code>"feed_forward_proj": "gated-gelu"</code>, <code>"relative_attention_num_buckets": 32</code>, <code>"relative_attention_max_distance": 128</code>, <code>"tie_word_embeddings": true</code>).</p>
+<p>T5 (Raffel et al., 2020, and its v1.1 update, which brought the gated-GELU feed-forward; the original used ReLU) is a Transformer with a few specific choices. akkhara-mini keeps all of them (its <code>config.json</code>: <code>"feed_forward_proj": "gated-gelu"</code>, <code>"relative_attention_num_buckets": 32</code>, <code>"relative_attention_max_distance": 128</code>, <code>"tie_word_embeddings": true</code>).</p>
 <h3>Relative positions, in buckets</h3>
 <p>Attention by itself ignores order: shuffle the input and each position gets the same mix. The original Transformer added a position signal to each input vector. T5 instead adds a learned number to each attention <em>score</em>, chosen by the <strong>distance</strong> between the query and the key. Distances are grouped into 32 buckets: small distances exactly, larger ones in wider and wider groups, and everything 128 or more apart in one. The table is 32 buckets × 6 heads = 192 numbers, stored in the first block of each stack and reused by all its blocks; the transformers source says "We share the position biases between the layers - the first layer store them". Cross-attention gets no position bias.</p>
 <figure>
@@ -346,7 +346,7 @@
 <h3>Gated-GELU feed-forward</h3>
 <p>The feed-forward part widens each 384-vector to 1024 and back. "Gated" means two parallel projections, one passed through GELU (a smooth bend) and one not, multiplied element by element: FFN(x) = W<sub>o</sub> (GELU(W<sub>0</sub>x) ⊙ W<sub>1</sub>x). Three matrices instead of two, no biases (Shazeer, 2020). akkhara-mini's config names the GELU variant <code>"dense_act_fn": "gelu_new"</code>, the tanh approximation.</p>
 <h3>RMS norm, no biases</h3>
-<p>Before each part, T5 rescales the vector to a standard size: divide by the root mean square of its numbers, then multiply by a learned weight per position in the vector. The transformers docstring: "No bias and no subtraction of mean." None of the linear layers has a bias either (<code>bias=False</code>), so every parameter is a matrix entry or a norm weight.</p>
+<p>Before each part, T5 rescales the vector to a standard size: divide by the root mean square of its numbers, then multiply by a learned weight per dimension (one per number of the vector). The transformers docstring: "No bias and no subtraction of mean." None of the linear layers has a bias either (<code>bias=False</code>), so every parameter is a matrix entry or a norm weight.</p>
 <h3>One table, used three times</h3>
 <p>With <strong>tied embeddings</strong> the same 243 × 384 table turns input ids into vectors (encoder and decoder) and turns the decoder's last vector into 243 scores. In the pinned transformers code, when weights are tied, the decoder output is first multiplied by 1/√384 ("Rescale output before projecting on vocab"). That costs no parameters.</p>
 

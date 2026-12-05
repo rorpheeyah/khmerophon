@@ -218,7 +218,7 @@
 <div class="table-wrap"><table>
 <thead><tr><th>Score</th><th class="num">Shown</th><th class="num">95% Wilson interval</th><th>What you may say</th></tr></thead>
 <tbody>
-<tr><td>3 of 3</td><td class="num">100%</td><td class="num">43.9% – 100%</td><td>"it did not fail on these three"; nothing about chat in general</td></tr>
+<tr><td>3 of 3</td><td class="num">100%</td><td class="num">43.8% – 100%</td><td>"it did not fail on these three"; nothing about chat in general</td></tr>
 <tr><td>2 of 3</td><td class="num">66.7%</td><td class="num">20.8% – 93.9%</td><td>indistinguishable from 3 of 3</td></tr>
 <tr><td>40 of 44</td><td class="num">90.9%</td><td class="num">78.8% – 96.4%</td><td>"probably right most of the time"</td></tr>
 <tr><td>700 of 800</td><td class="num">87.5%</td><td class="num">85.0% – 89.6%</td><td>a number you can compare, within about ±2.5 points</td></tr>
@@ -250,7 +250,7 @@
 <p>If a test row, or something very close to it, appears in the training data, the model can answer from memory. The score then measures recall, not skill. This is <strong>data leakage</strong>, and it is easy to cause by accident when data is built from many sources.</p>
 <div class="box here">
 <p class="box-title">Where it lives in Khmerophon</p>
-<p><code>tools/model/data/build.py</code>, class <code>LeakCheck</code>, reads every <code>docs/eval/*.tsv</code> before building training pairs and drops a pair for one of four reasons (its <code>why()</code> returns them): <code>"equal"</code> (same Khmer, spaces ignored), <code>"contains"</code> (the pair contains an expected text of at least <code>LEAK_CONTAINS_MIN = 6</code> letters), <code>"ngram20"</code> (they share <code>LEAK_NGRAM = 20</code> letters in a row), <code>"sing_equal"</code> (same Sing Khmer, case and spaces ignored). The hashes of the eval files go into the data manifest, so you can tell later which eval files a training set was checked against.</p>
+<p><code>tools/model/data/build.py</code>, class <code>LeakCheck</code>, reads every <code>docs/eval/*.tsv</code> before building training pairs and drops a pair for one of four reasons (its <code>why()</code> returns them): <code>"equal"</code> (same Khmer, spaces ignored), <code>"contains"</code> (the pair contains an expected text of at least <code>LEAK_CONTAINS_MIN = 6</code> letters), <code>"ngram20"</code> (they share <code>LEAK_NGRAM = 20</code> letters in a row), <code>"sing_equal"</code> (same Sing Khmer after <code>norm_sing()</code>: lower case, runs of spaces collapsed to one). The hashes of the eval files go into the data manifest, so you can tell later which eval files a training set was checked against.</p>
 <p>The held-out splits are made by document, not by row (<code>split_of()</code>, Chapter 3), and the eval README states the rule for people: "Eval rows never go into training: a model tested on rows it was trained on looks better than it is."</p>
 </div>
 <p>Leakage has quieter forms too. If you look at test results, change the model, and look again many times, the test set slowly becomes part of your design: you have tuned to it. That is why the validation split exists (Chapter 3) and why a test set should be looked at rarely.</p>

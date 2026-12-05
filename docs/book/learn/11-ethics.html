@@ -168,7 +168,7 @@
 <div class="box here">
 <p class="box-title">Where it lives in Khmerophon</p>
 <p><code>docs/ATTRIBUTION.md</code> is the ledger: one row per part, with source, licence and "what we must do". The dictionary row: "Wiktionary | CC BY-SA 4.0 | Keep its NOTICE; changes to these files stay CC BY-SA". Training data that is never committed still gets its row, with a version pin and SHA-256 (hard rule 6), in the "v2 training data" table.</p>
-<p>The dictionary is a good case study. It is used only as an evaluation set, read at run time and never copied into a new file (<code>tools/model/scoreboard.py</code>: "as an eval set only"). Two reasons, both recorded:</p>
+<p>The dictionary is a good case study. It is used only as an evaluation set, read at run time and never copied into a new file (its row for the scoreboard in <code>docs/ATTRIBUTION.md</code>: "as an eval set only"). Two reasons, both recorded:</p>
 <ul>
 <li><strong>ShareAlike.</strong> Does CC BY-SA reach a model trained on the text? Open question L2 in <code>docs/OWN_MODEL.md</code>: "Creative Commons' own conservative reading: share the model under the same licence". Training on it could pull the model's licence to CC BY-SA.</li>
 <li><strong>Origin unclear.</strong> <code>docs/ATTRIBUTION.md</code> records the source as Wiktionary, while <code>docs/OWN_MODEL.md</code> says the "origin of the spellings not stated" and keeps it "never training data until L7 is answered".</li>

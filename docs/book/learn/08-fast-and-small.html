@@ -266,7 +266,7 @@ feeds[n] = arr if identity else arr[parents]          # gather: [b, h, t, d]</co
 <figcaption>Figure 8.2. Top: the whole range of one tensor, floats above, int8 codes below. Bottom: zoomed in around 0.40, where every code is 0.01 apart. A made-up tensor; the real scales are read from the model's graph.</figcaption>
 </figure>
 
-<p>akkhara-mini's files use <strong>dynamic</strong> quantisation: weights are stored in int8, and the activations (the numbers flowing between layers) are quantised on the fly, with a scale computed from each call's own values. No calibration data is needed. The price: the rounding of a call depends on what else is in it. That is why 1, 3 or 5 rows in a batch give slightly different scores (rule N-5 in chapter 7), and why the KV re-export, which feeds the decoder one letter at a time, is not bit-identical to the original files:</p>
+<p>akkhara-mini's files use <strong>dynamic</strong> quantisation: weights are stored in int8, and the activations (the numbers flowing between layers) are quantised on the fly, with a scale computed from each call's own values. No calibration data is needed. The price: the rounding of a call depends on what else is in it. That is a likely reason why 1, 3 or 5 rows in a batch give slightly different scores (rule N-5 in chapter 7; the repo records the effect, not its cause), and why the KV re-export, which feeds the decoder one letter at a time, is not bit-identical to the original files:</p>
 <div class="box">
 <p class="box-title">Where it lives</p>
 <pre><code>4. onnxruntime quantize_dynamic, the settings of the original int8 files (read from their graphs:
@@ -385,14 +385,14 @@ feeds[n] = arr if identity else arr[parents]          # gather: [b, h, t, d]</co
 <li><p>Use the formula of <code>docs/model-io.md</code> to compute the self cache for 1 beam at <em>n</em> = 30. Check your method against the file's own 5-beam number.</p>
 <details class="ans"><summary>Answer</summary><p>3 layers × 2 (keys and values) × 1 beam × 6 heads × 30 positions × 64 = 69,120 numbers; × 4 bytes = 276,480 bytes, about 0.28 MB. Check: × 5 beams = 1.38 MB, the file's own number. Checking against a known number is how you catch a dropped factor.</p></details></li>
 <li><p>Twenty keys took these times (ms): 3 3 3 4 4 4 4 5 5 5 5 5 6 6 7 8 9 12 30 41. Give the mean, the p50 and the p95 as <code>np.percentile</code> computes them.</p>
-<details class="ans"><summary>Answer</summary><p>Mean 169 / 20 = 8.45 ms, higher than 17 of the 20 keys. Sorted positions run 0 to 19. p50: position 0.5 × 19 = 9.5, halfway between 5 and 5: 5 ms. p95: position 0.95 × 19 = 18.05, between 30 and 41: 30 + 0.05 × 11 = 30.55 ms. Two slow keys make the tail; the median does not see them, the mean smears them.</p></details></li>
+<details class="ans"><summary>Answer</summary><p>Mean 169 / 20 = 8.45 ms, higher than 16 of the 20 keys. Sorted positions run 0 to 19. p50: position 0.5 × 19 = 9.5, halfway between 5 and 5: 5 ms. p95: position 0.95 × 19 = 18.05, between 30 and 41: 30 + 0.05 × 11 = 30.55 ms. Two slow keys make the tail; the median does not see them, the mean smears them.</p></details></li>
 <li><p>The KV export has exactly the same weights as the original files. Why can its top-1 still differ on 43 of 800 dictionary inputs?</p>
 <details class="ans"><summary>Answer</summary><p>Dynamic int8 quantises the activations of each call with a scale taken from that call's values. The original decoder re-runs the whole prefix every step, the KV decoder computes one letter per step, so the calls hold different numbers and round differently. Small differences decide near-ties. The measured result: closer to the float32 model than the original int8 (754 against 737 of 800).</p></details></li>
 </ol>
 
 <h2 id="reading">Further reading</h2>
 <ul class="refs">
-<li>Nielsen, J. <em>Usability Engineering</em>. Morgan Kaufmann, 1993. <span class="why">Response-time limits: 0.1 s feels instant, 1 s keeps the flow.</span></li>
+<li>Nielsen, J. <em>Usability Engineering</em>. Academic Press, 1993. <span class="why">Response-time limits: 0.1 s feels instant, 1 s keeps the flow.</span></li>
 <li>Dean, J. and Barroso, L. A. "The Tail at Scale". <em>Communications of the ACM</em> 56(2), 2013. <span class="why">Why the slow few percent matter more than the average.</span></li>
 <li>Jacob, B. et al. "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference". CVPR 2018. <span class="why">The scale-and-round scheme int8 inference is built on.</span></li>
 <li>Shazeer, N. "Fast Transformer Decoding: One Write-Head is All You Need". arXiv, 2019. <span class="why">Incremental decoding with cached keys and values, and why memory bandwidth limits it.</span></li>
