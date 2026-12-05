@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' file:; font-src 'self' file:; img-src 'self' data: file:; script-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Credits · Khmerophon report</title>
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span><span class="brand-name">Khmerophon</span> <span class="brand-sub">· project report · private</span></span></a>
+  <nav aria-label="Report pages"><ul class="nav">
+    <li><a href="index.html">Overview</a></li>
+    <li><a href="v1-v2.html">v1 &amp; v2</a></li>
+    <li><a href="features.html">Features</a></li>
+    <li><a href="numbers.html">Numbers</a></li>
+    <li><a href="timeline.html">Timeline</a></li>
+    <li><a href="decisions.html">Decisions</a></li>
+    <li><a href="credits.html" aria-current="page">Credits</a></li>
+    <li><a href="glossary.html">Glossary</a></li>
+  </ul></nav>
+</div></header>
+
+<main><div class="wrap">
+  <p class="eyebrow">7 · Credits and licences</p>
+  <h1>Who must be credited, and why</h1>
+  <p class="lead">In plain words. This is a summary of <code>docs/ATTRIBUTION.md</code> and <code>docs/OWN_MODEL.md</code>, not legal advice; the ⚖️ items there are for a lawyer.</p>
+
+  <div class="callout">
+    <p class="callout-title">The two reasons credit is needed today</p>
+    <ol>
+      <li><strong>The repository is a fork.</strong> Khmerophon began as a copy of <strong>Akkhara Keyboard by Ing Muyleang</strong> (Apache-2.0), and <code>android/</code> still holds his source. So <code>LICENSE</code> and <code>NOTICE</code> stay.</li>
+      <li><strong>The site ships his model.</strong> akkhara-mini (Apache-2.0) is served unchanged, so his credit stays wherever it is shipped. On the web it is the first entry of the Licences view.</li>
+    </ol>
+    <p>Hard rule 3: attribution stays. Apache-2.0 does not grant use of the "Akkhara" name or logo, which is why the fork has its own name.</p>
+  </div>
+  <p class="src">Sources: <code>CLAUDE.md</code> rule 3; <code>docs/ATTRIBUTION.md</code> (first table and the line under it); <code>docs/OWN_MODEL.md</code> §2.</p>
+
+  <h2>What ships, and what it asks of you</h2>
+  <div class="table-wrap"><table class="min-wide">
+    <thead><tr><th>Part</th><th>From</th><th>Licence</th><th>What stays</th></tr></thead>
+    <tbody>
+      <tr><td>App code</td><td>Akkhara Keyboard, Ing Muyleang. <strong>Web: your own code since E3b</strong> (2026-12-02); <code>android/</code> is reference only</td><td>Apache-2.0</td><td><code>LICENSE</code>, <code>NOTICE</code> in the repo; credit in the README. The web ships no upstream code, so the Licences view credits the model and tells the project's history</td></tr>
+      <tr><td>Model: akkhara-mini</td><td>Ing Muyleang, Hugging Face <code>muyleanging/Akkhara-Mini-Khmer-ONNX</code> at <code>0670120</code></td><td>Apache-2.0</td><td>Credit the model and author; its notice with the files. Web: first in the Licences view (your choice C1, <em>"Move it to Licences only"</em>)</td></tr>
+      <tr><td>KV-cache re-export</td><td>Made by <code>tools/model/export.py</code> from his weights, unchanged</td><td>Apache-2.0 (derived work)</td><td>Same credit as the original, plus a <code>NOTICE.txt</code> saying it is your re-export. Not deployed yet</td></tr>
+      <tr><td>ByT5-Small</td><td>Ing Muyleang</td><td>Apache-2.0</td><td>Eval only, never shipped; credited in <code>docs/eval/BYT5.md</code></td></tr>
+      <tr><td>Dictionary in <code>android/</code></td><td>Wiktionary</td><td>CC BY-SA 4.0</td><td>Its notice. Read only at run time as an eval sample; never training data</td></tr>
+      <tr><td>Fonts: Roboto, Geist Mono, Kantumruy Pro</td><td>Their font projects</td><td>SIL OFL 1.1</td><td>Licence texts shipped with the fonts (this report too: <code>fonts/licenses/</code>)</td></tr>
+      <tr><td>Icons</td><td>Lucide (some derived from Feather)</td><td>ISC + MIT</td><td>Both notices in the icon file and the Licences view</td></tr>
+      <tr><td>ONNX Runtime Web</td><td>Microsoft</td><td>MIT</td><td>Its licence and third-party notices on the Licences view</td></tr>
+      <tr><td>Emoji data, Khmer key names</td><td>Unicode</td><td>Unicode License v3</td><td>Its notice on the Licences view</td></tr>
+      <tr><td><span lang="km">ខ្មែរ</span> NiDA layout</td><td>Written by you from the public NiDA standard (2005)</td><td>Apache-2.0 (yours)</td><td>Layout facts, not copied code; nothing taken from <code>android/</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Source: <code>docs/ATTRIBUTION.md</code> (both tables); <code>README.md</code> "Credits and licence"; <code>docs/PLAN.md</code> C1.</p>
+
+  <h2>What changed already</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="num">Date</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td class="num">2026-12-02</td><td>E3 deleted the web engine port; E3b rewrote the typing loop. After the credit cleanup (<code>0837465</code>) the web UI credits the model only; no shipped code claims to be a port.</td></tr>
+      <tr><td class="num">2026-12-02</td><td>The status bar's credit line moved into the Licences view, with the model first (C1, <code>3d512b7</code>).</td></tr>
+      <tr><td class="num">2026-12-02</td><td>The Licences view now ships <code>LICENSE</code>, <code>NOTICE</code> and the third-party notices the site lacked before (<code>19dff70</code>).</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Sources: <code>docs/BOARD.md</code> log 2026-12-02; <code>docs/PLAN.md</code> E3b, C1, "Licences page"; git log.</p>
+
+  <h2>Where v2's training data comes from</h2>
+  <p>Only sources with a known, permissive licence, each with its row in <code>docs/ATTRIBUTION.md</code> and its SHA-256 in a manifest before use (rule 6). The data itself is never committed.</p>
+  <div class="table-wrap"><table class="min-wide">
+    <thead><tr><th>Source</th><th>What v2 takes</th><th>Licence</th><th>Credit owed</th></tr></thead>
+    <tbody>
+      <tr><td>Google <code>language-resources</code>, Khmer lexicon</td><td>Khmer words and their sounds: input to your romanizer</td><td>CC BY 4.0</td><td>Model card + <code>NOTICE</code></td></tr>
+      <tr><td>GeoNames, Cambodia</td><td>Khmer place names</td><td>CC BY 4.0</td><td>"GeoNames (geonames.org)"</td></tr>
+      <tr><td>ALT Parallel Corpus (NICT), Khmer side</td><td>News sentences, cut into pieces</td><td>CC BY 4.0 (English source: Wikinews, CC BY 2.5)</td><td>NICT, Riza et al. 2016, Wikinews</td></tr>
+      <tr><td>Tatoeba, Khmer sentences</td><td>Short everyday sentences</td><td>CC BY 2.0 FR</td><td>Tatoeba, with the licence</td></tr>
+      <tr><td>Chhunneng/khmer-text-transliteration</td><td>Only the word list, for word splitting. Its spellings are <strong>on hold</strong> (V8)</td><td>MIT</td><td>MIT notice</td></tr>
+      <tr><td>Your own pairs</td><td>None yet (0 rows)</td><td>your choice (default CC0)</td><td>–</td></tr>
+    </tbody>
+  </table></div>
+  <p class="src">Source: <code>docs/ATTRIBUTION.md</code> "v2 training data"; <code>docs/PLAN.md</code> V8. Never used: anything users type, Wikipedia or Wiktionary text, web crawls, the Akkhara dataset, <code>spellings.tsv</code>, any model's outputs.</p>
+
+  <h2>What changes when v2 ships</h2>
+  <div class="versus">
+    <div class="card">
+      <span class="badge ok">Stays</span>
+      <h3>Still needed</h3>
+      <p><code>LICENSE</code> and <code>NOTICE</code>: the repo still holds forked code (<code>android/</code>).</p>
+      <p>akkhara-mini's credit wherever akkhara-mini is still shipped. The site keeps it, with its credit, until v2 passes rule 5 on 100+ real rows.</p>
+      <p>The credit lines for v2's data sources (table above).</p>
+    </div>
+    <div class="card">
+      <span class="badge info">Changes</span>
+      <h3>No longer required</h3>
+      <p>v2's <strong>weights</strong> owe no licence duty to akkhara-mini: it is trained from scratch (option b). A lawyer should confirm this (L5, L6).</p>
+      <p>A courtesy line stays the lead's advice: <em>"Khmerophon started as a fork of Akkhara Keyboard by Ing Muyleang"</em> on an About page (your decision 9, open).</p>
+      <p>Rule 3 would then say: credit akkhara-mini only where it is shipped (phase V2-7).</p>
+    </div>
+  </div>
+  <p class="src">Sources: <code>docs/OWN_MODEL.md</code> §0, §3 (credit map per option, rule changes), §8 decision 9; <code>docs/BOARD.md</code> Queued (credit facts for the v2 lane).</p>
+
+  <nav class="pager" aria-label="Previous and next page"><a href="decisions.html">← Decisions</a><a href="glossary.html">Next: Glossary →</a></nav>
+</div></main>
+
+<footer class="foot"><div class="wrap">
+  <p>Private report: kept in the repo (<code>docs/book/report/</code>), opened from disk, never deployed. Written 2026-12-05 from the docs and git history at <code>41d6c1d</code>.</p>
+  <p>Every number, date and decision names its file or commit in small print. v2 results are not in this report: they were pending when it was written.</p>
+</div></footer>
+</body>
+</html>
