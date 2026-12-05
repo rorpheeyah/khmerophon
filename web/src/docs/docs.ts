@@ -33,6 +33,8 @@ const panel = document.getElementById('panel');
 if (panel instanceof HTMLDetailsElement) {
   initPanel(panel);
   initPanelResize(panel);
+  // the playground's splitter names its own panel; here it sizes "On this page"
+  panel.parentElement?.querySelector('.panel-resizer')?.setAttribute('aria-label', 'Side panel width');
   initSpy();
 }
 

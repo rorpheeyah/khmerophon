@@ -16,16 +16,16 @@
 <div class="table-wrap"><table>
   <thead><tr><th>Phase</th><th>What</th><th>State</th></tr></thead>
   <tbody>
-    <tr><td><strong>W0</strong></td><td>Baseline and eval tools</td><td><span class="pill warn">Open</span> tools done; your 100+ eval rows still needed</td></tr>
+    <tr><td><strong>W0</strong></td><td>Baseline and eval tools</td><td><span class="pill warn">Open</span> tools done; the owner's 100+ eval rows still needed</td></tr>
     <tr><td><strong>W1</strong></td><td>Web playground v1</td><td><span class="pill ok">Done</span> 2026-11-30</td></tr>
-    <tr><td><strong>W1.1</strong></td><td>Playground round 2 (your 11-item list)</td><td><span class="pill ok">Done</span> 2026-12-01</td></tr>
+    <tr><td><strong>W1.1</strong></td><td>Playground round 2 (the owner's 11-item list)</td><td><span class="pill ok">Done</span> 2026-12-01</td></tr>
     <tr><td><strong>W1.2</strong></td><td>Multi-language keyboard</td><td><span class="pill ok">Done</span> 2026-12-02</td></tr>
-    <tr><td><strong>S0</strong></td><td>Security-by-Default policy draft</td><td><span class="pill warn">Draft</span> waits for your review</td></tr>
+    <tr><td><strong>S0</strong></td><td>Security-by-Default policy draft</td><td><span class="pill warn">Draft</span> waits for the owner's review</td></tr>
     <tr><td><strong>W2</strong></td><td>Faster model, side by side</td><td><span class="pill warn">Open</span> all items done; "A/B view live" waits on M3</td></tr>
-    <tr><td><strong>E1–E3b</strong></td><td>Your own engine and typing loop</td><td><span class="pill ok">Done</span> 2026-12-02</td></tr>
-    <tr><td><strong>V2-0 … V2-2</strong></td><td>Your own model: tools, data, training</td><td><span class="pill ok">Done</span> V2-0, V2-1, first half of V2-2 (pilot, overfit check)<br><span class="pill warn">Running</span> second half: the full run on a rented GPU (per the coordinator, 2026-12-05; <code>docs/PLAN.md</code> V7 still lists the cost go-ahead as needed)</td></tr>
+    <tr><td><strong>E1–E3b</strong></td><td>Khmerophon's own engine and typing loop</td><td><span class="pill ok">Done</span> 2026-12-02</td></tr>
+    <tr><td><strong>V2-0 … V2-2</strong></td><td>Khmerophon's own model: tools, data, training</td><td><span class="pill ok">Done</span> V2-0, V2-1, first half of V2-2 (pilot, overfit check)<br><span class="pill warn">Running</span> second half: the full run on a rented GPU (per the coordinator, 2026-12-05; <code>docs/PLAN.md</code> V7 still lists the cost go-ahead as needed)</td></tr>
     <tr><td><strong>W3</strong></td><td>Experiments (beam size, chunk size, context)</td><td><span class="pill">Not started</span></td></tr>
-    <tr><td><strong>Decision point</strong></td><td>One page with the numbers; you choose the mobile scope</td><td><span class="pill">Not reached</span></td></tr>
+    <tr><td><strong>Decision point</strong></td><td>One page with the numbers; the owner chooses the mobile scope</td><td><span class="pill">Not reached</span></td></tr>
     <tr><td><strong>M0–M3</strong></td><td>Android app (new code), Play Store</td><td><span class="pill">Not started</span> re-planned at the decision point</td></tr>
   </tbody>
 </table></div>
@@ -50,7 +50,7 @@
   </li>
   <li>
     <span class="when">2026-12-01 · round 2 (W1.1) · 6 lanes</span>
-    <span class="what">Your 11-item list, all merged the same day</span>
+    <span class="what">The owner's 11-item list, all merged the same day</span>
     <ul>
       <li><code>15c897a</code> coordinator: one sub session per task, the session board</li>
       <li>Merged: <code>231dfd9</code> own-model plan (v2) · <code>805599f</code> resizable panel · <code>8303d87</code> appearance · <code>535369e</code> typing area + on-screen keyboard · <code>80be332</code> one page, model loaded once (+ fix <code>472a4a5</code>) · <code>edad3f2</code> polish pass</li>
@@ -59,9 +59,9 @@
   </li>
   <li>
     <span class="when">2026-12-02 · round 3 · 8 lanes</span>
-    <span class="what">Keyboard first, faster model, your own engine</span>
+    <span class="what">Keyboard first, faster model, Khmerophon's own engine</span>
     <ul>
-      <li>Your decisions: Security-by-Default, no upstream Android code in the app, Sing + <span lang="km">ខ្មែរ</span> + English keyboards.</li>
+      <li>The owner's decisions: Security-by-Default, no upstream Android code in the app, Sing + <span lang="km">ខ្មែរ</span> + English keyboards.</li>
       <li>Merged "all five": <code>5396dd6</code> security draft · <code>5653a7f</code> engine spec (E1) · <code>978735f</code> KV-cache export (W2) · <code>19dff70</code> Licences view · <code>fc36609</code> NiDA + English layouts, symbols, emoji</li>
       <li>Follow-ups: <code>85cfc7c</code>, <code>98bd2fc</code> (Alt + arrows), <code>36a0e32</code>, <code>4c1d9e3</code>, <code>49712cb</code> (K7)</li>
       <li><code>537963b</code> E2: new engine, clean room, KV decoder, model check, A/B view · <code>5250993</code> E2 fixes + no top-5 wait for KV</li>
@@ -75,11 +75,11 @@
     <span class="when">2026-12-03 · round 4 · 5 lanes</span>
     <span class="what">v2 starts; auto-update, Eval data, full NiDA, landing page</span>
     <ul>
-      <li><code>22618c2</code> v2 starts: rule 4 allows training your own model from scratch; rules 1 and 6 tightened</li>
+      <li><code>22618c2</code> v2 starts: rule 4 allows training Khmerophon's own model from scratch; rules 1 and 6 tightened</li>
       <li>Merged "all": <code>7f04728</code> auto-update · <code>0dc8f59</code> Eval data · <code>c83b5bc</code> full NiDA · <code>5d95500</code> landing page · <code>191a51a</code> v2 data, training, scoreboard, pilot</li>
       <li>Review fixes: <code>1ca4e29</code>/<code>7301d6f</code>, <code>06620ea</code>/<code>7f976a7</code>, <code>23c3c9a</code> (Chhunneng spellings on hold, 438,083 pairs)</li>
       <li>Push: Linux CI failed on the phone ZWNJ key label (Mac passed) → <code>76f3bec</code>, stopgap <code>4752098</code>; deploy passed</li>
-      <li><code>c8887c3</code> your keyboard choices (no lunar symbols, blank invisible keys, vowels first on Alt)</li>
+      <li><code>c8887c3</code> the owner's keyboard choices (no lunar symbols, blank invisible keys, vowels first on Alt)</li>
       <li><code>d7d98a1</code> root switch: landing page at the root, playground at <code>playground/</code>; pushed in <code>3d30122</code></li>
     </ul>
   </li>
@@ -88,7 +88,7 @@
     <span class="what">Live check; focus moves to v2</span>
     <ul>
       <li>CI passed on <code>3d30122</code>; live check: landing, playground, <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span> + top-5, no console errors.</li>
-      <li>You: UI done, focus on v2. "Start the run": 3-epoch run on the Mac (<code>e405187</code>). Five round-4 lanes archived (<code>5cb1901</code>).</li>
+      <li>The owner: UI done, focus on v2. "Start the run": 3-epoch run on the Mac (<code>e405187</code>). Five round-4 lanes archived (<code>5cb1901</code>).</li>
       <li>Full run: "Rented GPU" (<code>78b5959</code>).</li>
     </ul>
   </li>

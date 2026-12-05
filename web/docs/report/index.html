@@ -9,13 +9,13 @@
      next / previous links; web/src/docs/books.ts lists the pages. -->
 <article class="prose">
 <p class="label">1 · Overview · as of 2026-12-05</p>
-<h1>What you have built so far</h1>
+<h1>What Khmerophon has built so far</h1>
 <p class="lead">Khmerophon is a keyboard for Khmer. You type <strong>Sing Khmer</strong> (Khmer in Latin letters), for example <code>nh tv psar</code>, and pick the Khmer script <span lang="km">ខ្ញុំទៅផ្សារ</span> from suggestions that a small model makes <strong>on your own device</strong>. Nothing you type leaves it.</p>
 <p class="src">Sources: <code>CLAUDE.md</code>, <code>README.md</code>.</p>
 
 <div class="callout">
   <p class="callout-title">In one paragraph</p>
-  <p>Khmerophon started on 2026-11-30 as a hard fork of <strong>Akkhara Keyboard by Ing Muyleang</strong> (Apache-2.0). It runs his model <strong>akkhara-mini</strong> (an 18M-parameter character-level T5, int8 ONNX). You chose to build the <strong>web</strong> first: a landing page and a browser playground, both live. In six days the web engine and the typing loop were rewritten as your own code, the model was re-exported with a KV cache (same weights, much faster), and three keyboards were built. The Android app has not started: it waits for the decision point and will be new code. Your own model, <strong>v2</strong>, is in training: the full run on a rented GPU was chosen 2026-12-04. Its results are not in yet.</p>
+  <p>Khmerophon started on 2026-11-30 as a hard fork of <strong>Akkhara Keyboard by Ing Muyleang</strong> (Apache-2.0). It runs his model <strong>akkhara-mini</strong> (an 18M-parameter character-level T5, int8 ONNX). The owner chose to build the <strong>web</strong> first: a landing page and a browser playground, both live. In six days the web engine and the typing loop were rewritten as Khmerophon's own code, the model was re-exported with a KV cache (same weights, much faster), and three keyboards were built. The Android app has not started: it waits for the decision point and will be new code. Khmerophon's own model, <strong>v2</strong>, is in training: the full run on a rented GPU was chosen 2026-12-04. Its results are not in yet.</p>
 </div>
 <p class="src">Sources: <code>CLAUDE.md</code>; <code>docs/PLAN.md</code> (web track, decision point, mobile track, E1–E3b, V7); <code>docs/BOARD.md</code> log 2026-12-04; first fork commit <code>d9e1bb7</code> (2026-11-30).</p>
 
@@ -23,7 +23,7 @@
 <div class="cards">
   <div class="card"><span class="pill ok">Live</span><h3>Landing page</h3><p>Home page with a live demo on the real engine.</p><p class="mono"><a href="../../">rorpheeyah.github.io/khmerophon/</a></p></div>
   <div class="card"><span class="pill ok">Live</span><h3>Playground</h3><p>Type, see the #1 and top-5, compare, test, collect eval rows.</p><p class="mono"><a href="../../playground/">…/khmerophon/playground/</a></p></div>
-  <div class="card"><span class="pill warn">Training</span><h3>v2 model (yours)</h3><p>Trained from scratch on licensed data. Results pending, not reported here.</p></div>
+  <div class="card"><span class="pill warn">Training</span><h3>v2 model (Khmerophon's own)</h3><p>Trained from scratch on licensed data. Results pending, not reported here.</p></div>
   <div class="card"><span class="pill">Not started</span><h3>Android app</h3><p>Waits for the decision point. New code; <code>android/</code> is reference only.</p></div>
 </div>
 <p class="src">Sources: <code>README.md</code> (status); <code>docs/PLAN.md</code> L3 (landing at the root, playground at <code>playground/</code>, merged <code>d7d98a1</code>, live from <code>3d30122</code>), V7, mobile track note; <code>docs/BOARD.md</code> log 2026-12-04 and commit <code>41d6c1d</code> (2026-12-05).</p>
@@ -36,7 +36,7 @@
     <tr><th scope="row">Rounds of work</th><td>Start (W0, W1) + rounds 2, 3, 4</td><td class="note">BOARD, git log</td></tr>
     <tr><th scope="row">Sub sessions (lanes)</th><td class="num">20</td><td class="note">BOARD tables: 6 (round 2) + 8 (round 3) + <code>web-fixes</code> + 5 (round 4)</td></tr>
     <tr><th scope="row">Model on the public site</th><td>akkhara-mini, original int8, 18.5 MB</td><td class="note">BENCHMARKS; PLAN M3 open</td></tr>
-    <tr><th scope="row">Engine</th><td>Your own code (clean room) since 2026-12-02</td><td class="note">PLAN E3, E3b</td></tr>
+    <tr><th scope="row">Engine</th><td>Khmerophon's own code (clean room) since 2026-12-02</td><td class="note">PLAN E3, E3b</td></tr>
     <tr><th scope="row">Fastest key in the browser</th><td><span class="num">#1 11.0 ms · top-5 16.7 ms</span> (p50, KV export; not on the public site yet)</td><td class="note">BENCHMARKS <code>7104144</code></td></tr>
     <tr><th scope="row">Hand-checked eval rows</th><td class="num">4 (3 chat + 1 context)</td><td class="note">SCOREBOARD; PLAN B2: 100+ needed</td></tr>
   </tbody>
@@ -76,7 +76,7 @@
     <text class="s" x="202" y="295">text to convert</text>
     <!-- engine -->
     <rect class="box-accent" x="64" y="306" width="262" height="70" rx="3"/>
-    <text class="t" x="76" y="327">3 Engine (worker, your code)</text>
+    <text class="t" x="76" y="327">3 Engine (worker, own code)</text>
     <text class="s" x="76" y="346">6-word chunks · #1 greedy · top-5 beams</text>
     <text class="s" x="76" y="364">checks model size + SHA-256 first</text>
     <line class="flow" x1="194" y1="376" x2="194" y2="406" marker-end="url(#ah)"/>
@@ -102,7 +102,7 @@
   <ol class="steps">
     <li><strong>Keyboard.</strong> On-screen keys or the real keyboard. In <em>Sing Khmer</em> the letters go to the typing session. In <span lang="km">ខ្មែរ</span> (NiDA) and English the keys type straight into the text, with no model.</li>
     <li><strong>Typing session.</strong> Holds the Latin you are typing, asks the engine for the #1 and the top-5, and puts your pick (or the #1) into the text when you press <code>, . ? " !</code> or Enter.</li>
-    <li><strong>Engine.</strong> Your own code, in a background worker. Cuts the text into 6-word chunks, turns each character into an id, runs the model: greedy search for the #1, a 5-beam search for the top-5. Before loading, it checks every model file's size and SHA-256 and stops on a mismatch.</li>
+    <li><strong>Engine.</strong> Khmerophon's own code, in a background worker. Cuts the text into 6-word chunks, turns each character into an id, runs the model: greedy search for the #1, a 5-beam search for the top-5. Before loading, it checks every model file's size and SHA-256 and stops on a mismatch.</li>
     <li><strong>Model.</strong> akkhara-mini by Ing Muyleang: T5 with 6 encoder and 3 decoder layers, 17.8M parameters, one token per character. The public site serves his original int8 files.</li>
     <li><strong>Service worker.</strong> Keeps an offline copy after the first visit. A new deploy applies by itself when the page is empty; it never reloads while you have text.</li>
   </ol>
@@ -113,11 +113,11 @@
 <div class="table-wrap"><table>
   <thead><tr><th>Page</th><th>What it answers</th></tr></thead>
   <tbody>
-    <tr><td><a href="v1-v2.html">v1 &amp; v2</a></td><td>Why there is a "v2" but no "v1" that you trained. Which model is whose.</td></tr>
+    <tr><td><a href="v1-v2.html">v1 &amp; v2</a></td><td>Why there is a "v2" but no "v1" that Khmerophon trained. Which model is whose.</td></tr>
     <tr><td><a href="features.html">Features</a></td><td>Everything that exists, grouped, with the commit and date it arrived.</td></tr>
     <tr><td><a href="numbers.html">Numbers</a></td><td>Before / after tables: speed, size, load time, accuracy. Machine named for each.</td></tr>
     <tr><td><a href="timeline.html">Timeline</a></td><td>What merged when, round by round.</td></tr>
-    <tr><td><a href="decisions.html">Decisions</a></td><td>What you decided (with your words), and what is still open.</td></tr>
+    <tr><td><a href="decisions.html">Decisions</a></td><td>What the owner decided (in their own words), and what is still open.</td></tr>
     <tr><td><a href="credits.html">Credits</a></td><td>Who must be credited and why; what changes when v2 ships.</td></tr>
     <tr><td><a href="glossary.html">Glossary</a></td><td>Terms in English and Khmer, one line each.</td></tr>
   </tbody>

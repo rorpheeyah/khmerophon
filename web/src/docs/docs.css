@@ -14,12 +14,15 @@
   --docs-text-lead: 18px;    --docs-leading-lead: 28px;
   --docs-text-h2: 20px;      --docs-leading-h2: 28px;
   --docs-prose-max: 760px;   /* about 75 characters of body text */
+  --docs-lead-max: 68ch;
+  --docs-code-size: 0.875em; /* code inside running text, relative to it */
+  --docs-mark-lift: 0.1em;   /* a "check" mark sits on the text's x-height */
   --space-8: 32px;
   --space-12: 48px;
   --docs-step-size: 22px;     /* the number disc of a numbered step */
   --docs-dot: 10px;           /* a timeline dot */
   --docs-bar: 8px;            /* a before / after bar */
-  --docs-bar-end: 4px;        /* its rounded data end */
+  --docs-bar-end: var(--space-1); /* its rounded data end */
   --docs-bar-room: 64px;      /* the value printed beside the longest bar */
   --docs-bar-label: 96px;
   --docs-chart-before: var(--color-text-muted); /* "before" bars: neutral, so the blue (--chart-1) is the change */
@@ -33,15 +36,23 @@
   --docs-table-wide: 560px;
   --docs-table-mid: 440px;
   --docs-svg-wide: 560px;
-  --docs-svg-text: 14px;      /* figure labels (SVG user units at 1:1) */
-  --docs-svg-small: 12px;
-  --docs-svg-tiny: 11px;
+  --docs-svg-text: var(--text-body); /* figure labels (SVG user units at 1:1) */
+  --docs-svg-small: var(--text-small);
+  --docs-svg-tiny: var(--text-label);
   --docs-svg-label: 10px;
   --docs-svg-mono: 13px;
   --docs-svg-km: 17px;
   --docs-svg-km-small: 12px;  /* Khmer in the report's diagram: drawn at 12 user units, which the figure scales up */
   --docs-svg-xl: 22px;
   --docs-svg-km-xl: 44px;
+  /* figure strokes, in SVG user units (the books' drawings at 1:1) */
+  --docs-stroke: 1;          /* boxes, soft lines, frames */
+  --docs-stroke-tint: 1.2;   /* tinted boxes */
+  --docs-stroke-line: 1.3;   /* arrows */
+  --docs-stroke-flow: 1.5;   /* flows, accent boxes */
+  --docs-stroke-accent: 1.8; /* the highlighted path */
+  --docs-stroke-no: 2;       /* the "never" cross */
+  --docs-dash: 4 3;
 }
 @media (max-width: 767px) {
   :root { --docs-text-h2: 18px; --docs-leading-h2: 26px; --docs-text-lead: 17px; }
@@ -101,14 +112,14 @@
 .prose h3 { margin: var(--space-6) 0 var(--space-2); font-size: var(--text-title); line-height: var(--leading-title); font-weight: 600; }
 .prose h2 + h3 { margin-top: var(--space-4); }
 .prose :is(h1, h2, h3) { scroll-margin-top: var(--space-4); }
-.prose .lead { max-width: 68ch; margin-bottom: var(--space-6); font-size: var(--docs-text-lead); line-height: var(--docs-leading-lead); color: var(--color-text-secondary); }
+.prose .lead { max-width: var(--docs-lead-max); margin-bottom: var(--space-6); font-size: var(--docs-text-lead); line-height: var(--docs-leading-lead); color: var(--color-text-secondary); }
 .prose strong { font-weight: 600; }
 .prose :is(small, .small) { font-size: var(--text-small); line-height: var(--leading-small); }
 .prose hr { margin: var(--space-8) 0; border: 0; border-top: var(--border-width) solid var(--color-border); }
 .prose .km-lg { font-size: var(--text-khmer-lg); }
 .prose .note { font-size: var(--text-body); line-height: var(--leading-body); color: var(--color-text-secondary); }
 .prose :is(code, .mono) { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.prose code { padding: 0 var(--space-1); background: var(--color-selected); border-radius: var(--radius-sm); font-size: 0.875em; }
+.prose code { padding: 0 var(--space-1); background: var(--color-selected); border-radius: var(--radius-sm); font-size: var(--docs-code-size); }
 .prose a code { color: inherit; }
 .prose pre {
   overflow-x: auto;
@@ -124,7 +135,7 @@
 .prose .src { display: block; margin: var(--space-2) 0 var(--space-4); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
 .prose .src code { padding: 0; background: none; font-size: 1em; }
 .prose pre + .src { margin-top: calc(-1 * var(--space-2)); font-family: var(--font-mono); }
-/* a Khmer term the owner still has to confirm ("? check", "check"): warning, always with its word */
+/* a Khmer term not yet checked by a native speaker ("? check", "check"): warning, always with its word */
 .prose :is(.unsure, .check) {
   display: inline-block;
   margin-inline-start: var(--space-1);
@@ -138,9 +149,10 @@
   line-height: var(--leading-label);
   font-weight: 500;
   white-space: nowrap;
-  vertical-align: 0.1em;
+  vertical-align: var(--docs-mark-lift);
 }
-/* status pills beside a heading (Live, Training, Not started): the app's .pill, two more tones */
+/* status pills beside a heading (Live, Training, Not started): the app's .pill, two more tones (the Eval data
+   view's collect.css has the same .pill.warn, but that is a lazy chunk the docs do not load) */
 .pill.warn { background: var(--tint-warning); border-color: var(--tint-warning-border); color: var(--color-warning); }
 .pill.info { background: var(--tint-accent); border-color: var(--tint-accent-border); color: var(--color-accent); }
 
@@ -240,17 +252,17 @@
 .prose figure svg .t-muted { fill: var(--color-text-muted); }
 .prose figure svg .t-danger { fill: var(--color-danger); }
 .prose figure svg .t-ok { fill: var(--color-success); }
-.prose figure svg .b { fill: var(--color-surface-raised); stroke: var(--color-border-strong); stroke-width: 1; }
-.prose figure svg .b-soft { fill: var(--color-bg); stroke: var(--color-border); stroke-width: 1; }
-.prose figure svg .b-acc { fill: var(--tint-accent); stroke: var(--color-accent); stroke-width: 1.2; }
-.prose figure svg .b-ok { fill: var(--tint-success); stroke: var(--color-success); stroke-width: 1.2; }
-.prose figure svg .b-warn { fill: var(--tint-warning); stroke: var(--color-warning); stroke-width: 1.2; }
-.prose figure svg .b-danger { fill: var(--tint-danger); stroke: var(--color-danger); stroke-width: 1.2; }
-.prose figure svg .ln { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.3; }
-.prose figure svg .ln-soft { fill: none; stroke: var(--color-border-strong); stroke-width: 1; }
-.prose figure svg .ln-acc { fill: none; stroke: var(--color-accent); stroke-width: 1.8; }
-.prose figure svg .ln-danger { fill: none; stroke: var(--color-danger); stroke-width: 1.5; }
-.prose figure svg .dash { stroke-dasharray: 4 3; }
+.prose figure svg .b { fill: var(--color-surface-raised); stroke: var(--color-border-strong); stroke-width: var(--docs-stroke); }
+.prose figure svg .b-soft { fill: var(--color-bg); stroke: var(--color-border); stroke-width: var(--docs-stroke); }
+.prose figure svg .b-acc { fill: var(--tint-accent); stroke: var(--color-accent); stroke-width: var(--docs-stroke-tint); }
+.prose figure svg .b-ok { fill: var(--tint-success); stroke: var(--color-success); stroke-width: var(--docs-stroke-tint); }
+.prose figure svg .b-warn { fill: var(--tint-warning); stroke: var(--color-warning); stroke-width: var(--docs-stroke-tint); }
+.prose figure svg .b-danger { fill: var(--tint-danger); stroke: var(--color-danger); stroke-width: var(--docs-stroke-tint); }
+.prose figure svg .ln { fill: none; stroke: var(--color-text-secondary); stroke-width: var(--docs-stroke-line); }
+.prose figure svg .ln-soft { fill: none; stroke: var(--color-border-strong); stroke-width: var(--docs-stroke); }
+.prose figure svg .ln-acc { fill: none; stroke: var(--color-accent); stroke-width: var(--docs-stroke-accent); }
+.prose figure svg .ln-danger { fill: none; stroke: var(--color-danger); stroke-width: var(--docs-stroke-flow); }
+.prose figure svg .dash { stroke-dasharray: var(--docs-dash); }
 .prose figure svg .fill-acc { fill: var(--color-accent); }
 .prose figure svg .fill-c2 { fill: var(--chart-2); }
 .prose figure svg .fill-c3 { fill: var(--chart-3); }
@@ -262,19 +274,19 @@
 /* the report's parts diagram, with its numbered steps beside it */
 .prose .diagram-grid { display: grid; grid-template-columns: minmax(0, var(--docs-diagram-max)) 1fr; gap: var(--space-6); align-items: start; margin: var(--space-4) 0; }
 .prose .diagram { display: block; width: 100%; height: auto; }
-.prose .diagram .box { fill: var(--color-surface-raised); stroke: var(--color-border-strong); stroke-width: 1; }
-.prose .diagram .box-accent { fill: var(--tint-accent); stroke: var(--color-accent); stroke-width: 1.5; }
-.prose .diagram .frame { fill: var(--color-bg); stroke: var(--color-border-strong); stroke-width: 1; stroke-dasharray: 4 3; }
-.prose .diagram .server { fill: var(--color-selected); stroke: var(--color-border-strong); stroke-width: 1; }
+.prose .diagram .box { fill: var(--color-surface-raised); stroke: var(--color-border-strong); stroke-width: var(--docs-stroke); }
+.prose .diagram .box-accent { fill: var(--tint-accent); stroke: var(--color-accent); stroke-width: var(--docs-stroke-flow); }
+.prose .diagram .frame { fill: var(--color-bg); stroke: var(--color-border-strong); stroke-width: var(--docs-stroke); stroke-dasharray: var(--docs-dash); }
+.prose .diagram .server { fill: var(--color-selected); stroke: var(--color-border-strong); stroke-width: var(--docs-stroke); }
 .prose .diagram .t { fill: var(--color-text); font-family: var(--font-ui); font-size: var(--docs-svg-mono); font-weight: 600; }
 .prose .diagram .s { fill: var(--color-text-secondary); font-family: var(--font-ui); font-size: var(--docs-svg-tiny); }
 .prose .diagram .s-km { fill: var(--color-text-secondary); font-family: var(--font-khmer); font-size: var(--docs-svg-km-small); }
-.prose .diagram .lab { fill: var(--color-text-muted); font-family: var(--font-ui); font-size: var(--docs-svg-label); font-weight: 600; letter-spacing: 0.1em; }
-.prose .diagram .flow { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.5; }
-.prose .diagram .flow-back { fill: none; stroke: var(--color-accent); stroke-width: 1.5; }
+.prose .diagram .lab { fill: var(--color-text-muted); font-family: var(--font-ui); font-size: var(--docs-svg-label); font-weight: 600; letter-spacing: var(--tracking-label); }
+.prose .diagram .flow { fill: none; stroke: var(--color-text-secondary); stroke-width: var(--docs-stroke-flow); }
+.prose .diagram .flow-back { fill: none; stroke: var(--color-accent); stroke-width: var(--docs-stroke-flow); }
 .prose .diagram .head { fill: var(--color-text-secondary); }
 .prose .diagram .head-back { fill: var(--color-accent); }
-.prose .diagram .no { fill: none; stroke: var(--color-danger); stroke-width: 2; }
+.prose .diagram .no { fill: none; stroke: var(--color-danger); stroke-width: var(--docs-stroke-no); }
 .prose .diagram .no-t { fill: var(--color-danger); font-family: var(--font-ui); font-size: var(--docs-svg-tiny); font-weight: 600; }
 .prose .diagram .acc-t { fill: var(--color-accent); font-family: var(--font-ui); font-size: var(--docs-svg-tiny); font-weight: 500; }
 
@@ -477,6 +489,11 @@
    (the playground's rule in styles/views.css, with one link more); the link keeps its name "Khmerophon, home" */
 @media (max-width: 479px) {
   .rail-home .wordmark { display: none; }
+}
+/* under 360px the row is 334px even without it: the accent picker goes (the theme stays; the accent is still
+   chosen on a wider screen or in the playground, and the stored choice applies here) */
+@media (max-width: 359px) {
+  .rail-foot #accent { display: none; }
 }
 
 /* ---- the hub --------------------------------------------------------------------------------------------- */

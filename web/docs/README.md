@@ -41,8 +41,9 @@ from it, and `npm run e2e` crawls what it lists. The page's own `<title>` is not
   in the part become its code paths.
 - Classes: the books' own (`.box`, `.callout`, `.ex`, `figure .fig`, `.gloss`, `.unsure`, …), styled in
   `web/src/docs/docs.css` under `.prose`, and the site's (`.label`, `.pill ok|warn|bad|info`, `.table-wrap`).
-- Rules: no inline `style=` or scripts (the CSP blocks them), nothing loaded from another site (papers are cited,
-  not linked), Khmer text in `lang="km"` elements, `href`s relative (`../../playground/`).
+- Rules: no scripts in a page (the CSP blocks inline ones; the build adds the only script); `style=` only to set a
+  custom property a class reads (`style="--w:25.8"` on the report's bars); nothing loaded from another site (papers
+  are cited, not linked); Khmer text in `lang="km"` elements; `href`s relative (`../../playground/`).
 
 ## Add or rename a page
 

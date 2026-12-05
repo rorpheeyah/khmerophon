@@ -22,20 +22,20 @@
 </div>
 <p class="src">Sources: <code>CLAUDE.md</code> rule 3; <code>docs/ATTRIBUTION.md</code> (first table and the line under it); <code>docs/OWN_MODEL.md</code> §2.</p>
 
-<h2>What ships, and what it asks of you</h2>
+<h2>What ships, and what it asks of Khmerophon</h2>
 <div class="table-wrap"><table class="min-wide">
   <thead><tr><th>Part</th><th>From</th><th>Licence</th><th>What stays</th></tr></thead>
   <tbody>
-    <tr><td>App code</td><td>Akkhara Keyboard, Ing Muyleang. <strong>Web: your own code since E3b</strong> (2026-12-02); <code>android/</code> is reference only</td><td>Apache-2.0</td><td><code>LICENSE</code>, <code>NOTICE</code> in the repo; credit in the README. The web ships no upstream code, so the Licences view credits the model and tells the project's history</td></tr>
-    <tr><td>Model: akkhara-mini</td><td>Ing Muyleang, Hugging Face <code>muyleanging/Akkhara-Mini-Khmer-ONNX</code> at <code>0670120</code></td><td>Apache-2.0</td><td>Credit the model and author; its notice with the files. Web: first in the Licences view (your choice C1, <em>"Move it to Licences only"</em>)</td></tr>
-    <tr><td>KV-cache re-export</td><td>Made by <code>tools/model/export.py</code> from his weights, unchanged</td><td>Apache-2.0 (derived work)</td><td>Same credit as the original, plus a <code>NOTICE.txt</code> saying it is your re-export. Not deployed yet</td></tr>
+    <tr><td>App code</td><td>Akkhara Keyboard, Ing Muyleang. <strong>Web: Khmerophon's own code since E3b</strong> (2026-12-02); <code>android/</code> is reference only</td><td>Apache-2.0</td><td><code>LICENSE</code>, <code>NOTICE</code> in the repo; credit in the README. The web ships no upstream code, so the Licences view credits the model and tells the project's history</td></tr>
+    <tr><td>Model: akkhara-mini</td><td>Ing Muyleang, Hugging Face <code>muyleanging/Akkhara-Mini-Khmer-ONNX</code> at <code>0670120</code></td><td>Apache-2.0</td><td>Credit the model and author; its notice with the files. Web: first in the Licences view (the owner's choice C1, <em>"Move it to Licences only"</em>)</td></tr>
+    <tr><td>KV-cache re-export</td><td>Made by <code>tools/model/export.py</code> from his weights, unchanged</td><td>Apache-2.0 (derived work)</td><td>Same credit as the original, plus a <code>NOTICE.txt</code> saying it is Khmerophon's re-export. Not deployed yet</td></tr>
     <tr><td>ByT5-Small</td><td>Ing Muyleang</td><td>Apache-2.0</td><td>Eval only, never shipped; credited in <code>docs/eval/BYT5.md</code></td></tr>
     <tr><td>Dictionary in <code>android/</code></td><td>Wiktionary</td><td>CC BY-SA 4.0</td><td>Its notice. Read only at run time as an eval sample; never training data</td></tr>
-    <tr><td>Fonts: Roboto, Geist Mono, Kantumruy Pro</td><td>Their font projects</td><td>SIL OFL 1.1</td><td>Licence texts shipped with the fonts (this report too: <code>fonts/licenses/</code>)</td></tr>
+    <tr><td>Fonts: Roboto, Geist Mono, Kantumruy Pro</td><td>Their font projects</td><td>SIL OFL 1.1</td><td>Licence texts shipped with the fonts (the site's <code>fonts/licenses/</code>, which these pages use too)</td></tr>
     <tr><td>Icons</td><td>Lucide (some derived from Feather)</td><td>ISC + MIT</td><td>Both notices in the icon file and the Licences view</td></tr>
     <tr><td>ONNX Runtime Web</td><td>Microsoft</td><td>MIT</td><td>Its licence and third-party notices on the Licences view</td></tr>
     <tr><td>Emoji data, Khmer key names</td><td>Unicode</td><td>Unicode License v3</td><td>Its notice on the Licences view</td></tr>
-    <tr><td><span lang="km">ខ្មែរ</span> NiDA layout</td><td>Written by you from the public NiDA standard (2005)</td><td>Apache-2.0 (yours)</td><td>Layout facts, not copied code; nothing taken from <code>android/</code></td></tr>
+    <tr><td><span lang="km">ខ្មែរ</span> NiDA layout</td><td>Written for Khmerophon from the public NiDA standard (2005)</td><td>Apache-2.0 (Khmerophon)</td><td>Layout facts, not copied code; nothing taken from <code>android/</code></td></tr>
   </tbody>
 </table></div>
 <p class="src">Source: <code>docs/ATTRIBUTION.md</code> (both tables); <code>README.md</code> "Credits and licence"; <code>docs/PLAN.md</code> C1.</p>
@@ -56,12 +56,12 @@
 <div class="table-wrap"><table class="min-wide">
   <thead><tr><th>Source</th><th>What v2 takes</th><th>Licence</th><th>Credit owed</th></tr></thead>
   <tbody>
-    <tr><td>Google <code>language-resources</code>, Khmer lexicon</td><td>Khmer words and their sounds: input to your romanizer</td><td>CC BY 4.0</td><td>Model card + <code>NOTICE</code></td></tr>
+    <tr><td>Google <code>language-resources</code>, Khmer lexicon</td><td>Khmer words and their sounds: input to Khmerophon's romanizer</td><td>CC BY 4.0</td><td>Model card + <code>NOTICE</code></td></tr>
     <tr><td>GeoNames, Cambodia</td><td>Khmer place names</td><td>CC BY 4.0</td><td>"GeoNames (geonames.org)"</td></tr>
     <tr><td>ALT Parallel Corpus (NICT), Khmer side</td><td>News sentences, cut into pieces</td><td>CC BY 4.0 (English source: Wikinews, CC BY 2.5)</td><td>NICT, Riza et al. 2016, Wikinews</td></tr>
     <tr><td>Tatoeba, Khmer sentences</td><td>Short everyday sentences</td><td>CC BY 2.0 FR</td><td>Tatoeba, with the licence</td></tr>
     <tr><td>Chhunneng/khmer-text-transliteration</td><td>Only the word list, for word splitting. Its spellings are <strong>on hold</strong> (V8)</td><td>MIT</td><td>MIT notice</td></tr>
-    <tr><td>Your own pairs</td><td>None yet (0 rows)</td><td>your choice (default CC0)</td><td>–</td></tr>
+    <tr><td>The owner's own pairs</td><td>None yet (0 rows)</td><td>owner's choice (default CC0)</td><td>–</td></tr>
   </tbody>
 </table></div>
 <p class="src">Source: <code>docs/ATTRIBUTION.md</code> "v2 training data"; <code>docs/PLAN.md</code> V8. Never used: anything users type, Wikipedia or Wiktionary text, web crawls, the Akkhara dataset, <code>spellings.tsv</code>, any model's outputs.</p>
@@ -79,7 +79,7 @@
     <span class="pill info">Changes</span>
     <h3>No longer required</h3>
     <p>v2's <strong>weights</strong> owe no licence duty to akkhara-mini: it is trained from scratch (option b). A lawyer should confirm this (L5, L6).</p>
-    <p>A courtesy line stays the lead's advice: <em>"Khmerophon started as a fork of Akkhara Keyboard by Ing Muyleang"</em> on an About page (your decision 9, open).</p>
+    <p>A courtesy line stays the coordinator's advice (the main session that plans the work): <em>"Khmerophon started as a fork of Akkhara Keyboard by Ing Muyleang"</em> on an About page (the owner's decision 9, open).</p>
     <p>Rule 3 would then say: credit akkhara-mini only where it is shipped (phase V2-7).</p>
   </div>
 </div>

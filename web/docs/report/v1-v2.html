@@ -9,10 +9,10 @@
      next / previous links; web/src/docs/books.ts lists the pages. -->
 <article class="prose">
 <p class="label">2 · v1 and v2</p>
-<h1>Why there is a v2, but no v1 that you trained</h1>
+<h1>Why there is a v2, but no v1 that Khmerophon trained</h1>
 <div class="callout">
   <p class="callout-title">Short answer</p>
-  <p><strong>v1 was never meant to be trained by you.</strong> From the first day the plan said: use Ing Muyleang's model <strong>akkhara-mini</strong> as it is, and make everything around it fast and your own. <strong>v2</strong> is the first model you train yourself, from scratch. Its full run is in progress; its results are <strong>pending</strong> and are not in this report.</p>
+  <p><strong>v1 was never meant to be trained by Khmerophon.</strong> From the first day the plan said: use Ing Muyleang's model <strong>akkhara-mini</strong> as it is, and make everything around it fast and Khmerophon's own. <strong>v2</strong> is the first model Khmerophon trains, from scratch. Its full run is in progress; its results are <strong>pending</strong> and are not in this report.</p>
 </div>
 <p class="src">Sources: <code>docs/SPEC.md</code> (out of scope for v1: "retraining the model"; constraint "existing model weights only"); <code>CLAUDE.md</code> hard rule 4; <code>docs/OWN_MODEL.md</code>.</p>
 
@@ -23,14 +23,14 @@
     <h3>v1 = the first release</h3>
     <p>Defined in <code>docs/SPEC.md</code> on 2026-11-30. Out of scope for v1: iOS, <strong>retraining the model</strong>, swipe typing, any online feature. Constraint: <strong>existing model weights only</strong>.</p>
     <p>Hard rule 4 (<code>CLAUDE.md</code>): "No retraining of v1. v1 model work = re-export, quantization, decoding and integration only."</p>
-    <p>So the v1 <em>model</em> is akkhara-mini by Ing Muyleang. Everything around it is v1 work by you.</p>
+    <p>So the v1 <em>model</em> is akkhara-mini by Ing Muyleang. Everything around it is Khmerophon's v1 work.</p>
   </div>
   <div class="card">
     <span class="pill warn">Training</span>
-    <h3>v2 = your own model</h3>
-    <p>Planned in <code>docs/OWN_MODEL.md</code> (2026-12-01, your item #8), started 2026-12-03 when you said <em>"Let's start with Model"</em>.</p>
+    <h3>v2 = Khmerophon's own model</h3>
+    <p>Planned in <code>docs/OWN_MODEL.md</code> (2026-12-01, the owner's item #8), started 2026-12-03 when the owner said <em>"Let's start with Model"</em>.</p>
     <p>Option (b): <strong>trained from scratch</strong>, at akkhara-mini's size, only on data with a known, permissive licence. Rule 4 was changed that day to allow it (commit <code>22618c2</code>).</p>
-    <p>It replaces akkhara-mini only if it is at least as good on top-1 and top-5 (rule 5), passes V2-5 and you approve.</p>
+    <p>It replaces akkhara-mini only if it is at least as good on top-1 and top-5 (rule 5), passes V2-5 and the owner approves.</p>
   </div>
 </div>
 <p class="src">Sources: <code>docs/SPEC.md</code>; <code>CLAUDE.md</code> rules 4–5; <code>docs/PLAN.md</code> open decision "Own model (v2), owner 2026-12-03"; <code>docs/OWN_MODEL.md</code> §8; commit <code>22618c2</code> (2026-12-03 14:36).</p>
@@ -39,11 +39,11 @@
 <div class="table-wrap"><table class="min-wide">
   <thead><tr><th></th><th>v1 (live)</th><th>v2 (in training)</th></tr></thead>
   <tbody>
-    <tr><th scope="row">Model</th><td>akkhara-mini by <strong>Ing Muyleang</strong></td><td>Yours (Khmerophon)</td></tr>
-    <tr><th scope="row">Who trained it</th><td>Ing Muyleang; training settings not published</td><td>You, on your own pipeline (<code>tools/model/train/</code>)</td></tr>
-    <tr><th scope="row">Architecture</th><td>T5, 6 encoder + 3 decoder layers, d_model 384, 17.8M parameters, one token per character (243 entries)</td><td>Same size class: 17.76M parameters, its own character vocabulary built from your data</td></tr>
+    <tr><th scope="row">Model</th><td>akkhara-mini by <strong>Ing Muyleang</strong></td><td>Khmerophon's own</td></tr>
+    <tr><th scope="row">Who trained it</th><td>Ing Muyleang; training settings not published</td><td>Khmerophon, on its own pipeline (<code>tools/model/train/</code>)</td></tr>
+    <tr><th scope="row">Architecture</th><td>T5, 6 encoder + 3 decoder layers, d_model 384, 17.8M parameters, one token per character (243 entries)</td><td>Same size class: 17.76M parameters, its own character vocabulary built from its own data</td></tr>
     <tr><th scope="row">Training data</th><td>398k Sing → Khmer pairs, made with AI tools; dataset <code>Akkhara-Sing-Khmer</code>, CC BY-SA 4.0, gated; text from Khmer Wikipedia, MADLAD-400, CC-100</td><td>Licensed sources only (Tier A): Google Khmer lexicon, GeoNames, ALT, Tatoeba, a Chhunneng word list; <strong>438,083 pairs</strong>; 0 eval rows inside; no model-made pairs; nothing users type</td></tr>
-    <tr><th scope="row">What you did to it</th><td>Re-exported with a KV cache and int8 (same weights), new engine around it. No retraining</td><td>Everything: data, romanizer, training, export</td></tr>
+    <tr><th scope="row">What Khmerophon did to it</th><td>Re-exported with a KV cache and int8 (same weights), new engine around it. No retraining</td><td>Everything: data, romanizer, training, export</td></tr>
     <tr><th scope="row">On the public site</th><td>Yes (original int8 files)</td><td>No. Local and CI only until it passes</td></tr>
     <tr><th scope="row">Credit needed</th><td>Yes, Ing Muyleang (Apache-2.0, hard rule 3)</td><td>The weights owe nothing to akkhara-mini (option b; a lawyer should confirm, L5 / L6). Data sources need their CC BY credit</td></tr>
     <tr><th scope="row">Results</th><td>See <a href="numbers.html">Numbers</a></td><td><span class="pill warn">Pending</span> not reported here</td></tr>
@@ -52,24 +52,24 @@
 <p class="src">Sources: <code>docs/OWN_MODEL.md</code> §1 (akkhara-mini facts, [S3], [S4], [S5]), §5, "V2 progress"; <code>docs/BENCHMARKS.md</code> row <code>195e062</code> (17.76M parameters); <code>docs/ATTRIBUTION.md</code> "v2 training data"; <code>docs/PLAN.md</code> V8 (438,083 pairs); <code>docs/BOARD.md</code> Queued (credit facts).</p>
 <p class="src">Docs disagree on the pair count: the round-4 board row says 446,260 (before Chhunneng's spellings were put on hold), commits <code>d69cc4b</code> and <code>0b7bfce</code> say 437,773 and 437,083; the newest, <code>7a2d871</code> (2026-12-03 16:54), corrects it to <strong>438,083</strong> (420,859 train + 8,598 + 8,626). This report uses 438,083.</p>
 
-<h2>Four models you will see in the docs</h2>
-<p>Only one of them is yours. Two are the same model in two file formats.</p>
+<h2>Four models in the docs</h2>
+<p>Only one of them is Khmerophon's own. Two are the same model in two file formats.</p>
 <div class="table-wrap"><table class="min-wide">
   <thead><tr><th>Name in the docs</th><th>Whose weights</th><th>What it is</th><th>Where it runs</th></tr></thead>
   <tbody>
     <tr><td><strong>akkhara-mini</strong> (original int8)</td><td>Ing Muyleang</td><td>His published files at Hugging Face commit <code>0670120</code>; 18.5 MB (encoder 11.0 + decoder 7.5)</td><td>The public site; the reference for every comparison</td></tr>
-    <tr><td><strong>Mini KV</strong> (our KV export)</td><td>Ing Muyleang (unchanged)</td><td>His weights re-exported by <code>tools/model/export.py</code> with a KV cache, int8, decoders merged; 18.5 MB. v1 work: no retraining</td><td>Dev server and builds with <code>KHMEROPHON_KV=1</code>; not deployed until M3</td></tr>
-    <tr><td><strong>ByT5-Small</strong></td><td>Ing Muyleang</td><td>His bigger model, 299.6M parameters; 301.1 MB at int8. <strong>Eval only</strong>, under your exception to rule 4</td><td>Desktop measurement only; never shipped, never in <code>web/</code>, CI or git</td></tr>
-    <tr><td><strong>v2</strong></td><td><strong>Yours</strong></td><td>Trained from scratch at akkhara-mini's size</td><td>Local and CI until V2-5 and your approval</td></tr>
+    <tr><td><strong>Mini KV</strong> (Khmerophon's KV export)</td><td>Ing Muyleang (unchanged)</td><td>His weights re-exported by <code>tools/model/export.py</code> with a KV cache, int8, decoders merged; 18.5 MB. v1 work: no retraining</td><td>Dev server and builds with <code>KHMEROPHON_KV=1</code>; not deployed until M3</td></tr>
+    <tr><td><strong>ByT5-Small</strong></td><td>Ing Muyleang</td><td>His bigger model, 299.6M parameters; 301.1 MB at int8. <strong>Eval only</strong>, under the owner's exception to rule 4</td><td>Desktop measurement only; never shipped, never in <code>web/</code>, CI or git</td></tr>
+    <tr><td><strong>v2</strong></td><td><strong>Khmerophon</strong></td><td>Trained from scratch at akkhara-mini's size</td><td>Local and CI until V2-5 and the owner's approval</td></tr>
   </tbody>
 </table></div>
 <p class="src">Sources: <code>docs/OWN_MODEL.md</code> §1; <code>docs/ATTRIBUTION.md</code> (KV re-export row, ByT5 row); <code>docs/eval/BYT5.md</code>; <code>docs/eval/SCOREBOARD.md</code> "Models"; <code>docs/PLAN.md</code> B1, M3.</p>
 
 <h2>What "v1 work" was</h2>
-<p>The model's knowledge is Ing Muyleang's. The speed, the engine and the product around it are yours:</p>
+<p>The model's knowledge is Ing Muyleang's. The speed, the engine and the product around it are Khmerophon's own:</p>
 <ul>
   <li><strong>Faster model files, same weights:</strong> the KV-cache re-export makes one decoder step 12.5× faster at 5 beams in ONNX Runtime Web, the runtime the browser uses (<a href="numbers.html">Numbers</a>).</li>
-  <li><strong>Your own engine</strong> (E1–E3) and <strong>your own typing loop</strong> (E3b), written clean-room from specs; the upstream port was deleted unopened.</li>
+  <li><strong>Its own engine</strong> (E1–E3) and <strong>its own typing loop</strong> (E3b), written clean-room from specs; the upstream port was deleted unopened.</li>
   <li><strong>The product:</strong> playground, three keyboards, offline mode, auto-update, Eval data page, Licences view, landing page.</li>
   <li><strong>The tools:</strong> eval, benchmarks, export, scoreboard, the ByT5 comparison.</li>
 </ul>
@@ -80,7 +80,7 @@
   <thead><tr><th>Step</th><th>State</th><th>When</th><th>Where</th></tr></thead>
   <tbody>
     <tr><td>V2-0 one scoreboard for every model; <code>eval.py --by-note</code></td><td><span class="pill ok">Done</span></td><td>2026-12-03</td><td class="num"><code>6ebb296</code>, <code>7ae6f79</code></td></tr>
-    <tr><td>V2-1 licensed data, your romanizer, pairs, leak check, split</td><td><span class="pill ok">Done</span></td><td>2026-12-03</td><td class="num"><code>777dc39</code>, <code>7a2d871</code></td></tr>
+    <tr><td>V2-1 licensed data, Khmerophon's romanizer, pairs, leak check, split</td><td><span class="pill ok">Done</span></td><td>2026-12-03</td><td class="num"><code>777dc39</code>, <code>7a2d871</code></td></tr>
     <tr><td>V2-2 training script; a pilot to time the loop (1 epoch on 60k pairs; <strong>not a usable model</strong>)</td><td><span class="pill ok">Done</span></td><td>2026-12-03</td><td class="num"><code>195e062</code>, <code>c985ddc</code></td></tr>
     <tr><td>3-epoch run on the Mac (<em>"Start the run"</em>)</td><td><span class="pill info">Started</span></td><td>2026-12-04</td><td class="num"><code>e405187</code></td></tr>
     <tr><td>Full run on a rented GPU (<em>"Rented GPU"</em>)</td><td><span class="pill warn">Running</span></td><td>chosen 2026-12-04</td><td class="num"><code>78b5959</code></td></tr>
@@ -91,9 +91,9 @@
 
 <h3>Why from scratch, and why "clean"</h3>
 <ul>
-  <li><strong>Independence.</strong> Fine-tuning akkhara-mini (option a) would keep his credit on the model and bring along his CC BY-SA and web-crawl training data. From scratch (option b) makes the model yours.</li>
+  <li><strong>Independence.</strong> Fine-tuning akkhara-mini (option a) would keep his credit on the model and bring along his CC BY-SA and web-crawl training data. From scratch (option b) makes the model Khmerophon's own.</li>
   <li><strong>Licensed data only.</strong> No Wikipedia or Wiktionary text (CC BY-SA), no web crawls, no Akkhara dataset (decisions 3 and 4).</li>
-  <li><strong>No model-made pairs.</strong> No outputs of akkhara-mini or ByT5 as training data. Your words, 2026-12-03: <em>"Yes, keep it clean"</em> (B4).</li>
+  <li><strong>No model-made pairs.</strong> No outputs of akkhara-mini or ByT5 as training data. The owner's words, 2026-12-03: <em>"Yes, keep it clean"</em> (B4).</li>
   <li><strong>Never what users type</strong> (hard rule 1).</li>
 </ul>
 <p class="src">Sources: <code>docs/OWN_MODEL.md</code> §0, §3, §8; <code>docs/PLAN.md</code> "Own model (v2)", B4; <code>CLAUDE.md</code> rule 1.</p>
@@ -103,9 +103,9 @@
   <thead><tr><th>Gate</th><th>Source</th></tr></thead>
   <tbody>
     <tr><td>At least as good as akkhara-mini on top-1 and top-5</td><td><code>CLAUDE.md</code> rules 4, 5</td></tr>
-    <tr><td>Measured on 100+ real chat rows that you write (today there are 3)</td><td><code>docs/BOARD.md</code> Queued; <code>docs/PLAN.md</code> B2</td></tr>
+    <tr><td>Measured on 100+ real chat rows that the owner writes (today there are 3)</td><td><code>docs/BOARD.md</code> Queued; <code>docs/PLAN.md</code> B2</td></tr>
     <tr><td>V2-5: lawyer answers on publishing (L1, L4–L6, L8), Hugging Face card and licence</td><td><code>docs/OWN_MODEL.md</code> §8</td></tr>
-    <tr><td>Your approval to switch</td><td><code>CLAUDE.md</code> rule 4</td></tr>
+    <tr><td>The owner's approval to switch</td><td><code>CLAUDE.md</code> rule 4</td></tr>
   </tbody>
 </table></div>
 

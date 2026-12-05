@@ -184,7 +184,8 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **768–1023px:** collapsed rail; the inspector follows the workspace as a collapsible section (a card whose
   summary is a chevron + "Experiment panel"); the top-bar toggle opens it and scrolls to it.
 - **Phones < 768px:** no rail. The top bar shows the brand mark + "Khmerophon" (the mark alone under 400px: with
-  three nav icons the row is 392px wide at 375px otherwise), then icon-only nav (Playground, Parity check, Eval data),
+  three nav icons the row is 392px wide at 375px otherwise; with the Docs link in the rail foot it is 334px wide
+  at 320px, which scrolls sideways by 14px: 375px fits), then icon-only nav (Playground, Parity check, Eval data),
   theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
   (no fixed shell height). The model status stays visible above the input while the model loads.
   Built as one DOM: the rail becomes the left part of the top row (horizontal); the page name stays in the
@@ -526,7 +527,7 @@ page is cached by the browser as usual). The text reads the same without the scr
   `.callout` or `.box.here` is accent-tinted, `.warn` warning-tinted, `.ok` success; a plain `.box` stays a surface.
 - **Figures.** `<figure>` holding an inline SVG drawn for the page (`.fig`), its caption in `--text-small`
   secondary ("Figure 7.1. …"). The SVG's classes map to tokens (strokes `.b`, `.b-soft`, `.b-acc`, …; fills
-  `.fill-acc`, `.fill-c2…4`; text `.t-sm`, `.t-mono`, `.t-km`, …, sized by `--docs-svg-*` in SVG units), so a
+  `.fill-acc`, `.fill-c2…4`; text `.t-sm`, `.t-mono`, `.t-km`, …, sized by `--docs-svg-*` in SVG units; strokes `--docs-stroke-*`, dashes `--docs-dash`), so a
   figure follows the theme and the accent. Before / after bars: before in `--docs-chart-before` (neutral), after in
   `--chart-1`, the value printed beside each bar; a legend names both.
 - **Exercises.** `ol.ex`: each question a surface box led by "Exercise n." in the accent (500); its answer a
@@ -538,8 +539,11 @@ page is cached by the browser as usual). The text reads the same without the scr
   meaning, and the chapters it appears in (`.gch`, mono, muted). The guide's entries are written by
   `web/docs/learn/glossary.py`.
 - **The panel.** The playground's inspector (`panel.css`, `ui/resize.ts`): the left edge drags (and takes arrows,
-  Home / End, Enter to reset), the width is `khmerophon.panelWidth`, shared with the playground. Two groups: *On
-  this page* (`list`; meta "n parts"): the h1 and every h2, links styled like rail items; the part in view (the last
+  Home / End, Enter to reset), the width is `khmerophon.panelWidth`, shared with the playground. The handle's
+  name is "Side panel width" here (`docs.ts` renames the playground's "Experiment panel width"). Two groups: *On
+  this page* (`list`; meta "n parts"): the h1 and every h2, links styled like rail items (`.docs-toc-link` repeats
+  `.rail-item`'s look: the app's phone rule for `.rail-item` is not scoped to the rail, so the class itself can't be
+  used in the panel); the part in view (the last
   heading above a line 30% down the window) has `aria-current="location"` and the 2px accent bar. *Sources*
   (`file-code`; meta "part in view"): that part's source lines and its code paths (a `.label` "Code paths", then
   mono paths); without the script every part's block is listed. Open by default from 1024px, closed below; the top
@@ -547,7 +551,8 @@ page is cached by the browser as usual). The text reads the same without the scr
   after the text, and the toggle scrolls to it (the playground's rule).
 - **Phones (under 768px).** No rail column: the rail is the top row (§5): brand mark, the four links (the book's
   link gets the 2px accent bar under its icon), theme, accent, then the panel toggle; under 480px the wordmark goes
-  (as the playground's under 400px), so 375px has no sideways scroll. Above the text a chapters card
+  (as the playground's under 400px), so 375px has no sideways scroll; under 360px the accent picker goes too
+  (the row is 334px wide at 320px otherwise; the stored accent still applies). Above the text a chapters card
   (`details.panel-sec.docs-chapters`, the panel's section look): "Project report · page 4 of 8", opening to the
   chapter list with the page marked.
 - **Hub.** `.label` "Docs", h1, lead, then two `a.docs-card` (surface box, the book's icon + title, its one line, a

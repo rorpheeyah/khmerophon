@@ -14,7 +14,7 @@
 
 <div class="callout warn">
   <p class="callout-title">Read the speed numbers with this in mind</p>
-  <p>The public site still runs the <strong>original</strong> model on your own engine. The big speed-up comes from the <strong>KV-cache export</strong>, which today ships only in builds made with <code>KHMEROPHON_KV=1</code>. Putting it on the live site is open decision M3 / E2-3.</p>
+  <p>The public site still runs the <strong>original</strong> model on Khmerophon's own engine. The big speed-up comes from the <strong>KV-cache export</strong>, which today ships only in builds made with <code>KHMEROPHON_KV=1</code>. Putting it on the live site is open decision M3 / E2-3.</p>
 </div>
 <p class="src">Sources: <code>docs/PLAN.md</code> W2 Accept, E2-3, M3; <code>README.md</code> "The KV-cache export".</p>
 
@@ -41,17 +41,17 @@
   </tbody>
 </table></div>
 <p class="table-note">"Change" = new engine + KV vs old engine, as written in row <code>7104144</code>. Targets in <code>docs/ENGINE.md</code> §4: #1 ≤ 10 / 20 ms, top-5 ≤ 30 / 60 ms. Top-5 meets both; #1 p95 meets, p50 misses by 1.0 ms.</p>
-<p class="src">Sources: <code>docs/BENCHMARKS.md</code> rows <code>7104144</code> (three rows); <code>docs/PLAN.md</code> E-2, E2-2. Docs disagree: the BENCHMARKS row says you accepted the 1.0 ms miss on 2026-12-02, while <code>docs/PLAN.md</code> still lists E2-2 as open ("accept now; more in W3").</p>
+<p class="src">Sources: <code>docs/BENCHMARKS.md</code> rows <code>7104144</code> (three rows); <code>docs/PLAN.md</code> E-2, E2-2. Docs disagree: the BENCHMARKS row says the owner accepted the 1.0 ms miss on 2026-12-02, while <code>docs/PLAN.md</code> still lists E2-2 as open ("accept now; more in W3").</p>
 
-<h3>The switch to your engine alone (original model, same machine)</h3>
+<h3>The switch to Khmerophon's engine alone (original model, same machine)</h3>
 <div class="table-wrap"><table>
-  <thead><tr><th>p50 / p95 ms</th><th class="num">Before E3 (port default)</th><th class="num">After E3 (only your engine)</th></tr></thead>
+  <thead><tr><th>p50 / p95 ms</th><th class="num">Before E3 (port default)</th><th class="num">After E3 (only Khmerophon's engine)</th></tr></thead>
   <tbody>
     <tr><th scope="row">#1</th><td class="num">20.1 / 41.0</td><td class="num after">19.6 / 39.5</td></tr>
     <tr><th scope="row">top-5</th><td class="num">90.3 / 175.3</td><td class="num after">81.7 / 160.4</td></tr>
   </tbody>
 </table></div>
-<p class="table-note">Same model, so the engines are about as fast on #1; yours is ~10% faster on top-5. Rows <code>5250993</code> → <code>5bfad6a</code>, 2026-12-02, same browser setup as above.</p>
+<p class="table-note">Same model, so the engines are about as fast on #1; Khmerophon's engine is ~10% faster on top-5. Rows <code>5250993</code> → <code>5bfad6a</code>, 2026-12-02, same browser setup as above.</p>
 
 <h2>Top-5 on screen, through the page</h2>
 <div class="chart">
@@ -59,14 +59,14 @@
   <p class="chart-sub">Apple M4 · headless Chromium · typing at 120 ms per key, 6 sentences, 92 keys · KV model, new engine · row <code>76f2871</code>, 2026-12-02</p>
   <div class="bars" role="img" aria-label="Top-5 on screen after the last key: 306 ms with the 200 ms pause, 79.0 ms with no pause.">
     <span class="lbl">with the 200 ms pause</span><span class="row"><span class="bar" style="--w:100"></span><span class="val">306</span></span>
-    <span class="lbl">no pause (your choice)</span><span class="row"><span class="bar is-after" style="--w:25.8"></span><span class="val">79.0</span></span>
+    <span class="lbl">no pause (owner's choice)</span><span class="row"><span class="bar is-after" style="--w:25.8"></span><span class="val">79.0</span></span>
   </div>
 </div>
 <div class="table-wrap"><table>
   <thead><tr><th>ms</th><th class="num">With pause</th><th class="num">No pause</th></tr></thead>
   <tbody><tr><th scope="row">p50 / p95</th><td class="num">306 / 336</td><td class="num after">79.0 / 96.5</td></tr></tbody>
 </table></div>
-<p class="table-note">Your words: "turn off the 200 ms wait for new + KV". The #1 did not get slower (15.7 / 37.9 vs 25.9 / 41.9 ms with the pause).</p>
+<p class="table-note">The owner's words: "turn off the 200 ms wait for new + KV". The #1 did not get slower (15.7 / 37.9 vs 25.9 / 41.9 ms with the pause).</p>
 <p class="src">Source: <code>docs/BENCHMARKS.md</code> row <code>76f2871</code>; <code>docs/PLAN.md</code> E2-1.</p>
 
 <h2>Why the KV cache is faster: one decoder step</h2>
@@ -100,7 +100,7 @@
   </tbody>
 </table></div>
 <p class="table-note">Apple M4 · ONNX Runtime 1.32.0 CPU · 1 thread · KleidiAI off · 5 beams · rows <code>e2926a3</code>, 2026-12-02. One thread is closest to the browser and a phone.</p>
-<p class="src">Machine note: the first desktop rows (<code>174aa54</code>, <code>cf27bb4</code>, 2026-11-30) name an Apple M3; row <code>e2926a3</code> says the machine reports Apple M4 and that those early rows ran with KleidiAI kernels on. This report uses the newer rows (Apple M4, KleidiAI off), which are the reference you chose on 2026-12-02.</p>
+<p class="src">Machine note: the first desktop rows (<code>174aa54</code>, <code>cf27bb4</code>, 2026-11-30) name an Apple M3; row <code>e2926a3</code> says the machine reports Apple M4 and that those early rows ran with KleidiAI kernels on. This report uses the newer rows (Apple M4, KleidiAI off), which are the reference the owner chose on 2026-12-02.</p>
 
 <h2>Load time and view switching</h2>
 <div class="table-wrap"><table class="min-mid">
@@ -144,7 +144,7 @@
 <h2>Accuracy</h2>
 <div class="callout warn">
   <p class="callout-title">The eval set is still tiny</p>
-  <p>Only <strong>4 rows</strong> have hand-checked expected Khmer (3 chat sentences + 1 context row). On a set this small a 1-row difference is noise. Real comparisons need the <strong>100+ real chat rows</strong> you write on the Eval data page (open decision B2).</p>
+  <p>Only <strong>4 rows</strong> have hand-checked expected Khmer (3 chat sentences + 1 context row). On a set this small a 1-row difference is noise. Real comparisons need the <strong>100+ real chat rows</strong> the owner writes on the Eval data page (open decision B2).</p>
 </div>
 <div class="table-wrap"><table class="min-mid">
   <thead><tr><th>Check</th><th class="num">Original int8</th><th class="num">KV export</th><th>Row / machine</th></tr></thead>
@@ -154,21 +154,21 @@
     <tr><td>800 dictionary inputs: top-5</td><td class="num">401</td><td class="num after">404</td><td class="num"><code>e2926a3</code>, desktop</td></tr>
     <tr><td>800 dictionary inputs: CER (lower is better)</td><td class="num">17.40%</td><td class="num after">17.26%</td><td class="num"><code>e2926a3</code>, desktop</td></tr>
     <tr><td>Same top-1 in the browser, keyboard golden cases</td><td class="num">–</td><td class="num after">116 / 117 (99.1%)</td><td class="num"><code>7104144</code>, browser</td></tr>
-    <tr><td>Your chat rows (3): top-1 / top-5</td><td class="num">3 / 3</td><td class="num">3 / 3</td><td class="num">SCOREBOARD <code>0b7bfce</code></td></tr>
-    <tr><td>Your context row (1): top-1</td><td class="num">1 / 1</td><td class="num">1 / 1</td><td class="num">SCOREBOARD <code>0b7bfce</code></td></tr>
+    <tr><td>Owner's chat rows (3): top-1 / top-5</td><td class="num">3 / 3</td><td class="num">3 / 3</td><td class="num">SCOREBOARD <code>0b7bfce</code></td></tr>
+    <tr><td>Owner's context row (1): top-1</td><td class="num">1 / 1</td><td class="num">1 / 1</td><td class="num">SCOREBOARD <code>0b7bfce</code></td></tr>
   </tbody>
 </table></div>
 <p class="table-note">Desktop = Apple M4, ONNX Runtime 1.32.0 CPU, KleidiAI off. Browser = Apple M4, headless Chromium, onnxruntime-web 1.31.1. The KV export has the same weights, so it should suggest what the original suggests; 43 of the 800 dictionary inputs differ, from int8 rounding at each step, and accuracy is not lower.</p>
 <p class="src">Sources: <code>docs/BENCHMARKS.md</code> rows <code>e2926a3</code>, <code>7104144</code>; <code>docs/eval/SCOREBOARD.md</code> (2026-12-03, commit <code>0b7bfce</code>); <code>README.md</code> "Accuracy"; <code>docs/PLAN.md</code> B2, M2.</p>
 
 <h2>A bigger model, for comparison only: ByT5-Small</h2>
-<p>You asked on 2026-12-02 how much a 17× bigger model buys (<em>"Yes, measure it"</em>). It is Ing Muyleang's, measured under an eval-only exception to rule 4 and never shipped.</p>
+<p>The owner asked on 2026-12-02 how much a 17× bigger model buys (<em>"Yes, measure it"</em>). It is Ing Muyleang's, measured under an eval-only exception to rule 4 and never shipped.</p>
 <div class="table-wrap"><table class="min-mid">
   <thead><tr><th></th><th class="num">Mini KV (ships in KV builds)</th><th class="num">ByT5-Small int8 (eval only)</th></tr></thead>
   <tbody>
     <tr><th scope="row">800 dictionary inputs: top-1 / top-5</th><td class="num">266 / 404</td><td class="num">287 / 421</td></tr>
     <tr><th scope="row">CER</th><td class="num">17.26%</td><td class="num">14.87%</td></tr>
-    <tr><th scope="row">Your chat + context rows</th><td class="num">4 / 4</td><td class="num">3 / 4</td></tr>
+    <tr><th scope="row">Owner's chat + context rows</th><td class="num">4 / 4</td><td class="num">3 / 4</td></tr>
     <tr><th scope="row">Size</th><td class="num">18.5 MB</td><td class="num">301.1 MB</td></tr>
     <tr><th scope="row">RAM peak during load</th><td class="num">130 MB</td><td class="num">1,072 MB</td></tr>
     <tr><th scope="row">Per key, desktop 1 thread: #1 / top-5 p50</th><td class="num">2.9 / 5.7 ms</td><td class="num">45.6 / 106.5 ms</td></tr>

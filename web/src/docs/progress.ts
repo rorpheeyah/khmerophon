@@ -58,6 +58,10 @@ export function initProgress(): void {
       paint();
     });
   }
-  addEventListener('storage', (e) => { if (e.key === KEY) paint(); }); // ticked in another tab of the guide
+  addEventListener('storage', (e) => { // ticked in another tab of the guide
+    if (e.key !== KEY) return;
+    if (box instanceof HTMLInputElement) box.checked = read().includes(box.dataset['ch'] ?? '');
+    paint();
+  });
   paint();
 }
