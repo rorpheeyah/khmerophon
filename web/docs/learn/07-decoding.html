@@ -1,57 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<title>7 · Decoding · Khmerophon learning guide</title>
-<link rel="stylesheet" href="assets/learn.css">
+<meta charset="UTF-8" />
+<title>7 · Decoding · Learning guide · Khmerophon</title>
 </head>
 <body>
-<a class="skip" href="#content">Skip to the text</a>
-<div class="page">
-<!-- nav -->
-<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
-<nav aria-label="Chapters (menu)"><ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07" aria-current="page"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></details>
-<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
-<p class="toc-label">Chapters</p>
-<ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07" aria-current="page"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></aside>
-<!-- /nav -->
-<main class="main" id="content"><article class="read">
-
-<p class="kicker">Chapter 7</p>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Chapter 7</p>
 <h1>Decoding: from scores to suggestions <span class="km" lang="km">· ការស្វែងរក</span></h1>
 <p class="lead">The decoder never outputs an answer. At every step it outputs 243 probabilities for the next letter. Turning those into the #1 and the five suggestions under your thumb is a search problem, and the rules of that search decide what you see. This chapter follows the engine's rules exactly, with akkhara-mini's real numbers.</p>
 
@@ -94,7 +51,7 @@
 <p>Almost all of the doubt is in step 0: <code>nh</code> could start <span lang="km">ខ្ញុំ</span> ("I") or <span lang="km">ញ៉ាំ</span> ("eat"). Once <span lang="km">ខ</span> is chosen, the rest is nearly certain. That is typical: the hard decisions are few, and greedy is right when the first guess at each of them is right.</p>
 <p>When it is not, greedy cannot go back. The engine contract gives a real case (rule G-2): for <code>nh tv ផ្សារ</code> (Latin, then a Khmer word typed directly) greedy gives <span lang="km">ខ្ញុំទៅៈ</span>, while beam search's #1 is <span lang="km">ខ្ញុំទៅពិសោធន៍</span>. Neither is what a person meant. A likely reason (a guess: we do not have the model's training data) is that it rarely saw Khmer letters in its input.</p>
 <div class="box">
-<p class="box-title">Where it lives</p>
+<p class="label box-title">Where it lives</p>
 <pre><code>let best = 0;
 for (let i = 1; i &lt; v; i++) if (lp[i]! &gt; lp[best]!) best = i;
 if (best === EOS) break;
@@ -149,7 +106,7 @@ ids.push(best);</code></pre>
 </figure>
 
 <div class="box">
-<p class="box-title">Where it lives</p>
+<p class="label box-title">Where it lives</p>
 <pre><code>const width = 2 * beams; // B-4: at most 2 x beams pairs are walked
 …
 const sc = f32(base + lp[off + t]!);
@@ -189,7 +146,7 @@ if (t === EOS) {
 
 <p>Is dividing by length "right"? It is a choice. Without it, beam search is known to prefer answers that are too short (an empty translation can be the most probable one, see Stahlberg and Byrne in the reading list); with it, long answers get a bonus. Machine translation systems often use a softer penalty with a tunable exponent (Wu et al. 2016). The engine keeps akkhara-mini's original rule so that results stay comparable; changing it would be an accuracy change, measured first (hard rule 5).</p>
 <div class="box warn">
-<p class="box-title">Near-ties are fragile</p>
+<p class="label box-title">Near-ties are fragile</p>
 <p>The same input on the <em>original</em> files of akkhara-mini (golden fixture <code>m-khmer-in</code> in <code>web/test/engine-golden.json</code>) ranks <span lang="km">ខ្ញុំទៅៈ</span> second (−0.2079) and <span lang="km">ខ្ញុំទៅៈពិសោធន៍</span> third (−0.2168). The weights are identical; only the per-call int8 rounding differs between the two exports (chapter 8). When two scores are this close, any change in arithmetic can swap them.</p>
 </div>
 
@@ -239,7 +196,7 @@ if (t === EOS) {
 <p>Chunks have a cost: a word at the start of a chunk loses its left context. In Figure 7.3, <code>muy</code> starts chunk 2, so the model sees it without <code>jea</code> before it and writes <span lang="km">មួយ</span> ("one"); joined after <span lang="km">…ជា</span> it happens to spell <span lang="km">ជាមួយ</span> ("with") anyway. It will not always be so lucky. <code>docs/ENGINE.md</code> §4 lists overlapping chunks (W3) as a measured improvement to try.</p>
 
 <div class="box">
-<p class="box-title">Where it lives</p>
+<p class="label box-title">Where it lives</p>
 <pre><code>/** C-1, C-2: words in groups of `chunkWords`, each joined by one space. */
 private chunksOf(text: string): string[] {</code></pre>
 <span class="src">web/src/engine2/engine.ts</span>
@@ -251,8 +208,8 @@ private chunksOf(text: string): string[] {</code></pre>
 </div>
 
 <div class="box here">
-<p class="box-title">Run it</p>
-<p>Notebook 04, sections 1, 2 and 4: greedy step by step, top-5 with scores and whole-answer probabilities for four inputs (add your own with <code>--text</code>), and the abbreviation table. Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<p class="label box-title">Run it</p>
+<p>Notebook 04, sections 1, 2 and 4: greedy step by step, top-5 with scores and whole-answer probabilities for four inputs (add your own with <code>--text</code>), and the abbreviation table. Setup: <code>docs/book/learn/notebooks/README.md</code>.</p>
 <pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/04_greedy_vs_beam.py --text "nh jg tv sala"</code></pre>
 </div>
 
@@ -280,16 +237,8 @@ private chunksOf(text: string): string[] {</code></pre>
 <li>Holtzman, A. et al. "The Curious Case of Neural Text Degeneration". ICLR 2020. <span class="why">Sampling, top-k and nucleus (top-p): the other meaning of "top-k".</span></li>
 </ul>
 
-<!-- pn -->
 <div class="done"><input type="checkbox" id="done" data-ch="07"><label for="done">I finished this chapter (kept in this browser only)</label></div>
-<nav class="pn" aria-label="Previous and next">
-<a class="prev" href="06-data.html"><span>Previous</span>Data and licences</a>
-<a class="next" href="08-fast-and-small.html"><span>Next</span>Fast and small</a>
-</nav>
-<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
-<!-- /pn -->
-</article></main>
-</div>
-<script src="assets/learn.js"></script>
+
+</article>
 </body>
 </html>

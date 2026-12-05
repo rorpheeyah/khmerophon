@@ -1,57 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<title>2 · Text as numbers · Khmerophon learning guide</title>
-<link rel="stylesheet" href="assets/learn.css">
+<meta charset="UTF-8" />
+<title>2 · Text as numbers · Learning guide · Khmerophon</title>
 </head>
 <body>
-<a class="skip" href="#content">Skip to the text</a>
-<div class="page">
-<!-- nav -->
-<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
-<nav aria-label="Chapters (menu)"><ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02" aria-current="page"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></details>
-<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
-<p class="toc-label">Chapters</p>
-<ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02" aria-current="page"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></aside>
-<!-- /nav -->
-<main class="main" id="content"><article class="read">
-
-<p class="kicker">Chapter 2</p>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Chapter 2</p>
 <h1>Text as numbers</h1>
 <p class="lead">A neural network only does arithmetic. Before it can read <code>nh tv psar</code>, every letter must become a number, and the numbers must line up in rectangles. This chapter is about that step: Unicode, tokens, vocabularies and padding.</p>
 
@@ -188,7 +145,7 @@
 </figure>
 
 <div class="box">
-<p class="box-title">A real comparison from this repo (v1, eval only)</p>
+<p class="label box-title">A real comparison from this repo (v1, eval only)</p>
 <p><code>docs/eval/BYT5.md</code> measured Ing Muyleang's ByT5-Small Khmer model next to akkhara-mini on the desktop: bytes need <strong>3 decoder steps per Khmer letter</strong>, the model is 16x bigger (301.1 MB vs 18.5 MB int8), and one key costs 45.6 ms vs 2.9 ms for the #1 (p50, 1 thread). The accuracy gain on dictionary words was small (+2.6 points top-1). The token choice is a speed and size choice as much as an accuracy one.</p>
 </div>
 
@@ -215,7 +172,7 @@
 </table></div>
 
 <div class="box here">
-<p class="box-title">Where it lives in Khmerophon</p>
+<p class="label box-title">Where it lives in Khmerophon</p>
 <p>The web engine's tokenizer is a dozen lines. <code>for (const ch of text)</code> walks code points (not UTF-16 halves), which is exactly rule T-1:</p>
 <pre><code>encode(text: string): number[] {
   const out: number[] = [];
@@ -344,7 +301,7 @@
 </figure>
 
 <div class="box here">
-<p class="box-title">Where it lives in Khmerophon</p>
+<p class="label box-title">Where it lives in Khmerophon</p>
 <pre><code>LENGTHS = (16, 32, 48, 64, 96, 128, 160)  <span class="c"># every batch is padded to one of these lengths (in and out)</span>
 ...
 x = torch.full((len(ids), li), PAD, dtype=torch.long)
@@ -359,8 +316,8 @@ return {"input_ids": x.to(device), "attention_mask": (x != PAD).long().to(device
 <p>An id is just a name. The model's first layer, the <strong>embedding</strong>, is a table with one row of numbers per id. akkhara-mini's rows have 384 numbers (<code>d_model</code>), so its table is 243 × 384. Training moves these numbers until letters that behave alike get similar rows. Chapter 3 explains how training moves numbers; chapter 4 what happens to the rows next.</p>
 
 <div class="box">
-<p class="box-title">Run it</p>
-<p>Notebook 01, sections 2 to 6: the UTF-8 bytes and ByT5 ids, the check that NFC leaves Khmer alone, the 243-entry vocabulary read from the real <code>tokenizer.json</code>, the ids of <code>nh tv psar</code>, and the padding of Figure 2.2. Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<p class="label box-title">Run it</p>
+<p>Notebook 01, sections 2 to 6: the UTF-8 bytes and ByT5 ids, the check that NFC leaves Khmer alone, the 243-entry vocabulary read from the real <code>tokenizer.json</code>, the ids of <code>nh tv psar</code>, and the padding of Figure 2.2. Setup: <code>docs/book/learn/notebooks/README.md</code>.</p>
 <pre><code>python3 docs/book/learn/notebooks/01_tokenize_khmer.py</code></pre>
 </div>
 
@@ -374,7 +331,7 @@ return {"input_ids": x.to(device), "attention_mask": (x != PAD).long().to(device
 <details class="ans"><summary>Answer</summary><p>32 (the next value in <code>LENGTHS</code> that is ≥ 17). "nh" has 3 real ids, so 29 pads. That is why <code>batches()</code> groups rows by length class before it makes batches.</p></details></li>
 <li><p>The engine does not normalise input, but the training data is NFC. Name one way this could hurt, and one way to check whether it does.</p>
 <details class="ans"><summary>Answer</summary><p>If a phone keyboard produced a decomposed form the training data never had, some ids would be <code>&lt;unk&gt;</code> or rare, and the output could be wrong. Check: type the same text in both forms (for Latin, <code>é</code> as one or two code points; the fixture <code>t-combining</code> does this) and compare the ids and results. Any change would need an eval and a benchmark row (hard rule 5).</p></details></li>
-<li><p>How many numbers are in akkhara-mini's embedding table? Run <code>notebooks/01_tokenize_khmer.py</code> and check the vocabulary size it prints.</p>
+<li><p>How many numbers are in akkhara-mini's embedding table? Run <code>docs/book/learn/notebooks/01_tokenize_khmer.py</code> and check the vocabulary size it prints.</p>
 <details class="ans"><summary>Answer</summary><p>243 × 384 = 93,312 numbers. The script reads the real <code>tokenizer.json</code> and prints 243 entries.</p></details></li>
 </ol>
 
@@ -388,16 +345,8 @@ return {"input_ids": x.to(device), "attention_mask": (x != PAD).long().to(device
 <li>Jurafsky and Martin, <em>Speech and Language Processing</em>, 3rd ed. draft: the chapter on words, tokens and edit distance. <span class="why">Tokenization in the standard textbook.</span></li>
 </ul>
 
-<!-- pn -->
 <div class="done"><input type="checkbox" id="done" data-ch="02"><label for="done">I finished this chapter (kept in this browser only)</label></div>
-<nav class="pn" aria-label="Previous and next">
-<a class="prev" href="01-task.html"><span>Previous</span>The task</a>
-<a class="next" href="03-neural-networks.html"><span>Next</span>Neural networks</a>
-</nav>
-<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
-<!-- /pn -->
-</article></main>
-</div>
-<script src="assets/learn.js"></script>
+
+</article>
 </body>
 </html>

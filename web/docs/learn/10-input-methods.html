@@ -1,57 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<title>10 · Input methods and HCI · Khmerophon learning guide</title>
-<link rel="stylesheet" href="assets/learn.css">
+<meta charset="UTF-8" />
+<title>10 · Input methods and HCI · Learning guide · Khmerophon</title>
 </head>
 <body>
-<a class="skip" href="#content">Skip to the text</a>
-<div class="page">
-<!-- nav -->
-<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
-<nav aria-label="Chapters (menu)"><ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10" aria-current="page"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></details>
-<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
-<p class="toc-label">Chapters</p>
-<ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10" aria-current="page"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></aside>
-<!-- /nav -->
-<main class="main" id="content"><article class="read">
-
-<p class="kicker">Chapter 10</p>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Chapter 10</p>
 <h1>Input methods and human-computer interaction <span class="km" lang="km">· វិធីបញ្ចូលអក្សរ</span></h1>
 <p class="lead">The model is one part of a keyboard. The rest decides whether people use it: when suggestions appear, how a word is committed, how many keys a sentence costs, how fast it feels, and whether everyone can use it. That is the field of human-computer interaction (HCI), and text entry is one of its oldest topics.</p>
 
@@ -82,7 +39,7 @@
 <p>The NiDA layout is the Khmer Unicode keyboard standard of Cambodia's National ICT Development Authority (2005). Each key has up to four levels: plain, Shift, AltGr, Shift + AltGr. Characters are typed in Unicode's stored order (Chapter 1): for <span lang="km">ខ្ញុំ</span> you type <span lang="km">ខ</span>, coeng, <span lang="km">ញ</span>, vowel u, nikahit, exactly the five code points of Figure 1.1.</p>
 
 <div class="box here">
-<p class="box-title">Where it lives in Khmerophon</p>
+<p class="label box-title">Where it lives in Khmerophon</p>
 <p><code>web/src/keyboard/layouts/khmer-nida.json</code> holds the layout as data. Its description begins "Khmer script, NiDA standard on three levels (plain, Shift, AltGr): every key types what the physical table says"; the table has four <code>levels</code>, <code>["base", "shift", "alt", "alt-shift"]</code>, the fourth kept for the digits only. The on-screen keys take their characters from it (<code>"from": "physical"</code>). <code>docs/KEYBOARD.md</code> §3.2 records how the table was written and checked: from the standard, against "the X.Org <code>symbols/kh</code> file (NiDA layout, 2005) and macOS's Khmer layout as recorded in Unicode CLDR 43", and "nothing is copied from the upstream Android app".</p>
 <p>It also records owner choices that a standard alone does not settle, for example putting the 13 common independent vowels first on the phone rows' Alt level, and making the keys of the invisible characters (ZWSP, ZWNJ, ZWJ, NBSP) blank, so that no key types them (decision K8b). Layout design is full of such decisions; writing them down with the reason is part of the work.</p>
 </div>
@@ -140,7 +97,7 @@
 </table></div>
 
 <div class="box here">
-<p class="box-title">Where it lives in Khmerophon</p>
+<p class="label box-title">Where it lives in Khmerophon</p>
 <pre><code>export const DEFAULT_SETTINGS: Readonly&lt;EngineSettings&gt; = Object.freeze({
   beams: 5,
   k: 5,
@@ -193,7 +150,7 @@
 </figure>
 
 <div class="box warn">
-<p class="box-title">What this count leaves out (and what I am unsure of)</p>
+<p class="label box-title">What this count leaves out (and what I am unsure of)</p>
 <ul>
 <li>On a real keyboard Shift is held together with the key (a chord), which costs less time than a separate press. On the phone rows a Shift tap is separate; whether it releases after one letter depends on the keyboard, and I have not checked the playground's phone behaviour for this count.</li>
 <li>A wrong #1 costs at least one more tap (a chip), or several Backspaces. KSPC alone hides the main cost of a transliteration IME: <em>reading and checking</em> the suggestion.</li>
@@ -218,7 +175,7 @@
 <p>Hard rule 2 in <code>CLAUDE.md</code>: "Password fields: no suggestions, no storage, no learning." A system keyboard sees every field on the phone, including passwords and one-time codes. The draft security policy extends the list (<code>docs/SECURITY.md</code> R2, a draft until the owner approves it): "password, PIN, OTP, card number, and any field the app marks 'no personalised learning'" skip the model and any history. Android tells a keyboard what kind of field it is typing into (the field's input type); the future app will have to honour it. The web playground has only its own Sing field, so <code>docs/TYPING.md</code> notes that password fields "do not occur here".</p>
 
 <div class="box">
-<p class="box-title">Run it</p>
+<p class="label box-title">Run it</p>
 <p>No notebook for this chapter; the playground is the experiment. Type the same sentence with Sing Khmer and with ខ្មែរ (NiDA), count your presses and errors, and time yourself (Exercise 1). Notebook 04, section 3, shows what one more beam costs in milliseconds, which is the engine side of section 5.</p>
 <pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/04_greedy_vs_beam.py</code></pre>
 </div>
@@ -247,16 +204,8 @@
 <li>W3C. <em>Web Content Accessibility Guidelines (WCAG) 2.2</em>, 2023. <span class="why">The contrast and target-size rules.</span></li>
 </ul>
 
-<!-- pn -->
 <div class="done"><input type="checkbox" id="done" data-ch="10"><label for="done">I finished this chapter (kept in this browser only)</label></div>
-<nav class="pn" aria-label="Previous and next">
-<a class="prev" href="09-evaluation.html"><span>Previous</span>Evaluation</a>
-<a class="next" href="11-ethics.html"><span>Next</span>Ethics, privacy, licences</a>
-</nav>
-<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
-<!-- /pn -->
-</article></main>
-</div>
-<script src="assets/learn.js"></script>
+
+</article>
 </body>
 </html>

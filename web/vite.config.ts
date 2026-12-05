@@ -32,6 +32,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite';
 import { iconSvg, isIconName } from './src/ui/icons.ts';
 import { docsOnlyFiles, docsPages } from './src/docs/build.ts';
+import * as docsSite from './src/docs/books.ts';
+import * as docsIcons from './src/docs/icons.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
@@ -237,7 +239,7 @@ function serviceWorker(): Plugin {
 export default defineConfig(({ command, isPreview }) => ({
   base: process.env.KHMEROPHON_BASE ?? (command === 'build' || isPreview ? '/khmerophon/' : '/'),
   // docsPages: the docs pages (web/docs/, src/docs/build.ts): inputs, shell, docs-only icons; before khmerophon-icons
-  plugins: [repoFiles(), docsPages({ root: here, readFile: (p) => readFileSync(p, 'utf8') }), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
+  plugins: [repoFiles(), docsPages({ root: here, readFile: (p) => readFileSync(p, 'utf8'), site: docsSite, icons: docsIcons }), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
   define: {
     __ORT_WASM_BYTES__: JSON.stringify(statSync(ortWasm).size),
     __KHMEROPHON_MODEL_PINS__: JSON.stringify(modelPins(command === 'serve' || KV_IN_BUILD)),

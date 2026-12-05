@@ -1,57 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<title>9 · Evaluation · Khmerophon learning guide</title>
-<link rel="stylesheet" href="assets/learn.css">
+<meta charset="UTF-8" />
+<title>9 · Evaluation · Learning guide · Khmerophon</title>
 </head>
 <body>
-<a class="skip" href="#content">Skip to the text</a>
-<div class="page">
-<!-- nav -->
-<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
-<nav aria-label="Chapters (menu)"><ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09" aria-current="page"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></details>
-<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
-<p class="toc-label">Chapters</p>
-<ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09" aria-current="page"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></aside>
-<!-- /nav -->
-<main class="main" id="content"><article class="read">
-
-<p class="kicker">Chapter 9</p>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Chapter 9</p>
 <h1>Evaluation: how do you know it is better? <span class="km" lang="km">· ការវាយតម្លៃ</span></h1>
 <p class="lead">A model is only as good as the test that measures it. This chapter defines the numbers Khmerophon reports (top-1, top-5, CER), shows how they are computed in the repo, and spends most of its time on the harder question: when does a difference between two numbers mean anything?</p>
 
@@ -142,7 +99,7 @@
 </figure>
 
 <div class="box here">
-<p class="box-title">Where it lives in Khmerophon</p>
+<p class="label box-title">Where it lives in Khmerophon</p>
 <pre><code>def edit_distance(a: str, b: str) -&gt; int:
     """Levenshtein distance over code points."""
     ...
@@ -227,7 +184,7 @@
 <p>The repo says the same in words. <code>docs/eval/BYT5.md</code>: "Real chat: 3 rows, context: 1 row. No conclusion about chat is possible from 4 rows." That is not modesty; it is arithmetic. (The intervals in the table were computed for this guide with the formula above; recompute one in Exercise 2.)</p>
 
 <div class="box warn">
-<p class="box-title">The size rule of thumb</p>
+<p class="label box-title">The size rule of thumb</p>
 <p>The half-width of the interval shrinks like 1/√<i>n</i>: four times the rows for half the uncertainty. Near 50% accuracy, ±5 points needs about 400 rows, ±2.5 points about 1,500. Decide before measuring how big a difference you care about, then check that the test set is big enough to see it.</p>
 </div>
 
@@ -249,7 +206,7 @@
 <h2 id="leakage">7. Leakage: the silent score inflator</h2>
 <p>If a test row, or something very close to it, appears in the training data, the model can answer from memory. The score then measures recall, not skill. This is <strong>data leakage</strong>, and it is easy to cause by accident when data is built from many sources.</p>
 <div class="box here">
-<p class="box-title">Where it lives in Khmerophon</p>
+<p class="label box-title">Where it lives in Khmerophon</p>
 <p><code>tools/model/data/build.py</code>, class <code>LeakCheck</code>, reads every <code>docs/eval/*.tsv</code> before building training pairs and drops a pair for one of four reasons (its <code>why()</code> returns them): <code>"equal"</code> (same Khmer, spaces ignored), <code>"contains"</code> (the pair contains an expected text of at least <code>LEAK_CONTAINS_MIN = 6</code> letters), <code>"ngram20"</code> (they share <code>LEAK_NGRAM = 20</code> letters in a row), <code>"sing_equal"</code> (same Sing Khmer after <code>norm_sing()</code>: lower case, runs of spaces collapsed to one). The hashes of the eval files go into the data manifest, so you can tell later which eval files a training set was checked against.</p>
 <p>The held-out splits are made by document, not by row (<code>split_of()</code>, Chapter 3), and the eval README states the rule for people: "Eval rows never go into training: a model tested on rows it was trained on looks better than it is."</p>
 </div>
@@ -266,8 +223,8 @@
 <p>Human evaluation needs consent and care with what participants type (Chapter 11): test sentences should be written for the test, never collected from people's private messages, which the eval README also forbids for the TSV files ("No private data").</p>
 
 <div class="box">
-<p class="box-title">Run it</p>
-<p>Notebook 03, section 5, decodes every held-out word of its toy model greedily and prints exact match and CER, computed with the same edit-distance table. Its test words are held out by word, so no spelling of a test word was seen in training. The numbers describe that toy only. Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<p class="label box-title">Run it</p>
+<p>Notebook 03, section 5, decodes every held-out word of its toy model greedily and prints exact match and CER, computed with the same edit-distance table. Its test words are held out by word, so no spelling of a test word was seen in training. The numbers describe that toy only. Setup: <code>docs/book/learn/notebooks/README.md</code>.</p>
 <pre><code>tools/model/.venv-export/bin/python docs/book/learn/notebooks/03_tiny_transliterator.py</code></pre>
 <p>The real eval, on akkhara-mini (downloads the pinned model on first use):</p>
 <pre><code>bash tools/model/run_eval.sh</code></pre>
@@ -298,16 +255,8 @@
 <li>Kapoor, S. and Narayanan, A. "Leakage and the reproducibility crisis in machine-learning-based science". <em>Patterns</em> 4(9), 2023. <span class="why">A catalogue of leakage types.</span></li>
 </ul>
 
-<!-- pn -->
 <div class="done"><input type="checkbox" id="done" data-ch="09"><label for="done">I finished this chapter (kept in this browser only)</label></div>
-<nav class="pn" aria-label="Previous and next">
-<a class="prev" href="08-fast-and-small.html"><span>Previous</span>Fast and small</a>
-<a class="next" href="10-input-methods.html"><span>Next</span>Input methods and HCI</a>
-</nav>
-<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
-<!-- /pn -->
-</article></main>
-</div>
-<script src="assets/learn.js"></script>
+
+</article>
 </body>
 </html>

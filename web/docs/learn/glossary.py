@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Writes the entries of docs/book/learn/glossary.html from the list below (between <!-- glossary --> markers).
+"""Writes the entries of the learning guide's glossary page from the list below (between <!-- glossary --> markers),
+and its counts (between <!-- counts --> markers).
 
-    python3 docs/book/learn/_tools/glossary.py docs/book/learn/glossary.html
+    python3 web/docs/learn/glossary.py web/docs/learn/glossary.html
 
 Entry: t(term, khmer, unsure, meaning html, chapters). khmer "" = people usually say the English word;
 unsure True = shown with a "check" badge for the owner to confirm. Standard library only.

@@ -1,14 +1,15 @@
 /**
  * The docs pages (docs/DESIGN.md §9), built into the same site as the playground: one Vite plugin, used by
  * vite.config.ts. Plain strings: no DOM and no Node API here (file reads come in through `readFile`), so both
- * tsconfigs check it.
+ * tsconfigs check it. vite.config.ts also hands in books.ts and icons.ts: imported here they would need a file
+ * extension (Vite's native config loader) that the app's tsconfig refuses, so this file imports their types only.
  *
  *  - Inputs: every page in books.ts (web/docs/index.html, web/docs/<book>/<file>) becomes a page of the build.
  *  - Shell: a source page holds only its text, `<article class="prose">…</article>` (moved from docs/book/). The
  *    plugin wraps it in the playground's shell (docs/DESIGN.md §5): the rail (brand mark, Docs / books / Playground,
  *    the book's chapters, theme, accent, collapse), the top bar (page name, panel toggle), the main column and the
  *    inspector panel (On this page + the sources and code paths of each section), the next / previous links and the
- *    book's footer, the <head> (favicon, theme before first paint) and the module script src/docs/main.ts. It runs
+ *    book's footer, the <head> (favicon, theme before first paint) and the module script src/docs/docs.ts. It runs
  *    before khmerophon-icons, so the shell's `<i data-icon>` / `<i data-brand>` are inlined like everywhere else.
  *    Headings get ids (kept when the text has them), so "On this page" works without a script.
  *  - Icons: `<i data-icon="…">` with a name from src/docs/icons.ts becomes its SVG on any page (static only).
@@ -20,14 +21,19 @@
  *    leaves those out of the service worker's precache. A visited docs page is cached by the browser as usual.
  */
 import type { Plugin } from 'vite';
-import { BOOKS, HUB, docsPaths, type DocsBook, type DocsPage } from './books';
-import { docsIconSvg, isDocsIcon } from './icons';
+import type * as Site from './books.ts';
+import type { DocsBook, DocsPage } from './books.ts';
+import type * as Icons from './icons.ts';
 
 export interface DocsOptions {
   /** web/, absolute */
   root: string;
   /** reads a source file as UTF-8 (the app modules the docs bundle takes its own copies of) */
   readFile: (path: string) => string;
+  /** src/docs/books.ts: the books and their pages */
+  site: typeof Site;
+  /** src/docs/icons.ts: the glyphs only the docs use */
+  icons: typeof Icons;
 }
 
 /** dist/ paths only the docs pages use, filled when the bundle is written (vite.config.ts: not precached). */
@@ -97,19 +103,20 @@ function readArticle(article: string): { html: string; sections: Section[] } {
 interface Where { rel: string; book: DocsBook | null; index: number }
 
 /** The page's place: "index.html" = the hub; "<book>/<file>" = that book's page. */
-function where(rel: string): Where | null {
+function where(site: typeof Site, rel: string): Where | null {
   if (rel === 'index.html') return { rel, book: null, index: -1 };
   const [id, file, extra] = rel.split('/');
-  const book = BOOKS.find((b) => b.id === id);
+  const book = site.BOOKS.find((b) => b.id === id);
   const index = book && !extra ? book.pages.findIndex((p) => p.file === file) : -1;
   return book && index >= 0 ? { rel, book, index } : null;
 }
 
 const pageHref = (p: DocsPage): string => (p.file === 'index.html' ? './' : p.file);
+/** "page 4 of 8", "chapter 7 of 12" (the guide counts from chapter 0), "glossary", or "13 chapters" on a cover. */
 const count = (book: DocsBook, page: DocsPage): string => {
-  const numbered = book.pages.filter((p) => p.num);
-  const i = numbered.indexOf(page);
-  return i < 0 ? `${numbered.length} ${book.unit}s` : `${book.unit} ${i + 1} of ${numbered.length}`;
+  const nums = book.pages.map((p) => p.num ?? '').filter((n) => /^\d+$/.test(n));
+  if (page.num && /^\d+$/.test(page.num)) return `${book.unit} ${Number(page.num)} of ${Math.max(...nums.map(Number))}`;
+  return page.num ? page.title.toLowerCase() : `${nums.length} ${book.unit}s`;
 };
 
 const HEAD_SCRIPT = "try{var d=document.documentElement,s=localStorage,t=s.getItem('khmerophon.theme'),a=s.getItem('khmerophon.accent');d.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';if(a&&/^[a-z]+$/.test(a))d.dataset.accent=a;if(s.getItem('khmerophon.rail')==='collapsed')d.dataset.rail='collapsed';var w=s.getItem('khmerophon.panelWidth');if(/^\\d{3}$/.test(w))d.style.setProperty('--inspector-width',w+'px')}catch(e){}";
@@ -117,13 +124,13 @@ const HEAD_SCRIPT = "try{var d=document.documentElement,s=localStorage,t=s.getIt
 const PANEL_SCRIPT = "try{var p=document.getElementById('panel'),v=localStorage.getItem('khmerophon.docs.panel');p.open=v?v==='open':matchMedia('(min-width: 1024px)').matches}catch(e){}";
 
 /** The whole page: the shell around the source's article. */
-function renderPage(w: Where, article: string): string {
+function renderPage(site: typeof Site, w: Where, article: string): string {
   const book = w.book;
   const page = book ? book.pages[w.index]! : null;
   const toDocs = book ? '../' : './';
   const toSite = `${toDocs}../`;
   const title = page ? `${page.title} · ${book!.title} · Khmerophon` : 'Khmerophon docs';
-  const description = book ? book.summary : HUB.summary;
+  const description = book ? book.summary : site.HUB.summary;
   const { html, sections } = readArticle(article);
 
   const navItem = (href: string, icon: string, label: string, state: 'page' | 'book' | ''): string =>
@@ -147,7 +154,7 @@ function renderPage(w: Where, article: string): string {
         <nav class="rail-nav" aria-label="Docs">
           <ul>
             ${navItem(toDocs, 'book-open', 'Docs', book ? '' : 'page')}
-            ${BOOKS.map((b) => navItem(`${toDocs}${b.id}/`, b.icon, b.title, b === book ? 'book' : '')).join('\n            ')}
+            ${site.BOOKS.map((b) => navItem(`${toDocs}${b.id}/`, b.icon, b.title, b === book ? 'book' : '')).join('\n            ')}
             ${navItem(`${toSite}playground/`, 'keyboard', 'Playground', '')}
           </ul>${book ? `
           <p class="label rail-group" id="rail-chapters">${book.title}</p>
@@ -164,7 +171,7 @@ function renderPage(w: Where, article: string): string {
 
   const topbar = `<header class="topbar">
         <div class="topbar-heading">
-          <p class="topbar-name">${page ? attr(page.title) : HUB.title}</p>
+          <p class="topbar-name">${page ? attr(page.title) : site.HUB.title}</p>
           <p class="topbar-desc">${book ? `${book.title} · ${count(book, page!)}` : 'Project report and learning guide'}</p>
         </div>${book ? `
         <div class="topbar-actions">
@@ -256,12 +263,12 @@ function renderPage(w: Where, article: string): string {
       </main>
 
       <footer class="statusbar" aria-label="Status">
-        <div class="sb-cell"><span class="sb-item meta">${book ? book.snapshot : `${BOOKS.length} books`}</span></div>
+        <div class="sb-cell"><span class="sb-item meta">${book ? book.snapshot : `${site.BOOKS.length} books`}</span></div>
         <div class="sb-fill"></div>
         <div class="sb-cell sb-end"><p class="sb-item credits"><a href="${toSite}playground/#licences">Licences</a></p></div>
       </footer>
     </div>
-    <script type="module" src="/src/docs/main.ts"></script>
+    <script type="module" src="/src/docs/docs.ts"></script>
   </body>
 </html>
 `;
@@ -272,16 +279,22 @@ export function docsPages(opts: DocsOptions): Plugin {
   const docsDir = `${root}/docs/`;
   const appSrc = `${root}/src/`;
   const docsSrc = `${root}/src/docs/`;
+  const { isDocsIcon, docsIconSvg } = opts.icons;
+  const withIcons = (html: string): string => html.replace(/<i data-icon="([a-z-]+)"(?: class="([^"]*)")?><\/i>/g,
+    (m, name: string, cls?: string) => (isDocsIcon(name) ? docsIconSvg(name, cls ?? '') : m));
   const fromDocs = (importer: string): boolean => importer.endsWith(COPY) || posix(clean(importer)).startsWith(docsSrc);
   return {
     name: 'khmerophon-docs',
     config() {
-      const input = Object.fromEntries(docsPaths().map((p) => [`docs/${p.replace(/\.html$/, '')}`, `${docsDir}${p}`]));
+      const input = Object.fromEntries(opts.site.docsPaths().map((p) => [`docs/${p.replace(/\.html$/, '')}`, `${docsDir}${p}`]));
       return { build: { rolldownOptions: { input } } };
     },
     resolveId: {
       order: 'pre',
       async handler(source, importer, options) {
+        // Vite adds its modulepreload polyfill to every page's script. Shared by the app and the docs it would become
+        // a chunk of its own and change the app's chunks; the docs load one chunk and preload nothing, so none here.
+        if (source === 'vite/modulepreload-polyfill' && importer && posix(clean(importer)).startsWith(docsDir)) return NOOP;
         if (!importer || !fromDocs(importer)) return null;
         const r = await this.resolve(source, clean(importer), { ...options, skipSelf: true });
         if (!r || r.external) return r;
@@ -301,16 +314,14 @@ export function docsPages(opts: DocsOptions): Plugin {
       order: 'pre',
       handler(html, ctx) {
         // every page: the docs icons (static) before khmerophon-icons, which knows only src/ui/icons.ts
-        html = html.replace(/<i data-icon="([a-z-]+)"(?: class="([^"]*)")?><\/i>/g, (m, name: string, cls?: string) =>
-          (isDocsIcon(name) ? docsIconSvg(name, cls ?? '') : m));
+        html = withIcons(html);
         const file = posix(ctx.filename);
         if (!file.startsWith(docsDir)) return html;
-        const w = where(file.slice(docsDir.length));
+        const w = where(opts.site, file.slice(docsDir.length));
         if (!w) throw new Error(`khmerophon-docs: ${ctx.path} is not in src/docs/books.ts`);
         const article = /<article\b[\s\S]*<\/article>/.exec(html)?.[0];
         if (!article) throw new Error(`khmerophon-docs: ${ctx.path} has no <article>`);
-        return renderPage(w, article).replace(/<i data-icon="([a-z-]+)"(?: class="([^"]*)")?><\/i>/g, (m, name: string, cls?: string) =>
-          (isDocsIcon(name) ? docsIconSvg(name, cls ?? '') : m));
+        return withIcons(renderPage(opts.site, w, article));
       },
     },
     buildStart() {

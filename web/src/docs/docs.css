@@ -64,6 +64,9 @@
 .rail-item.active .rail-num { color: var(--color-accent); }
 .rail-done { display: inline-flex; margin-inline-start: auto; color: var(--color-success); }
 .rail-done .icon { width: var(--icon-xs); height: var(--icon-xs); }
+@media (min-width: 768px) { /* a long book: its chapters scroll, the theme / accent / collapse buttons stay in view */
+  .rail-nav { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+}
 @media (min-width: 1024px) {
   :root[data-rail="collapsed"] .rail-group { margin-inline: var(--space-1); padding: 0; height: 0; overflow: hidden; color: transparent; }
   :root[data-rail="collapsed"] .rail-done { display: none; }
@@ -469,6 +472,11 @@
   .prose .diagram-grid, .prose .versus { grid-template-columns: minmax(0, 1fr); }
   .prose .bars { grid-template-columns: minmax(0, 1fr); gap: var(--space-0-5); }
   .prose .bars .lbl { margin-top: var(--space-1); }
+}
+/* the top row holds four links, theme, accent and the panel toggle: under 480px there is no room for the wordmark
+   (the playground's rule in styles/views.css, with one link more); the link keeps its name "Khmerophon, home" */
+@media (max-width: 479px) {
+  .rail-home .wordmark { display: none; }
 }
 
 /* ---- the hub --------------------------------------------------------------------------------------------- */

@@ -27,12 +27,23 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 initThemeToggle(document.getElementById('theme') as HTMLButtonElement);
 initShell();
 initProgress();
+showCurrentChapter();
 
 const panel = document.getElementById('panel');
 if (panel instanceof HTMLDetailsElement) {
   initPanel(panel);
   initPanelResize(panel);
   initSpy();
+}
+
+/** A long book: scroll the rail's chapter list so the page's own chapter is in view (the list scrolls, not the page). */
+function showCurrentChapter(): void {
+  const nav = document.querySelector<HTMLElement>('.rail-nav');
+  const cur = nav?.querySelector<HTMLElement>('.rail-chapters [aria-current="page"]');
+  if (!nav || !cur || nav.scrollHeight <= nav.clientHeight) return;
+  const n = nav.getBoundingClientRect();
+  const r = cur.getBoundingClientRect();
+  if (r.top < n.top || r.bottom > n.bottom) nav.scrollTop += r.top - n.top - (n.height - r.height) / 2;
 }
 
 function initPanel(details: HTMLDetailsElement): void {

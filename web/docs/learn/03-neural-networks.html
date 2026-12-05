@@ -1,57 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<title>3 · Neural networks · Khmerophon learning guide</title>
-<link rel="stylesheet" href="assets/learn.css">
+<meta charset="UTF-8" />
+<title>3 · Neural networks · Learning guide · Khmerophon</title>
 </head>
 <body>
-<a class="skip" href="#content">Skip to the text</a>
-<div class="page">
-<!-- nav -->
-<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
-<nav aria-label="Chapters (menu)"><ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03" aria-current="page"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></details>
-<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
-<p class="toc-label">Chapters</p>
-<ul class="toc">
-<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="03-neural-networks.html" data-ch="03" aria-current="page"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
-<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
-</ul></nav></aside>
-<!-- /nav -->
-<main class="main" id="content"><article class="read">
-
-<p class="kicker">Chapter 3</p>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Chapter 3</p>
 <h1>Neural networks in one chapter</h1>
 <p class="lead">A neural network is a function with millions of adjustable numbers. Training means: show it examples, measure how wrong it is, nudge every number a little in the direction that makes it less wrong, repeat. This chapter gives you each word in that sentence.</p>
 
@@ -186,7 +143,7 @@
 </figure>
 
 <div class="box here">
-<p class="box-title">Where it lives in Khmerophon</p>
+<p class="label box-title">Where it lives in Khmerophon</p>
 <pre><code>loss = model(**b).loss
 loss.backward()
 torch.nn.utils.clip_grad_norm_(model.parameters(), o.get("clip", 1.0))
@@ -230,7 +187,7 @@ opt.zero_grad(set_to_none=True)</code></pre>
 </figure>
 
 <div class="box here">
-<p class="box-title">Where it lives in Khmerophon</p>
+<p class="label box-title">Where it lives in Khmerophon</p>
 <ul>
 <li><strong>Splits by document</strong>, not by row: <code>split_of()</code> in <code>tools/model/data/build.py</code> hashes the source document id (<code>sha256("split:" + doc)</code>) into train 96%, val 2%, test 2%, "so one sentence, word or name never lands in two splits".</li>
 <li><strong>Eval files kept out:</strong> the same script drops any training pair that equals, contains or shares 20 letters in a row with a row of <code>docs/eval/</code> (class <code>LeakCheck</code>). Chapter 6 explains why.</li>
@@ -241,8 +198,8 @@ opt.zero_grad(set_to_none=True)</code></pre>
 </div>
 
 <div class="box">
-<p class="box-title">Run it</p>
-<p>Notebook 02, sections 1 to 3: the softmax and loss of Figure 3.1, and the descent of Figure 3.2, once with a good step size and once with one that is too big. Notebook 03 runs the whole loop of Figure 3.3 on a 0.8-million-parameter T5 for four minutes and scores it on words it never saw (its numbers describe that toy only). Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<p class="label box-title">Run it</p>
+<p>Notebook 02, sections 1 to 3: the softmax and loss of Figure 3.1, and the descent of Figure 3.2, once with a good step size and once with one that is too big. Notebook 03 runs the whole loop of Figure 3.3 on a 0.8-million-parameter T5 for four minutes and scores it on words it never saw (its numbers describe that toy only). Setup: <code>docs/book/learn/notebooks/README.md</code>.</p>
 <pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/02_attention_numpy.py
 tools/model/.venv-export/bin/python docs/book/learn/notebooks/03_tiny_transliterator.py</code></pre>
 </div>
@@ -273,16 +230,8 @@ tools/model/.venv-export/bin/python docs/book/learn/notebooks/03_tiny_transliter
 <li>Karpathy, A. "A Recipe for Training Neural Networks" (blog post, 2019). <span class="why">Practical habits, including "overfit a single batch" first.</span></li>
 </ul>
 
-<!-- pn -->
 <div class="done"><input type="checkbox" id="done" data-ch="03"><label for="done">I finished this chapter (kept in this browser only)</label></div>
-<nav class="pn" aria-label="Previous and next">
-<a class="prev" href="02-text-as-numbers.html"><span>Previous</span>Text as numbers</a>
-<a class="next" href="04-transformers.html"><span>Next</span>Transformers</a>
-</nav>
-<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
-<!-- /pn -->
-</article></main>
-</div>
-<script src="assets/learn.js"></script>
+
+</article>
 </body>
 </html>
