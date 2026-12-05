@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>5 · Training seq2seq · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05" aria-current="page"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05" aria-current="page"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 5</p>
+<h1>Training a seq2seq model <span class="km" lang="km">· ការបណ្ដុះបណ្ដាលម៉ូដែល</span></h1>
+<p class="lead">Chapter 3 gave the training loop; chapter 4 the model. This chapter puts them together the way <code>tools/model/train/train.py</code> does: teacher forcing, a loss per letter, batches of fixed shapes, a warmup-then-cosine learning rate, 16-bit arithmetic on a GPU, and the safety rails around it. It ends with a real bug from this project: a row that was never meant to matter turned every weight into NaN.</p>
+
+<dl class="terms box">
+<div><dt>Training</dt><dd lang="km">ការបណ្ដុះបណ្ដាល</dd></div>
+<div><dt>Teacher forcing</dt><dd>usually said in English</dd></div>
+<div><dt>Learning rate</dt><dd lang="km">អត្រារៀន <span class="check">check</span></dd></div>
+<div><dt>Warmup, schedule</dt><dd>usually said in English</dd></div>
+<div><dt>Batch</dt><dd>usually said in English</dd></div>
+<div><dt>Numeric precision</dt><dd lang="km">ភាពជាក់លាក់ <span class="check">check</span></dd></div>
+<div><dt>Checkpoint</dt><dd>usually said in English</dd></div>
+<div><dt>Reproducibility</dt><dd lang="km">ភាពអាចធ្វើឡើងវិញបាន <span class="check">check</span></dd></div>
+</dl>
+
+<h2 id="idea">1. What the model learns</h2>
+<p>A training pair is a Sing input and its Khmer target: <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span>. The model learns one thing: given the input and the Khmer letters so far, the probability of each possible next letter. Training shows it millions of pairs and nudges the parameters so the correct next letter gets more probability, at every position of every target.</p>
+
+<h2 id="teacher">2. Teacher forcing</h2>
+<p>When the app runs, the decoder feeds on its own previous letters (chapter 7). In training that would be slow and unstable: one early mistake and the rest of the target makes no sense. Instead the decoder is fed the <em>correct</em> previous letters, the labels shifted one place to the right, with <code>&lt;pad&gt;</code> = 0 in front. This is <strong>teacher forcing</strong>. transformers builds the decoder input from the labels itself:</p>
+<pre><code>shifted_input_ids[..., 1:] = input_ids[..., :-1].clone()
+shifted_input_ids[..., 0] = decoder_start_token_id</code></pre>
+<span class="src">transformers 4.57.6, models/t5/modeling_t5.py (_shift_right)</span>
+<p>with <code>decoder_start_token_id=PAD</code> set in <code>make_model()</code>. Because the whole target is there at once, all positions train in one pass; the causal mask hides each position's answer from it. The price is a gap between training and use, called <strong>exposure bias</strong>: in training the model never sees its own mistakes. Beam search (chapter 7) softens this a little.</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 252" width="460" role="img" aria-labelledby="f51t">
+<title id="f51t">Teacher forcing for the word phsar: the decoder input is the label sequence shifted one place to the right, starting with pad; at every position the model must predict the next letter.</title>
+<defs><marker id="ar51" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<text x="8" y="52" class="t-b">labels</text>
+<text x="8" y="68" class="t-sm">(to predict)</text>
+<text x="8" y="172" class="t-b">decoder</text>
+<text x="8" y="188" class="t-sm">input</text>
+<rect x="96" y="30" width="54" height="50" rx="2" class="b-ok"/>
+<text x="123" y="54" class="t-km" text-anchor="middle" lang="km">ផ</text>
+<text x="123" y="72" class="t-mono-sm t-muted" text-anchor="middle">143</text>
+<rect x="156" y="30" width="54" height="50" rx="2" class="b-ok"/>
+<text x="183" y="54" class="t-km" text-anchor="middle" lang="km">្</text>
+<text x="183" y="72" class="t-mono-sm t-muted" text-anchor="middle">199</text>
+<rect x="216" y="30" width="54" height="50" rx="2" class="b-ok"/>
+<text x="243" y="54" class="t-km" text-anchor="middle" lang="km">ស</text>
+<text x="243" y="72" class="t-mono-sm t-muted" text-anchor="middle">153</text>
+<rect x="276" y="30" width="54" height="50" rx="2" class="b-ok"/>
+<text x="303" y="54" class="t-km" text-anchor="middle" lang="km">ា</text>
+<text x="303" y="72" class="t-mono-sm t-muted" text-anchor="middle">171</text>
+<rect x="336" y="30" width="54" height="50" rx="2" class="b-ok"/>
+<text x="363" y="54" class="t-km" text-anchor="middle" lang="km">រ</text>
+<text x="363" y="72" class="t-mono-sm t-muted" text-anchor="middle">148</text>
+<rect x="396" y="30" width="54" height="50" rx="2" class="b-ok"/>
+<text x="423" y="54" class="t-mono-sm" text-anchor="middle">&lt;/s&gt;</text>
+<text x="423" y="72" class="t-mono-sm t-muted" text-anchor="middle">1</text>
+<rect x="96" y="150" width="54" height="50" rx="2" class="b"/>
+<text x="123" y="174" class="t-mono-sm" text-anchor="middle">&lt;pad&gt;</text>
+<text x="123" y="192" class="t-mono-sm t-muted" text-anchor="middle">0</text>
+<line x1="123" y1="148" x2="123" y2="84" class="ln" marker-end="url(#ar51)"/>
+<rect x="156" y="150" width="54" height="50" rx="2" class="b-acc"/>
+<text x="183" y="174" class="t-km" text-anchor="middle" lang="km">ផ</text>
+<text x="183" y="192" class="t-mono-sm t-muted" text-anchor="middle">143</text>
+<line x1="183" y1="148" x2="183" y2="84" class="ln" marker-end="url(#ar51)"/>
+<rect x="216" y="150" width="54" height="50" rx="2" class="b-acc"/>
+<text x="243" y="174" class="t-km" text-anchor="middle" lang="km">្</text>
+<text x="243" y="192" class="t-mono-sm t-muted" text-anchor="middle">199</text>
+<line x1="243" y1="148" x2="243" y2="84" class="ln" marker-end="url(#ar51)"/>
+<rect x="276" y="150" width="54" height="50" rx="2" class="b-acc"/>
+<text x="303" y="174" class="t-km" text-anchor="middle" lang="km">ស</text>
+<text x="303" y="192" class="t-mono-sm t-muted" text-anchor="middle">153</text>
+<line x1="303" y1="148" x2="303" y2="84" class="ln" marker-end="url(#ar51)"/>
+<rect x="336" y="150" width="54" height="50" rx="2" class="b-acc"/>
+<text x="363" y="174" class="t-km" text-anchor="middle" lang="km">ា</text>
+<text x="363" y="192" class="t-mono-sm t-muted" text-anchor="middle">171</text>
+<line x1="363" y1="148" x2="363" y2="84" class="ln" marker-end="url(#ar51)"/>
+<rect x="396" y="150" width="54" height="50" rx="2" class="b-acc"/>
+<text x="423" y="174" class="t-km" text-anchor="middle" lang="km">រ</text>
+<text x="423" y="192" class="t-mono-sm t-muted" text-anchor="middle">148</text>
+<line x1="423" y1="148" x2="423" y2="84" class="ln" marker-end="url(#ar51)"/>
+<path d="M146,84 L162,146" class="ln-soft dash"/>
+<path d="M206,84 L222,146" class="ln-soft dash"/>
+<path d="M266,84 L282,146" class="ln-soft dash"/>
+<path d="M326,84 L342,146" class="ln-soft dash"/>
+<path d="M386,84 L402,146" class="ln-soft dash"/>
+<text x="96" y="226" class="t-sm">solid arrow: at this position, predict the label above</text>
+<text x="96" y="244" class="t-sm t-muted">dashed line: each label is the next position's input (shift right)</text>
+</svg>
+</div>
+<figcaption>Figure 5.1. Teacher forcing for <span lang="km">ផ្សារ</span>, with akkhara-mini's ids (chapter 2). All six positions are trained in one pass; the causal mask (chapter 4) keeps each position from seeing the label it must predict. A v2 vocabulary numbers the letters differently, the idea is the same.</figcaption>
+</figure>
+
+<h2 id="loss">3. A loss per letter</h2>
+<p>The loss is cross-entropy (chapter 3) at every label position, averaged over the real letters of the batch. Padding positions in the labels are set to <code>-100</code>, which the loss skips:</p>
+<pre><code>y = torch.full((len(ids), lo), -100, dtype=torch.long)</code></pre>
+<span class="src">tools/model/train/train.py (collate)</span>
+<pre><code>loss_fct = CrossEntropyLoss(ignore_index=-100)</code></pre>
+<span class="src">transformers 4.57.6, models/t5/modeling_t5.py</span>
+<p>So <code>model(**b).loss</code> is one number: the average "surprise" per Khmer letter (and per <code>&lt;/s&gt;</code>). A model that spread its probability evenly over akkhara-mini's 243 tokens would score ln 243 ≈ 5.5; a freshly initialised model starts in that region, often a little above it (notebook 03 prints its own first value).</p>
+
+<h2 id="batches">4. Batches of fixed shapes</h2>
+<p>Chapter 2 showed why rows are padded to one of seven lengths (<code>LENGTHS = (16, 32, 48, 64, 96, 128, 160)</code>): Apple's MPS backend compiles one program per tensor shape, and "a new shape per step made MPS 5-30x slower". <code>batches()</code> also fixes the <em>number of rows</em> per length class:</p>
+<pre><code>size = max(8, min(max_batch, max_tokens // (li + lo)) // 8 * 8)</code></pre>
+<span class="src">tools/model/train/train.py (batches)</span>
+<p>With <code>full.json</code>'s <code>"max_tokens": 12000, "max_batch": 256</code>:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Length class (in, out)</th><th>12000 // (in + out)</th><th class="num">Rows per batch</th></tr></thead>
+<tbody>
+<tr><td>16, 16</td><td>375, capped at 256</td><td class="num">256</td></tr>
+<tr><td>32, 32</td><td>187</td><td class="num">184</td></tr>
+<tr><td>64, 64</td><td>93</td><td class="num">88</td></tr>
+<tr><td>160, 160</td><td>37</td><td class="num">32</td></tr>
+</tbody>
+</table></div>
+<p>The last batch of each class is rarely full, so it is topped up with <strong>filler rows</strong> (index <code>-1</code>): rows that carry no data and no loss. Remember them; section 7 is about them.</p>
+
+<h2 id="schedule">5. The learning-rate schedule</h2>
+<p>The step size changes during training. It starts tiny and grows in a straight line (<strong>warmup</strong>), because at the start Adam's running averages (chapter 3) are based on very few gradients and big steps can throw the model into a bad region. Then it falls along half a cosine wave to a small floor, so late steps settle into a valley instead of bouncing around it (Figure 3.2).</p>
+<pre><code>def lr_at(step: int, cfg: dict) -&gt; float:
+    o = cfg["optim"]
+    warm, peak, total = o["warmup_steps"], o["lr"], max(1, cfg["_total_steps"])
+    if step &lt; warm:
+        return peak * (step + 1) / warm
+    p = min(1.0, (step - warm) / max(1, total - warm))
+    return peak * (o.get("min_lr_ratio", 0.1) + (1 - o.get("min_lr_ratio", 0.1)) * 0.5 * (1 + math.cos(math.pi * p)))</code></pre>
+<span class="src">tools/model/train/train.py (lr_at)</span>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 230" width="460" role="img" aria-labelledby="f52t">
+<title id="f52t">The learning rate of full.json: a straight rise during warmup, then a cosine curve down to 5% of the peak at the last step.</title>
+<line x1="50" y1="190" x2="440" y2="190" class="ln-soft"/>
+<line x1="50" y1="190" x2="50" y2="20" class="ln-soft"/>
+<polyline points="50.0,188.4 52.0,180.4 53.9,172.4 55.9,164.4 57.8,156.4 59.8,148.4 61.7,140.4 63.6,132.4 65.6,124.4 67.5,116.4 69.5,108.4 71.5,100.4 73.4,92.4 75.3,84.4 77.3,76.4 79.2,68.4 81.2,60.4 83.2,52.4 85.1,44.4 87.0,36.4 89.0,30.0 91.0,30.0 92.9,30.0 94.8,30.1 96.8,30.2 98.8,30.3 100.7,30.4 102.7,30.6 104.6,30.7 106.5,30.9 108.5,31.2 110.5,31.4 112.4,31.7 114.3,31.9 116.3,32.3 118.2,32.6 120.2,32.9 122.2,33.3 124.1,33.7 126.0,34.1 128.0,34.6 129.9,35.0 131.9,35.5 133.8,36.0 135.8,36.6 137.8,37.1 139.7,37.7 141.7,38.3 143.6,38.9 145.6,39.5 147.5,40.2 149.4,40.9 151.4,41.5 153.3,42.3 155.3,43.0 157.2,43.7 159.2,44.5 161.2,45.3 163.1,46.1 165.1,46.9 167.0,47.8 168.9,48.6 170.9,49.5 172.8,50.4 174.8,51.3 176.8,52.3 178.7,53.2 180.7,54.2 182.6,55.1 184.6,56.1 186.5,57.1 188.4,58.2 190.4,59.2 192.3,60.3 194.3,61.3 196.2,62.4 198.2,63.5 200.2,64.6 202.1,65.7 204.1,66.9 206.0,68.0 207.9,69.2 209.9,70.3 211.8,71.5 213.8,72.7 215.8,73.9 217.7,75.1 219.7,76.3 221.6,77.5 223.6,78.8 225.5,80.0 227.4,81.3 229.4,82.5 231.3,83.8 233.3,85.1 235.2,86.3 237.2,87.6 239.2,88.9 241.1,90.2 243.1,91.5 245.0,92.8 246.9,94.1 248.9,95.4 250.8,96.7 252.8,98.1 254.8,99.4 256.7,100.7 258.6,102.0 260.6,103.3 262.6,104.7 264.5,106.0 266.4,107.3 268.4,108.7 270.4,110.0 272.3,111.3 274.2,112.6 276.2,113.9 278.1,115.3 280.1,116.6 282.1,117.9 284.0,119.2 285.9,120.5 287.9,121.8 289.9,123.1 291.8,124.4 293.8,125.7 295.7,126.9 297.6,128.2 299.6,129.5 301.6,130.7 303.5,132.0 305.4,133.2 307.4,134.5 309.4,135.7 311.3,136.9 313.2,138.1 315.2,139.3 317.1,140.5 319.1,141.7 321.1,142.8 323.0,144.0 324.9,145.1 326.9,146.3 328.9,147.4 330.8,148.5 332.8,149.6 334.7,150.7 336.6,151.7 338.6,152.8 340.6,153.8 342.5,154.9 344.4,155.9 346.4,156.9 348.4,157.8 350.3,158.8 352.2,159.7 354.2,160.7 356.1,161.6 358.1,162.5 360.1,163.4 362.0,164.2 363.9,165.1 365.9,165.9 367.9,166.7 369.8,167.5 371.8,168.3 373.7,169.0 375.6,169.7 377.6,170.5 379.6,171.1 381.5,171.8 383.4,172.5 385.4,173.1 387.4,173.7 389.3,174.3 391.2,174.9 393.2,175.4 395.1,176.0 397.1,176.5 399.1,177.0 401.0,177.4 402.9,177.9 404.9,178.3 406.9,178.7 408.8,179.1 410.8,179.4 412.7,179.7 414.6,180.1 416.6,180.3 418.6,180.6 420.5,180.8 422.4,181.1 424.4,181.3 426.4,181.4 428.3,181.6 430.2,181.7 432.2,181.8 434.1,181.9 436.1,182.0 438.1,182.0 440.0,182.0" class="ln-acc"/>
+<line x1="89" y1="190" x2="89" y2="30" class="ln-soft dash"/>
+<text x="44" y="34" class="t-mono-sm" text-anchor="end">0.001</text>
+<text x="44" y="194" class="t-mono-sm" text-anchor="end">0</text>
+<text x="95" y="178" class="t-sm">warmup ends</text>
+<text x="95" y="206" class="t-sm">2,000 steps</text>
+<text x="440" y="206" class="t-sm" text-anchor="end">last step</text>
+<text x="440" y="108" class="t-sm" text-anchor="end">floor: 5% of the peak</text>
+<line x1="432" y1="113" x2="438" y2="178" class="ln-soft dash"/>
+<text x="250" y="64" class="t-sm">cosine decay</text>
+<text x="440" y="222" class="t-sm t-muted" text-anchor="end">step → (steps per epoch × 30 epochs)</text>
+</svg>
+</div>
+<figcaption>Figure 5.2. The learning rate of <code>tools/model/train/configs/full.json</code> (peak 0.001, warmup 2,000 steps, <code>min_lr_ratio</code> 0.05), drawn with the formula of <code>lr_at()</code>. The warmup is drawn wider than it really is so you can see it.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Config</th><th class="num">Peak lr</th><th class="num">Warmup steps</th><th class="num">min_lr_ratio</th><th class="num">Weight decay</th><th class="num">Dropout</th><th class="num">Epochs</th></tr></thead>
+<tbody>
+<tr><td><code>pilot.json</code></td><td class="num">0.001</td><td class="num">100</td><td class="num">0.1</td><td class="num">0.01</td><td class="num">0.1</td><td class="num">1</td></tr>
+<tr><td><code>full.json</code></td><td class="num">0.001</td><td class="num">2,000</td><td class="num">0.05</td><td class="num">0.01</td><td class="num">0.1</td><td class="num">30</td></tr>
+<tr><td><code>overfit.json</code></td><td class="num">0.001</td><td class="num">50</td><td class="num">0.1</td><td class="num">0.0</td><td class="num">0.0</td><td class="num">60</td></tr>
+</tbody>
+</table></div>
+<p>All three use AdamW with <code>"betas": [0.9, 0.98], "eps": 1e-8</code> and gradient clipping at <code>"clip": 1.0</code> (<code>tools/model/train/configs/</code>). β<sub>2</sub> = 0.98 instead of PyTorch's default 0.999 is the value of the original Transformer paper: the running average of squared gradients forgets faster. The total number of steps is computed before training: steps per epoch × epochs (<code>cfg["_total_steps"]</code>).</p>
+
+<h2 id="bf16">6. Sixteen-bit arithmetic: bf16</h2>
+<p>A float32 number takes 4 bytes. Modern GPUs multiply 16-bit numbers much faster, so big runs use <strong>mixed precision</strong>: the weights and the optimizer stay in float32, but inside the forward pass most matrix multiplications run in 16 bits. <strong>bfloat16</strong> (bf16) keeps float32's 8 exponent bits, so it has the same range and needs no "loss scaling" tricks; float16 has a much smaller range.</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 196" width="460" role="img" aria-labelledby="f53t">
+<title id="f53t">Three number formats by bit: float32 has 8 exponent and 23 fraction bits, bfloat16 8 and 7, float16 5 and 10.</title>
+<text x="8" y="49" class="t-mono t-b">float32</text>
+<rect x="100" y="30" width="10.6" height="26" rx="2" class="b-danger"/>
+<rect x="110.6" y="30" width="84.8" height="26" rx="2" class="b-acc"/>
+<rect x="195.4" y="30" width="243.8" height="26" rx="2" class="b"/>
+<text x="153" y="48" class="t-mono-sm" text-anchor="middle">8</text>
+<text x="317.3" y="48" class="t-mono-sm" text-anchor="middle">23</text>
+<text x="100" y="72" class="t-sm">range ±3.4×10³⁸, ~7 digits</text>
+<text x="8" y="101" class="t-mono t-b">bfloat16</text>
+<rect x="100" y="82" width="10.6" height="26" rx="2" class="b-danger"/>
+<rect x="110.6" y="82" width="84.8" height="26" rx="2" class="b-acc"/>
+<rect x="195.4" y="82" width="74.2" height="26" rx="2" class="b"/>
+<text x="153" y="100" class="t-mono-sm" text-anchor="middle">8</text>
+<text x="232.5" y="100" class="t-mono-sm" text-anchor="middle">7</text>
+<text x="100" y="124" class="t-sm">same range, ~3 digits</text>
+<text x="8" y="153" class="t-mono t-b">float16</text>
+<rect x="100" y="134" width="10.6" height="26" rx="2" class="b-danger"/>
+<rect x="110.6" y="134" width="53" height="26" rx="2" class="b-acc"/>
+<rect x="163.6" y="134" width="106" height="26" rx="2" class="b"/>
+<text x="137.1" y="152" class="t-mono-sm" text-anchor="middle">5</text>
+<text x="216.6" y="152" class="t-mono-sm" text-anchor="middle">10</text>
+<text x="100" y="176" class="t-sm">max 65,504, ~3 digits</text>
+<text x="100" y="18" class="t-sm t-danger">sign</text>
+<text x="140" y="18" class="t-sm t-acc">exponent (range)</text>
+<text x="268" y="18" class="t-sm">fraction (precision)</text>
+</svg>
+</div>
+<figcaption>Figure 5.3. Bits per number. bfloat16 keeps float32's exponent, so it overflows and underflows at the same places, but it keeps only about three decimal digits. The bug in section 7 lives exactly at the edge of the range.</figcaption>
+</figure>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<pre><code>if amp_dtype is not None:
+    with torch.autocast(device.type, dtype=amp_dtype):
+        loss = model(**b).loss</code></pre>
+<span class="src">tools/model/train/train.py (the step inside main())</span>
+<p>The configs on <code>main</code> say <code>"amp": null</code>: the Mac runs train in float32. The GPU configs on the v2 branch (<code>claude/v2-model-bacf8e</code>: <code>configs/full-gpu.json</code>, <code>configs/timing-gpu.json</code>) set <code>"device": "cuda"</code> and <code>"amp": "bf16"</code>. The note of <code>timing-gpu.json</code> says it is "full-gpu.json stopped after 2,500 steps": a short, cheap run before the long one. That short run is where the next bug showed up.</p>
+</div>
+
+<h2 id="nan">7. Case study: the NaN from an empty row</h2>
+<p>This is a real bug, found and fixed in commit <code>5243524</code> on the branch <code>claude/v2-model-bacf8e</code> (2026-12-05). It is here because it teaches masks, mixed precision and backpropagation at once. Nothing below is about how good v2 is.</p>
+<h3>The symptom</h3>
+<p>From the commit message: "the first timing run on the RTX 4090 went to loss nan after ~400 steps". Once the loss is NaN (not a number), every later step is NaN too: the run is dead.</p>
+<h3>The cause, step by step</h3>
+<ol class="steps">
+<li>A filler row used to be all padding: input ids all 0, so its attention mask was all 0. In the encoder's self-attention every key of that row is masked: a <strong>fully masked row</strong>.</li>
+<li>transformers masks with the most negative finite number of the type (chapter 4). In float32 a fully masked row is harmless: all its scores are equally hugely negative, softmax spreads the weight evenly, the numbers stay finite, and the row's loss is ignored anyway.</li>
+<li>In bf16 the mask value can turn into −∞. For example float32's most negative number does not fit in bf16: <code>torch.tensor(torch.finfo(torch.float32).min).to(torch.bfloat16)</code> gives <code>-inf</code>, and adding two such numbers overflows to −∞ in any precision. Which exact operation produced the −∞ inside the CUDA kernels was not traced for this guide.</li>
+<li>Softmax over a row of −∞ is NaN: the largest value is −∞ and −∞ − (−∞) is not a number (notebook 02, section 7).</li>
+<li>The row's loss is ignored (labels <code>-100</code>), but ignoring means multiplying by 0 in the backward pass, and 0 × NaN = NaN. The NaN reaches the gradients.</li>
+<li>Gradient clipping adds all gradients into one norm, which becomes NaN; the optimizer step writes NaN into the weights. The next forward pass prints <code>loss nan</code>.</li>
+</ol>
+<p>Why "after ~400 steps" and not at once? Filler rows only exist in the last batch of each length class, and the batch order is shuffled, so the first batch with a filler row comes at some random step. That is probably what happened; the commit does not say which step first had one.</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 250" width="460" role="img" aria-labelledby="f54t">
+<title id="f54t">A batch of three rows: two real sentences and one filler row. Before the fix the filler row is all padding with mask 0 everywhere; after the fix it holds one end-of-sequence token with mask 1.</title>
+<text x="113" y="18" class="t-b" text-anchor="middle">Before (filler fully masked)</text>
+<rect x="8" y="32" width="32" height="30" rx="2" class="b-acc"/>
+<text x="24" y="52" class="t-mono-sm" text-anchor="middle">78</text>
+<rect x="42" y="32" width="32" height="30" rx="2" class="b-acc"/>
+<text x="58" y="52" class="t-mono-sm" text-anchor="middle">72</text>
+<rect x="76" y="32" width="32" height="30" rx="2" class="b-acc"/>
+<text x="92" y="52" class="t-mono-sm" text-anchor="middle">1</text>
+<rect x="110" y="32" width="32" height="30" rx="2" class="b-soft"/>
+<text x="126" y="52" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="144" y="32" width="32" height="30" rx="2" class="b-soft"/>
+<text x="160" y="52" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="178" y="32" width="32" height="30" rx="2" class="b-soft"/>
+<text x="194" y="52" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="8" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="24" y="88" class="t-mono-sm" text-anchor="middle">80</text>
+<rect x="42" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="58" y="88" class="t-mono-sm" text-anchor="middle">83</text>
+<rect x="76" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="92" y="88" class="t-mono-sm" text-anchor="middle">65</text>
+<rect x="110" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="126" y="88" class="t-mono-sm" text-anchor="middle">82</text>
+<rect x="144" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="160" y="88" class="t-mono-sm" text-anchor="middle">1</text>
+<rect x="178" y="68" width="32" height="30" rx="2" class="b-soft"/>
+<text x="194" y="88" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="8" y="104" width="32" height="30" rx="2" class="b-danger"/>
+<text x="24" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="42" y="104" width="32" height="30" rx="2" class="b-danger"/>
+<text x="58" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="76" y="104" width="32" height="30" rx="2" class="b-danger"/>
+<text x="92" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="110" y="104" width="32" height="30" rx="2" class="b-danger"/>
+<text x="126" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="144" y="104" width="32" height="30" rx="2" class="b-danger"/>
+<text x="160" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="178" y="104" width="32" height="30" rx="2" class="b-danger"/>
+<text x="194" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<text x="8" y="152" class="t-sm">row 3 = filler, labels all −100</text>
+<text x="8" y="172" class="t-sm t-danger">every key masked: mask 0 0 0 0 0 0</text>
+<text x="8" y="190" class="t-sm">bf16: row of −∞ → softmax NaN</text>
+<text x="8" y="208" class="t-sm">→ NaN gradients → NaN weights</text>
+<text x="349" y="18" class="t-b" text-anchor="middle">After commit 5243524</text>
+<rect x="244" y="32" width="32" height="30" rx="2" class="b-acc"/>
+<text x="260" y="52" class="t-mono-sm" text-anchor="middle">78</text>
+<rect x="278" y="32" width="32" height="30" rx="2" class="b-acc"/>
+<text x="294" y="52" class="t-mono-sm" text-anchor="middle">72</text>
+<rect x="312" y="32" width="32" height="30" rx="2" class="b-acc"/>
+<text x="328" y="52" class="t-mono-sm" text-anchor="middle">1</text>
+<rect x="346" y="32" width="32" height="30" rx="2" class="b-soft"/>
+<text x="362" y="52" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="380" y="32" width="32" height="30" rx="2" class="b-soft"/>
+<text x="396" y="52" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="414" y="32" width="32" height="30" rx="2" class="b-soft"/>
+<text x="430" y="52" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="244" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="260" y="88" class="t-mono-sm" text-anchor="middle">80</text>
+<rect x="278" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="294" y="88" class="t-mono-sm" text-anchor="middle">83</text>
+<rect x="312" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="328" y="88" class="t-mono-sm" text-anchor="middle">65</text>
+<rect x="346" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="362" y="88" class="t-mono-sm" text-anchor="middle">82</text>
+<rect x="380" y="68" width="32" height="30" rx="2" class="b-acc"/>
+<text x="396" y="88" class="t-mono-sm" text-anchor="middle">1</text>
+<rect x="414" y="68" width="32" height="30" rx="2" class="b-soft"/>
+<text x="430" y="88" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="244" y="104" width="32" height="30" rx="2" class="b-ok"/>
+<text x="260" y="124" class="t-mono-sm" text-anchor="middle">1</text>
+<rect x="278" y="104" width="32" height="30" rx="2" class="b-soft"/>
+<text x="294" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="312" y="104" width="32" height="30" rx="2" class="b-soft"/>
+<text x="328" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="346" y="104" width="32" height="30" rx="2" class="b-soft"/>
+<text x="362" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="380" y="104" width="32" height="30" rx="2" class="b-soft"/>
+<text x="396" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<rect x="414" y="104" width="32" height="30" rx="2" class="b-soft"/>
+<text x="430" y="124" class="t-mono-sm" text-anchor="middle">0</text>
+<text x="244" y="152" class="t-sm">row 3 = filler, labels all −100</text>
+<text x="244" y="172" class="t-sm t-ok">one real key: &lt;/s&gt; (id 1)</text>
+<text x="244" y="190" class="t-sm">softmax over [s, −∞, …] is finite</text>
+<text x="244" y="208" class="t-sm">real rows: same loss as before</text>
+<text x="230" y="240" class="t-sm t-muted" text-anchor="middle">ids: akkhara-mini's, for illustration (nh and psar)</text>
+</svg>
+</div>
+<figcaption>Figure 5.4. The filler row before and after the fix. Rows 1 and 2 are real (shortened here); row 3 only fills the batch up to its fixed size. Blue: real ids, mask 1. Grey: padding, mask 0.</figcaption>
+</figure>
+
+<h3>The fix</h3>
+<pre><code>-        if i &lt; 0:  # an empty row filling up the last batch of a shape class
++        if i &lt; 0:  # an empty row filling up the last batch of a shape class: one &lt;/s&gt; in, no loss (labels -100).
++            x[r, 0] = EOS  # never a fully masked row: under bf16 that gives softmax(-inf...) = NaN gradients
+             continue</code></pre>
+<span class="src">git show 5243524 -- tools/model/train/train.py (branch claude/v2-model-bacf8e)</span>
+<p>One real token per filler row, so no row is ever fully masked. The commit records that it was "Reproduced on CPU with bf16 autocast; fixed (all grads finite); in fp32 the real rows' loss is identical with or without fillers, so the Mac runs were not affected."</p>
+<p>This guide repeated that check on a toy T5 (2 + 2 layers of width 64, CPU, bf16 autocast, transformers 4.57.6): without the fix the loss of the step was still a normal number, but all 51 parameter tensors got NaN gradients; one optimizer step later every weight was NaN and the next loss printed <code>nan</code>. With the fix: no NaN. In float32 the loss was the same with and without the fix.</p>
+<div class="box">
+<p class="box-title">Try it yourself (about 20 lines, the training venv)</p>
+<pre><code>import torch
+from transformers import T5Config, T5ForConditionalGeneration
+torch.manual_seed(0)
+m = T5ForConditionalGeneration(T5Config(vocab_size=50, d_model=64, d_ff=128, d_kv=16, num_layers=2,
+    num_decoder_layers=2, num_heads=4, feed_forward_proj="gated-gelu", dropout_rate=0.0,
+    decoder_start_token_id=0, pad_token_id=0, eos_token_id=1))
+for fix in (False, True):
+    x = torch.zeros((3, 16), dtype=torch.long); y = torch.full((3, 16), -100)
+    x[0, :5] = torch.tensor([5, 6, 7, 8, 1]); y[0, :4] = torch.tensor([9, 10, 11, 1])
+    x[1, :3] = torch.tensor([12, 13, 1]); y[1, :3] = torch.tensor([14, 15, 1])
+    if fix:
+        x[2, 0] = 1  # the filler row gets one &lt;/s&gt;
+    m.zero_grad()
+    with torch.autocast("cpu", dtype=torch.bfloat16):
+        loss = m(input_ids=x, attention_mask=(x != 0).long(), labels=y).loss
+    loss.backward()
+    bad = sum(int(torch.isnan(p.grad).any()) for p in m.parameters())
+    print("fix" if fix else "no fix", "loss", round(loss.item(), 4), "tensors with NaN grads:", bad)</code></pre>
+</div>
+<h3>What to keep from it</h3>
+<ul>
+<li>A row that "does not count" is still computed. Ignored in the loss is not the same as absent from the arithmetic.</li>
+<li>Test the precision and the device you will pay for. The bug did not exist in the float32 Mac runs.</li>
+<li>Run something short and cheap first. The timing run cost minutes; the full run would have died the same way.</li>
+<li>Reproduce before fixing: a 20-line CPU script made the bug certain and the fix testable.</li>
+</ul>
+
+<h2 id="safety">8. Rails around the trainer</h2>
+<p><code>train.py</code> is written so that a training run cannot leak data, load hostile files, or quietly change. The docstring lists the rules; the code enforces them:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Rail</th><th>In the code</th></tr></thead>
+<tbody>
+<tr><td>No network</td><td>sockets are replaced before anything is imported: <code>raise OSError("network access is blocked during training (tools/model/train/train.py)")</code>; <code>HF_HUB_OFFLINE=1</code>; the model is built from a config, never downloaded</td></tr>
+<tr><td>No pickle</td><td><code>torch.load</code> is replaced by a function that raises "torch.load was called: v2 checkpoints are safetensors only"; saving a checkpoint fails if a pickle-type file (<code>.bin</code>, <code>.pt</code>, <code>.pkl</code> and similar) appears in it</td></tr>
+<tr><td>Data as pinned</td><td><code>train.jsonl</code>, <code>val.jsonl</code> and <code>tokenizer.json</code> must match the SHA-256 in their <code>MANIFEST.json</code></td></tr>
+<tr><td>Best, not last</td><td>every eval saves a checkpoint; the one with the best validation CER is copied to <code>final/</code></td></tr>
+<tr><td>A record of the run</td><td><code>run.json</code>: config, data manifest hash, git commit, device, timings, parameter count</td></tr>
+</tbody>
+</table></div>
+<p><strong>Seeds and "reproduced".</strong> <code>seed_all()</code> seeds Python, NumPy and PyTorch, and each epoch's batch order has its own seed. On the CPU, PyTorch is asked for deterministic algorithms. The docstring is honest about the limit: "MPS kernels are not bit-exact: "reproduced" = same eval numbers within noise". Two runs on a Mac GPU will not match to the last digit; they should match to the noise.</p>
+
+<h2 id="overfit">9. The overfit check: test the pipe before the water</h2>
+<p>Before any long run, <code>tools/model/train/overfit_check.sh</code> trains <code>configs/overfit.json</code>: 1,000 pairs, 60 epochs, no dropout, no weight decay, "learn 1,000 pairs by heart". Then it exports the model the normal way (ONNX, KV cache, int8) and runs the app's engine on 100 of those same pairs:</p>
+<pre><code># 3. ... top-1 should be high (a model that learned its training
+#    pairs); near 0 means the engine and the trainer disagree (tokenizer, start token, EOS, export)
+# 4. agree.py: PyTorch fp32 greedy vs the engine's int8 greedy #1 on the same rows (should be (nearly) all equal)</code></pre>
+<span class="src">tools/model/train/overfit_check.sh (header)</span>
+<p>It proves nothing about quality; it proves the parts fit together. A mismatch in start token or tokenizer would otherwise show up only after hours of training.</p>
+
+<div class="box">
+<p class="box-title">Run it</p>
+<p>Notebook 03 runs this chapter in miniature: teacher forcing through transformers, AdamW with betas (0.9, 0.98), warmup then cosine decay (it prints its schedule), clipping at 1.0, then greedy decoding of held-out words. Its numbers describe that toy only. Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<pre><code>tools/model/.venv-export/bin/python docs/book/learn/notebooks/03_tiny_transliterator.py --minutes 4</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>Write the labels and the decoder input for the word <span lang="km">ទៅ</span>, with akkhara-mini's ids <span lang="km">ទ</span> = 139 and <span lang="km">ៅ</span> = 186.</p>
+<details class="ans"><summary>Answer</summary><p>Labels: [139, 186, 1] (the letters, then <code>&lt;/s&gt;</code>). Decoder input: [0, 139, 186] (shifted right, <code>&lt;pad&gt;</code> first). Position 0 sees <code>&lt;pad&gt;</code> and must predict 139; position 2 sees <span lang="km">ៅ</span> and must predict the end.</p></details></li>
+<li><p>With <code>full.json</code> (peak 0.001, 2,000 warmup steps, <code>min_lr_ratio</code> 0.05), what is the learning rate at step 0, step 999, step 1,999 and the last step?</p>
+<details class="ans"><summary>Answer</summary><p>Step 0: 0.001 × 1/2000 = 0.0000005. Step 999: 0.001 × 1000/2000 = 0.0005. Step 1,999: 0.001 (the peak). Last step: p = 1, cos π = −1, so 0.001 × 0.05 = 0.00005.</p></details></li>
+<li><p>How many rows does a batch of length class (48, 64) get with <code>max_tokens</code> 12000 and <code>max_batch</code> 256?</p>
+<details class="ans"><summary>Answer</summary><p>12000 // (48 + 64) = 12000 // 112 = 107; min(256, 107) = 107; rounded down to a multiple of 8: 104 rows.</p></details></li>
+<li><p>Why does bf16 training not need the "loss scaling" that float16 training usually needs? What does bf16 give up instead?</p>
+<details class="ans"><summary>Answer</summary><p>Loss scaling multiplies the loss so small gradients do not underflow to 0 in float16's narrow range (largest value 65,504, small values vanish early). bf16 has float32's 8 exponent bits and the same range, so small gradients survive. It gives up precision: 7 fraction bits, about 3 decimal digits, which is why the weights and the optimizer stay in float32.</p></details></li>
+<li><p>Run notebook 03 with <code>--minutes 1</code> and with <code>--minutes 4</code>. Look at the schedule line it prints and at the last loss and the held-out score. What changed, and why does the schedule change too?</p>
+<details class="ans"><summary>Answer</summary><p>The notebook measures its speed for 50 steps and stretches the cosine decay over the time you gave it, so the 4-minute run decays over about four times as many steps. More steps usually means a lower loss and more held-out words right. <code>train.py</code> does the same thing from the other side: it knows its data, so it computes the total steps (steps per epoch × epochs) before it starts. Your exact numbers depend on your machine.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Williams, R. J. and Zipser, D. "A Learning Algorithm for Continually Running Fully Recurrent Neural Networks". <em>Neural Computation</em> 1(2), 1989. <span class="why">Where teacher forcing comes from.</span></li>
+<li>Bengio, S., Vinyals, O., Jaitly, N. and Shazeer, N. "Scheduled Sampling for Sequence Prediction with Recurrent Neural Networks". NeurIPS 2015. <span class="why">Exposure bias, and one way to reduce it.</span></li>
+<li>Goyal, P. et al. "Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour". arXiv 2017. <span class="why">Why warmup helps with large batches.</span></li>
+<li>Loshchilov, I. and Hutter, F. "SGDR: Stochastic Gradient Descent with Warm Restarts". ICLR 2017. <span class="why">The cosine schedule.</span></li>
+<li>Pascanu, R., Mikolov, T. and Bengio, Y. "On the difficulty of training recurrent neural networks". ICML 2013. <span class="why">Exploding gradients and clipping by norm.</span></li>
+<li>Micikevicius, P. et al. "Mixed Precision Training". ICLR 2018. <span class="why">16-bit training and loss scaling.</span></li>
+<li>Kalamkar, D. et al. "A Study of BFLOAT16 for Deep Learning Training". arXiv 2019. <span class="why">Why bf16 keeps float32's range.</span></li>
+<li>Goldberg, D. "What Every Computer Scientist Should Know About Floating-Point Arithmetic". <em>ACM Computing Surveys</em> 23(1), 1991. <span class="why">Infinity, NaN and rounding, once and for all.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="05"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="04-transformers.html"><span>Previous</span>Transformers</a>
+<a class="next" href="06-data.html"><span>Next</span>Data and licences</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>

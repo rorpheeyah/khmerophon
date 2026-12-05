@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>7 · Decoding · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07" aria-current="page"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07" aria-current="page"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 7</p>
+<h1>Decoding: from scores to suggestions <span class="km" lang="km">· ការស្វែងរក</span></h1>
+<p class="lead">The decoder never outputs an answer. At every step it outputs 243 probabilities for the next letter. Turning those into the #1 and the five suggestions under your thumb is a search problem, and the rules of that search decide what you see. This chapter follows the engine's rules exactly, with akkhara-mini's real numbers.</p>
+
+<dl class="terms box">
+<div><dt>Search</dt><dd lang="km">ការស្វែងរក</dd></div>
+<div><dt>Probability</dt><dd lang="km">ប្រូបាប៊ីលីតេ</dd></div>
+<div><dt>Score</dt><dd lang="km">ពិន្ទុ</dd></div>
+<div><dt>Length</dt><dd lang="km">ប្រវែង</dd></div>
+<div><dt>Suggestion (candidate)</dt><dd lang="km">ពាក្យស្នើ <span class="check">check</span></dd></div>
+<div><dt>Abbreviation</dt><dd lang="km">អក្សរកាត់</dd></div>
+<div><dt>Context</dt><dd lang="km">បរិបទ</dd></div>
+</dl>
+
+<h2 id="problem">1. Too many answers to try</h2>
+<p>The decoder works one letter at a time (chapter 4). Given the input and the letters so far, it returns a probability for each of the 243 tokens. The probability of a <em>whole</em> answer is the product of its step probabilities, and because products of small numbers underflow, everyone adds their logarithms instead:</p>
+<p class="mono">log p(answer) = log p(y<sub>1</sub>) + log p(y<sub>2</sub> | y<sub>1</sub>) + … + log p(&lt;/s&gt; | y<sub>1</sub> … y<sub>n</sub>)</p>
+<p>The best answer is the one with the highest sum. But <span lang="km">ខ្ញុំទៅផ្សារ</span> is 12 letters plus <code>&lt;/s&gt;</code>: with 243 choices per step there are 243<sup>13</sup> ≈ 10<sup>31</sup> sequences of that length alone. Nobody tries them all. A <strong>decoding strategy</strong> decides which few to explore. The engine has two: greedy for the #1 while you type, beam search for the top-5.</p>
+
+<h2 id="greedy">2. Greedy: the best letter, every step</h2>
+<p>Greedy decoding starts from <code>&lt;pad&gt;</code> (T5's start token, id 0), takes the most probable token, appends it, and repeats until it picks <code>&lt;/s&gt;</code> or reaches 160 steps. One decoder call per letter, one row: the cheapest possible search. Here it is on <code>nh tv psar</code>, step by step:</p>
+<div class="table-wrap"><table>
+<caption>akkhara-mini (Ing Muyleang), our KV-cache export, notebook 04 section 1. Probabilities rounded to 4 places.</caption>
+<thead><tr><th class="num">Step</th><th>Chosen</th><th class="num">p(chosen)</th><th>Runner-up</th><th class="num">p</th></tr></thead>
+<tbody>
+<tr><td class="num">0</td><td lang="km">ខ</td><td class="num">0.9788</td><td lang="km">ញ</td><td class="num">0.0126</td></tr>
+<tr><td class="num">1</td><td><span lang="km">្</span> (coeng)</td><td class="num">0.9999</td><td lang="km">េ</td><td class="num">0.0001</td></tr>
+<tr><td class="num">2</td><td lang="km">ញ</td><td class="num">1.0000</td><td lang="km">ល</td><td class="num">0.0000</td></tr>
+<tr><td class="num">3</td><td lang="km">ុ</td><td class="num">1.0000</td><td lang="km">ូ</td><td class="num">0.0000</td></tr>
+<tr><td class="num">4</td><td lang="km">ំ</td><td class="num">1.0000</td><td lang="km">ូ</td><td class="num">0.0000</td></tr>
+<tr><td class="num">5</td><td lang="km">ទ</td><td class="num">0.9996</td><td lang="km">ត</td><td class="num">0.0001</td></tr>
+<tr><td class="num">6</td><td lang="km">ៅ</td><td class="num">1.0000</td><td lang="km">ូ</td><td class="num">0.0000</td></tr>
+<tr><td class="num">7</td><td lang="km">ផ</td><td class="num">1.0000</td><td lang="km">ប</td><td class="num">0.0000</td></tr>
+<tr><td class="num">8</td><td><span lang="km">្</span> (coeng)</td><td class="num">0.9999</td><td lang="km">ុ</td><td class="num">0.0001</td></tr>
+<tr><td class="num">9</td><td lang="km">ស</td><td class="num">1.0000</td><td lang="km">ក</td><td class="num">0.0000</td></tr>
+<tr><td class="num">10</td><td lang="km">ា</td><td class="num">1.0000</td><td>coeng</td><td class="num">0.0000</td></tr>
+<tr><td class="num">11</td><td lang="km">រ</td><td class="num">1.0000</td><td lang="km">យ</td><td class="num">0.0000</td></tr>
+<tr><td class="num">12</td><td><code>&lt;/s&gt;</code></td><td class="num">1.0000</td><td lang="km">ៗ</td><td class="num">0.0000</td></tr>
+</tbody>
+</table></div>
+<p>Almost all of the doubt is in step 0: <code>nh</code> could start <span lang="km">ខ្ញុំ</span> ("I") or <span lang="km">ញ៉ាំ</span> ("eat"). Once <span lang="km">ខ</span> is chosen, the rest is nearly certain. That is typical: the hard decisions are few, and greedy is right when the first guess at each of them is right.</p>
+<p>When it is not, greedy cannot go back. The engine contract gives a real case (rule G-2): for <code>nh tv ផ្សារ</code> (Latin, then a Khmer word typed directly) greedy gives <span lang="km">ខ្ញុំទៅៈ</span>, while beam search's #1 is <span lang="km">ខ្ញុំទៅពិសោធន៍</span>. Neither is what a person meant. A likely reason (a guess: we do not have the model's training data) is that it rarely saw Khmer letters in its input.</p>
+<div class="box">
+<p class="box-title">Where it lives</p>
+<pre><code>let best = 0;
+for (let i = 1; i &lt; v; i++) if (lp[i]! &gt; lp[best]!) best = i;
+if (best === EOS) break;
+ids.push(best);</code></pre>
+<span class="src">web/src/engine2/search.ts (greedySearch)</span>
+<p>"Strict greater-than from id 0" means on a tie the <strong>lowest id</strong> wins and a NaN can never take over (rule G-2 in <code>docs/ENGINE.md</code>). Details like this are not style: two engines that break ties differently show different suggestions.</p>
+</div>
+
+<h2 id="beam">3. Beam search: keep a few, not one</h2>
+<p><strong>Beam search</strong> keeps the best few partial answers ("beams") instead of one. The engine uses 5 beams and returns the top 5 (<code>beams: 5, k: 5</code> in <code>web/src/engine/settings.ts</code>). One step, in the words of <code>docs/ENGINE.md</code> §2.7:</p>
+<ol class="steps">
+<li><strong>Score every pair</strong> (live beam, next token): the beam's score plus the token's log-probability, rounded to float32 (B-3). With 5 beams that is 5 × 243 = 1,215 pairs.</li>
+<li><strong>Walk the best pairs in order</strong>, at most 2 × beams of them (B-4). A pair ending in <code>&lt;/s&gt;</code> becomes a <em>finished</em> answer; any other becomes a live beam for the next step. Stop once 5 live beams exist.</li>
+<li><strong>Stop early</strong> once at least k answers are finished and the best live beam, divided by its length, already scores below the k-th best finished answer (B-5).</li>
+<li>At the end, if fewer than k are finished, the live beams join them (B-8); sort, decode, drop duplicate texts, return at most k (B-9, B-10).</li>
+</ol>
+<p>Why 2 × beams? Some of the best pairs may end in <code>&lt;/s&gt;</code> and leave the race; walking twice as many still fills the beam. It is also why <code>beams = 1</code> can still return several answers (rule B-12).</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 268" width="440" role="img" aria-labelledby="f71t">
+<title id="f71t">Beam search for nh tv psar: the first step keeps five letters; four of them grow into the final top five answers with their scores.</title>
+<defs><marker id="ar7a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<text x="8" y="16" class="t-sm">step 0: p(first letter)</text>
+<text x="196" y="16" class="t-sm">finished answers: score (rank)</text>
+<rect x="8" y="112" width="58" height="30" rx="2" class="b"/>
+<text x="37" y="132" text-anchor="middle" class="t-mono">&lt;pad&gt;</text>
+<rect x="90" y="30" width="90" height="30" rx="2" class="b-acc"/><text x="98" y="51" class="t-km" lang="km">ខ</text><text x="134" y="50" class="t-mono-sm">0.9788</text>
+<rect x="90" y="74" width="90" height="30" rx="2" class="b"/><text x="98" y="95" class="t-km" lang="km">ញ</text><text x="134" y="94" class="t-mono-sm">0.0126</text>
+<rect x="90" y="118" width="90" height="30" rx="2" class="b"/><text x="98" y="139" class="t-km" lang="km">ន</text><text x="134" y="138" class="t-mono-sm">0.0052</text>
+<rect x="90" y="184" width="90" height="30" rx="2" class="b"/><text x="98" y="205" class="t-km" lang="km">ណ</text><text x="134" y="204" class="t-mono-sm">0.0029</text>
+<rect x="90" y="228" width="90" height="30" rx="2" class="b-soft"/><text x="98" y="248" class="t-mono">n</text><text x="134" y="248" class="t-mono-sm">0.0001</text>
+<line x1="66" y1="127" x2="89" y2="45" class="ln-acc"/>
+<line x1="66" y1="127" x2="89" y2="89" class="ln-soft"/>
+<line x1="66" y1="127" x2="89" y2="133" class="ln-soft"/>
+<line x1="66" y1="127" x2="89" y2="199" class="ln-soft"/>
+<line x1="66" y1="127" x2="89" y2="243" class="ln-soft dash"/>
+<line x1="181" y1="45" x2="194" y2="45" class="ln-acc" marker-end="url(#ar7a)"/>
+<line x1="181" y1="89" x2="194" y2="89" class="ln" marker-end="url(#ar7a)"/>
+<line x1="181" y1="133" x2="194" y2="133" class="ln" marker-end="url(#ar7a)"/>
+<line x1="181" y1="133" x2="186" y2="160" class="ln"/><line x1="186" y1="160" x2="194" y2="160" class="ln" marker-end="url(#ar7a)"/>
+<line x1="181" y1="199" x2="194" y2="199" class="ln" marker-end="url(#ar7a)"/>
+<text x="200" y="51" class="t-km" lang="km">ខ្ញុំទៅផ្សារ</text><text x="300" y="50" class="t-mono-sm t-acc">−0.0017 (1)</text>
+<text x="200" y="95" class="t-km" lang="km">ញ៉ាំទៅផ្សារ</text><text x="300" y="94" class="t-mono-sm">−0.3677 (2)</text>
+<text x="200" y="139" class="t-km" lang="km">នេះទៅផ្សារ</text><text x="300" y="138" class="t-mono-sm">−0.5151 (3)</text>
+<text x="200" y="166" class="t-km" lang="km">នោះទៅផ្សារ</text><text x="300" y="165" class="t-mono-sm">−0.5810 (4)</text>
+<text x="200" y="205" class="t-km" lang="km">ណាទៅផ្សារ</text><text x="300" y="204" class="t-mono-sm">−0.5879 (5)</text>
+<text x="200" y="248" class="t-sm">not in the final five</text>
+</svg>
+</div>
+<figcaption>Figure 7.1. Beam search on <code>nh tv psar</code>, 5 beams, top-5. Left: the five letters kept after step 0 with their probabilities. Right: the five finished answers with their scores (sum of log-probabilities / length). Numbers from akkhara-mini (Ing Muyleang), our KV-cache export, notebook 04. The steps in between are left out.</figcaption>
+</figure>
+
+<div class="box">
+<p class="box-title">Where it lives</p>
+<pre><code>const width = 2 * beams; // B-4: at most 2 x beams pairs are walked
+…
+const sc = f32(base + lp[off + t]!);
+…
+if (t === EOS) {
+  finished.push({ node: nodes[r]!, score: f32(selScore[j]! / (generated + 1)) });</code></pre>
+<span class="src">web/src/engine2/search.ts (beamSearch)</span>
+<p>Our engine picks the best 2 × beams pairs by a partial selection that gives exactly the order a full stable sort would give, instead of sorting all 1,215 pairs every step (the file's header says so). The Python reference, <code>tools/model/mini_model.py</code> <code>top_k()</code>, does the plain sort; both must give the same list. The beams themselves are a linked list of tokens, so no prefix is copied per step.</p>
+</div>
+
+<h3>The numbers are part of the rules</h3>
+<p>Two beams can score almost the same, so the engine contract fixes the arithmetic, not only the algorithm (<code>docs/ENGINE.md</code> §2.5): log-softmax with a float64 sum (N-1), scores rounded to float32 at every step (N-2), a defined order for NaN and ±0 (N-3), stable sorts (N-4). And one surprise, N-5: <strong>the batch size changes the numbers</strong>. ONNX Runtime's logits differ in the last digits when it computes 1, 3, 5 or 10 rows at once, so <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span> scores −0.0017047 with 1 beam, −0.0017017 with 3, −0.0017011 with 5 and −0.0017020 with 10. Exact parity between two engines needs the same batches.</p>
+
+<h2 id="length">4. Dividing by length</h2>
+<p>A sum of log-probabilities only goes down as an answer gets longer: every extra letter adds a negative number. Ranked by the raw sum, short answers would win too often. So the score of a finished answer is the sum <strong>divided by its length</strong> (letters plus <code>&lt;/s&gt;</code>), "like transformers' <code>generate</code>" (rule B-11). It is a per-letter average, and it changes the ranking. The mixed input from section 2 shows how much:</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 236" width="440" role="img" aria-labelledby="f72t">
+<title id="f72t">The top five for nh tv phsar ranked by score per letter, with bars for the probability of each whole answer: the third has the highest whole probability.</title>
+<text x="8" y="16" class="t-sm">rank by score (sum / length)</text>
+<text x="248" y="16" class="t-sm">p(whole answer)</text>
+<text x="8" y="46" class="t-mono-sm">1</text><text x="22" y="47" class="t-km" lang="km">ខ្ញុំទៅពិសោធន៍</text><text x="150" y="46" class="t-mono-sm">−0.1796 ×15</text>
+<rect x="248" y="32" width="75" height="20" rx="2" class="b-acc"/><text x="330" y="46" class="t-mono-sm">0.068</text>
+<text x="8" y="88" class="t-mono-sm">2</text><text x="22" y="89" class="t-km" lang="km">ខ្ញុំទៅៈពិសោធន៍</text><text x="150" y="88" class="t-mono-sm">−0.2150 ×16</text>
+<rect x="248" y="74" width="36" height="20" rx="2" class="b-acc"/><text x="291" y="88" class="t-mono-sm">0.032</text>
+<text x="8" y="130" class="t-mono-sm">3</text><text x="22" y="131" class="t-km" lang="km">ខ្ញុំទៅៈ</text><text x="150" y="130" class="t-mono-sm">−0.2226 ×9</text>
+<rect x="248" y="116" width="150" height="20" rx="2" class="b-ok"/><text x="405" y="130" class="t-mono-sm t-ok">0.135</text>
+<text x="8" y="172" class="t-mono-sm">4</text><text x="22" y="173" class="t-km" lang="km">ខ្ញុំទៅៗ</text><text x="150" y="172" class="t-mono-sm">−0.2702 ×9</text>
+<rect x="248" y="158" width="98" height="20" rx="2" class="b-acc"/><text x="353" y="172" class="t-mono-sm">0.088</text>
+<text x="8" y="214" class="t-mono-sm">5</text><text x="22" y="215" class="t-km" lang="km">ខ្ញុំទៅផ្លែ</text><text x="150" y="214" class="t-mono-sm">−0.2974 ×12</text>
+<rect x="248" y="200" width="31" height="20" rx="2" class="b-acc"/><text x="286" y="214" class="t-mono-sm">0.028</text>
+</svg>
+</div>
+<figcaption>Figure 7.2. <code>nh tv ផ្សារ</code>, 5 beams, top-5, on our KV-cache export of akkhara-mini (notebook 04 section 2). "×15" is the length the score was divided by; p(whole answer) = e<sup>score × length</sup>. The answer with the highest probability as a whole (<span lang="km">ខ្ញុំទៅៈ</span>, also greedy's answer) ranks third: per letter, the longer answers score better.</figcaption>
+</figure>
+
+<p>Is dividing by length "right"? It is a choice. Without it, beam search is known to prefer answers that are too short (an empty translation can be the most probable one, see Stahlberg and Byrne in the reading list); with it, long answers get a bonus. Machine translation systems often use a softer penalty with a tunable exponent (Wu et al. 2016). The engine keeps akkhara-mini's original rule so that results stay comparable; changing it would be an accuracy change, measured first (hard rule 5).</p>
+<div class="box warn">
+<p class="box-title">Near-ties are fragile</p>
+<p>The same input on the <em>original</em> files of akkhara-mini (golden fixture <code>m-khmer-in</code> in <code>web/test/engine-golden.json</code>) ranks <span lang="km">ខ្ញុំទៅៈ</span> second (−0.2079) and <span lang="km">ខ្ញុំទៅៈពិសោធន៍</span> third (−0.2168). The weights are identical; only the per-call int8 rounding differs between the two exports (chapter 8). When two scores are this close, any change in arithmetic can swap them.</p>
+</div>
+
+<h2 id="sampling">5. Two things called "top-k"</h2>
+<p>Careful with names. In this repo "top-k" means the <strong>top-k list</strong>: the k best answers beam search found, in order. In text generation (chatbots, story writing) "top-k" usually means <strong>top-k sampling</strong>: at each step, draw the next token at random from the k most probable ones. Its cousins are <strong>temperature</strong> (flatten or sharpen the probabilities before drawing) and <strong>nucleus or top-p sampling</strong> (draw from the smallest set whose probabilities add up to p).</p>
+<p>Sampling makes text varied, which a story needs and a keyboard does not. A keyboard must give the same suggestions for the same keys, every time, so the engine never samples: <code>search.ts</code> has only greedy and beam search, and every tie has a fixed winner.</p>
+
+<h2 id="chunks">6. From one input to a whole message</h2>
+<p>One model input is cut at 159 ids (rule T-4), the search costs more the longer the input, and a message changes with every key. <code>web/src/engine2/engine.ts</code> wraps the search in a few rules (<code>docs/ENGINE.md</code> §2.8-2.13):</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 290" width="440" role="img" aria-labelledby="f73t">
+<title id="f73t">Thirteen words cut into chunks of six, six and one; finished chunks use their cached beam number one, the last chunk varies; the outputs are joined.</title>
+<defs><marker id="ar7b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<text x="8" y="16" class="t-sm">typed (13 words), cut into chunks of 6 words</text>
+<rect x="8" y="26" width="232" height="30" rx="2" class="b"/><text x="16" y="46" class="t-mono">nh jg tv sala rean jea</text>
+<line x1="241" y1="41" x2="258" y2="41" class="ln" marker-end="url(#ar7b)"/>
+<text x="264" y="47" class="t-km" lang="km">ខ្ញុំចង់ទៅសាលារៀនជា</text>
+<text x="16" y="72" class="t-sm">finished: beam #1, cached</text>
+<rect x="8" y="86" width="232" height="30" rx="2" class="b"/><text x="16" y="106" class="t-mono">muy mit pheak nh haey yerng</text>
+<line x1="241" y1="101" x2="258" y2="101" class="ln" marker-end="url(#ar7b)"/>
+<text x="264" y="107" class="t-km" lang="km">មួយមិត្តភក្តិខ្ញុំហើយយើង</text>
+<text x="16" y="132" class="t-sm">finished: beam #1, cached</text>
+<rect x="8" y="146" width="232" height="30" rx="2" class="b-acc"/><text x="16" y="166" class="t-mono">nham</text>
+<line x1="241" y1="161" x2="258" y2="161" class="ln-acc" marker-end="url(#ar7b)"/>
+<text x="264" y="167" class="t-km" lang="km">ញ៉ាំ</text>
+<text x="16" y="192" class="t-sm">being typed: greedy for the #1, beam for the top-5</text>
+<line x1="8" y1="206" x2="432" y2="206" class="ln-soft"/>
+<text x="8" y="226" class="t-sm">joined (rule J-1: Khmer pieces touch), suggestion 1:</text>
+<text x="8" y="252" class="t-km" lang="km">ខ្ញុំចង់ទៅសាលារៀនជាមួយមិត្តភក្តិខ្ញុំហើយយើងញ៉ាំ</text>
+<text x="8" y="278" class="t-sm">suggestions 2-5 change only the last chunk</text>
+</svg>
+</div>
+<figcaption>Figure 7.3. Golden case <code>l-words-13</code> of <code>web/test/engine-golden.json</code> (original akkhara-mini files). Per-chunk outputs computed with <code>tools/model/mini_model.py</code> on the same files; joined, they give the fixture's suggestion 1 exactly. The last chunk's alternatives are the rest of its own top-5: <span lang="km">ខ្ញុំ</span>, <span lang="km">ញាំ</span>, <span lang="km">ញ៉ាំអី</span>, <span lang="km">ញ៉ាំស៍</span> (<code>nham</code> alone has no context).</figcaption>
+</figure>
+
+<ul>
+<li><strong>Chunks (C-1).</strong> Words are grouped 6 at a time (<code>chunkWords: 6</code>). Each chunk is one model input.</li>
+<li><strong>Finished chunks are cached (C-3, C-4).</strong> Every chunk except the last gets its top-k once, kept in a cache of 500 chunks (least recently used dropped). Typing in the last chunk never re-runs the earlier ones. Since the owner's decision 4 the cache is emptied at every commit and when the page is hidden: it holds data derived from what you typed.</li>
+<li><strong>Only the last chunk varies (L-3).</strong> The five suggestions are the finished chunks' #1s followed by the last chunk's top-5.</li>
+<li><strong>Joining (J-1).</strong> Khmer pieces touch; a space is kept only next to an ASCII letter: <span lang="km">ខ្ញុំទៅ</span> + <code>aba</code> → <span lang="km">ខ្ញុំទៅ</span> <code>aba</code>. The data build joins training targets with the same rule (chapter 6), so the model learns what the engine will produce.</li>
+<li><strong>Abbreviations never reach the model (A-5).</strong> A word in the 46-entry <code>abbreviations.tsv</code> shipped with akkhara-mini splits the text into pieces. For <code>nh tv aba</code> the suggestions are <span lang="km">ខ្ញុំទៅ</span> <code>aba</code>, <span lang="km">ខ្ញុំទៅធនាគារអេប៊ីអេ</span>, then the last plain piece's alternatives (A-6).</li>
+<li><strong>Five marks commit (I-1, I-2).</strong> In Sing mode <code>, . ? " !</code> commit the current #1 and are typed as they are. Every other mark, <span lang="km">។</span> included, goes to the model like a letter.</li>
+<li><strong>No pass-through (P-1).</strong> Digits, Latin words and emoji go to the model too, and what comes out is its choice: <code>123</code> → <span lang="km">១២៣</span>, <code>i love you</code> → <code>i love</code> <span lang="km">យូរ</span>. Both are candidates for a measured improvement, not bugs to patch quietly.</li>
+</ul>
+<p>Chunks have a cost: a word at the start of a chunk loses its left context. In Figure 7.3, <code>muy</code> starts chunk 2, so the model sees it without <code>jea</code> before it and writes <span lang="km">មួយ</span> ("one"); joined after <span lang="km">…ជា</span> it happens to spell <span lang="km">ជាមួយ</span> ("with") anyway. It will not always be so lucky. <code>docs/ENGINE.md</code> §4 lists overlapping chunks (W3) as a measured improvement to try.</p>
+
+<div class="box">
+<p class="box-title">Where it lives</p>
+<pre><code>/** C-1, C-2: words in groups of `chunkWords`, each joined by one space. */
+private chunksOf(text: string): string[] {</code></pre>
+<span class="src">web/src/engine2/engine.ts</span>
+<ul>
+<li><code>docs/ENGINE.md</code>: the contract, every rule with an example and a parity mark. Our engine in <code>web/src/engine2/</code> was written from it (its §7 is the clean-room note).</li>
+<li><code>web/test/engine-golden.json</code>: 385 golden rows (inputs and exact outputs) that any engine must reproduce.</li>
+<li><code>tools/model/mini_model.py</code>: the Python reference of the same search, used for parity checks and notebook 04.</li>
+</ul>
+</div>
+
+<div class="box here">
+<p class="box-title">Run it</p>
+<p>Notebook 04, sections 1, 2 and 4: greedy step by step, top-5 with scores and whole-answer probabilities for four inputs (add your own with <code>--text</code>), and the abbreviation table. Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/04_greedy_vs_beam.py --text "nh jg tv sala"</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>A toy model has two tokens at step 1: A (0.6) and B (0.4). After A, the next step gives X 0.5 or Y 0.5; after B, it gives Z 0.9. Every answer ends after two tokens. What does greedy return, and what does beam search with 2 beams return?</p>
+<details class="ans"><summary>Answer</summary><p>Greedy takes A, then X (a tie; the lower id wins): p = 0.6 × 0.5 = 0.30. Beam search keeps A and B, then compares AX 0.30, AY 0.30 and BZ 0.4 × 0.9 = 0.36: it returns BZ. Greedy lost because the better path started with the less likely first token.</p></details></li>
+<li><p>Answer 1 has 4 letters and a log-probability sum of −1.2 (with <code>&lt;/s&gt;</code>); answer 2 has 9 letters and a sum of −1.8. Which does the engine rank first? Which is more probable as a whole?</p>
+<details class="ans"><summary>Answer</summary><p>Scores: −1.2 / 5 = −0.24 and −1.8 / 10 = −0.18, so answer 2 ranks first. As a whole, answer 1 is more probable: e<sup>−1.2</sup> ≈ 0.30 against e<sup>−1.8</sup> ≈ 0.17. Figure 7.2 shows the same effect on real output.</p></details></li>
+<li><p>With <code>beams = 1</code> the engine can still return five answers (rule B-12). How, if only one beam is alive at each step?</p>
+<details class="ans"><summary>Answer</summary><p>Each step walks up to 2 × beams = 2 pairs. If the best pair ends in <code>&lt;/s&gt;</code> it becomes a finished answer and the walk continues to the second pair, which becomes the one live beam. So an answer can finish at many steps along the way, for example <span lang="km">ខ្ញុំទៅផ្សារ</span>, <span lang="km">ខ្ញុំទៅផ្សារៗ</span>, … for <code>nh tv psar</code>.</p></details></li>
+<li><p>You have typed the 13 words of Figure 7.3 and now type a 14th word. Which chunks change, and which model calls run?</p>
+<details class="ans"><summary>Answer</summary><p>Chunks 1 and 2 are unchanged and come from the cache (no model call). The last chunk becomes <code>nham</code> + the new word: greedy runs on it for the #1, then, after the typing pause (<code>top5DelayMs</code>), beam search for its top-5.</p></details></li>
+<li><p>Why would top-k sampling be a bad idea for a keyboard, even with a small k?</p>
+<details class="ans"><summary>Answer</summary><p>Sampling is random: the same keys could show different suggestions each time, the #1 could jump between keystrokes, and a less likely answer could be committed by Enter. A keyboard needs the most probable answers, in a stable order. Sampling is for generating varied text, not for recovering the one text the user meant.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Jurafsky, D. and Martin, J. H. <em>Speech and Language Processing</em>, 3rd ed. draft, the chapter on machine translation (beam search). <span class="why">The textbook account.</span></li>
+<li>Sutskever, I., Vinyals, O. and Le, Q. V. "Sequence to Sequence Learning with Neural Networks". NeurIPS 2014. <span class="why">Encoder-decoder with a small beam: the setup this model descends from.</span></li>
+<li>Wu, Y. et al. "Google's Neural Machine Translation System: Bridging the Gap between Human and Machine Translation". arXiv, 2016. <span class="why">Length normalisation with a tunable exponent.</span></li>
+<li>Stahlberg, F. and Byrne, B. "On NMT Search Errors and Model Errors: Cat Got Your Tongue?". EMNLP-IJCNLP 2019. <span class="why">Exact search shows the most probable translation is often empty: why the length rule exists.</span></li>
+<li>Meister, C., Cotterell, R. and Vieira, T. "If beam search is the answer, what was the question?". EMNLP 2020. <span class="why">Why a slightly wrong search can give better output than an exact one.</span></li>
+<li>Holtzman, A. et al. "The Curious Case of Neural Text Degeneration". ICLR 2020. <span class="why">Sampling, top-k and nucleus (top-p): the other meaning of "top-k".</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="07"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="06-data.html"><span>Previous</span>Data and licences</a>
+<a class="next" href="08-fast-and-small.html"><span>Next</span>Fast and small</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>

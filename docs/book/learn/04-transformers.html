@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>4 · Transformers · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04" aria-current="page"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04" aria-current="page"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 4</p>
+<h1>Transformers: attention, encoder, decoder <span class="km" lang="km">· ការយកចិត្តទុកដាក់</span></h1>
+<p class="lead">akkhara-mini is a Transformer, the architecture behind almost every language model since 2017. Its core is one operation, attention: every position decides how much to read from every other position. This chapter builds attention by hand, then assembles it into an encoder and a decoder, and ends by counting all 17,797,248 parameters of akkhara-mini.</p>
+
+<dl class="terms box">
+<div><dt>Attention</dt><dd lang="km">ការយកចិត្តទុកដាក់ <span class="check">check</span></dd></div>
+<div><dt>Query, key, value</dt><dd>usually said in English</dd></div>
+<div><dt>Head (of attention)</dt><dd lang="km">ក្បាល <span class="check">check</span></dd></div>
+<div><dt>Mask</dt><dd lang="km">ការបិទបាំង <span class="check">check</span></dd></div>
+<div><dt>Encoder, decoder</dt><dd>usually said in English</dd></div>
+<div><dt>Layer</dt><dd lang="km">ស្រទាប់</dd></div>
+<div><dt>Position</dt><dd lang="km">ទីតាំង</dd></div>
+<div><dt>Distance</dt><dd lang="km">ចម្ងាយ</dd></div>
+</dl>
+
+<h2 id="why">1. The problem attention solves</h2>
+<p>To write the fifth Khmer letter of <span lang="km">ខ្ញុំទៅផ្សារ</span>, the model needs two things: which Sing letters it is turning into Khmer right now (<code>nh</code>, not <code>psar</code>), and what it has already written. Older sequence-to-sequence models (recurrent networks) squeezed the whole input into one running summary, read left to right; long inputs got blurred. <strong>Attention</strong> (Bahdanau et al., 2015) lets each output position look back at every input position directly and choose how much of each to use. The <strong>Transformer</strong> (Vaswani et al., 2017) keeps only attention and simple per-position layers, which also makes it fast to train: every position is computed at the same time.</p>
+
+<h2 id="attention">2. Attention from scratch</h2>
+<p>Every position holds a vector of 384 numbers (<code>d_model</code>). Attention multiplies it by three learned matrices to get three new vectors:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Vector</th><th>Plain meaning</th></tr></thead>
+<tbody>
+<tr><td><strong>query</strong> q</td><td>what this position is looking for</td></tr>
+<tr><td><strong>key</strong> k</td><td>what this position offers, as a label</td></tr>
+<tr><td><strong>value</strong> v</td><td>what this position hands over if chosen</td></tr>
+</tbody>
+</table></div>
+<p>Position <i>i</i> scores every position <i>j</i> by the dot product q<sub>i</sub> · k<sub>j</sub> (big when they point the same way). Softmax (chapter 3) turns each row of scores into weights that sum to 1. The output of position <i>i</i> is the weighted mix of the values. For all positions at once, with matrices:</p>
+<p class="mono">out = softmax(Q K<sup>T</sup> / √d) V</p>
+<p>The division by √d (d = width of one head) is the textbook form; it keeps scores from growing with the width. <strong>T5 leaves it out</strong>: its initialisation keeps the scores small instead. In the pinned transformers code the comment says exactly that: "Mesh TensorFlow initialization to avoid scaling before softmax".</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 236" width="440" role="img" aria-labelledby="f41t">
+<title id="f41t">Attention weights of three positions: each row is one query, each column one key; every row sums to 1.</title>
+<text x="224" y="18" class="t-sm" text-anchor="middle">keys (what can be looked at)</text>
+<text x="148" y="42" class="t-mono t-b" text-anchor="middle">n</text>
+<text x="224" y="42" class="t-mono t-b" text-anchor="middle">h</text>
+<text x="300" y="42" class="t-mono t-b" text-anchor="middle">&lt;/s&gt;</text>
+<text transform="rotate(-90 20 122)" x="20" y="122" class="t-sm" text-anchor="middle">queries</text>
+<text x="96" y="79" class="t-mono t-b" text-anchor="end">n</text>
+<rect x="110" y="52" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="111" y="53" width="74" height="42" class="fill-acc" fill-opacity="0.271"/>
+<text x="148" y="79" class="t-mono t-b" text-anchor="middle">0.422</text>
+<rect x="186" y="52" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="187" y="53" width="74" height="42" class="fill-acc" fill-opacity="0.138"/>
+<text x="224" y="79" class="t-mono" text-anchor="middle">0.155</text>
+<rect x="262" y="52" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="263" y="53" width="74" height="42" class="fill-acc" fill-opacity="0.271"/>
+<text x="300" y="79" class="t-mono t-b" text-anchor="middle">0.422</text>
+<text x="350" y="79" class="t-sm">sum 1</text>
+<text x="96" y="123" class="t-mono t-b" text-anchor="end">h</text>
+<rect x="110" y="96" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="111" y="97" width="74" height="42" class="fill-acc" fill-opacity="0.105"/>
+<text x="148" y="123" class="t-mono" text-anchor="middle">0.090</text>
+<rect x="186" y="96" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="187" y="97" width="74" height="42" class="fill-acc" fill-opacity="0.393"/>
+<text x="224" y="123" class="t-mono t-b" text-anchor="middle">0.665</text>
+<rect x="262" y="96" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="263" y="97" width="74" height="42" class="fill-acc" fill-opacity="0.182"/>
+<text x="300" y="123" class="t-mono" text-anchor="middle">0.245</text>
+<text x="350" y="123" class="t-sm">sum 1</text>
+<text x="96" y="167" class="t-mono t-b" text-anchor="end">&lt;/s&gt;</text>
+<rect x="110" y="140" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="111" y="141" width="74" height="42" class="fill-acc" fill-opacity="0.166"/>
+<text x="148" y="167" class="t-mono" text-anchor="middle">0.212</text>
+<rect x="186" y="140" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="187" y="141" width="74" height="42" class="fill-acc" fill-opacity="0.166"/>
+<text x="224" y="167" class="t-mono" text-anchor="middle">0.212</text>
+<rect x="262" y="140" width="76" height="44" rx="2" class="b-soft"/>
+<rect x="263" y="141" width="74" height="42" class="fill-acc" fill-opacity="0.348"/>
+<text x="300" y="167" class="t-mono t-b" text-anchor="middle">0.576</text>
+<text x="350" y="167" class="t-sm">sum 1</text>
+<text x="224" y="210" class="t-sm" text-anchor="middle">darker = more attention</text>
+<text x="224" y="228" class="t-sm t-muted" text-anchor="middle">made-up vectors, real arithmetic</text>
+</svg>
+</div>
+<figcaption>Figure 4.1. Attention weights for three positions, computed in notebook 02 (section 4) from small made-up vectors. Row <code>h</code> puts 0.665 of its attention on itself. In a trained model the vectors are learned, and the weights show which letters each position reads.</figcaption>
+</figure>
+
+<h2 id="heads">3. Six heads of 64</h2>
+<p>One attention can only mix one way. A Transformer runs several <strong>heads</strong> side by side, each with its own query, key and value matrices, and joins their outputs. akkhara-mini has 6 heads of 64 numbers each: 6 × 64 = 384 = <code>d_model</code>. A fourth matrix (the output projection) mixes the six results back into one 384-vector. In trained models different heads often specialise, for example one following the previous letter and one following the matching input letter; nobody has looked inside akkhara-mini's heads for this guide, so treat that as the general picture, not a fact about this model.</p>
+<p>Shapes, for <code>nh tv psar</code> (11 ids with <code>&lt;/s&gt;</code>): the input is [11, 384]; the queries split into [6 heads, 11, 64]; each head makes an [11, 11] score matrix. Notebook 02, section 8, prints these shapes.</p>
+
+<h2 id="masks">4. Masks: what a position may not see</h2>
+<p>Two rules need a <strong>mask</strong>. Padding (chapter 2) is filler, so nobody may attend to it. And while training, the decoder sees the whole correct answer at once (chapter 5), so a position must not peek at later letters: the <strong>causal</strong> mask. Both work the same way: add a huge negative number to the forbidden scores before softmax, and their weights become 0. In transformers the number is <code>torch.finfo(dtype).min</code>, the most negative finite number of the type, written −∞ in the figure.</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 258" width="460" role="img" aria-labelledby="f42t">
+<title id="f42t">Two masks. Left, the decoder's causal mask: a position may look at itself and earlier positions only. Right, a padding mask: no position may look at the padding.</title>
+<text x="108" y="18" class="t-b" text-anchor="middle">Causal (decoder)</text>
+<text x="108" y="36" class="t-sm" text-anchor="middle">no peeking at later letters</text>
+<text x="54" y="60" class="t-mono-sm" text-anchor="middle">1</text>
+<text x="90" y="60" class="t-mono-sm" text-anchor="middle">2</text>
+<text x="126" y="60" class="t-mono-sm" text-anchor="middle">3</text>
+<text x="162" y="60" class="t-mono-sm" text-anchor="middle">4</text>
+<text x="30" y="90" class="t-mono-sm" text-anchor="end">1</text>
+<rect x="36" y="66" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="72" y="66" width="36" height="36" rx="2" class="b-soft"/>
+<text x="90" y="89" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<rect x="108" y="66" width="36" height="36" rx="2" class="b-soft"/>
+<text x="126" y="89" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<rect x="144" y="66" width="36" height="36" rx="2" class="b-soft"/>
+<text x="162" y="89" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<text x="30" y="126" class="t-mono-sm" text-anchor="end">2</text>
+<rect x="36" y="102" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="72" y="102" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="108" y="102" width="36" height="36" rx="2" class="b-soft"/>
+<text x="126" y="125" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<rect x="144" y="102" width="36" height="36" rx="2" class="b-soft"/>
+<text x="162" y="125" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<text x="30" y="162" class="t-mono-sm" text-anchor="end">3</text>
+<rect x="36" y="138" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="72" y="138" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="108" y="138" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="144" y="138" width="36" height="36" rx="2" class="b-soft"/>
+<text x="162" y="161" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<text x="30" y="198" class="t-mono-sm" text-anchor="end">4</text>
+<rect x="36" y="174" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="72" y="174" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="108" y="174" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="144" y="174" width="36" height="36" rx="2" class="b-acc"/>
+<text x="348" y="18" class="t-b" text-anchor="middle">Padding (encoder)</text>
+<text x="348" y="36" class="t-sm" text-anchor="middle">nobody reads the padding</text>
+<text x="294" y="60" class="t-mono-sm" text-anchor="middle">n</text>
+<text x="330" y="60" class="t-mono-sm" text-anchor="middle">h</text>
+<text x="366" y="60" class="t-mono-sm" text-anchor="middle">/s</text>
+<text x="402" y="60" class="t-mono-sm" text-anchor="middle">pad</text>
+<text x="270" y="90" class="t-mono-sm" text-anchor="end">n</text>
+<rect x="276" y="66" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="312" y="66" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="348" y="66" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="384" y="66" width="36" height="36" rx="2" class="b-soft"/>
+<text x="402" y="89" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<text x="270" y="126" class="t-mono-sm" text-anchor="end">h</text>
+<rect x="276" y="102" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="312" y="102" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="348" y="102" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="384" y="102" width="36" height="36" rx="2" class="b-soft"/>
+<text x="402" y="125" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<text x="270" y="162" class="t-mono-sm" text-anchor="end">/s</text>
+<rect x="276" y="138" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="312" y="138" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="348" y="138" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="384" y="138" width="36" height="36" rx="2" class="b-soft"/>
+<text x="402" y="161" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<text x="270" y="198" class="t-mono-sm" text-anchor="end">pad</text>
+<rect x="276" y="174" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="312" y="174" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="348" y="174" width="36" height="36" rx="2" class="b-acc"/>
+<rect x="384" y="174" width="36" height="36" rx="2" class="b-soft"/>
+<text x="402" y="197" class="t-sm t-danger" text-anchor="middle">−∞</text>
+<text x="230" y="234" class="t-sm" text-anchor="middle">rows: queries · columns: keys · blue: allowed</text>
+<text x="230" y="250" class="t-sm" text-anchor="middle">−∞ is added to the score before softmax: the weight becomes 0</text>
+</svg>
+</div>
+<figcaption>Figure 4.2. A mask adds a huge negative number to the forbidden scores, so softmax gives them weight 0. Notebook 02 sections 5 and 6 do both by hand. A row where <em>every</em> cell is forbidden has nothing left to normalise: chapter 5 shows the bug that came from such a row.</figcaption>
+</figure>
+
+<h2 id="encdec">5. Encoder, decoder, cross-attention</h2>
+<p>A <strong>block</strong> is attention followed by a <strong>feed-forward</strong> network applied to each position separately (chapter 3's "multiply, add, bend", twice). Each part is wrapped the same way: normalise the input, run the part, add the result back to its input (a <strong>residual</strong> connection, which lets gradients flow through many blocks).</p>
+<ul>
+<li>The <strong>encoder</strong> reads the Sing input: 6 blocks of self-attention (every input position may look at every other, both directions) and feed-forward. Its output, [1, S, 384], is computed once per input.</li>
+<li>The <strong>decoder</strong> writes Khmer: 3 blocks of causal self-attention (the letters written so far), <strong>cross-attention</strong> (queries from the decoder, keys and values from the encoder output: this is where the input is read), and feed-forward. Its last vector goes through the output projection to 243 scores, one per token, and the best becomes the next letter (chapter 7).</li>
+<li>The decoder starts from <code>&lt;pad&gt;</code> = 0 and stops at <code>&lt;/s&gt;</code> = 1.</li>
+</ul>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 360" width="460" role="img" aria-labelledby="f43t">
+<title id="f43t">akkhara-mini's shape: an encoder of 6 blocks reads the Sing input; a decoder of 3 blocks writes Khmer one letter at a time and reads the encoder output through cross-attention.</title>
+<defs><marker id="ar43" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<rect x="10" y="86" width="196" height="196" rx="2" class="b-soft"/>
+<text x="24" y="108" class="t-b">Encoder × 6 blocks</text>
+<rect x="24" y="124" width="168" height="50" rx="2" class="b"/>
+<text x="108" y="145" text-anchor="middle">self-attention</text>
+<text x="108" y="163" class="t-sm" text-anchor="middle">sees the whole input</text>
+<rect x="24" y="190" width="168" height="50" rx="2" class="b"/>
+<text x="108" y="211" text-anchor="middle">feed-forward</text>
+<text x="108" y="229" class="t-sm" text-anchor="middle">gated-GELU, 384→1024→384</text>
+<text x="108" y="268" class="t-sm" text-anchor="middle">RMS norm + residual around each</text>
+<line x1="108" y1="174" x2="108" y2="188" class="ln" marker-end="url(#ar43)"/>
+<text x="108" y="342" class="t-mono-sm" text-anchor="middle">n h ␣ t v ␣ p s a r &lt;/s&gt;</text>
+<text x="108" y="324" class="t-sm" text-anchor="middle">Sing ids → shared embedding</text>
+<line x1="108" y1="310" x2="108" y2="285" class="ln" marker-end="url(#ar43)"/>
+<text x="108" y="42" class="t-sm" text-anchor="middle">encoder output [1, S, 384]</text>
+<text x="108" y="60" class="t-sm t-muted" text-anchor="middle">computed once per input</text>
+<line x1="108" y1="84" x2="108" y2="66" class="ln" marker-end="url(#ar43)"/>
+<rect x="244" y="86" width="206" height="226" rx="2" class="b-soft"/>
+<text x="258" y="108" class="t-b">Decoder × 3 blocks</text>
+<rect x="258" y="120" width="178" height="46" rx="2" class="b"/>
+<text x="347" y="140" text-anchor="middle">self-attention</text>
+<text x="347" y="157" class="t-sm" text-anchor="middle">causal: earlier letters only</text>
+<rect x="258" y="178" width="178" height="46" rx="2" class="b-acc"/>
+<text x="347" y="198" text-anchor="middle">cross-attention</text>
+<text x="347" y="215" class="t-sm" text-anchor="middle">reads the encoder output</text>
+<rect x="258" y="236" width="178" height="46" rx="2" class="b"/>
+<text x="347" y="256" text-anchor="middle">feed-forward</text>
+<text x="347" y="273" class="t-sm" text-anchor="middle">gated-GELU</text>
+<line x1="347" y1="166" x2="347" y2="176" class="ln" marker-end="url(#ar43)"/>
+<line x1="347" y1="224" x2="347" y2="234" class="ln" marker-end="url(#ar43)"/>
+<text x="347" y="300" class="t-sm" text-anchor="middle">RMS norm + residual</text>
+<path d="M108,74 L226,74 L226,201 L254,201" class="ln-acc" marker-end="url(#ar43)"/>
+<text x="236" y="138" class="t-sm t-acc" text-anchor="middle" transform="rotate(90 236 138)">keys, values</text>
+<text x="347" y="344" class="t-sm" text-anchor="middle">&lt;pad&gt;, then the letters so far</text>
+<line x1="347" y1="330" x2="347" y2="315" class="ln" marker-end="url(#ar43)"/>
+<text x="347" y="42" class="t-sm" text-anchor="middle">scores for 243 tokens</text>
+<text x="347" y="60" class="t-sm t-muted" text-anchor="middle">→ the next Khmer letter</text>
+<line x1="347" y1="84" x2="347" y2="66" class="ln" marker-end="url(#ar43)"/>
+</svg>
+</div>
+<figcaption>Figure 4.3. The shape of akkhara-mini (numbers from <code>docs/model-io.md</code> and the model's <code>config.json</code>). The blue arrow is cross-attention: every decoder block reads the same encoder output. The KV-cache export keeps those keys and values once per input (chapter 8).</figcaption>
+</figure>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<p>The fixed numbers of the model, read from the ONNX graphs:</p>
+<pre><code>vocabulary 243, `d_model` 384, decoder 3 layers x 6 heads x `d_kv` 64 (encoder 6 layers)</code></pre>
+<span class="src">docs/model-io.md</span>
+<p>The same shape, written as a config, in the v2 trainer (built from scratch, never downloaded):</p>
+<pre><code>conf = T5Config(vocab_size=vocab_size, d_model=m["d_model"], d_ff=m["d_ff"], d_kv=m["d_kv"],
+                num_layers=m["encoder_layers"], num_decoder_layers=m["decoder_layers"], num_heads=m["heads"],
+                feed_forward_proj=m.get("ffn", "gated-gelu"), ...</code></pre>
+<span class="src">tools/model/train/train.py (make_model)</span>
+<p>Its configs say <code>"encoder_layers": 6, "decoder_layers": 3, "d_model": 384, "d_ff": 1024, "d_kv": 64, "heads": 6</code> (<code>tools/model/train/configs/full.json</code>); the trainer's docstring calls this "the size of akkhara-mini to start". akkhara-mini itself is Ing Muyleang's model; this project only re-exports and runs it.</p>
+</div>
+
+<h2 id="t5">6. What makes it a T5</h2>
+<p>T5 (Raffel et al., 2020) is a Transformer with a few specific choices. akkhara-mini keeps all of them (its <code>config.json</code>: <code>"feed_forward_proj": "gated-gelu"</code>, <code>"relative_attention_num_buckets": 32</code>, <code>"relative_attention_max_distance": 128</code>, <code>"tie_word_embeddings": true</code>).</p>
+<h3>Relative positions, in buckets</h3>
+<p>Attention by itself ignores order: shuffle the input and each position gets the same mix. The original Transformer added a position signal to each input vector. T5 instead adds a learned number to each attention <em>score</em>, chosen by the <strong>distance</strong> between the query and the key. Distances are grouped into 32 buckets: small distances exactly, larger ones in wider and wider groups, and everything 128 or more apart in one. The table is 32 buckets × 6 heads = 192 numbers, stored in the first block of each stack and reused by all its blocks; the transformers source says "We share the position biases between the layers - the first layer store them". Cross-attention gets no position bias.</p>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 214" width="460" role="img" aria-labelledby="f44t">
+<title id="f44t">Relative position buckets of the encoder: distances 0 to 7 get one bucket each; larger distances share wider and wider buckets; 91 and more share the last one.</title>
+<text x="8" y="18" class="t-b">Encoder, keys to the left of the query: distance → bucket</text>
+<text x="8" y="44" class="t-sm">exact: one bucket per distance</text>
+<rect x="8" y="52" width="52" height="40" rx="2" class="b-acc"/>
+<text x="34" y="72" class="t-mono" text-anchor="middle">0</text>
+<text x="34" y="87" class="t-sm t-muted" text-anchor="middle">b0</text>
+<rect x="64" y="52" width="52" height="40" rx="2" class="b-acc"/>
+<text x="90" y="72" class="t-mono" text-anchor="middle">1</text>
+<text x="90" y="87" class="t-sm t-muted" text-anchor="middle">b1</text>
+<rect x="120" y="52" width="52" height="40" rx="2" class="b-acc"/>
+<text x="146" y="72" class="t-mono" text-anchor="middle">2</text>
+<text x="146" y="87" class="t-sm t-muted" text-anchor="middle">b2</text>
+<rect x="176" y="52" width="52" height="40" rx="2" class="b-acc"/>
+<text x="202" y="72" class="t-mono" text-anchor="middle">3</text>
+<text x="202" y="87" class="t-sm t-muted" text-anchor="middle">b3</text>
+<rect x="232" y="52" width="52" height="40" rx="2" class="b-acc"/>
+<text x="258" y="72" class="t-mono" text-anchor="middle">4</text>
+<text x="258" y="87" class="t-sm t-muted" text-anchor="middle">b4</text>
+<rect x="288" y="52" width="52" height="40" rx="2" class="b-acc"/>
+<text x="314" y="72" class="t-mono" text-anchor="middle">5</text>
+<text x="314" y="87" class="t-sm t-muted" text-anchor="middle">b5</text>
+<rect x="344" y="52" width="52" height="40" rx="2" class="b-acc"/>
+<text x="370" y="72" class="t-mono" text-anchor="middle">6</text>
+<text x="370" y="87" class="t-sm t-muted" text-anchor="middle">b6</text>
+<rect x="400" y="52" width="52" height="40" rx="2" class="b-acc"/>
+<text x="426" y="72" class="t-mono" text-anchor="middle">7</text>
+<text x="426" y="87" class="t-sm t-muted" text-anchor="middle">b7</text>
+<text x="8" y="122" class="t-sm">logarithmic: wider and wider</text>
+<rect x="8" y="130" width="52" height="40" rx="2" class="b"/>
+<text x="34" y="150" class="t-mono-sm" text-anchor="middle">8–11</text>
+<text x="34" y="165" class="t-sm t-muted" text-anchor="middle">b8</text>
+<rect x="64" y="130" width="52" height="40" rx="2" class="b"/>
+<text x="90" y="150" class="t-mono-sm" text-anchor="middle">12–15</text>
+<text x="90" y="165" class="t-sm t-muted" text-anchor="middle">b9</text>
+<rect x="120" y="130" width="52" height="40" rx="2" class="b"/>
+<text x="146" y="150" class="t-mono-sm" text-anchor="middle">16–22</text>
+<text x="146" y="165" class="t-sm t-muted" text-anchor="middle">b10</text>
+<rect x="176" y="130" width="52" height="40" rx="2" class="b"/>
+<text x="202" y="150" class="t-mono-sm" text-anchor="middle">23–31</text>
+<text x="202" y="165" class="t-sm t-muted" text-anchor="middle">b11</text>
+<rect x="232" y="130" width="52" height="40" rx="2" class="b"/>
+<text x="258" y="150" class="t-mono-sm" text-anchor="middle">32–45</text>
+<text x="258" y="165" class="t-sm t-muted" text-anchor="middle">b12</text>
+<rect x="288" y="130" width="52" height="40" rx="2" class="b"/>
+<text x="314" y="150" class="t-mono-sm" text-anchor="middle">46–63</text>
+<text x="314" y="165" class="t-sm t-muted" text-anchor="middle">b13</text>
+<rect x="344" y="130" width="52" height="40" rx="2" class="b"/>
+<text x="370" y="150" class="t-mono-sm" text-anchor="middle">64–90</text>
+<text x="370" y="165" class="t-sm t-muted" text-anchor="middle">b14</text>
+<rect x="400" y="130" width="52" height="40" rx="2" class="b"/>
+<text x="426" y="150" class="t-mono" text-anchor="middle">91+</text>
+<text x="426" y="165" class="t-sm t-muted" text-anchor="middle">b15</text>
+<text x="8" y="196" class="t-sm">Keys to the right: buckets 17–31, the same widths.</text>
+<text x="8" y="211" class="t-sm">Decoder (looks left only): 32 buckets, 0–15 exact.</text>
+</svg>
+</div>
+<figcaption>Figure 4.4. T5's relative positions; each bucket holds one learned number per head, computed with <code>_relative_position_bucket</code> of transformers 4.57.6 for 32 buckets and max distance 128. Nearby letters are told apart exactly; far-away letters only roughly. Inputs are at most 160 ids, so the coarse buckets are rarely used.</figcaption>
+</figure>
+
+<h3>Gated-GELU feed-forward</h3>
+<p>The feed-forward part widens each 384-vector to 1024 and back. "Gated" means two parallel projections, one passed through GELU (a smooth bend) and one not, multiplied element by element: FFN(x) = W<sub>o</sub> (GELU(W<sub>0</sub>x) ⊙ W<sub>1</sub>x). Three matrices instead of two, no biases (Shazeer, 2020). akkhara-mini's config names the GELU variant <code>"dense_act_fn": "gelu_new"</code>, the tanh approximation.</p>
+<h3>RMS norm, no biases</h3>
+<p>Before each part, T5 rescales the vector to a standard size: divide by the root mean square of its numbers, then multiply by a learned weight per position in the vector. The transformers docstring: "No bias and no subtraction of mean." None of the linear layers has a bias either (<code>bias=False</code>), so every parameter is a matrix entry or a norm weight.</p>
+<h3>One table, used three times</h3>
+<p>With <strong>tied embeddings</strong> the same 243 × 384 table turns input ids into vectors (encoder and decoder) and turns the decoder's last vector into 243 scores. In the pinned transformers code, when weights are tied, the decoder output is first multiplied by 1/√384 ("Rescale output before projecting on vocab"). That costs no parameters.</p>
+
+<h2 id="params">7. Counting the 17.8 million</h2>
+<p>Every matrix is rows × columns of numbers, so you can count the model by hand. This guide checked the count by building the model from the config with transformers 4.57.6 (the version pinned in <code>tools/model/requirements-export.txt</code>) and adding up the parameters: 17,797,248, the "17.8M" of the model card.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>Shape</th><th class="num">Parameters</th></tr></thead>
+<tbody>
+<tr><td>Shared embedding (also the output projection)</td><td>243 × 384</td><td class="num">93,312</td></tr>
+<tr><td>Attention (q, k, v, o)</td><td>4 × 384 × 384</td><td class="num">589,824</td></tr>
+<tr><td>Feed-forward (wi_0, wi_1, wo)</td><td>3 × 1024 × 384</td><td class="num">1,179,648</td></tr>
+<tr><td>RMS norm weight</td><td>384</td><td class="num">384</td></tr>
+<tr><td>Encoder block: attention + feed-forward + 2 norms</td><td></td><td class="num">1,770,240</td></tr>
+<tr><td>Decoder block: self- + cross-attention + feed-forward + 3 norms</td><td></td><td class="num">2,360,448</td></tr>
+<tr><td>Position bias table (once per stack)</td><td>32 × 6</td><td class="num">192</td></tr>
+<tr><td>Encoder: 6 blocks + bias table + final norm</td><td></td><td class="num">10,622,016</td></tr>
+<tr><td>Decoder: 3 blocks + bias table + final norm</td><td></td><td class="num">7,081,920</td></tr>
+<tr><td><strong>Total</strong> (embedding + encoder + decoder)</td><td></td><td class="num"><strong>17,797,248</strong></td></tr>
+</tbody>
+</table></div>
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 150" width="460" role="img" aria-labelledby="f45t">
+<title id="f45t">Where akkhara-mini's 17,797,248 parameters are: feed-forward 59.7%, attention 39.8%, embedding 0.5%, norms and position biases 0.05%.</title>
+<text x="10" y="18" class="t-b">17,797,248 parameters</text>
+<rect x="10" y="30" width="262.5" height="34" class="fill-c2"/>
+<rect x="272.5" y="30" width="175.0" height="34" class="fill-acc"/>
+<rect x="447.5" y="30" width="3.0" height="34" class="fill-c4"/>
+<text x="10" y="86" class="t-sm">feed-forward 59.7%</text>
+<text x="10" y="102" class="t-sm t-muted">9 blocks × 1,179,648</text>
+<text x="276.479" y="86" class="t-sm">attention 39.8%</text>
+<text x="276.479" y="102" class="t-sm t-muted">12 × 589,824</text>
+<text x="450" y="126" class="t-sm" text-anchor="end">thin strip: embedding 0.5%,</text>
+<text x="450" y="142" class="t-sm t-muted" text-anchor="end">norms and position biases 0.05%</text>
+</svg>
+</div>
+<figcaption>Figure 4.5. Where the parameters are. Twelve attention layers (6 encoder self-attention, 3 decoder self-attention, 3 cross-attention) and nine feed-forward layers; the embedding table is tiny because a character vocabulary has only 243 entries.</figcaption>
+</figure>
+
+<div class="box">
+<p class="box-title">Run it</p>
+<p>Notebook 02, sections 4 to 8: attention on three positions by hand (the numbers of Figure 4.1), the causal and padding masks, a fully masked row, and the shapes of six 64-wide heads. Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/02_attention_numpy.py</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>A query scores two keys 2 and 0. What are the two attention weights? (No √d, like T5.)</p>
+<details class="ans"><summary>Answer</summary><p>softmax([2, 0]) = [e<sup>2</sup>, 1] / (e<sup>2</sup> + 1) = [7.389, 1] / 8.389 = [0.881, 0.119]. Notebook 02's causal-mask output shows the same pair in its second row.</p></details></li>
+<li><p>The decoder needs the causal mask during training. Why does it not matter much when the app writes one letter at a time?</p>
+<details class="ans"><summary>Answer</summary><p>In training the whole correct answer is fed at once (teacher forcing, chapter 5), so later letters are physically there and must be hidden. When the app decodes, the later letters do not exist yet; with the KV-cache export it even feeds only the newest letter per step. The mask still exists in the graph; it just has nothing to hide.</p></details></li>
+<li><p>How many parameters would akkhara-mini have with untied embeddings (a separate output table)? And with 4 decoder blocks instead of 3?</p>
+<details class="ans"><summary>Answer</summary><p>Untied: one more 243 × 384 table, 17,797,248 + 93,312 = 17,890,560. A fourth decoder block: + 2,360,448 = 20,157,696. The decoder runs once per letter, so its size matters most for speed (chapter 8).</p></details></li>
+<li><p>In a long encoder input, two letters are 5 apart, two others 100 apart and two others 150 apart (keys to the left). Which buckets? What can the model not tell apart?</p>
+<details class="ans"><summary>Answer</summary><p>5 → bucket 5 (exact). 100 and 150 → both bucket 15 (91 and beyond). The model cannot tell 100 from 150 by position alone; it has to use content. With at most 160 input ids, that rarely matters.</p></details></li>
+<li><p>The cross-attention keys and values depend only on the encoder output. Which tensors of the KV-cache export hold them, with which shape for <code>nh tv psar</code>?</p>
+<details class="ans"><summary>Answer</summary><p><code>present.{l}.encoder.{key,value}</code> for layers l = 0, 1, 2, shape [1, 6, S, 64] with S = 11 (10 characters + <code>&lt;/s&gt;</code>), returned by the first decoder step and fed back unchanged as <code>past_key_values.{l}.encoder.*</code> (<code>docs/model-io.md</code>). Chapter 8 measures what this saves.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Vaswani, A. et al. "Attention Is All You Need". NeurIPS 2017. <span class="why">The Transformer paper; read sections 3.1 to 3.3.</span></li>
+<li>Bahdanau, D., Cho, K. and Bengio, Y. "Neural Machine Translation by Jointly Learning to Align and Translate". ICLR 2015. <span class="why">Where attention for seq2seq started.</span></li>
+<li>Raffel, C. et al. "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer". <em>JMLR</em> 21, 2020. <span class="why">T5: relative buckets, RMS norm without bias, the training recipe.</span></li>
+<li>Shaw, P., Uszkoreit, J. and Vaswani, A. "Self-Attention with Relative Position Representations". NAACL 2018. <span class="why">The idea behind relative positions.</span></li>
+<li>Shazeer, N. "GLU Variants Improve Transformer". arXiv 2020. <span class="why">Gated feed-forward layers such as gated-GELU.</span></li>
+<li>Zhang, B. and Sennrich, R. "Root Mean Square Layer Normalization". NeurIPS 2019. <span class="why">RMS norm.</span></li>
+<li>Press, O. and Wolf, L. "Using the Output Embedding to Improve Language Models". EACL 2017. <span class="why">Why tying the input and output tables works.</span></li>
+<li>Alammar, J. "The Illustrated Transformer" (blog post, 2018). <span class="why">The best pictures of attention; read it after this chapter.</span></li>
+<li>Jurafsky, D. and Martin, J. H. <em>Speech and Language Processing</em>, 3rd edition draft, the chapter on Transformers. <span class="why">Textbook version, with exercises.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="04"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="03-neural-networks.html"><span>Previous</span>Neural networks</a>
+<a class="next" href="05-training.html"><span>Next</span>Training seq2seq</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>

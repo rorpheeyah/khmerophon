@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>8 · Fast and small · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08" aria-current="page"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08" aria-current="page"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 8</p>
+<h1>Fast and small <span class="km" lang="km">· លឿន និងតូច</span></h1>
+<p class="lead">A keyboard has a few milliseconds per key. This chapter is about where those milliseconds go and how the project won most of them back without touching a single weight of akkhara-mini: a cache for the decoder, 8-bit numbers, and one runtime that works on a desktop and in a browser. And about how to measure, because a speed-up you have not measured is a guess.</p>
+
+<dl class="terms box">
+<div><dt>Speed</dt><dd lang="km">ល្បឿន</dd></div>
+<div><dt>Size</dt><dd lang="km">ទំហំ</dd></div>
+<div><dt>Memory</dt><dd lang="km">អង្គចងចាំ</dd></div>
+<div><dt>Latency (waiting time)</dt><dd lang="km">ពេលវេលារង់ចាំ <span class="check">check</span></dd></div>
+<div><dt>Cache</dt><dd lang="km">ឃ្លាំងសម្ងាត់ <span class="check">check</span></dd></div>
+<div><dt>Measurement</dt><dd lang="km">ការវាស់វែង</dd></div>
+</dl>
+
+<h2 id="budget">1. A budget per key</h2>
+<p><strong>Latency</strong> is the time from a key press to the answer on screen. A tenth of a second is the classic limit for a reaction to feel instant (Nielsen, in the reading list), and the playground's UI benchmark types one key every 120 ms. Within that, the engine must give the #1 at once and the top-5 soon after, on one CPU thread, in a browser.</p>
+<p>The owner fixed the budget as targets (<code>docs/ENGINE.md</code> §4, decision 2), against the baseline row <code>79a941a</code> of <code>docs/BENCHMARKS.md</code> (web, Apple M4, headless Chromium, onnxruntime-web 1.31.1, WebAssembly, 1 thread, original int8 files):</p>
+<div class="table-wrap"><table>
+<caption>From <code>docs/ENGINE.md</code> §4. Milliseconds per letter key.</caption>
+<thead><tr><th>Measure</th><th class="num">Baseline p50 / p95</th><th class="num">Target p50 / p95</th></tr></thead>
+<tbody>
+<tr><td>#1</td><td class="num">19.1 / 39.4</td><td class="num">≤ 10 / 20</td></tr>
+<tr><td>Top-5</td><td class="num">86.8 / 168.8</td><td class="num">≤ 30 / 60</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="percentiles">2. p50, p95 and the tail</h2>
+<p>Run the same key a hundred times and you get a hundred different times: the operating system, the garbage collector and the CPU's own clock all interfere. So a speed is a <em>distribution</em>, and one number cannot describe it. The benchmarks report two:</p>
+<ul>
+<li><strong>p50</strong> (the median): half the keys were faster. What a typical key feels like.</li>
+<li><strong>p95</strong>: 95% of the keys were faster, 5% slower. In a 200-key message about 10 keys are slower than this. Those are the keys you notice: a stuck suggestion bar, a late #1.</li>
+</ul>
+<p>The <strong>mean</strong> is not used: one very slow key pulls it up, and it describes no key you ever typed. The slow end of the distribution is called the <strong>tail</strong>, and at scale it dominates (Dean and Barroso, "The Tail at Scale"). <code>tools/model/bench.py</code> computes percentiles with numpy:</p>
+<pre><code>def pct(xs, q) -&gt; float:
+    return float(np.percentile(np.asarray(xs, dtype=np.float64), q)) if xs else float("nan")</code></pre>
+<span class="src">tools/model/bench.py</span>
+<p><code>np.percentile</code> interpolates between the two nearest ranks; exercise 4 does one by hand.</p>
+
+<h2 id="where">3. Where the time goes</h2>
+<p>For each key the engine runs the <strong>encoder</strong> once over the input (the Latin letters of the chunk being typed), then the <strong>decoder</strong> once per Khmer letter of the answer: 13 calls for <span lang="km">ខ្ញុំទៅផ្សារ</span> with greedy, and the same number of calls with 5 rows each for the top-5 (chapter 7). The decoder dominates.</p>
+<p>The upstream decoder file has no cache. In the words of this repo's <code>CLAUDE.md</code>: "every new Khmer letter re-runs the decoder over all previous letters", and it recomputes the cross-attention over the encoder output each step too. At step <em>t</em> the decoder processes <em>t</em> positions, so an answer of <em>n</em> letters costs 1 + 2 + … + <em>n</em> = <em>n</em>(<em>n</em> + 1)/2 positions. The work grows with the square of the length.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 252" width="440" role="img" aria-labelledby="f81t">
+<title id="f81t">Decoder work for 8 steps: without a cache every step recomputes all earlier positions, 36 in total; with the KV cache each step computes only the newest position, 8 in total, and reads the rest.</title>
+<text x="30" y="16" class="t-b">without a cache</text>
+<text x="30" y="34" class="t-sm">step t recomputes positions 1 … t</text>
+<text x="250" y="16" class="t-b">with the KV cache</text>
+<text x="250" y="34" class="t-sm">step t computes position t only</text>
+<text x="22" y="61" text-anchor="end" class="t-mono-sm">1</text>
+<rect x="30" y="48" width="18" height="18" class="fill-acc"/>
+<text x="22" y="81" text-anchor="end" class="t-mono-sm">2</text>
+<rect x="30" y="68" width="18" height="18" class="fill-acc"/>
+<rect x="50" y="68" width="18" height="18" class="fill-acc"/>
+<text x="22" y="101" text-anchor="end" class="t-mono-sm">3</text>
+<rect x="30" y="88" width="18" height="18" class="fill-acc"/>
+<rect x="50" y="88" width="18" height="18" class="fill-acc"/>
+<rect x="70" y="88" width="18" height="18" class="fill-acc"/>
+<text x="22" y="121" text-anchor="end" class="t-mono-sm">4</text>
+<rect x="30" y="108" width="18" height="18" class="fill-acc"/>
+<rect x="50" y="108" width="18" height="18" class="fill-acc"/>
+<rect x="70" y="108" width="18" height="18" class="fill-acc"/>
+<rect x="90" y="108" width="18" height="18" class="fill-acc"/>
+<text x="22" y="141" text-anchor="end" class="t-mono-sm">5</text>
+<rect x="30" y="128" width="18" height="18" class="fill-acc"/>
+<rect x="50" y="128" width="18" height="18" class="fill-acc"/>
+<rect x="70" y="128" width="18" height="18" class="fill-acc"/>
+<rect x="90" y="128" width="18" height="18" class="fill-acc"/>
+<rect x="110" y="128" width="18" height="18" class="fill-acc"/>
+<text x="22" y="161" text-anchor="end" class="t-mono-sm">6</text>
+<rect x="30" y="148" width="18" height="18" class="fill-acc"/>
+<rect x="50" y="148" width="18" height="18" class="fill-acc"/>
+<rect x="70" y="148" width="18" height="18" class="fill-acc"/>
+<rect x="90" y="148" width="18" height="18" class="fill-acc"/>
+<rect x="110" y="148" width="18" height="18" class="fill-acc"/>
+<rect x="130" y="148" width="18" height="18" class="fill-acc"/>
+<text x="22" y="181" text-anchor="end" class="t-mono-sm">7</text>
+<rect x="30" y="168" width="18" height="18" class="fill-acc"/>
+<rect x="50" y="168" width="18" height="18" class="fill-acc"/>
+<rect x="70" y="168" width="18" height="18" class="fill-acc"/>
+<rect x="90" y="168" width="18" height="18" class="fill-acc"/>
+<rect x="110" y="168" width="18" height="18" class="fill-acc"/>
+<rect x="130" y="168" width="18" height="18" class="fill-acc"/>
+<rect x="150" y="168" width="18" height="18" class="fill-acc"/>
+<text x="22" y="201" text-anchor="end" class="t-mono-sm">8</text>
+<rect x="30" y="188" width="18" height="18" class="fill-acc"/>
+<rect x="50" y="188" width="18" height="18" class="fill-acc"/>
+<rect x="70" y="188" width="18" height="18" class="fill-acc"/>
+<rect x="90" y="188" width="18" height="18" class="fill-acc"/>
+<rect x="110" y="188" width="18" height="18" class="fill-acc"/>
+<rect x="130" y="188" width="18" height="18" class="fill-acc"/>
+<rect x="150" y="188" width="18" height="18" class="fill-acc"/>
+<rect x="170" y="188" width="18" height="18" class="fill-acc"/>
+<text x="242" y="61" text-anchor="end" class="t-mono-sm">1</text>
+<rect x="250" y="48" width="18" height="18" class="fill-acc"/>
+<text x="242" y="81" text-anchor="end" class="t-mono-sm">2</text>
+<rect x="250" y="68" width="18" height="18" class="b-soft"/>
+<rect x="270" y="68" width="18" height="18" class="fill-acc"/>
+<text x="242" y="101" text-anchor="end" class="t-mono-sm">3</text>
+<rect x="250" y="88" width="18" height="18" class="b-soft"/>
+<rect x="270" y="88" width="18" height="18" class="b-soft"/>
+<rect x="290" y="88" width="18" height="18" class="fill-acc"/>
+<text x="242" y="121" text-anchor="end" class="t-mono-sm">4</text>
+<rect x="250" y="108" width="18" height="18" class="b-soft"/>
+<rect x="270" y="108" width="18" height="18" class="b-soft"/>
+<rect x="290" y="108" width="18" height="18" class="b-soft"/>
+<rect x="310" y="108" width="18" height="18" class="fill-acc"/>
+<text x="242" y="141" text-anchor="end" class="t-mono-sm">5</text>
+<rect x="250" y="128" width="18" height="18" class="b-soft"/>
+<rect x="270" y="128" width="18" height="18" class="b-soft"/>
+<rect x="290" y="128" width="18" height="18" class="b-soft"/>
+<rect x="310" y="128" width="18" height="18" class="b-soft"/>
+<rect x="330" y="128" width="18" height="18" class="fill-acc"/>
+<text x="242" y="161" text-anchor="end" class="t-mono-sm">6</text>
+<rect x="250" y="148" width="18" height="18" class="b-soft"/>
+<rect x="270" y="148" width="18" height="18" class="b-soft"/>
+<rect x="290" y="148" width="18" height="18" class="b-soft"/>
+<rect x="310" y="148" width="18" height="18" class="b-soft"/>
+<rect x="330" y="148" width="18" height="18" class="b-soft"/>
+<rect x="350" y="148" width="18" height="18" class="fill-acc"/>
+<text x="242" y="181" text-anchor="end" class="t-mono-sm">7</text>
+<rect x="250" y="168" width="18" height="18" class="b-soft"/>
+<rect x="270" y="168" width="18" height="18" class="b-soft"/>
+<rect x="290" y="168" width="18" height="18" class="b-soft"/>
+<rect x="310" y="168" width="18" height="18" class="b-soft"/>
+<rect x="330" y="168" width="18" height="18" class="b-soft"/>
+<rect x="350" y="168" width="18" height="18" class="b-soft"/>
+<rect x="370" y="168" width="18" height="18" class="fill-acc"/>
+<text x="242" y="201" text-anchor="end" class="t-mono-sm">8</text>
+<rect x="250" y="188" width="18" height="18" class="b-soft"/>
+<rect x="270" y="188" width="18" height="18" class="b-soft"/>
+<rect x="290" y="188" width="18" height="18" class="b-soft"/>
+<rect x="310" y="188" width="18" height="18" class="b-soft"/>
+<rect x="330" y="188" width="18" height="18" class="b-soft"/>
+<rect x="350" y="188" width="18" height="18" class="b-soft"/>
+<rect x="370" y="188" width="18" height="18" class="b-soft"/>
+<rect x="390" y="188" width="18" height="18" class="fill-acc"/>
+<text x="30" y="226" class="t-sm">36 positions computed</text>
+<text x="250" y="226" class="t-sm">8 computed, 28 read back</text>
+<rect x="30" y="236" width="12" height="12" class="fill-acc"/><text x="48" y="246" class="t-sm">computed</text>
+<rect x="130" y="236" width="12" height="12" class="b-soft"/><text x="148" y="246" class="t-sm">read from the cache</text>
+</svg>
+</div>
+<figcaption>Figure 8.1. One row per decoder step (1-8), one square per position of the answer so far. For an answer of 30 letters the two counts are 465 and 30. With 5 beams, multiply both by 5.</figcaption>
+</figure>
+
+<h2 id="kv">4. The KV cache</h2>
+<p>Why can old positions be reused? In the decoder's self-attention (chapter 4) each position only looks <em>back</em> (the causal mask). So the keys and values computed for letter 3 at step 3 are exactly the ones needed again at steps 4, 5, 6 and on: nothing after letter 3 can change them. Keep them, and each step only has to compute the newest letter. That store is the <strong>KV cache</strong> (keys and values), in two parts:</p>
+<ul>
+<li><strong>Self-attention cache</strong>: keys and values of the letters decoded so far, per decoder layer. It grows by one position every step, and in beam search its rows follow the beams: when beam 2 continues beam 0's prefix, row 2 gets a copy of row 0 (a gather by <em>parent</em>).</li>
+<li><strong>Cross-attention cache</strong>: keys and values computed from the encoder output. They depend only on the input, so they are computed once per input and never change while decoding.</li>
+</ul>
+<p>The project re-exported Ing Muyleang's model so that its decoder takes and returns these caches. Same weights, no retraining (hard rule 4); only the graph around them changed.</p>
+
+<div class="box">
+<p class="box-title">Where it lives</p>
+<ul>
+<li><code>docs/model-io.md</code>: every input and output of the KV decoder. Step 1 feeds <code>input_ids</code> <code>[[0]]</code> (the start token) and returns the self cache <code>[1, 6, 1, 64]</code> and the cross cache <code>[1, 6, S, 64]</code> per layer (6 heads of 64, S = input length). Step <em>n</em> feeds only the newest letter, <code>[b, 1]</code>, with the self cache <code>[b, 6, n - 1, 64]</code>: "the self cache grows by one along axis 2 every step". Its size, quoted: "self cache per step = 3 layers x 2 x <code>b</code> x 6 x <code>n</code> x 64 float32 (5 beams, <code>n</code> = 30: 1.38 MB)".</li>
+<li><code>tools/model/export.py</code>, the re-export. One file serves both kinds of step:
+<pre><code>decoder_model_merged.int8.onnx   one graph, two branches (If on use_cache_branch)</code></pre>
+An ONNX <code>If</code> node picks the branch at run time: without a cache on the first step (it computes the cross-attention keys and values once), with it on every later step. The docstring records why one merged file and not two: in ONNX Runtime Web a cached step is "within 3%" of the two-file layout, and the shared weights are stored once.</li>
+<li><code>tools/model/mini_model.py</code> (<code>KvMiniModel._step</code>), the Python loop:
+<pre><code>ids = np.array([[p[-1]] for p in prefixes], dtype=np.int64)   # [b, 1]: the newest letter only
+…
+feeds[n] = arr if identity else arr[parents]          # gather: [b, h, t, d]</code></pre></li>
+<li><code>web/src/engine2/net.ts</code>, the browser loop: "One decoder step: row i continues row parents[i] of the step before with token tokens[i]." It reads the input names to tell the two kinds of decoder file apart (rule K-10).</li>
+</ul>
+</div>
+
+<p>The cache trades memory for time. For one beam and 30 letters the self cache is 3 × 2 × 1 × 6 × 30 × 64 numbers of 4 bytes, about 0.28 MB; for 5 beams, 1.38 MB. Small for this model. For large language models with thousands of tokens and dozens of layers the KV cache is often what fills the GPU, which is why papers on fast decoding (Shazeer 2019, Pope et al. 2023) are mostly about it.</p>
+
+<h2 id="int8">5. int8: four times smaller</h2>
+<p>A trained weight is a float32: 4 bytes. akkhara-mini has about 17.8 million parameters, so about 71 MB in float32. Its published ONNX files store them as <strong>int8</strong> (1 byte each): <code>encoder.int8.onnx</code> 11 MB plus <code>decoder.int8.onnx</code> 7.5 MB, 18.5 MB together. Smaller is faster to download, faster to load, and lighter on memory bandwidth, which is often what limits a step on a CPU.</p>
+<p><strong>Quantisation</strong> maps floats to small integers. In the simplest scheme, symmetric and per tensor, each weight becomes one of 255 codes, −127 to 127, with one <strong>scale</strong> for the whole tensor: <em>s</em> = max |<em>w</em>| / 127. A weight is stored as round(<em>w</em> / <em>s</em>) and read back as code × <em>s</em>. (Real files add details such as zero points and unsigned activations; the idea is the same.)</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 186" width="440" role="img" aria-labelledby="f82t">
+<title id="f82t">Int8 quantisation of one tensor with scale 0.01: the weight 0.4037 is stored as the code 40 and read back as 0.40.</title>
+<defs><marker id="ar8a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow-acc"/></marker></defs>
+<text x="8" y="16" class="t-sm">one tensor, one scale: s = max |w| / 127 = 1.27 / 127 = 0.01</text>
+<line x1="40" y1="44" x2="400" y2="44" class="ln"/>
+<line x1="40" y1="38" x2="40" y2="50" class="ln"/>
+<line x1="220" y1="38" x2="220" y2="50" class="ln"/>
+<line x1="400" y1="38" x2="400" y2="50" class="ln"/>
+<line x1="277" y1="36" x2="277" y2="52" class="ln-acc"/>
+<text x="40" y="30" class="t-mono-sm">−1.27</text>
+<text x="220" y="30" text-anchor="middle" class="t-mono-sm">0</text>
+<text x="400" y="30" text-anchor="end" class="t-mono-sm">1.27</text>
+<text x="40" y="64" class="t-mono-sm t-acc">−127</text>
+<text x="220" y="64" text-anchor="middle" class="t-mono-sm t-acc">0</text>
+<text x="400" y="64" text-anchor="end" class="t-mono-sm t-acc">127</text>
+<line x1="272" y1="54" x2="40" y2="112" class="ln-soft dash"/>
+<line x1="282" y1="54" x2="400" y2="112" class="ln-soft dash"/>
+<text x="253" y="94" text-anchor="middle" class="t-mono-sm t-acc">w = 0.4037</text>
+<line x1="40" y1="120" x2="400" y2="120" class="ln"/>
+<line x1="40" y1="114" x2="40" y2="126" class="ln"/>
+<line x1="130" y1="114" x2="130" y2="126" class="ln"/>
+<line x1="220" y1="112" x2="220" y2="128" class="ln-acc"/>
+<line x1="310" y1="114" x2="310" y2="126" class="ln"/>
+<line x1="400" y1="114" x2="400" y2="126" class="ln"/>
+<rect x="249" y="116" width="8" height="8" class="fill-acc"/>
+<line x1="248" y1="111" x2="225" y2="111" class="ln-acc" marker-end="url(#ar8a)"/>
+<text x="40" y="140" text-anchor="middle" class="t-mono-sm t-acc">38</text>
+<text x="130" y="140" text-anchor="middle" class="t-mono-sm t-acc">39</text>
+<text x="220" y="140" text-anchor="middle" class="t-mono-sm t-acc">40</text>
+<text x="310" y="140" text-anchor="middle" class="t-mono-sm t-acc">41</text>
+<text x="400" y="140" text-anchor="middle" class="t-mono-sm t-acc">42</text>
+<text x="8" y="160" class="t-sm">0.4037 / 0.01 = 40.37 → stored as the code 40 (one byte)</text>
+<text x="8" y="176" class="t-sm">read back: 40 × 0.01 = 0.40 (error 0.0037, at most s / 2)</text>
+</svg>
+</div>
+<figcaption>Figure 8.2. Top: the whole range of one tensor, floats above, int8 codes below. Bottom: zoomed in around 0.40, where every code is 0.01 apart. A made-up tensor; the real scales are read from the model's graph.</figcaption>
+</figure>
+
+<p>akkhara-mini's files use <strong>dynamic</strong> quantisation: weights are stored in int8, and the activations (the numbers flowing between layers) are quantised on the fly, with a scale computed from each call's own values. No calibration data is needed. The price: the rounding of a call depends on what else is in it. That is why 1, 3 or 5 rows in a batch give slightly different scores (rule N-5 in chapter 7), and why the KV re-export, which feeds the decoder one letter at a time, is not bit-identical to the original files:</p>
+<div class="box">
+<p class="box-title">Where it lives</p>
+<pre><code>4. onnxruntime quantize_dynamic, the settings of the original int8 files (read from their graphs:
+   int8 weights, one scale per tensor, MatMul + Gather): QInt8, per_channel=False, reduce_range=False.</code></pre>
+<span class="src">tools/model/export.py (docstring, step 4)</span>
+<p>And the measured effect, from <code>docs/model-io.md</code>: "top-1 identical on 44/44 gated rows, 757/800 dictionary inputs …, and closer to the fp32 model than the original int8 (754 vs 737 of 800)". The <code>e2926a3</code> row of <code>docs/BENCHMARKS.md</code> traces the changes to "per-step activation rounding (dynamic int8), not the export".</p>
+</div>
+<p>Other choices exist: one scale per output channel instead of per tensor (more precise), static quantisation with calibration data (no per-call scale), 4-bit weights (half again). Each is an accuracy question first, so each would be measured against the eval set before it ships (hard rule 5).</p>
+
+<h2 id="runtime">6. One file, two runtimes</h2>
+<p><strong>ONNX</strong> is a file format for a computation graph: nodes such as MatMul, Softmax, Gather and If, with the weights inside. <strong>ONNX Runtime</strong> (ORT) runs such a file. The same <code>.onnx</code> files run in Python on a desktop (<code>onnxruntime</code>, native CPU code) and in the browser (<code>onnxruntime-web</code>, compiled to WebAssembly). That is how the Python evaluation tools and the playground can be compared row by row.</p>
+<p>When ORT opens a file it first <strong>optimises the graph</strong>: it folds constants, removes nodes that do nothing, and fuses chains of small operations into one bigger kernel. Level <code>'all'</code> does all of it, at a cost paid on every page load (the web rows report a cold load of about 560 ms for the whole model thread). <code>CLAUDE.md</code> lists "no saved optimised model" among the known performance problems; saving one is an idea, not measured yet.</p>
+<div class="box">
+<p class="box-title">Where it lives</p>
+<pre><code>ort.env.wasm.numThreads = 1;
+…
+    executionProviders: ['wasm'],
+    graphOptimizationLevel: 'all',</code></pre>
+<span class="src">web/src/engine/ort.ts</span>
+<p>Why one thread: "GitHub Pages cannot send the COOP/COEP headers that WebAssembly threads need" (the file's header). <code>docs/PLAN.md</code> keeps the other side open (CF1: a host that can send them). On the desktop, <code>tools/model/mini_model.py</code> uses <code>ORT_ENABLE_ALL</code> and switches off ORT's KleidiAI int8 kernels on Apple chips by default, so that "Mac = Linux CI = browser (wasm) to 4 decimals; KleidiAI-off numbers are the reference".</p>
+</div>
+
+<h2 id="numbers">7. Reading the benchmark table</h2>
+<p>Every speed or accuracy change gets a "before" and an "after" row in <code>docs/BENCHMARKS.md</code> (hard rule 5). Three rows of commit <code>7104144</code>, measured in one session on one machine, show the method. Each row changes one thing:</p>
+<div class="table-wrap"><table>
+<caption>Web, Apple M4, headless Chromium, onnxruntime-web 1.31.1 wasm, 1 thread, 5 beams, top-5, 6-word chunks. Milliseconds per letter key. Load in ms, size in MB.</caption>
+<thead><tr><th>Row <code>7104144</code></th><th class="num">#1 p50 / p95</th><th class="num">Top-5 p50 / p95</th><th class="num">Load</th><th class="num">Size</th></tr></thead>
+<tbody>
+<tr><td>Old engine (the port), original files</td><td class="num">19.1 / 38.9</td><td class="num">86.1 / 167.3</td><td class="num">564</td><td class="num">18.5</td></tr>
+<tr><td>New engine, original files (full prefix)</td><td class="num">19.0 / 38.8</td><td class="num">79.8 / 158.2</td><td class="num">561</td><td class="num">18.5</td></tr>
+<tr><td>New engine, KV-cache export</td><td class="num good">11.0 / 17.0</td><td class="num good">16.7 / 29.4</td><td class="num">560</td><td class="num">18.5</td></tr>
+</tbody>
+</table></div>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 244" width="440" role="img" aria-labelledby="f83t">
+<title id="f83t">Top-5 latency per key for the three rows of commit 7104144: old engine 86.1 and 167.3 ms, new engine 79.8 and 158.2 ms, new engine with the KV cache 16.7 and 29.4 ms, against targets of 30 and 60 ms.</title>
+<text x="8" y="16" class="t-sm">top-5 per letter key, ms (row 7104144, web, 1 thread)</text>
+<line x1="192" y1="26" x2="192" y2="200" class="ln-soft dash"/>
+<line x1="234" y1="26" x2="234" y2="200" class="ln-danger dash"/>
+<text x="8" y="48" class="t-sm">old engine</text>
+<text x="8" y="64" class="t-sm">original files</text>
+<rect x="150" y="36" width="121" height="14" class="fill-acc"/><text x="275" y="47" class="t-mono-sm">86.1</text>
+<rect x="150" y="54" width="234" height="14" class="b-acc"/><text x="388" y="65" class="t-mono-sm">167.3</text>
+<text x="8" y="108" class="t-sm">new engine</text>
+<text x="8" y="124" class="t-sm">original files</text>
+<rect x="150" y="96" width="112" height="14" class="fill-acc"/><text x="266" y="107" class="t-mono-sm">79.8</text>
+<rect x="150" y="114" width="221" height="14" class="b-acc"/><text x="375" y="125" class="t-mono-sm">158.2</text>
+<text x="8" y="168" class="t-sm">new engine</text>
+<text x="8" y="184" class="t-sm t-acc">KV-cache export</text>
+<rect x="150" y="156" width="23" height="14" class="fill-acc"/><text x="197" y="167" class="t-mono-sm">16.7</text>
+<rect x="150" y="174" width="41" height="14" class="b-acc"/><text x="197" y="185" class="t-mono-sm t-ok">29.4</text>
+<line x1="150" y1="204" x2="390" y2="204" class="ln"/>
+<text x="150" y="218" text-anchor="middle" class="t-mono-sm">0</text>
+<text x="220" y="218" text-anchor="middle" class="t-mono-sm">50</text>
+<text x="290" y="218" text-anchor="middle" class="t-mono-sm">100</text>
+<text x="360" y="218" text-anchor="middle" class="t-mono-sm">150</text>
+<rect x="8" y="196" width="10" height="10" class="fill-acc"/><text x="24" y="205" class="t-sm">p50</text>
+<rect x="64" y="196" width="10" height="10" class="b-acc"/><text x="80" y="205" class="t-sm">p95</text>
+<text x="150" y="238" class="t-sm">dashed: targets p50 ≤ 30 (grey), p95 ≤ 60 (red)</text>
+</svg>
+</div>
+<figcaption>Figure 8.3. The three rows of the table, top-5 only. The new engine alone saves a little with the same model calls (the row's notes: the encoder runs 0.82 times per key instead of 2, and the first decoder step is reused); the cache saves most of it. The KV row meets both top-5 targets; its #1 p50, 11.0 ms, misses the 10 ms target by 1.0 ms, which the owner accepted.</figcaption>
+</figure>
+
+<p>Things to notice, which apply to any benchmark you read:</p>
+<ul>
+<li><strong>Same machine, same session, one change per row.</strong> Otherwise you cannot tell which change did what.</li>
+<li><strong>Speed rows carry accuracy too.</strong> The KV row's notes report that the golden test's IME top-1 is 116/117: one row (<code>i-number-khmer</code>) changed, most likely the dynamic int8 effect of section 5. Faster is only better if it is not worse.</li>
+<li><strong>Load and size did not move.</strong> The cache costs nothing on disk; the merged decoder is 7.6 MB instead of 7.5 MB.</li>
+<li><strong>The per-step view explains the per-key view.</strong> Row <code>a365681</code> times one decoder step on a 30-id input: 5 beams 1.98 ms (merged KV decoder) against 24.71 ms (original, whole prefix re-run), p50.</li>
+</ul>
+
+<h2 id="bigger">8. Bigger is not free</h2>
+<p>A bigger model can be more accurate. The project measured one, for evaluation only (an owner's exception to hard rule 4, never shipped): Ing Muyleang's Akkhara-ByT5-Small-Khmer, fine-tuned from Google's byt5-small (299.6M parameters), exported with a KV cache and int8 like the Mini (<code>docs/eval/BYT5.md</code>). From the <code>5cea83f</code> rows (desktop, Apple M4, ORT 1.32.0, 1 thread, KleidiAI off) and the <code>162dd52</code> row (web):</p>
+<div class="table-wrap"><table>
+<caption>Both KV-cache, int8, 5 beams. "800 sample" = a sample of 800 dictionary inputs (<code>compare_byt5.py</code>).</caption>
+<thead><tr><th></th><th class="num">akkhara-mini KV</th><th class="num">ByT5-Small KV</th></tr></thead>
+<tbody>
+<tr><td>Size on disk</td><td class="num">18.5 MB</td><td class="num">301.1 MB</td></tr>
+<tr><td>RAM peak while loading</td><td class="num">130 MB</td><td class="num">1072 MB</td></tr>
+<tr><td>Top-5 p50 / p95 per key, desktop</td><td class="num">5.7 / 9.6 ms</td><td class="num">106.5 / 160.3 ms</td></tr>
+<tr><td>Decoder per Khmer letter, web, 5 beams</td><td class="num">2.13 ms</td><td class="num">66.36 ms</td></tr>
+<tr><td>Top-1 on the 800 sample</td><td class="num">266</td><td class="num">287</td></tr>
+</tbody>
+</table></div>
+<p>About 21 more right answers out of 800, for 16 times the size and 31 times the decoder time per letter in the browser. Part of that is the model's size and part is its input: ByT5 reads and writes <strong>bytes</strong>, and a Khmer letter is 3 bytes in UTF-8 (chapter 2), so it needs 3 decoder steps per letter where akkhara-mini needs one. The row's verdict: "not for the browser or a phone". A trade-off table like this one, not a single accuracy number, is what decides a model for a device.</p>
+
+<h2 id="phone">9. On a phone, later</h2>
+<p>Everything in this chapter was measured on a desktop CPU and in a desktop browser. A phone is a different machine: slower cores, cores of two kinds, a chip that slows down when it gets warm, less memory, and a battery. Numbers from a Mac do not transfer; the Android track will measure with <code>/bench android</code> on real devices. It waits for the decision point in <code>docs/PLAN.md</code>, and its app will be new code. What carries over is the method: a budget per key, p50 and p95, one change per row, accuracy next to speed.</p>
+
+<div class="box here">
+<p class="box-title">Run it</p>
+<p>Notebook 04, section 3, times greedy and 1, 3, 5 and 10 beams on <code>nh tv psar</code>. Run it twice, once on the KV export (the default when it exists) and once on the original files:</p>
+<pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/04_greedy_vs_beam.py</code></pre>
+<pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/04_greedy_vs_beam.py --model models/akkhara-mini/onnx</code></pre>
+<p>One run while writing this page (Apple M4, Python, 1 thread; p50 of 15 calls, a one-off, not a benchmark row):</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Per call, ms</th><th class="num">Greedy</th><th class="num">1 beam</th><th class="num">3 beams</th><th class="num">5 beams</th><th class="num">10 beams</th></tr></thead>
+<tbody>
+<tr><td>Original files</td><td class="num">7.4</td><td class="num">7.5</td><td class="num">15.7</td><td class="num">24.2</td><td class="num">44.4</td></tr>
+<tr><td>KV-cache export</td><td class="num">4.3</td><td class="num">4.4</td><td class="num">6.4</td><td class="num">7.3</td><td class="num">10.4</td></tr>
+</tbody>
+</table></div>
+<p>Look at the shape, not the numbers: without the cache the time grows about in step with the beams; with it, a step is so small that the fixed cost of each call dominates, and 10 beams cost little more than 1.</p>
+<p>Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>From the full-prefix row to the KV row of <code>7104144</code> (same engine), by what factor did top-5 p95 drop?</p>
+<details class="ans"><summary>Answer</summary><p>158.2 / 29.4 ≈ 5.4 times. Against the old engine, 167.3 / 29.4 ≈ 5.7 times, which the row reports as −82%.</p></details></li>
+<li><p>An answer of 30 letters, greedy (1 row). How many decoder positions are computed without a cache, and with one? And with 5 beams?</p>
+<details class="ans"><summary>Answer</summary><p>Without: 1 + 2 + … + 30 = 30 × 31 / 2 = 465. With: 30. With 5 beams, five rows per step: 2,325 against 150 (beams that finish early drop out, so a little less in practice).</p></details></li>
+<li><p>Use the formula of <code>docs/model-io.md</code> to compute the self cache for 1 beam at <em>n</em> = 30. Check your method against the file's own 5-beam number.</p>
+<details class="ans"><summary>Answer</summary><p>3 layers × 2 (keys and values) × 1 beam × 6 heads × 30 positions × 64 = 69,120 numbers; × 4 bytes = 276,480 bytes, about 0.28 MB. Check: × 5 beams = 1.38 MB, the file's own number. Checking against a known number is how you catch a dropped factor.</p></details></li>
+<li><p>Twenty keys took these times (ms): 3 3 3 4 4 4 4 5 5 5 5 5 6 6 7 8 9 12 30 41. Give the mean, the p50 and the p95 as <code>np.percentile</code> computes them.</p>
+<details class="ans"><summary>Answer</summary><p>Mean 169 / 20 = 8.45 ms, higher than 17 of the 20 keys. Sorted positions run 0 to 19. p50: position 0.5 × 19 = 9.5, halfway between 5 and 5: 5 ms. p95: position 0.95 × 19 = 18.05, between 30 and 41: 30 + 0.05 × 11 = 30.55 ms. Two slow keys make the tail; the median does not see them, the mean smears them.</p></details></li>
+<li><p>The KV export has exactly the same weights as the original files. Why can its top-1 still differ on 43 of 800 dictionary inputs?</p>
+<details class="ans"><summary>Answer</summary><p>Dynamic int8 quantises the activations of each call with a scale taken from that call's values. The original decoder re-runs the whole prefix every step, the KV decoder computes one letter per step, so the calls hold different numbers and round differently. Small differences decide near-ties. The measured result: closer to the float32 model than the original int8 (754 against 737 of 800).</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Nielsen, J. <em>Usability Engineering</em>. Morgan Kaufmann, 1993. <span class="why">Response-time limits: 0.1 s feels instant, 1 s keeps the flow.</span></li>
+<li>Dean, J. and Barroso, L. A. "The Tail at Scale". <em>Communications of the ACM</em> 56(2), 2013. <span class="why">Why the slow few percent matter more than the average.</span></li>
+<li>Jacob, B. et al. "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference". CVPR 2018. <span class="why">The scale-and-round scheme int8 inference is built on.</span></li>
+<li>Shazeer, N. "Fast Transformer Decoding: One Write-Head is All You Need". arXiv, 2019. <span class="why">Incremental decoding with cached keys and values, and why memory bandwidth limits it.</span></li>
+<li>Pope, R. et al. "Efficiently Scaling Transformer Inference". MLSys 2023. <span class="why">Latency, batch size and KV-cache memory, worked out for large models.</span></li>
+<li>Xue, L. et al. "ByT5: Towards a Token-Free Future with Pre-trained Byte-to-Byte Models". TACL 2022. <span class="why">The byte-level model of section 8, and the cost of longer sequences.</span></li>
+<li>ONNX Runtime documentation: "Graph optimizations" and "Quantize ONNX models". Microsoft. <span class="why">The two features this chapter uses, from the source.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="08"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="07-decoding.html"><span>Previous</span>Decoding</a>
+<a class="next" href="09-evaluation.html"><span>Next</span>Evaluation</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>
