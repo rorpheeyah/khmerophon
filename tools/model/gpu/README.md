@@ -51,6 +51,18 @@ scripts need no API key or token.
 Vast.ai or Lambda instead: same steps 4-13 with that provider's SSH line, on an image with Python 3.12 or 3.13, CUDA 12.8
 and an SSH server. The cap check in step 6 decides whether a long run may start there.
 
+## Fine-tune akkhara-mini (owner, 2026-12-05: "Fine-tune akkhara-mini", "Rented GPU")
+
+Same pod steps 1-6 and 11-12 above; instead of the timing run and `full`:
+
+| # | Who | Step |
+|---|---|---|
+| a | Claude | `push` also uploads akkhara-mini's pinned weights, config and tokenizer (Apache-2.0, checked against `configs/finetune-gpu.json` on the Mac and by `train.py` on the machine) |
+| b | Claude | (RunPod) `accept-unproven-cap` again on the new pod: the owner's choice of 2026-12-05, the prepaid credit is the limit |
+| c | Claude | `bash tools/model/gpu/pod.sh root@HOST PORT full 1 ft-gpu`: 1 epoch of our v2 data at a low learning rate (1e-4) from akkhara-mini's weights, about 5 min on an RTX 4090; checkpoints at step 0 (= akkhara-mini) and about every quarter epoch, all kept |
+| d | Claude | `fetch ft-gpu` → **VERIFIED** (final + every checkpoint's model; never the optimizer state); then you stop and terminate the pod |
+| e | Claude | On the Mac: `bash tools/model/train/score_ft.sh models/v2/ft-gpu`: every step exported and scored on the owner's real chat rows, the dictionary sample and the test split. If the owner's rows fall below step 0, our data does not help; nothing ships either way without the owner (rule 4) |
+
 ## Cost
 
 | | Before (estimate, not measured) | After the timing run (measured) |
@@ -70,7 +82,7 @@ about 10 minutes of that price.
 |---|---|---|
 | `pod.sh` | Mac | the commands above, plus `cap HOURS` (SSH; `local:DIR` as the host is a dry run against a folder) |
 | `pod_setup.sh` | machine | GPU check, Python 3.12/3.13 venv with `requirements-gpu.txt` (`--require-hashes`, wheels only), data check |
-| `pod_train.sh` | machine | timing run + estimate; full run and resume (detached); cap; status |
+| `pod_train.sh` | machine | timing run + estimate; full run or the fine-tune (`full HOURS ft-gpu`) and resume (detached); cap; status |
 | `watchdog.sh` | machine | the hard cap: `check` proves a stop method (one read-only provider call); `rearm HOURS` replaces the cap only once the new one runs |
 | `estimate.py` | either | hours, cost and cap from the timing run |
 | `lock.py` → `requirements-gpu.txt` | Mac | the 41 packages for Linux x86_64 + CPython 3.12/3.13 (torch 2.9.1 CUDA 12.8 build), same versions as the Mac's pins, every wheel's SHA-256 |

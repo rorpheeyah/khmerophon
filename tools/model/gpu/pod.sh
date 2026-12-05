@@ -4,19 +4,23 @@
 #   bash tools/model/gpu/pod.sh USER@HOST PORT push            # upload code + data (allow-list), check SHA-256 there
 #   bash tools/model/gpu/pod.sh USER@HOST PORT setup           # GPU check, pinned Python packages, data check
 #   bash tools/model/gpu/pod.sh USER@HOST PORT timing [PRICE]  # ~5-10 min timing run -> hours and cost estimate
-#   bash tools/model/gpu/pod.sh USER@HOST PORT full HOURS      # arm the HOURS cap, start the 30-epoch run (detached)
-#   bash tools/model/gpu/pod.sh USER@HOST PORT resume HOURS    # same, from the newest checkpoint
+#   bash tools/model/gpu/pod.sh USER@HOST PORT full HOURS [RUN]   # arm the HOURS cap, start RUN (detached):
+#                                    full-gpu (default, the 30-epoch v2 run) or ft-gpu (akkhara-mini fine-tune)
+#   bash tools/model/gpu/pod.sh USER@HOST PORT resume HOURS [RUN] # same, from the newest checkpoint
 #   bash tools/model/gpu/pod.sh USER@HOST PORT cap HOURS       # re-arm the cap only (after a machine restart)
 #   bash tools/model/gpu/pod.sh USER@HOST PORT accept-unproven-cap   # OWNER'S CHOICE ONLY: RunPod stop without a
 #                                    read-only proof (pod key may not read pod details); prepaid credit is the limit
 #   bash tools/model/gpu/pod.sh USER@HOST PORT status          # progress, checkpoints, cap
-#   bash tools/model/gpu/pod.sh USER@HOST PORT fetch [RUN]     # weights back to the Mac, SHA-256 checked both sides
+#   bash tools/model/gpu/pod.sh USER@HOST PORT fetch [RUN]     # weights back to the Mac (final + every checkpoint's
+#                                    model, no optimizer state), SHA-256 checked both sides
 #
 # USER@HOST and PORT are the provider's SSH line (RunPod: "ssh root@1.2.3.4 -p 12345"). Your own SSH key and
 # ssh-agent are used as they are (KHM_SSH_KEY=/path/to/key picks one); the key never leaves the Mac and is never
 # printed. The machine's host key is kept in tools/model/out/gpu/known_hosts (git-ignored).
-# What goes up: only the files in BUNDLE below (train.py, two configs, the pod scripts and their hash-pinned
-# requirements, the licensed training data with its MANIFEST.json). No other repo file, no notes, no keys.
+# What goes up: only the files in BUNDLE below (train.py, three configs, the pod scripts and their hash-pinned
+# requirements, the licensed training data with its MANIFEST.json, and akkhara-mini's pinned weights, config and
+# tokenizer for the fine-tune: Apache-2.0, checked against finetune-gpu.json's SHA-256). No other repo file, no
+# notes, no keys.
 # This script never stops, starts or pays for a machine: the owner does that in the provider's console.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
@@ -38,6 +42,7 @@ BUNDLE=(
   tools/model/train/train.py
   tools/model/train/configs/full-gpu.json
   tools/model/train/configs/timing-gpu.json
+  tools/model/train/configs/finetune-gpu.json
   tools/model/gpu/requirements-gpu.txt
   tools/model/gpu/pod_setup.sh
   tools/model/gpu/pod_train.sh
@@ -47,6 +52,9 @@ BUNDLE=(
   models/data/v2/val.jsonl
   models/data/v2/tokenizer.json
   models/data/v2/MANIFEST.json
+  tools/model/out/hf-0670120da6f6/config.json
+  tools/model/out/hf-0670120da6f6/model.safetensors
+  tools/model/out/hf-0670120da6f6/tokenizer.json
 )
 
 sha256() { shasum -a 256 "$@"; }
@@ -66,6 +74,11 @@ for f in ("train.jsonl", "val.jsonl", "tokenizer.json"):
     assert hashlib.sha256(open(f"models/data/v2/{f}", "rb").read()).hexdigest() == m["outputs"][f]["sha256"], f
 print(f"data = committed build: {sum(m['outputs'][f]['rows'] for f in ('train.jsonl', 'val.jsonl', 'test.jsonl'))} pairs "
       f"(train {m['outputs']['train.jsonl']['rows']}, val {m['outputs']['val.jsonl']['rows']}; test stays on the Mac)")
+init = json.load(open("tools/model/train/configs/finetune-gpu.json", encoding="utf-8"))["init"]
+for f, want in init["sha256"].items():
+    got = hashlib.sha256(open(f"{init['dir']}/{f}", "rb").read()).hexdigest()
+    assert got == want, f"{init['dir']}/{f} is not the pinned akkhara-mini file (python3 tools/model/export.py fetches it)"
+print(f"akkhara-mini for the fine-tune = pinned files ({init['dir']})")
 EOF
     if grep -lE 'BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{30}|github_pat_|hf_[A-Za-z0-9]{30}|sk-[A-Za-z0-9_-]{20}|AKIA[0-9A-Z]{16}|xox[abprs]-|rpa_[A-Za-z0-9]{20}' "${BUNDLE[@]}"; then
       echo "refusing to upload: a file above looks like it holds a secret"; exit 1
@@ -87,28 +100,42 @@ EOF
     ;;
   full|resume)
     [ $# -ge 1 ] || { echo "give the hard cap in hours (estimate.md says which)"; exit 2; }
-    remote "bash '$rdir/tools/model/gpu/pod_train.sh' $cmd '$1'"
+    run="${2:-full-gpu}"
+    case "$run" in full-gpu|ft-gpu) ;; *) echo "RUN is full-gpu or ft-gpu"; exit 2 ;; esac
+    case "$1" in *[!0-9.]*|"") echo "HOURS must be a number"; exit 2 ;; esac
+    remote "bash '$rdir/tools/model/gpu/pod_train.sh' $cmd '$1' '$run'"
     ;;
   cap) remote "bash '$rdir/tools/model/gpu/pod_train.sh' cap '${1:?hours}'" ;;
   accept-unproven-cap)
     remote "mkdir -p '$rdir/logs' && echo \"$(date -u +%FT%TZ) owner accepted an unproven RunPod stop; the prepaid credit is the limit\" > '$rdir/logs/cap.accepted'"
     echo "recorded on the machine: logs/cap.accepted" ;;
-  status) remote "bash '$rdir/tools/model/gpu/pod_train.sh' status ${1:-full-gpu}" ;;
+  status)
+    run="${1:-full-gpu}"
+    case "$run" in *[!a-z0-9-]*|"") echo "bad run name"; exit 2 ;; esac
+    remote "bash '$rdir/tools/model/gpu/pod_train.sh' status '$run'" ;;
   fetch)
     run="${1:-full-gpu}"
-    files="models/v2/$run/final models/v2/$run/run.json models/v2/$run/log.jsonl logs/$run.log logs/gpu.txt logs/setup.log bundle.json"
+    case "$run" in *[!a-z0-9-]*|"") echo "bad run name"; exit 2 ;; esac
+    # final, every checkpoint's model (never its optimizer state), the run's logs
+    files="models/v2/$run/final models/v2/$run/checkpoint-[0-9]* models/v2/$run/run.json models/v2/$run/log.jsonl logs/$run.log logs/gpu.txt logs/setup.log bundle.json"
     remote "cd '$rdir' && test -f models/v2/$run/final/model.safetensors" || { echo "no models/v2/$run/final on the machine yet"; exit 1; }
-    if remote "cd '$rdir' && find models/v2/$run/final -type f | grep -qE '\.(bin|pt|pth|pkl|pickle|ckpt)$'"; then
-      echo "refusing: a pickle-format file is in models/v2/$run/final (safetensors only)"; exit 1
+    if remote "cd '$rdir' && find models/v2/$run -type f | grep -qE '\.(bin|pt|pth|pkl|pickle|ckpt)$'"; then
+      echo "refusing: a pickle-format file is in models/v2/$run (safetensors only)"; exit 1
     fi
-    remote "cd '$rdir' && find $files -type f 2>/dev/null | sort | xargs sha256sum" > "tools/model/out/gpu/$run-remote.sha256"
-    remote "cd '$rdir' && tar -czf - $(echo $files)" | tar -xzf - -C "tools/model/out/gpu" 2>/dev/null || true
+    remote "cd '$rdir' && find $files -type f ! -name optimizer.safetensors ! -path '*.part/*' 2>/dev/null | sort | xargs sha256sum" > "tools/model/out/gpu/$run-remote.sha256"
+    stage="tools/model/out/gpu/fetch-$run-$(date -u +%Y%m%dT%H%M%SZ)"  # one folder per fetch: logs never mix
+    mkdir -p "$stage"
+    remote "cd '$rdir' && tar -czf - --exclude=optimizer.safetensors --exclude='*.part' $(echo $files) 2>/dev/null" | tar -xzf - -C "$stage" 2>/dev/null || true
     mkdir -p "models/v2/$run"
-    rsync -a "tools/model/out/gpu/models/v2/$run/" "models/v2/$run/"
+    rsync -a "$stage/models/v2/$run/" "models/v2/$run/"
+    # local files the machine does not have (an older fetch or a test): named, never deleted
+    stale="$(cd "models/v2/$run" && find . -type f ! -name optimizer.safetensors | sed 's|^\./||' | sort \
+             | comm -23 - <(sed -n "s|^[0-9a-f]*  models/v2/$run/||p" "$OLDPWD/tools/model/out/gpu/$run-remote.sha256" | sort))"
+    [ -z "$stale" ] || { echo "NOTE: models/v2/$run also holds files not on this machine (older fetch?):"; echo "$stale" | head -20; }
     # every file: the Mac's copy must have the machine's SHA-256
     ok=0 bad=0
     while read -r want path; do
-      local_path="tools/model/out/gpu/$path"
+      local_path="$stage/$path"
       case "$path" in models/v2/*) local_path="$path" ;; esac
       if [ -f "$local_path" ] && [ "$(sha256 "$local_path" | cut -d' ' -f1)" = "$want" ]; then ok=$((ok + 1)); else bad=$((bad + 1)); echo "MISMATCH $path"; fi
     done < "tools/model/out/gpu/$run-remote.sha256"

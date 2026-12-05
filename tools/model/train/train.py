@@ -17,6 +17,13 @@ Output (git-ignored) in --out, default models/v2/<run>/:
   run.json             config, data manifest SHA-256, git commit, device, timings, final metrics
 Then: bash tools/model/train/export_v2.sh models/v2/<run>  (ONNX with KV cache + int8, then the scoreboard)
 
+Fine-tune (owner, 2026-12-05: "Fine-tune akkhara-mini"): a config with "init": {"dir": ..., "sha256": {...}} starts
+from akkhara-mini's own weights instead (model.safetensors + config.json + tokenizer.json of the pinned Hugging Face
+commit, as tools/model/export.py fetches them; every file must match its pinned SHA-256, read with safetensors only).
+The model then uses akkhara-mini's config and 243-symbol tokenizer (copied into every checkpoint); rows with a Khmer
+letter outside that tokenizer are skipped (logged). "eval": {"at_start": true} evaluates and saves checkpoint-0
+before the first step (= akkhara-mini itself, the baseline); "keep_checkpoints": "all" keeps every eval checkpoint.
+
 Security-by-Default:
   - no network: the socket module is blocked before anything is imported, HF_HUB_OFFLINE=1; the model is
     built from a config, never from_pretrained() of a remote id; never trust_remote_code
@@ -146,13 +153,20 @@ class Vocab:
         return len(self.stoi)
 
 
-def load_split(path: str, vocab: Vocab, limit: int | None, seed: int) -> list[tuple[list[int], list[int], str]]:
+def load_split(path: str, vocab: Vocab, limit: int | None, seed: int,
+               skip_unknown: bool = False) -> tuple[list[tuple[list[int], list[int], str]], int]:
+    """Rows as (input ids, output ids, output text); with skip_unknown, rows whose Khmer has a letter outside the
+    vocabulary are left out (fine-tuning on another model's tokenizer). Returns (rows, skipped)."""
     with open(path, encoding="utf-8") as f:
         rows = [json.loads(line) for line in f if line.strip()]
     if limit and limit < len(rows):
         keep = sorted(random.Random(seed).sample(range(len(rows)), limit))
         rows = [rows[i] for i in keep]
-    return [(vocab.encode(r["sing"]), vocab.encode(r["khmer"]), r["khmer"]) for r in rows]
+    out = [(vocab.encode(r["sing"]), vocab.encode(r["khmer"]), r["khmer"]) for r in rows]
+    if not skip_unknown:
+        return out, 0
+    kept = [r for r in out if UNK not in r[1]]
+    return kept, len(out) - len(kept)
 
 
 LENGTHS = (16, 32, 48, 64, 96, 128, 160)  # every batch is padded to one of these lengths (in and out)
@@ -212,6 +226,34 @@ def make_model(cfg: dict, vocab_size: int) -> T5ForConditionalGeneration:
     return T5ForConditionalGeneration(conf)
 
 
+def init_model(cfg: dict) -> tuple[T5ForConditionalGeneration, str, dict]:
+    """Fine-tune: akkhara-mini's weights, config and tokenizer from cfg["init"]["dir"], each checked against its
+    pinned SHA-256 (fail closed), weights read with safetensors only. Returns (model, tokenizer path, init info)."""
+    init = cfg["init"]
+    src = os.path.join(REPO, init["dir"])
+    for name in ("config.json", "model.safetensors", "tokenizer.json"):
+        got = sha256_file(os.path.join(src, name))
+        if got != init["sha256"][name]:
+            raise SystemExit(f"train.py: {init['dir']}/{name} is not the pinned file (sha256 {got[:12]})")
+    with open(os.path.join(src, "config.json"), encoding="utf-8") as f:
+        conf_d = json.load(f)
+    if "dropout" in cfg.get("model", {}):
+        conf_d["dropout_rate"] = cfg["model"]["dropout"]
+    conf = T5Config.from_dict(conf_d)
+    if (conf.pad_token_id, conf.eos_token_id, conf.decoder_start_token_id) != (PAD, EOS, PAD):
+        raise SystemExit("train.py: the init model's special tokens differ from ours")
+    model = T5ForConditionalGeneration(conf)
+    sd = load_file(os.path.join(src, "model.safetensors"))
+    missing, unexpected = model.load_state_dict(sd, strict=False)
+    missing = [k for k in missing if k not in ("encoder.embed_tokens.weight", "decoder.embed_tokens.weight",
+                                               "lm_head.weight")]
+    if missing or unexpected:
+        raise SystemExit(f"train.py: init weights do not match: missing {missing}, unexpected {unexpected}")
+    model.tie_weights()
+    return model, os.path.join(src, "tokenizer.json"), {"dir": init["dir"], "sha256": init["sha256"],
+                                                        "vocab_size": conf.vocab_size}
+
+
 def lr_at(step: int, cfg: dict) -> float:
     o = cfg["optim"]
     warm, peak, total = o["warmup_steps"], o["lr"], max(1, cfg["_total_steps"])
@@ -221,7 +263,8 @@ def lr_at(step: int, cfg: dict) -> float:
     return peak * (o.get("min_lr_ratio", 0.1) + (1 - o.get("min_lr_ratio", 0.1)) * 0.5 * (1 + math.cos(math.pi * p)))
 
 
-def save_checkpoint(model, opt, state: dict, folder: str, tokenizer: str) -> None:
+def save_checkpoint(model, opt, state: dict, folder: str, tokenizer: str, init: dict | None = None) -> None:
+    """init (fine-tune only): written as init.json, so an export of this checkpoint credits akkhara-mini."""
     tmp = folder + ".part"
     if os.path.exists(tmp):
         shutil.rmtree(tmp)
@@ -240,6 +283,9 @@ def save_checkpoint(model, opt, state: dict, folder: str, tokenizer: str) -> Non
     shutil.copyfile(tokenizer, os.path.join(tmp, "tokenizer.json"))
     with open(os.path.join(tmp, "trainer_state.json"), "w", encoding="utf-8") as f:
         json.dump(state, f, indent=1, sort_keys=True)
+    if init:
+        with open(os.path.join(tmp, "init.json"), "w", encoding="utf-8") as f:
+            json.dump(init, f, indent=1, sort_keys=True)
     for name in os.listdir(tmp):
         if name.endswith((".bin", ".pt", ".pth", ".pkl", ".pickle", ".ckpt")):
             raise RuntimeError(f"pickle file in a checkpoint: {name}")
@@ -336,14 +382,26 @@ def main(argv=None) -> int:
         torch.use_deterministic_algorithms(True, warn_only=True)
     torch.set_num_threads(cfg.get("cpu_threads", os.cpu_count() or 1))
 
-    tok_path = os.path.join(data_dir, "tokenizer.json")
+    init_info = None
+    if cfg.get("init"):  # fine-tune: akkhara-mini's weights, config and tokenizer
+        model, tok_path, init_info = init_model(cfg)
+        log(f"init: {init_info['dir']} (model.safetensors {init_info['sha256']['model.safetensors'][:12]}), "
+            f"vocab {init_info['vocab_size']}")
+    else:
+        tok_path = os.path.join(data_dir, "tokenizer.json")
     vocab = Vocab(tok_path)
     t0 = time.perf_counter()
-    train = load_split(os.path.join(data_dir, "train.jsonl"), vocab, cfg["data"].get("train_rows"), seed)
-    val = load_split(os.path.join(data_dir, "val.jsonl"), vocab, cfg["data"].get("val_rows"), seed + 1)
-    log(f"data: {len(train)} train, {len(val)} val rows ({time.perf_counter() - t0:.1f} s), vocab {len(vocab)}")
+    skip = bool(init_info)
+    train, skipped_train = load_split(os.path.join(data_dir, "train.jsonl"), vocab, cfg["data"].get("train_rows"),
+                                      seed, skip)
+    val, skipped_val = load_split(os.path.join(data_dir, "val.jsonl"), vocab, cfg["data"].get("val_rows"),
+                                  seed + 1, skip)
+    log(f"data: {len(train)} train, {len(val)} val rows ({time.perf_counter() - t0:.1f} s), vocab {len(vocab)}"
+        + (f"; skipped (letters outside the vocabulary): {skipped_train} train, {skipped_val} val" if skip else ""))
 
-    model = make_model(cfg, len(vocab)).to(device)
+    if not init_info:
+        model = make_model(cfg, len(vocab))
+    model = model.to(device)
     params = sum(p.numel() for p in model.parameters())
     o = cfg["optim"]
     opt = torch.optim.AdamW(model.parameters(), lr=o["lr"], betas=tuple(o.get("betas", (0.9, 0.98))),
@@ -351,7 +409,8 @@ def main(argv=None) -> int:
     epochs = cfg["epochs"]
     steps_per_epoch = len(batches(train, cfg["batch"]["max_tokens"], cfg["batch"]["max_batch"], random.Random(seed)))
     cfg["_total_steps"] = min(cfg.get("max_steps") or 1 << 60, int(steps_per_epoch * epochs))
-    log(f"model: T5 {cfg['model']['encoder_layers']}+{cfg['model']['decoder_layers']} layers, d{cfg['model']['d_model']}, "
+    mc = model.config
+    log(f"model: T5 {mc.num_layers}+{mc.num_decoder_layers} layers, d{mc.d_model}, "
         f"{params / 1e6:.2f} M parameters; device {device}; {steps_per_epoch} steps/epoch, {cfg['_total_steps']} steps")
 
     state = {"step": 0, "epoch": 0, "batch_in_epoch": 0, "best_cer": None, "best_step": None, "train_tokens": 0,
@@ -376,6 +435,19 @@ def main(argv=None) -> int:
     win_loss, win_tok, win_dt, win_t = 0.0, 0, 0.0, time.perf_counter()
     done = False
     first_metrics = None
+    keep_all = cfg.get("keep_checkpoints") == "all"
+    ck_init = dict(init_info, run=run) if init_info else None
+    if ev.get("at_start") and state["step"] == 0:  # the starting point (fine-tune: akkhara-mini itself)
+        te = time.perf_counter()
+        m = evaluate(model, val, vocab, device, cfg)
+        m.update({"kind": "eval", "step": 0, "seconds": time.perf_counter() - te})
+        write(m)
+        log(f"eval step 0: val loss {m['val_loss']:.4f}, CER {100 * m['val_cer']:.2f}%, "
+            f"top-1 {100 * m['val_top1']:.1f}% ({m['val_decode_rows']} rows greedy)")
+        first_metrics = m
+        state["best_cer"], state["best_step"] = m["val_cer"], 0
+        save_checkpoint(model, opt, state, os.path.join(out, "checkpoint-0"), tok_path, ck_init)
+        win_t = time.perf_counter()
     while state["epoch"] < math.ceil(epochs) and not done:
         plan = batches(train, cfg["batch"]["max_tokens"], cfg["batch"]["max_batch"],
                        random.Random(seed * 1000 + state["epoch"]))
@@ -430,8 +502,8 @@ def main(argv=None) -> int:
                 ck = os.path.join(out, f"checkpoint-{state['step']}")
                 if state["best_cer"] is None or m["val_cer"] < state["best_cer"]:
                     state["best_cer"], state["best_step"] = m["val_cer"], state["step"]
-                save_checkpoint(model, opt, state, ck, tok_path)
-                for old in os.listdir(out):  # keep the newest and the best checkpoint
+                save_checkpoint(model, opt, state, ck, tok_path, ck_init)
+                for old in [] if keep_all else os.listdir(out):  # keep the newest and the best checkpoint
                     if old.startswith("checkpoint-") and old not in (f"checkpoint-{state['step']}",
                                                                      f"checkpoint-{state['best_step']}"):
                         shutil.rmtree(os.path.join(out, old))
@@ -465,7 +537,8 @@ def main(argv=None) -> int:
         "git": git_head(), "device": str(device), "torch": torch.__version__, "hardware": hw,
         "code_sha256": {"train.py": sha256_file(os.path.abspath(__file__)),
                         "config": sha256_file(os.path.abspath(args.config))},
-        "params": params, "params_m": round(params / 1e6, 2), "vocab": len(vocab),
+        "params": params, "params_m": round(params / 1e6, 2), "vocab": len(vocab), "init": init_info,
+        "skipped_rows": {"train": skipped_train, "val": skipped_val},
         "train_pairs": len(train), "val_pairs": len(val), "epochs": epochs, "steps": state["step"],
         "steps_per_epoch": steps_per_epoch, "train_tokens": state["train_tokens"],
         "train_seconds": round(state["train_seconds"], 1), "train_hours": round(state["train_seconds"] / 3600, 3),

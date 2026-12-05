@@ -406,15 +406,33 @@ def export_checkpoint(args) -> int:
     if "run.json" in names:
         with open(os.path.join(src, "run.json"), encoding="utf-8") as f:
             run = json.load(f)
+    init = run.get("init")
+    if "init.json" in names:  # a fine-tune of akkhara-mini (train.py "init"): written into every checkpoint
+        with open(os.path.join(src, "init.json"), encoding="utf-8") as f:
+            init = json.load(f)
+        run.setdefault("run", init.get("run", "?"))
+        run["init"] = init
     run["checkpoint"] = os.path.relpath(src, REPO)
     run["checkpoint_sha256"] = sha256(os.path.join(src, "model.safetensors"))
     with open(os.path.join(out, "v2.json"), "w", encoding="utf-8") as f:
         json.dump(run, f, indent=1, sort_keys=True)
         f.write("\n")
+    if init:
+        origin = [
+            f"Khmerophon fine-tune of akkhara-mini, run {run.get('run', '?')}: starts from akkhara-mini by Ing Muyleang "
+            "(Apache-2.0, https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX at the commit pinned in "
+            f"scripts/get_model.sh; model.safetensors sha256 {init['sha256']['model.safetensors']}; its tokenizer, "
+            "unchanged), further trained by Khmerophon (tools/model/train/train.py). akkhara-mini's own training data "
+            "is described on its card (muyleanging/Akkhara-Sing-Khmer, CC BY-SA 4.0); none of it was used here.",
+            "Khmerophon's further training data:"]
+    else:
+        origin = [
+            f"Khmerophon v2 model, run {run.get('run', '?')}: trained from scratch by Khmerophon "
+            "(tools/model/train/train.py), no weights or training data from akkhara-mini or ByT5.",
+            "Training data:"]
     text = "\n".join([
-        f"Khmerophon v2 model, run {run.get('run', '?')}: trained from scratch by Khmerophon "
-        "(tools/model/train/train.py), no weights or training data from akkhara-mini or ByT5.",
-        "Training data: see tools/model/data/MANIFEST.json and docs/ATTRIBUTION.md (v2 training data) in the "
+        origin[0],
+        origin[1] + " see tools/model/data/MANIFEST.json and docs/ATTRIBUTION.md (v2 training data) in the "
         "Khmerophon repository: Google language-resources Khmer lexicon (CC BY 4.0, Google Inc.), GeoNames "
         "(CC BY 4.0), ALT Parallel Corpus (CC BY 4.0, NICT; from English Wikinews, CC BY 2.5), Tatoeba "
         "(CC BY 2.0 FR), Chhunneng/khmer-text-transliteration (MIT, (c) 2025 Chrea Chanchhunneng).",
