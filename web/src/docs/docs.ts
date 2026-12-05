@@ -4,7 +4,7 @@
  * adds behaviour only, and the text reads the same without it.
  *
  *  - theme and accent (theme.ts, the same storage keys as the playground: the choice is shared), the rail's
- *    collapse and its "[" key (ui/shell.ts)
+ *    collapse and its "[" key (ui/shell.ts); a long book's chapter list opens scrolled to the page's chapter
  *  - the panel: the top bar's toggle opens and closes it (khmerophon.docs.panel; the inline script after the panel
  *    applied the stored choice before the first paint), its edge drags wider or narrower (ui/resize.ts,
  *    khmerophon.panelWidth, shared with the playground); below 1024px it is a section after the text, and the toggle

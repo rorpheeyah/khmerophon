@@ -121,6 +121,13 @@
  *                   kept on a reload) and theme button; the demo
  *                   types "nh tv psar" key by key: #1 ខ្ញុំទៅផ្សារ and a top 5, Enter sends it into the chat; every
  *                   example on the page and in src/home/frames.json is the engine's own output (checkLanding); shots
+ *   docs pages, links, theme, panel, phone, pager, progress, spy, shots   the docs hub and its two books
+ *                   (scripts/e2e-docs.mjs docsChecks; own contexts, no service worker): every page in src/docs/books.ts
+ *                   loads and every link and #anchor on it resolves; the Docs links of the landing page and the
+ *                   playground; the theme and accent shared with the playground, the rail's collapse; the panel drags,
+ *                   closes and reopens (stored); 375 px without sideways scroll; next / previous through both books;
+ *                   the guide's "done" ticks; the part in view; the offline copy holds no docs file; shots, light and
+ *                   dark, desktop and phone
  *   old addresses   the playground lived at the root until the landing page took it: a view's hash there (#licences)
  *                   goes on to playground/ with the query; a tab of the old playground reloading at the root (its
  *                   history entry holds a view) lands in that view of playground/; the landing's own anchors (#faq) stay
@@ -152,6 +159,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
+import { docsChecks } from './e2e-docs.mjs';
 import { panelResize } from './e2e-panel.mjs';
 import { buildDeployB, deployChecks } from './e2e-update.mjs';
 import { landingStep, landingUpdateChecks } from './home-examples.mjs';
@@ -240,7 +248,7 @@ async function main() {
   await watchContext(context);
 
   const checks = [];
-  const out = { site: siteUrl, load: null, latency: null, offline: null, landing: null, screenshots: [] };
+  const out = { site: siteUrl, load: null, latency: null, offline: null, landing: null, docs: null, screenshots: [] };
   const check = async (name, fn) => {
     const t0 = Date.now();
     try {
@@ -2270,6 +2278,15 @@ async function main() {
       return out.landing;
     });
 
+    {
+      const saveShot = (p, name) => {
+        const path = join(args.shots, `${name}.png`);
+        out.screenshots.push(relative(web, path));
+        return p.screenshot({ path });
+      };
+      out.docs = await docsChecks({ browser, siteUrl, watchContext, watch, fail, check, saveShot });
+    }
+
     await check('old addresses', async () => {
       // no service worker here: the redirects are the pages' own (the offline copy is checked by "landing offline")
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', colorScheme: 'light' });
@@ -2467,6 +2484,12 @@ async function main() {
     const w = out.landing.weight;
     lines.push(`Landing before the demo: JS + CSS ${(w.code / 1000).toFixed(1)} KB gzip (${w.codeFiles.join(', ')}), HTML ${(w.html / 1000).toFixed(1)} KB gzip, `
       + `fonts ${(w.fonts / 1000).toFixed(1)} KB, ${w.files} requests; CLS ${out.landing.cls}; ${out.landing.claims} examples checked against the engine.`, '');
+  }
+  if (out.docs?.sizes) {
+    const z = out.docs.sizes;
+    lines.push(`Docs: ${out.docs.pages} pages, ${out.docs.links} same-origin links checked; gzip JS ${(z.js / 1000).toFixed(1)} KB, CSS `
+      + `${(z.css / 1000).toFixed(1)} KB (shared by every page), HTML ${(z.htmlMin / 1000).toFixed(1)}–${(z.htmlMax / 1000).toFixed(1)} KB a page `
+      + `(${(z.htmlTotal / 1000).toFixed(1)} KB for all ${z.htmlFiles}); none of it in the offline copy.`, '');
   }
   lines.push(`Network: ${Object.entries(byOrigin).map(([o, n]) => `${o} ${n}`).join(', ')} (${requests.length} requests).`, '');
   console.log(lines.join('\n'));

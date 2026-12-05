@@ -3,7 +3,7 @@
  * exists: the build (src/docs/build.ts) takes the page inputs, the rail's chapter list, the top bar, the page titles,
  * the next / previous links and each book's footer from here; e2e-docs.mjs crawls what it links.
  *
- * Plain data, no DOM and no Node: vite.config.ts (through build.ts) and the e2e script import it.
+ * Plain data, no DOM and no Node: vite.config.ts imports it (and hands it to build.ts), and so does e2e-docs.mjs.
  * A page's file is web/docs/<book>/<file>; its text is the book's own (moved from docs/book/, reviewed there).
  */
 export interface DocsPage {
