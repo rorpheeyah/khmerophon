@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>11 · Ethics, privacy, licences · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11" aria-current="page"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11" aria-current="page"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 11</p>
+<h1>Ethics, privacy and licences <span class="km" lang="km">· ក្រមសីលធម៌ និងឯកជនភាព</span></h1>
+<p class="lead">A keyboard sees everything a person writes: messages, searches, addresses, sometimes passwords. That makes it the most sensitive app on a phone. This chapter is about the rules that follow from that, about the licences that decide which data and code you may use, and about the questions a responsible NLP project has to ask even when nobody forces it to.</p>
+
+<dl class="terms box">
+<div><dt>Privacy</dt><dd lang="km">ឯកជនភាព</dd></div>
+<div><dt>Security</dt><dd lang="km">សុវត្ថិភាព</dd></div>
+<div><dt>Ethics</dt><dd lang="km">ក្រមសីលធម៌ <span class="check">check</span></dd></div>
+<div><dt>Licence</dt><dd lang="km">អាជ្ញាប័ណ្ណ</dd></div>
+<div><dt>Copyright</dt><dd lang="km">សិទ្ធិអ្នកនិពន្ធ <span class="check">check</span></dd></div>
+<div><dt>Attribution</dt><dd lang="km">ការបញ្ជាក់ប្រភព <span class="check">check</span></dd></div>
+<div><dt>Consent</dt><dd lang="km">ការយល់ព្រម</dd></div>
+<div><dt>Fairness</dt><dd lang="km">ភាពយុត្តិធម៌ <span class="check">check</span></dd></div>
+</dl>
+
+<h2 id="device">1. On-device: nothing typed leaves the device</h2>
+<p>Many keyboards send text to a server for suggestions, spell checking or "improving the product". Khmerophon's first hard rule forbids every version of that. The model runs <strong>on the device</strong>: in the browser's worker on the web, inside the app on Android. No server sees the text, so no server can leak it, sell it, or be forced to hand it over.</p>
+<p>On-device has a price, and earlier chapters paid it: the model must be small (akkhara-mini has about 18 million parameters, stored as int8), and fast on a phone's CPU (Chapter 8). A cloud keyboard could run a far larger model. The trade is deliberate.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 316" width="460" role="img" aria-labelledby="f111t">
+<title id="f111t">The device boundary. Keys, the Sing buffer, the model and the suggestions all stay on the device. Only the site's own files come in. Typed text, clipboard, usage and crash reports never go out.</title>
+<defs><marker id="ar11" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker>
+<marker id="ar11a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow-acc"/></marker></defs>
+<rect x="8" y="8" width="262" height="304" rx="6" class="b-soft dash"/>
+<text x="20" y="30" class="t-b">On the device</text>
+<rect x="22" y="44" width="150" height="40" rx="2" class="b"/>
+<text x="34" y="69">Keys you press</text>
+<rect x="22" y="98" width="150" height="40" rx="2" class="b"/>
+<text x="34" y="123">Sing buffer</text>
+<rect x="22" y="152" width="150" height="40" rx="2" class="b-acc"/>
+<text x="34" y="169" class="t-b">akkhara-mini</text><text x="34" y="184" class="t-sm">ONNX, runs here</text>
+<rect x="22" y="206" width="150" height="40" rx="2" class="b-ok"/>
+<text x="34" y="231">Suggestions</text>
+<rect x="22" y="260" width="150" height="40" rx="2" class="b"/>
+<text x="34" y="285">Text in your app</text>
+<line x1="97" y1="84" x2="97" y2="95" class="ln" marker-end="url(#ar11)"/>
+<line x1="97" y1="138" x2="97" y2="149" class="ln" marker-end="url(#ar11)"/>
+<line x1="97" y1="192" x2="97" y2="203" class="ln" marker-end="url(#ar11)"/>
+<line x1="97" y1="246" x2="97" y2="257" class="ln" marker-end="url(#ar11)"/>
+<text x="182" y="115" class="t-sm">memory only,</text>
+<text x="182" y="130" class="t-sm">never stored</text>
+<text x="182" y="222" class="t-sm">caches emptied</text>
+<text x="182" y="237" class="t-sm">on commit</text>
+<rect x="290" y="20" width="162" height="98" rx="2" class="b"/>
+<text x="300" y="40" class="t-b">Enforced by</text>
+<text x="300" y="60" class="t-sm">Android: no INTERNET</text>
+<text x="300" y="76" class="t-sm">web: CSP, own origin</text>
+<text x="300" y="92" class="t-sm">tests fail on any</text>
+<text x="300" y="108" class="t-sm">foreign request</text>
+<rect x="290" y="140" width="162" height="64" rx="2" class="b"/>
+<text x="300" y="160" class="t-b">Comes in</text>
+<text x="300" y="178" class="t-sm">the site's own files:</text>
+<text x="300" y="194" class="t-sm">code, model</text>
+<line x1="290" y1="172" x2="175" y2="172" class="ln-acc" marker-end="url(#ar11a)"/>
+<rect x="290" y="226" width="162" height="74" rx="2" class="b-danger"/>
+<text x="300" y="246" class="t-b t-danger">Never goes out</text>
+<text x="300" y="264" class="t-sm">typed text, clipboard,</text>
+<text x="300" y="280" class="t-sm">usage, crash reports</text>
+<line x1="172" y1="280" x2="290" y2="263" class="ln-danger dash"/>
+<line x1="262" y1="258" x2="278" y2="274" class="ln-danger"/>
+<line x1="262" y1="274" x2="278" y2="258" class="ln-danger"/>
+</svg>
+</div>
+<figcaption>Figure 11.1. The device boundary. Only the site's own files come in; nothing typed goes out. On Android the rule is enforced by the operating system: an app that does not declare the INTERNET permission cannot open a network connection.</figcaption>
+</figure>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<p>Hard rule 1 in <code>CLAUDE.md</code>: "Nothing typed leaves the device. The Android app never declares <code>android.permission.INTERNET</code>. The web playground makes no third-party requests at runtime (only its own files). Never send typed text, clipboard, or usage anywhere. No analytics, no crash SDKs. Never train on what users type."</p>
+<p>Three layers check it on the web:</p>
+<ul>
+<li>The build puts a Content-Security-Policy in every page: "The browser itself then refuses any request to another origin (hard rule 1)" (<code>web/vite.config.ts</code>, with <code>"connect-src 'self'"</code>).</li>
+<li>The typing loop keeps typed text "only in memory" and "Never persisted" (<code>docs/TYPING.md</code> SEC-5); every commit empties the engine's caches (SEC-2), and so does hiding the page (SEC-3, <code>FORGET_WHEN_HIDDEN = true</code> in <code>web/src/engine/settings.ts</code>; the Latin you typed stays in the field).</li>
+<li>The end-to-end test "blocks and fails on any foreign request" (<code>docs/SECURITY.md</code>, T1).</li>
+</ul>
+<p>This guide follows the same rule: its pages allow only their own files (<code>default-src 'none'</code> plus <code>'self'</code> for styles, fonts and one script).</p>
+</div>
+
+<p>The last sentence of the rule, "Never train on what users type", rules out a technique big keyboards use: <strong>federated learning</strong> (Hard et al., 2018). There the text stays on the phone, but the phone trains a copy of the model on it and sends the <em>update</em> to a server, which averages many updates. It is far more private than sending text, and updates can still leak information about the text they came from. For Khmerophon the question is not "how private is it?" but "does it train on what users type?", and the answer is yes, so it is out. Rules phrased as plain yes/no tests are easier to keep than rules phrased as "private enough".</p>
+
+<h2 id="secure">2. Security-by-Default (a draft policy)</h2>
+<p>The owner asked on 2026-12-02 for <strong>Security-by-Default</strong> everywhere. The policy that spells it out, <code>docs/SECURITY.md</code>, is a <strong>draft</strong>: "Nothing here is enforced until the owner approves section 5." What follows describes the draft, not binding rules.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Principle (SECURITY.md §1)</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>The safe choice is the default</td><td>"A fresh install or first page load is already in the safest state."</td></tr>
+<tr><td>Less safe = an owner decision, visible</td><td>a network call, stored text, a new data source: an open decision first, then visible to the user</td></tr>
+<tr><td>Typed text is the crown jewel</td><td>"Never logged, stored, sent, or shown in errors."</td></tr>
+<tr><td>Fail closed</td><td>"A failed hash check, an unexpected origin, an unknown input type: stop and show an error."</td></tr>
+<tr><td>Checked by machines, not memory</td><td>every rule names its test, CI step or review line; a rule with no check is a gap</td></tr>
+</tbody>
+</table></div>
+<p>The draft's core is a <strong>threat model</strong>: a table of assets (A1 typed text, A2 clipboard, A3 model files ...), what could go wrong with each, the defence, and an honest status. For example T6, a tampered model file, is answered by a pinned Hugging Face commit and SHA-256, "Done in CI; not checked in the browser at load"; T5, another site framing the playground, is "Open (low)". Writing down what is <em>not</em> done is the point: a threat model with no open rows is usually incomplete, not perfect.</p>
+
+<h2 id="passwords">3. Password fields</h2>
+<p>Hard rule 2: "Password fields: no suggestions, no storage, no learning." Chapter 10, section 7 covers how a keyboard knows it is in a password field. The draft policy widens the list to PINs, one-time codes and card numbers (SECURITY.md R2, draft).</p>
+
+<h2 id="licences">4. Licences: what you may use, and what you owe</h2>
+<p>Everything you did not write yourself (code, a model, a word list, a font) comes with a licence, and the licence says what you may do and what you must do in return. With no licence at all, the default in most countries is "all rights reserved": you may not copy it. Hard rule 6: "No data without a known licence." The licences in this repository, from most to least permissive:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Licence</th><th>You must</th><th>Here</th></tr></thead>
+<tbody>
+<tr><td><strong>MIT</strong>, ISC</td><td>keep the copyright and licence notice</td><td>ONNX Runtime Web; the Khmer word list of Chhunneng/khmer-text-transliteration; Lucide icons</td></tr>
+<tr><td><strong>Apache-2.0</strong></td><td>keep <code>LICENSE</code> and <code>NOTICE</code>, mark files you changed; includes a patent grant</td><td>Akkhara (the upstream app), akkhara-mini, Khmerophon's own code</td></tr>
+<tr><td><strong>CC BY 4.0</strong> (also CC BY 2.0 FR)</td><td>credit the source and name the licence</td><td>Google's Khmer lexicon, GeoNames, the ALT corpus (Tatoeba: CC BY 2.0 FR)</td></tr>
+<tr><td><strong>ODC-BY 1.0</strong></td><td>attribution, for databases (the Open Data Commons version of "BY")</td><td>MADLAD-400, part of akkhara-mini's training data (named in its <code>NOTICE</code>)</td></tr>
+<tr><td><strong>SIL OFL 1.1</strong></td><td>fonts: use and bundle freely, keep the licence; do not sell the font on its own</td><td>Roboto, Geist Mono, Kantumruy Pro (also in this guide)</td></tr>
+<tr><td><strong>CC BY-SA 4.0</strong></td><td>credit, and <em>ShareAlike</em>: what you adapt from it must carry the same licence</td><td>the dictionary in <code>android/app/src/main/assets/dict/</code>; Khmer Wikipedia</td></tr>
+<tr><td>CC BY-NC-SA</td><td>as above, and no commercial use</td><td>not used: <code>docs/OWN_MODEL.md</code> lists the ALT Khmer treebank under "Not used now"</td></tr>
+</tbody>
+</table></div>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<p><code>docs/ATTRIBUTION.md</code> is the ledger: one row per part, with source, licence and "what we must do". The dictionary row: "Wiktionary | CC BY-SA 4.0 | Keep its NOTICE; changes to these files stay CC BY-SA". Training data that is never committed still gets its row, with a version pin and SHA-256 (hard rule 6), in the "v2 training data" table.</p>
+<p>The dictionary is a good case study. It is used only as an evaluation set, read at run time and never copied into a new file (its row for the scoreboard in <code>docs/ATTRIBUTION.md</code>: "as an eval set only"). Two reasons, both recorded:</p>
+<ul>
+<li><strong>ShareAlike.</strong> Does CC BY-SA reach a model trained on the text? Open question L2 in <code>docs/OWN_MODEL.md</code>: "Creative Commons' own conservative reading: share the model under the same licence". Training on it could pull the model's licence to CC BY-SA.</li>
+<li><strong>Origin unclear.</strong> <code>docs/ATTRIBUTION.md</code> records the source as Wiktionary, while <code>docs/OWN_MODEL.md</code> says the "origin of the spellings not stated" and keeps it "never training data until L7 is answered".</li>
+</ul>
+<p>When two documents disagree about where data came from, the safe reading wins until someone finds out. That is "fail closed" applied to licences.</p>
+</div>
+
+<div class="box warn">
+<p class="box-title">Not legal advice</p>
+<p>This section explains how licences are usually read. Several questions in this project (L2, L3, L7 in <code>docs/OWN_MODEL.md</code>) are marked for a lawyer, and this guide does not answer them.</p>
+</div>
+
+<h2 id="credit">5. Attribution: saying whose work it is</h2>
+<p>Licences require credit, but honesty requires more: saying clearly what you did and what you did not do. Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang, and its model is akkhara-mini, also by Ing Muyleang. Hard rule 3 keeps <code>LICENSE</code>, <code>NOTICE</code> and that credit in every build. The <code>NOTICE</code> file opens with "Akkhara / Copyright 2026 Ing Muyleang".</p>
+<p>The draft card for Khmerophon's KV-cache re-export (<code>docs/hf/khmerophon-mini-kv/README.md</code>, not published; a pending owner decision) begins with the sentence every derived model should have: "This is <strong>not a new model and not a retrained one.</strong> The weights are akkhara-mini's, unchanged." A reader then knows exactly whom to credit for the accuracy and whom to blame for the export. The plan also records a courtesy beyond the licence: tell Ing Muyleang before publishing (<code>docs/OWN_MODEL.md</code>, decision 10).</p>
+
+<h2 id="cleanroom">6. Clean-room rewriting</h2>
+<p>Apache-2.0 would allow copying the upstream code with its notice. The owner chose otherwise: the web engine and the future app are <strong>new code</strong>. To make "new" checkable, the engine was written <strong>clean room</strong>: one document describes the behaviour, and the person writing the code reads only that document, never the old code. Clean-room design is an old practice; its best-known use was the IBM-compatible PC BIOS in the 1980s.</p>
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<p><code>docs/ENGINE.md</code> §7 is a two-column table: what "the implementer may read" (the spec, the model files, the glue code) and what they "must not open": the old port files "(also through <code>git log -p</code>, <code>git show</code>, blame or old branches)", all of <code>android/</code>, and all of <code>tools/model/</code>. The rule for gaps: "When the spec is unclear: ask the lead (who asks the owner), never peek." The result is <code>web/src/engine2/</code>; each file says so in its header, for example <code>search.ts</code>: "Our own code, written from the spec."</p>
+<span class="src">docs/ENGINE.md §7; docs/TYPING.md §7 does the same for the typing loop</span>
+</div>
+
+<h2 id="consent">7. Consent: data from people</h2>
+<p>Public datasets have licences; data from people needs <strong>consent</strong>. A good consent statement says what is given, where it goes, who can see it, under which licence, and whether it can be withdrawn. Khmerophon's eval rows (Chapter 9) are meant to come from native speakers, "the way you and your friends type it", and <code>docs/eval/README.md</code> warns: "Never put private messages here: these files are public (the site ships them)." The plan is to collect more rows from volunteers.</p>
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<p><code>docs/OWN_MODEL.md</code>, decision 6 (still open): "Real pairs: who writes them, consent, licence. Consent must cover training on a rented GPU and public release, since the eval TSVs are deployed with the site". The lead's proposal next to it: "owner + friends, one-line written consent, CC0". The eval collector keeps a separate file, <code>training_consent.tsv</code>, for rows someone is willing to give for training later, and <code>docs/eval/README.md</code> is firm that "Eval rows never go into training". The training plan says it plainly: "no user text exists in this pipeline".</p>
+</div>
+
+<h2 id="documentation">8. Documenting models and data</h2>
+<p>Two short papers changed how NLP projects describe their work. <strong>Model cards</strong> (Mitchell et al., 2019) ask every released model to state its intended use, the people and conditions it was tested on, its metrics, and its limits. <strong>Datasheets for datasets</strong> (Gebru et al., 2021) ask the same of data: why it was made, what is in it, how it was collected and cleaned, who may use it, who maintains it. <strong>Data statements</strong> (Bender and Friedman, 2018) add the language variety and the speakers.</p>
+<p>In this repository: the KV card draft has sections "Intended use and limitations", "Privacy", and "Credit and licence"; the v2 data build writes a manifest with source, version and SHA-256 for every input (hard rule 6), which is the factual half of a datasheet. The other half (who is represented, who is missing) is the next section.</p>
+
+<h2 id="fairness">9. Fairness: whose Khmer?</h2>
+<p>A transliteration keyboard makes guesses about how people spell. Whose spelling does it learn? These are open questions, for this project and for a thesis; none has an answer in the repo yet:</p>
+<ul>
+<li><strong>Spelling styles.</strong> Some people type <code>nh</code>, others <code>knhom</code> or <code>khnhom</code>. Do short chat forms work as well as full ones? Chapter 9's eval has too few rows to tell.</li>
+<li><strong>Dialects.</strong> Sing Khmer follows pronunciation, and pronunciation varies by region (Phnom Penh, Battambang, Khmer Krom, Northern Khmer). Does the model serve them equally, or does it quietly push everyone toward one standard?</li>
+<li><strong>Who wrote the data.</strong> If the eval rows come from one person and their friends, they describe that group. Datasheets and data statements exist to make this visible.</li>
+<li><strong>Synthetic data.</strong> A romanizer (Chapter 6) writes Sing Khmer the way its rules say people do. Its biases become the model's.</li>
+<li><strong>Autocomplete shapes language.</strong> A suggestion bar is read thousands of times a day. If it prefers one spelling, it may spread it. Is that a service (consistent spelling) or a harm (lost variety)?</li>
+</ul>
+<p>Measuring any of these needs labelled rows from the groups in question, enough of them (Chapter 9, section 5), and consent (section 7).</p>
+
+<div class="box">
+<p class="box-title">Run it</p>
+<p>No notebook. Check hard rule 1 yourself: open this guide with the browser's developer tools on the Network tab and reload. Every request is a local file. Then do the same with the playground (<code>npm run dev</code> in <code>web/</code>), type a sentence, and watch: every request goes to the page's own origin, none anywhere else.</p>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>Which of these break hard rule 1 as written? (a) a crash reporter that sends only stack traces; (b) the web page loading a new model file from its own origin; (c) federated learning; (d) a "send feedback" button that attaches the last sentence typed.</p>
+<details class="ans"><summary>Answer</summary><p>(a) breaks it: "No analytics, no crash SDKs". (b) is allowed on the web: "only its own files". (c) breaks "Never train on what users type". (d) breaks "Never send typed text ... anywhere", even when the user presses the button; anything like it would need the owner to change the rule first (SECURITY.md §1: less safe = an owner decision).</p></details></li>
+<li><p>You find a Khmer word list on GitHub with no licence file. May you train on it?</p>
+<details class="ans"><summary>Answer</summary><p>No. With no licence the default is "all rights reserved", and hard rule 6 says "No data without a known licence". Ask the author to add one; until then, do not use it.</p></details></li>
+<li><p>You train on the Google Khmer lexicon (CC BY 4.0). What do you owe? What would change if it were CC BY-SA 4.0?</p>
+<details class="ans"><summary>Answer</summary><p>CC BY: credit (name, licence) where the model is described; <code>docs/ATTRIBUTION.md</code> says "Credit in our model card and <code>NOTICE</code>". CC BY-SA: the same credit, plus the ShareAlike question (L2): under the conservative reading the model itself would have to be CC BY-SA, which conflicts with releasing it under Apache-2.0.</p></details></li>
+<li><p>Write a one-paragraph consent statement for a friend who gives 50 chat sentences with their Khmer.</p>
+<details class="ans"><summary>Answer</summary><p>It should say: what (these sentences and their Khmer, as written); uses (testing the keyboard, and training a model on a rented GPU, if they agree to that separately); publication (the rows may be published with the site and the model released publicly); licence (for example CC0, so anyone may reuse them); withdrawal (until when they can take rows back); and a reminder not to include names, phone numbers or private details.</p></details></li>
+<li><p>Design a check: does akkhara-mini handle Battambang-style spellings as well as Phnom Penh ones? What do you need?</p>
+<details class="ans"><summary>Answer</summary><p>Labelled rows from speakers of both varieties (with consent), the same number of comparable sentences for each, enough rows for the intervals not to overlap by chance (Chapter 9: hundreds, not tens), the same engine settings for both, and a native speaker to agree on the expected Khmer. Report both scores with intervals, and the rows' source in a data statement.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Mitchell, M., Wu, S., Zaldivar, A., Barnes, P., Vasserman, L., Hutchinson, B., Spitzer, E., Raji, I. D. and Gebru, T. "Model Cards for Model Reporting". FAT* 2019. <span class="why">What a model's documentation should say.</span></li>
+<li>Gebru, T., Morgenstern, J., Vecchione, B., Wortman Vaughan, J., Wallach, H., Daumé III, H. and Crawford, K. "Datasheets for Datasets". Communications of the ACM 64(12), 2021. <span class="why">The questions to answer about any dataset.</span></li>
+<li>Bender, E. M. and Friedman, B. "Data Statements for Natural Language Processing: Toward Mitigating System Bias and Enabling Better Science". TACL 6, 2018. <span class="why">Language variety and speakers, for NLP data.</span></li>
+<li>Hard, A. et al. "Federated Learning for Mobile Keyboard Prediction". arXiv:1811.03604, 2018. <span class="why">How Gboard trains on phones; the approach hard rule 1 rules out.</span></li>
+<li>Hovy, D. and Spruit, S. L. "The Social Impact of Natural Language Processing". ACL 2016. <span class="why">A short map of NLP's ethical questions.</span></li>
+<li>Bird, S. "Decolonising Speech and Language Technology". COLING 2020. <span class="why">Working with language communities, not only on their data.</span></li>
+<li>The licence texts themselves: Apache License 2.0; Creative Commons BY 4.0 and BY-SA 4.0 legal code; Open Data Commons Attribution 1.0; SIL Open Font License 1.1. <span class="why">Short enough to read once. Copies of the ones the site ships are in <code>web/public/licences/</code> and <code>web/public/fonts/licenses/</code>.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="11"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="10-input-methods.html"><span>Previous</span>Input methods and HCI</a>
+<a class="next" href="12-research.html"><span>Next</span>From project to research</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>

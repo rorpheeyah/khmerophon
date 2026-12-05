@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>9 · Evaluation · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09" aria-current="page"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09" aria-current="page"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 9</p>
+<h1>Evaluation: how do you know it is better? <span class="km" lang="km">· ការវាយតម្លៃ</span></h1>
+<p class="lead">A model is only as good as the test that measures it. This chapter defines the numbers Khmerophon reports (top-1, top-5, CER), shows how they are computed in the repo, and spends most of its time on the harder question: when does a difference between two numbers mean anything?</p>
+
+<dl class="terms box">
+<div><dt>Evaluation</dt><dd lang="km">ការវាយតម្លៃ</dd></div>
+<div><dt>Accuracy</dt><dd lang="km">ភាពត្រឹមត្រូវ</dd></div>
+<div><dt>Character error rate</dt><dd lang="km">អត្រាកំហុសតួអក្សរ <span class="check">check</span></dd></div>
+<div><dt>Edit distance</dt><dd lang="km">ចម្ងាយកែសម្រួល <span class="check">check</span></dd></div>
+<div><dt>Test set</dt><dd lang="km">សំណុំទិន្នន័យសាកល្បង <span class="check">check</span></dd></div>
+<div><dt>Confidence interval</dt><dd lang="km">ចន្លោះទំនុកចិត្ត <span class="check">check</span></dd></div>
+<div><dt>Data leakage</dt><dd lang="km">ការលេចធ្លាយទិន្នន័យ <span class="check">check</span></dd></div>
+<div><dt>Human evaluation</dt><dd lang="km">ការវាយតម្លៃដោយមនុស្ស <span class="check">check</span></dd></div>
+</dl>
+
+<h2 id="metrics">1. Three numbers: top-1, top-5, CER</h2>
+<p>For one test row you have the Sing Khmer that was typed, the Khmer the writer expected, and what the system produced. Three questions follow, and each gives one metric:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Metric</th><th>Question for one row</th><th>Summed over a file</th></tr></thead>
+<tbody>
+<tr><td><strong>Top-1</strong> (exact match)</td><td>Is the first suggestion exactly the expected text, character by character?</td><td>rows right / rows</td></tr>
+<tr><td><strong>Top-5</strong></td><td>Is the expected text anywhere in the five suggestions?</td><td>rows found / rows</td></tr>
+<tr><td><strong>CER</strong> (character error rate)</td><td>How many single-character edits turn the output into the expected text?</td><td>all edits / all expected characters</td></tr>
+</tbody>
+</table></div>
+<p>Top-1 matches what a user sees when they just keep typing. Top-5 matches what they can reach with one tap. CER gives partial credit: an output with one wrong vowel sign is better than one with every letter wrong, although both fail top-1. All three compare strings <strong>exactly</strong>: no Unicode normalisation, so two strings that look the same on screen but are stored in a different order (Chapter 1) count as different.</p>
+
+<h2 id="cer">2. Edit distance, step by step</h2>
+<p>The <strong>edit distance</strong> (Levenshtein, 1966) between two strings is the fewest insertions, deletions and substitutions of one character that turn one into the other. It is computed with a table: cell (<i>i</i>, <i>j</i>) holds the distance between the first <i>i</i> characters of the expected text and the first <i>j</i> characters of the output. Each cell is the smallest of three moves:</p>
+<p class="mono">D[i][j] = min( D[i−1][j] + 1,  D[i][j−1] + 1,  D[i−1][j−1] + (a<sub>i</sub> ≠ b<sub>j</sub>) )</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 236" width="440" role="img" aria-labelledby="f91t">
+<title id="f91t">Edit-distance table for expected psar and output phsa. The cheapest path keeps p, inserts h, keeps s and a, deletes r: distance 2.</title>
+<text x="8" y="18" class="t-sm">columns: output "phsa" · rows: expected "psar"</text>
+<text x="88" y="44" class="t-mono t-muted" text-anchor="middle">ε</text>
+<text x="128" y="44" class="t-mono" text-anchor="middle">p</text>
+<text x="168" y="44" class="t-mono" text-anchor="middle">h</text>
+<text x="208" y="44" class="t-mono" text-anchor="middle">s</text>
+<text x="248" y="44" class="t-mono" text-anchor="middle">a</text>
+<text x="48" y="73" class="t-mono t-muted" text-anchor="middle">ε</text>
+<text x="48" y="105" class="t-mono" text-anchor="middle">p</text>
+<text x="48" y="137" class="t-mono" text-anchor="middle">s</text>
+<text x="48" y="169" class="t-mono" text-anchor="middle">a</text>
+<text x="48" y="201" class="t-mono" text-anchor="middle">r</text>
+<rect x="68" y="52" width="40" height="32" class="b-acc"/>
+<rect x="108" y="52" width="40" height="32" class="b-soft"/>
+<rect x="148" y="52" width="40" height="32" class="b-soft"/>
+<rect x="188" y="52" width="40" height="32" class="b-soft"/>
+<rect x="228" y="52" width="40" height="32" class="b-soft"/>
+<rect x="68" y="84" width="40" height="32" class="b-soft"/>
+<rect x="108" y="84" width="40" height="32" class="b-acc"/>
+<rect x="148" y="84" width="40" height="32" class="b-acc"/>
+<rect x="188" y="84" width="40" height="32" class="b-soft"/>
+<rect x="228" y="84" width="40" height="32" class="b-soft"/>
+<rect x="68" y="116" width="40" height="32" class="b-soft"/>
+<rect x="108" y="116" width="40" height="32" class="b-soft"/>
+<rect x="148" y="116" width="40" height="32" class="b-soft"/>
+<rect x="188" y="116" width="40" height="32" class="b-acc"/>
+<rect x="228" y="116" width="40" height="32" class="b-soft"/>
+<rect x="68" y="148" width="40" height="32" class="b-soft"/>
+<rect x="108" y="148" width="40" height="32" class="b-soft"/>
+<rect x="148" y="148" width="40" height="32" class="b-soft"/>
+<rect x="188" y="148" width="40" height="32" class="b-soft"/>
+<rect x="228" y="148" width="40" height="32" class="b-acc"/>
+<rect x="68" y="180" width="40" height="32" class="b-soft"/>
+<rect x="108" y="180" width="40" height="32" class="b-soft"/>
+<rect x="148" y="180" width="40" height="32" class="b-soft"/>
+<rect x="188" y="180" width="40" height="32" class="b-soft"/>
+<rect x="228" y="180" width="40" height="32" class="b-ok"/>
+<text x="88" y="73" class="t-mono" text-anchor="middle">0</text><text x="128" y="73" class="t-mono" text-anchor="middle">1</text><text x="168" y="73" class="t-mono" text-anchor="middle">2</text><text x="208" y="73" class="t-mono" text-anchor="middle">3</text><text x="248" y="73" class="t-mono" text-anchor="middle">4</text>
+<text x="88" y="105" class="t-mono" text-anchor="middle">1</text><text x="128" y="105" class="t-mono" text-anchor="middle">0</text><text x="168" y="105" class="t-mono" text-anchor="middle">1</text><text x="208" y="105" class="t-mono" text-anchor="middle">2</text><text x="248" y="105" class="t-mono" text-anchor="middle">3</text>
+<text x="88" y="137" class="t-mono" text-anchor="middle">2</text><text x="128" y="137" class="t-mono" text-anchor="middle">1</text><text x="168" y="137" class="t-mono" text-anchor="middle">1</text><text x="208" y="137" class="t-mono" text-anchor="middle">1</text><text x="248" y="137" class="t-mono" text-anchor="middle">2</text>
+<text x="88" y="169" class="t-mono" text-anchor="middle">3</text><text x="128" y="169" class="t-mono" text-anchor="middle">2</text><text x="168" y="169" class="t-mono" text-anchor="middle">2</text><text x="208" y="169" class="t-mono" text-anchor="middle">2</text><text x="248" y="169" class="t-mono" text-anchor="middle">1</text>
+<text x="88" y="201" class="t-mono" text-anchor="middle">4</text><text x="128" y="201" class="t-mono" text-anchor="middle">3</text><text x="168" y="201" class="t-mono" text-anchor="middle">3</text><text x="208" y="201" class="t-mono" text-anchor="middle">3</text><text x="248" y="201" class="t-mono t-b" text-anchor="middle">2</text>
+<text x="290" y="64" class="t-b">moves</text>
+<text x="290" y="84" class="t-sm">↘ same letter: +0</text>
+<text x="290" y="102" class="t-sm">↘ other letter: +1</text>
+<text x="290" y="120" class="t-sm">→ extra in output: +1</text>
+<text x="290" y="138" class="t-sm">↓ missing in output: +1</text>
+<text x="290" y="166" class="t-b">cheapest path</text>
+<text x="290" y="186" class="t-sm">p, +h, s, a, −r</text>
+<text x="290" y="206" class="t-sm">distance 2, CER 2 / 4 = 50%</text>
+<text x="8" y="230" class="t-sm">ε = the empty string; tinted cells = the cheapest path; bottom right = the answer</text>
+</svg>
+</div>
+<figcaption>Figure 9.1. Edit distance by hand, on Latin letters so every cell is readable. The repo runs the same table over Khmer code points: expected <span lang="km">ផ្សារ</span> against output <span lang="km">ផុសារ</span> is one substitution (coeng U+17D2 became vowel u U+17BB) in five code points, CER 20%.</figcaption>
+</figure>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<pre><code>def edit_distance(a: str, b: str) -&gt; int:
+    """Levenshtein distance over code points."""
+    ...
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))</code></pre>
+<span class="src">tools/model/eval.py (edit_distance; train.py has the same function for its validation CER)</span>
+<p>It keeps only two rows of the table (<code>prev</code> and <code>cur</code>), which is enough because each cell needs only its left, upper and upper-left neighbours. The docstring of <code>eval.py</code> defines the metrics in one block: "top-1 = output == expected", "top-5 = expected in the top-5 list", and "CER = edit distance / expected length (code points), summed over the file". It also says "Strings are compared exactly (no Unicode normalisation)".</p>
+<p>Summed over the file means: add the edits of all rows, then divide by all expected characters. A long sentence with 3 edits weighs more than a short word with 1. That is a choice; the average of per-row CERs would give another number. Always say which one you report.</p>
+</div>
+
+<h2 id="typed">3. Typed like a user, not fed like a function</h2>
+<p>A Khmerophon row is not sent to the model as one string. <code>eval.py</code> types it, key by key, into the same engine the app uses: the five marks <code>, . ? " !</code> commit what is typed so far, sentences are cut into 6-word chunks, the abbreviation table is checked first (Chapter 7). Its docstring names three readings of one row:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Column</th><th>What it simulates (quoted from <code>tools/model/eval.py</code>)</th></tr></thead>
+<tbody>
+<tr><td>#1 while typing (greedy)</td><td>"every commit takes quick(buffer)": the user never paused, so only the greedy #1 existed</td></tr>
+<tr><td>Top-1</td><td>"every commit takes candidates(buffer)[0]": the user paused, so the top-5 was ready</td></tr>
+<tr><td>Top-5</td><td>"candidates of the last buffer, each put back into the full output"</td></tr>
+</tbody>
+</table></div>
+<p>This is why an engine change can move the score without any change to the model: the score measures the <em>system</em> (model + search + typing rules), which is what the user meets.</p>
+
+<h2 id="sets">4. What is in the test files today</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>File</th><th class="num">Rows</th><th>Columns</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>docs/eval/real_chat.tsv</code></td><td class="num">3</td><td>sing, expected, note</td><td>real chat as people type it; the note column carries categories (<code>chat</code>, <code>names</code>, <code>numbers</code>, <code>mixed</code>, <code>abbrev</code>, <code>long</code>, <code>glued</code>)</td></tr>
+<tr><td><code>docs/eval/context.tsv</code></td><td class="num">1</td><td>sing, expected, ambiguous</td><td>sentences where one short word has several meanings; the third column names it (<code>ng</code> in <code>mae ng ov</code>)</td></tr>
+</tbody>
+</table></div>
+<p>The three real-chat rows are labelled "example, replace with your own". <code>docs/eval/README.md</code> asks for "100+ rows in all, spread across the categories: at least 10 in each", written by a native speaker, and explains the Eval data page of the playground that helps write them. Until then, every accuracy cell in <code>docs/BENCHMARKS.md</code> carries the note "provisional: 3 example sentences".</p>
+<p>The scoreboard (<code>tools/model/scoreboard.py</code>, output <code>docs/eval/SCOREBOARD.md</code>) adds two larger sets, each with a bias its docstring states openly:</p>
+<ul>
+<li><strong>Dictionary sample</strong>: 800 seeded rows of the app's spelling dictionary (<code>android/app/src/main/assets/dict/spellings.tsv</code>, read at run time, never copied, CC BY-SA 4.0). Eval only, never training: where its spellings came from is an open question (L7 in <code>docs/OWN_MODEL.md</code>). Single words, not chat.</li>
+<li><strong>Held-out test split</strong>: rows of the synthetic data built by <code>tools/model/data/build.py</code>. Its Sing side is made by our own romanizer, so it favours a model trained on that romanizer's output.</li>
+</ul>
+<p>Every model on the scoreboard runs with the same engine and settings: "5 beams, top-5, 6-word chunks, the keyboard's Sing-mode rules", "akkhara-mini's for every model, so only the model differs", ORT CPU, 1 thread, KleidiAI off. That sentence is the definition of a fair comparison (section 6).</p>
+
+<h2 id="uncertainty">5. Why three rows prove nothing</h2>
+<p>Treat each test row as a coin flip that comes up "right" with some unknown probability <i>p</i>, the model's true accuracy on rows like these. Your score <i>k</i> of <i>n</i> is an estimate of <i>p</i>. With few rows the estimate is very loose. A <strong>confidence interval</strong> says how loose: a 95% interval is built so that, over many repeated test sets, 95% of such intervals would contain the true <i>p</i>.</p>
+<p>For a proportion, the <strong>Wilson score interval</strong> (Wilson, 1927) behaves well even at 0% or 100%, where the textbook "p ± 1.96 × standard error" breaks down (it gives a width of zero at 3 of 3). With <i>z</i> = 1.96 and <i>p̂</i> = <i>k</i>/<i>n</i>:</p>
+<p class="mono">centre = (p̂ + z²/2n) / (1 + z²/n)      half-width = z · √( p̂(1−p̂)/n + z²/4n² ) / (1 + z²/n)</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 222" width="440" role="img" aria-labelledby="f92t">
+<title id="f92t">95 percent Wilson intervals: 3 of 3 gives 44 to 100 percent, 40 of 44 gives 79 to 96 percent, 700 of 800 gives 85 to 90 percent.</title>
+<line x1="150" y1="30" x2="150" y2="178" class="ln-soft"/>
+<line x1="220" y1="30" x2="220" y2="178" class="ln-soft dash"/>
+<line x1="290" y1="30" x2="290" y2="178" class="ln-soft dash"/>
+<line x1="360" y1="30" x2="360" y2="178" class="ln-soft dash"/>
+<line x1="430" y1="30" x2="430" y2="178" class="ln-soft dash"/>
+<text x="150" y="196" class="t-sm" text-anchor="middle">0%</text>
+<text x="220" y="196" class="t-sm" text-anchor="middle">25%</text>
+<text x="290" y="196" class="t-sm" text-anchor="middle">50%</text>
+<text x="360" y="196" class="t-sm" text-anchor="middle">75%</text>
+<text x="424" y="196" class="t-sm" text-anchor="middle">100%</text>
+<text x="290" y="212" class="t-sm" text-anchor="middle">true accuracy p (95% Wilson interval)</text>
+<text x="8" y="22" class="t-b">score</text>
+<text x="8" y="56" class="t-b">3 of 3</text><text x="8" y="72" class="t-sm">shown: 100%</text><text x="8" y="88" class="t-sm t-acc">interval 44–100%</text>
+<rect x="272.9" y="52" width="157.1" height="14" rx="2" class="b-acc"/>
+<circle cx="430" cy="59" r="5" class="fill-acc"/>
+<text x="8" y="106" class="t-b">40 of 44</text><text x="8" y="122" class="t-sm">shown: 90.9%</text><text x="8" y="138" class="t-sm t-acc">interval 79–96%</text>
+<rect x="370.6" y="102" width="49.3" height="14" rx="2" class="b-acc"/>
+<circle cx="404.5" cy="109" r="5" class="fill-acc"/>
+<text x="8" y="156" class="t-b">700 of 800</text><text x="8" y="172" class="t-sm">shown: 87.5%</text><text x="8" y="188" class="t-sm t-acc">interval 85–90%</text>
+<rect x="388" y="152" width="12.9" height="14" rx="2" class="b-acc"/>
+<circle cx="395" cy="159" r="5" class="fill-acc"/>
+</svg>
+</div>
+<figcaption>Figure 9.2. The same idea, "most rows right", at three sizes. Dot = the score you see; bar = where the true accuracy plausibly lies. Three perfect rows are consistent with a model that is right less than half the time.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Score</th><th class="num">Shown</th><th class="num">95% Wilson interval</th><th>What you may say</th></tr></thead>
+<tbody>
+<tr><td>3 of 3</td><td class="num">100%</td><td class="num">43.8% – 100%</td><td>"it did not fail on these three"; nothing about chat in general</td></tr>
+<tr><td>2 of 3</td><td class="num">66.7%</td><td class="num">20.8% – 93.9%</td><td>indistinguishable from 3 of 3</td></tr>
+<tr><td>40 of 44</td><td class="num">90.9%</td><td class="num">78.8% – 96.4%</td><td>"probably right most of the time"</td></tr>
+<tr><td>700 of 800</td><td class="num">87.5%</td><td class="num">85.0% – 89.6%</td><td>a number you can compare, within about ±2.5 points</td></tr>
+</tbody>
+</table></div>
+<p>The repo says the same in words. <code>docs/eval/BYT5.md</code>: "Real chat: 3 rows, context: 1 row. No conclusion about chat is possible from 4 rows." That is not modesty; it is arithmetic. (The intervals in the table were computed for this guide with the formula above; recompute one in Exercise 2.)</p>
+
+<div class="box warn">
+<p class="box-title">The size rule of thumb</p>
+<p>The half-width of the interval shrinks like 1/√<i>n</i>: four times the rows for half the uncertainty. Near 50% accuracy, ±5 points needs about 400 rows, ±2.5 points about 1,500. Decide before measuring how big a difference you care about, then check that the test set is big enough to see it.</p>
+</div>
+
+<h2 id="fair">6. Fair comparisons</h2>
+<p>Two numbers are comparable only when everything except the thing you changed is the same. For Khmerophon that list is long:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Must be equal</th><th>Why it moves the score</th><th>How the repo pins it</th></tr></thead>
+<tbody>
+<tr><td>The rows</td><td>an easier set gives a higher score</td><td>results are cached per "SHA-256 of its rows" of each set, so a changed file re-runs</td></tr>
+<tr><td>The typing rules and chunking</td><td>a 6-word chunk loses left context (Chapter 7)</td><td>one engine for every model</td></tr>
+<tr><td>Decoding: greedy or beam, beam size, k</td><td>beam search can change the #1 (Chapter 7)</td><td>"5 beams, top-5" for every model</td></tr>
+<tr><td>Numerics</td><td>int8 kernels can differ in the last digits and flip a close top-5 order</td><td>KleidiAI off, so "Mac = Linux = browser numerics" (<code>eval.py</code>)</td></tr>
+<tr><td>Extra tables</td><td>the abbreviation table answers some rows without the model</td><td>"akkhara-mini's for every model, so only the model differs"</td></tr>
+</tbody>
+</table></div>
+<p>This is also why the akkhara-mini model card's own scores (top-1 58.1%, top-5 76.6%, CER 4.55% on the author's 7,821-sentence test split) cannot sit in the same table as a <code>docs/eval/</code> number. <code>docs/OWN_MODEL.md</code> records them and adds: "Other test sets than ours: not comparable with <code>docs/eval/</code>". Different rows, different typing rules, different decoding. Both numbers can be true at once.</p>
+<p>When two systems run on the <em>same</em> rows, use that: compare them row by row. Only the rows where they disagree carry information. If model A is right and B wrong on <i>b</i> rows, and the reverse on <i>c</i> rows, <strong>McNemar's test</strong> asks whether <i>b</i> and <i>c</i> differ more than chance would allow. This "paired" view is much sharper than comparing two overall percentages with overlapping intervals.</p>
+
+<h2 id="leakage">7. Leakage: the silent score inflator</h2>
+<p>If a test row, or something very close to it, appears in the training data, the model can answer from memory. The score then measures recall, not skill. This is <strong>data leakage</strong>, and it is easy to cause by accident when data is built from many sources.</p>
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<p><code>tools/model/data/build.py</code>, class <code>LeakCheck</code>, reads every <code>docs/eval/*.tsv</code> before building training pairs and drops a pair for one of four reasons (its <code>why()</code> returns them): <code>"equal"</code> (same Khmer, spaces ignored), <code>"contains"</code> (the pair contains an expected text of at least <code>LEAK_CONTAINS_MIN = 6</code> letters), <code>"ngram20"</code> (they share <code>LEAK_NGRAM = 20</code> letters in a row), <code>"sing_equal"</code> (same Sing Khmer after <code>norm_sing()</code>: lower case, runs of spaces collapsed to one). The hashes of the eval files go into the data manifest, so you can tell later which eval files a training set was checked against.</p>
+<p>The held-out splits are made by document, not by row (<code>split_of()</code>, Chapter 3), and the eval README states the rule for people: "Eval rows never go into training: a model tested on rows it was trained on looks better than it is."</p>
+</div>
+<p>Leakage has quieter forms too. If you look at test results, change the model, and look again many times, the test set slowly becomes part of your design: you have tuned to it. That is why the validation split exists (Chapter 3) and why a test set should be looked at rarely.</p>
+
+<h2 id="human">8. When numbers are not enough: human evaluation</h2>
+<p>Exact match punishes outputs that a reader would accept: a different but correct spelling, a name written another common way. CER rewards outputs that are close in letters but wrong in meaning (one vowel sign can change the word). Some questions only people can answer: "Is this suggestion acceptable?", "Which of two outputs would you send?", "Did the keyboard slow you down?"</p>
+<ul>
+<li><strong>Acceptability judgements</strong>: native speakers mark each output acceptable or not, without knowing which system made it (blind).</li>
+<li><strong>Pairwise preference</strong>: show outputs of A and B side by side, in random order; count preferences.</li>
+<li><strong>Agreement</strong>: have two people judge the same rows and report how often they agree (Cohen's kappa). If people disagree, no metric can be exact.</li>
+<li><strong>Task-based</strong>: time real typing with each system (Chapter 10).</li>
+</ul>
+<p>Human evaluation needs consent and care with what participants type (Chapter 11): test sentences should be written for the test, never collected from people's private messages, which the eval README also forbids for the TSV files ("No private data").</p>
+
+<div class="box">
+<p class="box-title">Run it</p>
+<p>Notebook 03, section 5, decodes every held-out word of its toy model greedily and prints exact match and CER, computed with the same edit-distance table. Its test words are held out by word, so no spelling of a test word was seen in training. The numbers describe that toy only. Setup: <a href="notebooks/README.md">notebooks/README.md</a>.</p>
+<pre><code>tools/model/.venv-export/bin/python docs/book/learn/notebooks/03_tiny_transliterator.py</code></pre>
+<p>The real eval, on akkhara-mini (downloads the pinned model on first use):</p>
+<pre><code>bash tools/model/run_eval.sh</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>Expected <span lang="km">ទៅផ្សារ</span>, output <span lang="km">ទេផ្សារ</span>. Count the code points, compute the edit distance and the CER. Is it a top-1 hit?</p>
+<details class="ans"><summary>Answer</summary><p><span lang="km">ទៅផ្សារ</span> is 7 code points (ទ, ៅ, ផ, coeng, ស, ា, រ). One substitution (vowel AU U+17C5 became vowel E U+17C1): distance 1, CER 1/7 ≈ 14.3%. Not a top-1 hit: top-1 needs an exact match, and "go" became the particle <span lang="km">ទេ</span> ("no", or a question marker). This is the case where CER looks good and the meaning is wrong.</p></details></li>
+<li><p>Compute the 95% Wilson interval for 3 of 3 with the formula of section 5. Then say in one sentence what a row in <code>docs/BENCHMARKS.md</code> that reads "3/3 (100%)" tells you.</p>
+<details class="ans"><summary>Answer</summary><p><i>n</i> = 3, <i>p̂</i> = 1, <i>z</i>² = 3.84. Denominator 1 + 3.84/3 = 2.28. Centre (1 + 0.64)/2.28 = 0.719. Half-width 1.96 × √(0 + 3.84/36)/2.28 = 1.96 × 0.327/2.28 = 0.281. Interval 0.439 to 1.0. The row tells you the system did not break on three example sentences; it says nothing about accuracy, which is why those rows are marked "provisional".</p></details></li>
+<li><p>On the same 800 rows, model A is right on 270 and model B on 290. On 40 rows only B is right; on 20 only A is right. Is B better? Use McNemar's statistic (|b − c| − 1)² / (b + c), compared with 3.84 (the 95% point of a chi-square with 1 degree of freedom).</p>
+<details class="ans"><summary>Answer</summary><p>(|40 − 20| − 1)² / 60 = 361/60 ≈ 6.0 &gt; 3.84, so the difference is unlikely to be chance (p ≈ 0.014). Note that the two overall intervals (about 30–37% and 33–40%) overlap: the paired test sees more because it ignores the 740 rows where both agree.</p></details></li>
+<li><p>Someone reports that a new model "beats akkhara-mini: 85% top-1 vs the card's 58.1%". Name three reasons the comparison may be meaningless.</p>
+<details class="ans"><summary>Answer</summary><p>Different rows (the card's 7,821-sentence test split vs some other set); different decoding and typing rules (whole sentence vs 6-word chunks, greedy vs beam, abbreviations); possible leakage (were the new rows near the new model's training data?). Also: how many rows, and what interval? A fair claim runs both models through one engine on the same rows, as the scoreboard does.</p></details></li>
+<li><p>Why does the scoreboard keep the dictionary sample out of training, and what bias does a test split built by our own romanizer have?</p>
+<details class="ans"><summary>Answer</summary><p>The dictionary's spellings have an unknown origin (L7), so they may not be used as training data (hard rule 6), but reading them at run time to measure is allowed; using them for both would also leak. A romanizer-built test split shares its spelling habits with any training data made by the same romanizer, so it rewards a model for learning the romanizer, not real people's spelling. Real chat rows written by native speakers are the only unbiased judge, which is why <code>docs/eval/</code> matters most.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Levenshtein, V. I. "Binary codes capable of correcting deletions, insertions, and reversals". <em>Soviet Physics Doklady</em> 10(8), 1966. <span class="why">The distance behind CER.</span></li>
+<li>Jurafsky, D. and Martin, J. H. <em>Speech and Language Processing</em> (3rd ed. draft), chapter 2, "Minimum Edit Distance". <span class="why">The table method, with worked examples.</span></li>
+<li>Wilson, E. B. "Probable inference, the law of succession, and statistical inference". <em>JASA</em> 22, 1927. Brown, L. D., Cai, T. T. and DasGupta, A. "Interval Estimation for a Binomial Proportion". <em>Statistical Science</em> 16(2), 2001. <span class="why">Why the simple interval fails and which ones to use.</span></li>
+<li>Dror, R., Baumer, G., Shlomov, S. and Reichart, R. "The Hitchhiker's Guide to Testing Statistical Significance in Natural Language Processing". ACL 2018. <span class="why">Which test for which metric.</span></li>
+<li>Koehn, P. "Statistical Significance Tests for Machine Translation Evaluation". EMNLP 2004. <span class="why">Paired bootstrap, the usual tool when the metric is not a simple proportion (like CER).</span></li>
+<li>Gorman, K. and Bedrick, S. "We need to talk about standard splits". ACL 2019. <span class="why">How much a score depends on which rows are in the test set.</span></li>
+<li>Kapoor, S. and Narayanan, A. "Leakage and the reproducibility crisis in machine-learning-based science". <em>Patterns</em> 4(9), 2023. <span class="why">A catalogue of leakage types.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="09"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="08-fast-and-small.html"><span>Previous</span>Fast and small</a>
+<a class="next" href="10-input-methods.html"><span>Next</span>Input methods and HCI</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>

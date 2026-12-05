@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>10 · Input methods and HCI · Khmerophon learning guide</title>
+<link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<div class="page">
+<!-- nav -->
+<details class="mnav"><summary><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a><span class="menu-btn">Chapters</span></summary>
+<nav aria-label="Chapters (menu)"><ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10" aria-current="page"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></details>
+<aside class="side"><nav aria-label="Chapters"><a class="brand" href="index.html"><span class="brand-mark" lang="km">ខ</span><span class="brand-text"><b>Khmerophon</b><span>Learning guide</span></span></a>
+<p class="toc-label">Chapters</p>
+<ul class="toc">
+<li><a href="00-start.html" data-ch="00"><span class="n">00</span><span>Start here: the map</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="01-task.html" data-ch="01"><span class="n">01</span><span>The task</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="02-text-as-numbers.html" data-ch="02"><span class="n">02</span><span>Text as numbers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="03-neural-networks.html" data-ch="03"><span class="n">03</span><span>Neural networks</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="04-transformers.html" data-ch="04"><span class="n">04</span><span>Transformers</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="05-training.html" data-ch="05"><span class="n">05</span><span>Training seq2seq</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="06-data.html" data-ch="06"><span class="n">06</span><span>Data and licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="07-decoding.html" data-ch="07"><span class="n">07</span><span>Decoding</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="08-fast-and-small.html" data-ch="08"><span class="n">08</span><span>Fast and small</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="09-evaluation.html" data-ch="09"><span class="n">09</span><span>Evaluation</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="10-input-methods.html" data-ch="10" aria-current="page"><span class="n">10</span><span>Input methods and HCI</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="11-ethics.html" data-ch="11"><span class="n">11</span><span>Ethics, privacy, licences</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="12-research.html" data-ch="12"><span class="n">12</span><span>From project to research</span><span class="tick" aria-label="done">✓</span></a></li>
+<li><a href="glossary.html" data-ch="G"><span class="n"></span><span>Glossary</span><span class="tick" aria-label="done">✓</span></a></li>
+</ul></nav></aside>
+<!-- /nav -->
+<main class="main" id="content"><article class="read">
+
+<p class="kicker">Chapter 10</p>
+<h1>Input methods and human-computer interaction <span class="km" lang="km">· វិធីបញ្ចូលអក្សរ</span></h1>
+<p class="lead">The model is one part of a keyboard. The rest decides whether people use it: when suggestions appear, how a word is committed, how many keys a sentence costs, how fast it feels, and whether everyone can use it. That is the field of human-computer interaction (HCI), and text entry is one of its oldest topics.</p>
+
+<dl class="terms box">
+<div><dt>Input method (IME)</dt><dd lang="km">វិធីបញ្ចូលអក្សរ <span class="check">check</span></dd></div>
+<div><dt>Keyboard</dt><dd lang="km">ក្ដារចុច</dd></div>
+<div><dt>Keyboard layout</dt><dd lang="km">ប្លង់ក្ដារចុច <span class="check">check</span></dd></div>
+<div><dt>Suggestion</dt><dd lang="km">ពាក្យស្នើ <span class="check">check</span></dd></div>
+<div><dt>Typing speed</dt><dd lang="km">ល្បឿនវាយអក្សរ <span class="check">check</span></dd></div>
+<div><dt>Latency</dt><dd lang="km">ពេលពន្យារ <span class="check">check</span></dd></div>
+<div><dt>Accessibility</dt><dd lang="km">ភាពងាយស្រួលចូលប្រើ <span class="check">check</span></dd></div>
+<div><dt>Password</dt><dd lang="km">ពាក្យសម្ងាត់</dd></div>
+</dl>
+
+<h2 id="ime">1. What an input method is</h2>
+<p>A physical keyboard has about 50 character keys. Khmer has 33 consonants in use, subscript forms, more than twenty vowel signs, independent vowels and diacritics; Chinese and Japanese have thousands of characters. An <strong>input method editor</strong> (IME) is the software between the keys and the text that closes that gap. There are three broad kinds:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Kind</th><th>How it works</th><th>Khmer example</th></tr></thead>
+<tbody>
+<tr><td><strong>Direct layout</strong></td><td>every key, with Shift or AltGr, types one character; the user knows the layout</td><td>NiDA: <kbd>X</kbd> types <span lang="km">ខ</span>, <kbd>J</kbd> types the coeng sign</td></tr>
+<tr><td><strong>Phonetic / transliteration</strong></td><td>the user types the sound in another script; software proposes the native script</td><td>Khmerophon's Sing Khmer: <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span></td></tr>
+<tr><td><strong>Prediction / completion</strong></td><td>software guesses the rest of a word or the next word</td><td>a word list on top of any layout</td></tr>
+</tbody>
+</table></div>
+<p>Pinyin input for Chinese is the best-known transliteration IME: the same idea as Sing Khmer, with a candidate list for ambiguous syllables. Khmerophon's playground offers two layouts side by side: <strong>Sing Khmer</strong> (Latin QWERTY, the model converts) and <strong>ខ្មែរ</strong> (NiDA, direct), plus English.</p>
+
+<h2 id="nida">2. NiDA: the standard Khmer layout</h2>
+<p>The NiDA layout is the Khmer Unicode keyboard standard of Cambodia's National ICT Development Authority (2005). Each key has up to four levels: plain, Shift, AltGr, Shift + AltGr. Characters are typed in Unicode's stored order (Chapter 1): for <span lang="km">ខ្ញុំ</span> you type <span lang="km">ខ</span>, coeng, <span lang="km">ញ</span>, vowel u, nikahit, exactly the five code points of Figure 1.1.</p>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<p><code>web/src/keyboard/layouts/khmer-nida.json</code> holds the layout as data. Its description begins "Khmer script, NiDA standard on three levels (plain, Shift, AltGr): every key types what the physical table says"; the table has four <code>levels</code>, <code>["base", "shift", "alt", "alt-shift"]</code>, the fourth kept for the digits only. The on-screen keys take their characters from it (<code>"from": "physical"</code>). <code>docs/KEYBOARD.md</code> §3.2 records how the table was written and checked: from the standard, against "the X.Org <code>symbols/kh</code> file (NiDA layout, 2005) and macOS's Khmer layout as recorded in Unicode CLDR 43", and "nothing is copied from the upstream Android app".</p>
+<p>It also records owner choices that a standard alone does not settle, for example putting the 13 common independent vowels first on the phone rows' Alt level, and making the keys of the invisible characters (ZWSP, ZWNJ, ZWJ, NBSP) blank, so that no key types them (decision K8b). Layout design is full of such decisions; writing them down with the reason is part of the work.</p>
+</div>
+
+<h2 id="loop">3. The typing loop: buffer, #1, top-5, commit</h2>
+<p>A transliteration keyboard keeps the Latin you are typing in a <strong>buffer</strong> and shows suggestions for it. Khmerophon's rules are written as a contract in <code>docs/TYPING.md</code> (the web typing loop) and <code>docs/ENGINE.md</code> §2.12 (the IME rules). In short:</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 468 356" width="468" role="img" aria-labelledby="f101t">
+<title id="f101t">The typing loop: a key goes into the Sing buffer; the greedy number 1 is shown after every key; after a pause the top-5 beam search runs; a mark, Enter or a tap commits; committing empties the engine's caches.</title>
+<defs><marker id="ar10" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker>
+<marker id="ar10a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow-acc"/></marker></defs>
+<rect x="68" y="10" width="200" height="42" rx="2" class="b"/>
+<text x="80" y="30" class="t-b">1. Key</text><text x="80" y="45" class="t-sm">a letter, space, mark or Enter</text>
+<rect x="68" y="70" width="200" height="42" rx="2" class="b-soft"/>
+<text x="80" y="90" class="t-b">2. Sing buffer</text><text x="80" y="105" class="t-mono-sm">"nh tv ps"</text>
+<rect x="68" y="130" width="200" height="42" rx="2" class="b-acc"/>
+<text x="80" y="150" class="t-b">3. #1 (greedy)</text><text x="80" y="165" class="t-sm">after every key: quick()</text>
+<rect x="68" y="190" width="200" height="42" rx="2" class="b-acc"/>
+<text x="80" y="210" class="t-b">4. Top-5 (beam search)</text><text x="80" y="225" class="t-sm">after a pause: candidates()</text>
+<rect x="68" y="250" width="200" height="42" rx="2" class="b-warn"/>
+<text x="80" y="270" class="t-b">5. Commit</text><text x="80" y="285" class="t-mono-sm">, . ? " !  Enter  tap</text>
+<rect x="68" y="310" width="200" height="42" rx="2" class="b-ok"/>
+<text x="80" y="330" class="t-b">6. Text so far</text><text x="80" y="345" class="t-sm">committed Khmer</text>
+<line x1="168" y1="52" x2="168" y2="67" class="ln" marker-end="url(#ar10)"/>
+<line x1="168" y1="112" x2="168" y2="127" class="ln" marker-end="url(#ar10)"/>
+<line x1="168" y1="172" x2="168" y2="187" class="ln" marker-end="url(#ar10)"/>
+<line x1="168" y1="232" x2="168" y2="247" class="ln" marker-end="url(#ar10)"/>
+<line x1="168" y1="292" x2="168" y2="307" class="ln" marker-end="url(#ar10)"/>
+<path d="M68,151 L48,151 L48,31 L65,31" class="ln-acc dash" marker-end="url(#ar10a)"/>
+<text x="8" y="88" class="t-sm t-acc">next</text><text x="8" y="103" class="t-sm t-acc">key</text>
+<text x="280" y="26" class="t-sm">space with an empty buffer:</text><text x="280" y="41" class="t-sm">a literal space (I-3)</text>
+<text x="280" y="86" class="t-sm">in memory only, never stored</text><text x="280" y="101" class="t-sm">(TYPING.md SEC-5)</text>
+<text x="280" y="146" class="t-sm">a newer key makes older work</text><text x="280" y="161" class="t-sm">outdated: it is dropped (Q-4)</text>
+<text x="280" y="206" class="t-sm">pause = top5DelayMs: 200 ms;</text><text x="280" y="221" class="t-sm">0 ms with the KV model</text>
+<text x="280" y="266" class="t-sm">the #1 (or the chosen chip),</text><text x="280" y="281" class="t-sm">then the mark as typed (I-2)</text>
+<text x="280" y="326" class="t-sm">the worker is told "commit":</text><text x="280" y="341" class="t-sm">its caches are emptied (SEC-2)</text>
+</svg>
+</div>
+<figcaption>Figure 10.1. One turn of the loop in the web playground. Rule names (I-3, Q-4, SEC-5 ...) are the ones in <code>docs/TYPING.md</code> and <code>docs/ENGINE.md</code>, where each rule has its test.</figcaption>
+</figure>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Event</th><th>What happens (from the contracts)</th></tr></thead>
+<tbody>
+<tr><td>A letter</td><td>joins the buffer; one #1 task is queued; "the top-5 timer" starts only after the #1 is posted (TYPING.md W-2)</td></tr>
+<tr><td>A pause</td><td>after <code>top5DelayMs</code> the top-5 runs for the buffer as it is then (W-3); an empty top-5 is never shown, the #1 stays</td></tr>
+<tr><td>Space</td><td>empty buffer → a literal space; otherwise the space goes into the buffer (ENGINE I-3)</td></tr>
+<tr><td>One of <code>, . ? " !</code></td><td>commits the #1 (or the chip chosen with Alt / Option + ← →), then the mark as typed, ASCII (I-1, I-2). Any other mark, even <span lang="km">។</span>, is a letter for the model</td></tr>
+<tr><td>Enter</td><td>with Latin typed: commits without a newline; with none: a newline (TYPING.md R-7)</td></tr>
+<tr><td>Tap a chip / "keep as typed"</td><td>commits that suggestion, or the Latin exactly as typed (R-9, R-10)</td></tr>
+<tr><td>Model not loaded or failed</td><td>a commit puts the Latin in as typed (R-6): the keyboard never blocks</td></tr>
+</tbody>
+</table></div>
+
+<div class="box here">
+<p class="box-title">Where it lives in Khmerophon</p>
+<pre><code>export const DEFAULT_SETTINGS: Readonly&lt;EngineSettings&gt; = Object.freeze({
+  beams: 5,
+  k: 5,
+  chunkWords: 6,
+  greedyOnly: false,
+  top5DelayMs: 200,
+});</code></pre>
+<span class="src">web/src/engine/settings.ts</span>
+<p>The 200 ms pause is the upstream default. With the new engine and the KV-cache model it is 0: <code>KV_TOP5_DELAY_MS = 0</code>, with the comment "owner 2026-12-02, 'turn off the 200 ms wait for new + KV'; its top-5 p95 is 29.4 ms per key". The pause existed because the top-5 used to be slow; once it is fast, waiting only makes the keyboard feel slower. A design choice followed a measurement.</p>
+<p>The loop is implemented in <code>web/src/engine/typing-session.ts</code> (the worker side) and <code>web/src/ui/sing-composer.ts</code> (the page side), and checked by 58 recorded scenarios in <code>web/test/typing-golden.json</code>.</p>
+</div>
+
+<h2 id="speed">4. Measuring text entry</h2>
+<p>Text-entry research uses a small set of standard measures (MacKenzie and Soukoreff, 2002; Soukoreff and MacKenzie, 2003):</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Measure</th><th>Definition</th><th>Note for Khmer</th></tr></thead>
+<tbody>
+<tr><td><strong>WPM</strong>, words per minute</td><td>(characters typed / 5) per minute: a "word" is 5 characters, spaces included, so results compare across languages and texts</td><td>5 of what? Code points, clusters, or syllables? Khmer writes no spaces between words, so the convention needs a choice; state it</td></tr>
+<tr><td><strong>KSPC</strong>, keystrokes per character</td><td>key presses (and taps) needed / characters of the final text</td><td>below 1 is possible with prediction; it ignores the time spent reading suggestions</td></tr>
+<tr><td><strong>Error rate</strong></td><td>edit distance between the intended and the final text, over its length (the same idea as CER, Chapter 9); corrected and uncorrected errors reported apart</td><td>"intended text" must be fixed in advance: participants copy given sentences</td></tr>
+</tbody>
+</table></div>
+
+<h3>A worked KSPC example</h3>
+<p>Target text: <span lang="km">ខ្ញុំទៅផ្សារ</span>, 12 code points. How many presses does it cost?</p>
+<ul>
+<li><strong>NiDA</strong>, read from the <code>physical</code> table of <code>khmer-nida.json</code>: <span lang="km">ខ</span> X, coeng J, <span lang="km">ញ</span> Shift+J, vowel u U, nikahit Shift+M, <span lang="km">ទ</span> Shift+T, vowel au Shift+O, <span lang="km">ផ</span> P, coeng J, <span lang="km">ស</span> S, vowel aa A, <span lang="km">រ</span> R. That is 12 character keys, 4 of them with Shift. Counting Shift as a press: 16. No space key: Khmer needs none between these words.</li>
+<li><strong>Sing Khmer, short</strong>: <code>nh tv psar</code> is 10 presses (2 spaces included), plus 1 to commit (a mark, Enter or a tap) = 11, if the #1 is right.</li>
+<li><strong>Sing Khmer, full</strong>: <code>knhom tov psar</code> is 14 presses, plus 1 = 15.</li>
+</ul>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 182" width="440" role="img" aria-labelledby="f102t">
+<title id="f102t">Presses for ខ្ញុំទៅផ្សារ (12 code points): NiDA 16 with Shift, nh tv psar 11, knhom tov psar 15.</title>
+<text x="8" y="18" class="t-sm">presses for ខ្ញុំទៅផ្សារ (12 code points), if nothing needs correcting</text>
+<text x="8" y="50" class="t-b">NiDA</text><text x="8" y="65" class="t-sm">Shift counted</text>
+<rect x="130" y="40" width="208" height="22" rx="2" class="b"/>
+<text x="346" y="56" class="t-mono">16 · 1.33</text>
+<text x="8" y="100" class="t-b">nh tv psar</text><text x="8" y="115" class="t-sm">+ 1 commit</text>
+<rect x="130" y="90" width="143" height="22" rx="2" class="b-acc"/>
+<text x="281" y="106" class="t-mono">11 · 0.92</text>
+<text x="8" y="150" class="t-b">knhom tov psar</text><text x="8" y="165" class="t-sm">+ 1 commit</text>
+<rect x="130" y="140" width="195" height="22" rx="2" class="b-acc"/>
+<text x="333" y="156" class="t-mono">15 · 1.25</text>
+<text x="436" y="178" class="t-sm" text-anchor="end">presses · KSPC</text>
+</svg>
+</div>
+<figcaption>Figure 10.2. Keystrokes per character for one sentence, counted by hand from the repo's layout files. A sketch, not a study: it ignores errors, corrections, reading the suggestions, and how long each press takes.</figcaption>
+</figure>
+
+<div class="box warn">
+<p class="box-title">What this count leaves out (and what I am unsure of)</p>
+<ul>
+<li>On a real keyboard Shift is held together with the key (a chord), which costs less time than a separate press. On the phone rows a Shift tap is separate; whether it releases after one letter depends on the keyboard, and I have not checked the playground's phone behaviour for this count.</li>
+<li>A wrong #1 costs at least one more tap (a chip), or several Backspaces. KSPC alone hides the main cost of a transliteration IME: <em>reading and checking</em> the suggestion.</li>
+<li>Fewer presses is not the same as faster. Only a timed study with real typists, copying given sentences, measures speed. That is a classic HCI experiment, and an open one for Sing Khmer.</li>
+</ul>
+</div>
+
+<h2 id="latency">5. How fast is fast enough?</h2>
+<p>Classic HCI work gives three time scales for a system's response (Miller, 1968; Card, Moran and Newell, 1983; Nielsen, 1993): about <strong>0.1 s</strong> feels instantaneous, about 1 s keeps the flow of thought, about 10 s keeps attention at all. A suggestion bar lives on the first scale: if it updates more than about 100 ms after a key, the user sees it lag behind their fingers, and they type ahead of it.</p>
+<p>That is why Khmerophon reports <strong>p50 and p95</strong> per key, not averages: the slow keys are the ones the user notices. The engine targets accepted by the owner (<code>docs/ENGINE.md</code> §4) are "≤ 10 / 20 ms" for the #1 per letter key and "≤ 30 / 60 ms" for the top-5 (p50 / p95). The benchmark row with the new engine and the KV-cache model records 11.0 / 17.0 ms and 16.7 / 29.4 ms in headless Chromium, one thread (<code>docs/BENCHMARKS.md</code>, the KV-cache row of commit <code>7104144</code>: "p50 misses by 1.0 ms; owner 2026-12-02: accepted"). Those are the engine's own times. What the user sees is later: the key event, the message to the worker, the answer and the redraw all add up. <code>docs/PLAN.md</code> (E2-1) records that in the page, with no pause, the "top-5 shows 77 / 100 ms (p50 / p95) after the last key". So the engine is far inside the 0.1 s scale and the page is at its edge. Measure what the user sees, not only what the model does.</p>
+
+<h2 id="a11y">6. Accessibility</h2>
+<p>A keyboard is used by people who cannot see it well, cannot press small targets, or use a screen reader. Three things the playground does, each with a check:</p>
+<ul>
+<li><strong>Names for keys.</strong> A key that shows a combining mark (◌ិ) on a dotted circle would be read by its picture, which means nothing. <code>web/src/keyboard/charnames.ts</code> gives each key its Unicode name: "A key that shows "◌ិ" or "ZWNJ" is announced by what it types, not by its picture." The names come from the Unicode Character Database, lower case without "KHMER ", for example "vowel sign aa".</li>
+<li><strong>Contrast.</strong> <code>web/scripts/contrast.mjs</code> checks every accent colour against WCAG 2.2 AA, "accent text and links 4.5:1 on every surface it sits on", in light and dark, and "exits 1 if a preset misses a target".</li>
+<li><strong>Size.</strong> <code>docs/DESIGN.md</code>: "Khmer is never below 15px", because stacked subscripts and vowel signs become unreadable before Latin letters do; key labels shrink to fit but stop at that minimum (<code>docs/KEYBOARD.md</code> §4).</li>
+</ul>
+<p>Open questions for an accessible Khmer IME: how does a screen reader announce a suggestion in Khmer when the voice is English? How should a blind user check that <span lang="km">ខ្ញុំ</span> and <span lang="km">ញ៉ាំ</span> differ before committing? These are research questions, not solved problems.</p>
+
+<h2 id="password">7. Password fields: no suggestions at all</h2>
+<p>Hard rule 2 in <code>CLAUDE.md</code>: "Password fields: no suggestions, no storage, no learning." A system keyboard sees every field on the phone, including passwords and one-time codes. The draft security policy extends the list (<code>docs/SECURITY.md</code> R2, a draft until the owner approves it): "password, PIN, OTP, card number, and any field the app marks 'no personalised learning'" skip the model and any history. Android tells a keyboard what kind of field it is typing into (the field's input type); the future app will have to honour it. The web playground has only its own Sing field, so <code>docs/TYPING.md</code> notes that password fields "do not occur here".</p>
+
+<div class="box">
+<p class="box-title">Run it</p>
+<p>No notebook for this chapter; the playground is the experiment. Type the same sentence with Sing Khmer and with ខ្មែរ (NiDA), count your presses and errors, and time yourself (Exercise 1). Notebook 04, section 3, shows what one more beam costs in milliseconds, which is the engine side of section 5.</p>
+<pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/04_greedy_vs_beam.py</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>Pick three sentences you really type. Type each twice in the playground, once in Sing Khmer and once in ខ្មែរ (NiDA). Record time, presses and errors. Which is faster for you, and what would you need to make the comparison fair for other people?</p>
+<details class="ans"><summary>Answer</summary><p>Your numbers are your own. A fair study needs: several participants, given sentences to copy (so the intended text is known), practice before measuring, the order of the two methods swapped between participants (to cancel learning effects), and WPM and error rate reported with their spread, not one average.</p></details></li>
+<li><p>Count the NiDA presses for <span lang="km">សុខសប្បាយទេ</span> using <code>khmer-nida.json</code> (find each character's key and level in <code>physical.keys</code>), then the Sing presses for <code>sok sabay te</code> + 1 commit. Compute both KSPC values.</p>
+<details class="ans"><summary>Answer</summary><p>The text has 11 code points (ស ុ ខ ស ប ្ ប ា យ ទ េ). Sing: 12 presses + 1 = 13, KSPC 13/11 ≈ 1.18. For NiDA, look each up; count Shift where the level is <code>shift</code>. Check your result by typing it on the playground's ខ្មែរ keyboard with the real keys.</p></details></li>
+<li><p>Why does the commit rule put the mark in "as typed, ASCII" instead of letting the model convert <code>.</code> into <span lang="km">។</span>?</p>
+<details class="ans"><summary>Answer</summary><p>Predictability: the user sees exactly the mark they typed, and a mark always means "commit now", whatever the model would have done. The eval files follow the same rule (<code>docs/eval/README.md</code>: "<code>?</code> stays <code>?</code>, <code>.</code> stays <code>.</code>, never <span lang="km">។</span>"). A user who wants <span lang="km">។</span> types it; it then goes to the model like a letter (I-1).</p></details></li>
+<li><p>The top-5 pause was 200 ms and is now 0 with the KV model. Argue for and against a pause, using section 5.</p>
+<details class="ans"><summary>Answer</summary><p>For a pause: it saves work (and battery) while the user is typing fast, and a list that changes on every key can distract. Against: if the top-5 takes about 30 ms at p95, a 200 ms pause makes it appear far later than needed, so the useful list arrives after the user has moved on. The measurement (29.4 ms p95) decided it; on a slow phone the answer could be different, which is why it is a setting.</p></details></li>
+<li><p>Hard rule 2 forbids suggestions in password fields. Name two other kinds of field where a keyboard should behave the same way, and why.</p>
+<details class="ans"><summary>Answer</summary><p>One-time codes (OTP) and PINs: secrets, and learning them would store them. Card numbers: financial data. The draft policy lists these (SECURITY.md R2). Also any field an app marks as private (incognito mode in a browser).</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>MacKenzie, I. S. "KSPC (Keystrokes per Character) as a Characteristic of Text Entry Techniques". Mobile HCI 2002 (LNCS 2411). <span class="why">The measure of section 4.</span></li>
+<li>Soukoreff, R. W. and MacKenzie, I. S. "Metrics for text entry research: an evaluation of MSD and KSPC, and a new unified error metric". CHI 2003. <span class="why">How to count errors properly.</span></li>
+<li>MacKenzie, I. S. and Tanaka-Ishii, K. (eds.). <em>Text Entry Systems: Mobility, Accessibility, Universality</em>. Morgan Kaufmann, 2007. <span class="why">The book on the field, with chapters on non-Latin scripts.</span></li>
+<li>Card, S. K., Moran, T. P. and Newell, A. <em>The Psychology of Human-Computer Interaction</em>. Lawrence Erlbaum, 1983. <span class="why">Where the human timing numbers come from.</span></li>
+<li>Miller, R. B. "Response time in man-computer conversational transactions". AFIPS Fall Joint Computer Conference, 1968. Nielsen, J. <em>Usability Engineering</em>. Academic Press, 1993, chapter 5. <span class="why">The 0.1 s / 1 s / 10 s limits.</span></li>
+<li>W3C. <em>Web Content Accessibility Guidelines (WCAG) 2.2</em>, 2023. <span class="why">The contrast and target-size rules.</span></li>
+</ul>
+
+<!-- pn -->
+<div class="done"><input type="checkbox" id="done" data-ch="10"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+<nav class="pn" aria-label="Previous and next">
+<a class="prev" href="09-evaluation.html"><span>Previous</span>Evaluation</a>
+<a class="next" href="11-ethics.html"><span>Next</span>Ethics, privacy, licences</a>
+</nav>
+<p class="foot">Khmerophon learning guide, private study notes in the repo (<code>docs/book/learn/</code>). The model in the app is akkhara-mini by Ing Muyleang (Apache-2.0); Khmerophon is a hard fork of Akkhara Keyboard by Ing Muyleang.</p>
+<!-- /pn -->
+</article></main>
+</div>
+<script src="assets/learn.js"></script>
+</body>
+</html>
