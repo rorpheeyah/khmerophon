@@ -1,0 +1,496 @@
+/* Khmerophon docs (docs/DESIGN.md §9): the playground's design system for long text. One stylesheet: the app's
+   style.css (tokens, base, shell, rail, top bar, buttons, pills, tables, the inspector) and panel.css (the panel's
+   resizable width) are pulled in with a CSS @import, as the landing page does, so nothing is shared with the app's
+   chunks. Below: only what is new for the docs (the rail's chapter list, prose type, figures, exercises, the
+   glossary, next / previous, the panel's contents, the hub). Tokens first; component rules use tokens only.
+   The books' own markup (moved from docs/book/) keeps its class names; every rule is scoped to .prose so a book's
+   .chart or .legend never meets the playground's. */
+@import "../style.css";
+@import "../styles/panel.css";
+
+:root {
+  /* reading type: a document, not a control panel (the app's scale stays for the shell and the panel) */
+  --docs-text-read: 16px;    --docs-leading-read: 26px;
+  --docs-text-lead: 18px;    --docs-leading-lead: 28px;
+  --docs-text-h2: 20px;      --docs-leading-h2: 28px;
+  --docs-prose-max: 760px;   /* about 75 characters of body text */
+  --space-8: 32px;
+  --space-12: 48px;
+  --docs-step-size: 22px;     /* the number disc of a numbered step */
+  --docs-dot: 10px;           /* a timeline dot */
+  --docs-bar: 8px;            /* a before / after bar */
+  --docs-bar-end: 4px;        /* its rounded data end */
+  --docs-bar-room: 64px;      /* the value printed beside the longest bar */
+  --docs-bar-label: 96px;
+  --docs-chart-before: var(--color-text-muted); /* "before" bars: neutral, so the blue (--chart-1) is the change */
+  --docs-diagram-max: 400px;
+  --docs-card-min: 190px;
+  --docs-hub-card-min: 260px;
+  --docs-terms-min: 210px;
+  --docs-letter: 36px;        /* a glossary letter link */
+  --docs-check: 20px;         /* the "done" checkbox */
+  --docs-progress: 6px;
+  --docs-table-wide: 560px;
+  --docs-table-mid: 440px;
+  --docs-svg-wide: 560px;
+  --docs-svg-text: 14px;      /* figure labels (SVG user units at 1:1) */
+  --docs-svg-small: 12px;
+  --docs-svg-tiny: 11px;
+  --docs-svg-label: 10px;
+  --docs-svg-mono: 13px;
+  --docs-svg-km: 17px;
+  --docs-svg-km-small: 12px;  /* Khmer in the report's diagram: drawn at 12 user units, which the figure scales up */
+  --docs-svg-xl: 22px;
+  --docs-svg-km-xl: 44px;
+}
+@media (max-width: 767px) {
+  :root { --docs-text-h2: 18px; --docs-leading-h2: 26px; --docs-text-lead: 17px; }
+}
+
+/* ---- rail: the docs sections, then the current book's chapters ---------------------------------------------- */
+.rail-item.in-book { color: var(--color-text); font-weight: 500; } /* the book the page is in (its chapter is .active) */
+.rail-group { margin-top: var(--space-3); padding: var(--space-3) var(--space-2) var(--space-1); border-top: var(--border-width) solid var(--color-border); }
+.rail-chapters { display: grid; gap: var(--space-0-5); }
+.rail-num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: var(--icon-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.rail-item.active .rail-num { color: var(--color-accent); }
+.rail-done { display: inline-flex; margin-inline-start: auto; color: var(--color-success); }
+.rail-done .icon { width: var(--icon-xs); height: var(--icon-xs); }
+@media (min-width: 1024px) {
+  :root[data-rail="collapsed"] .rail-group { margin-inline: var(--space-1); padding: 0; height: 0; overflow: hidden; color: transparent; }
+  :root[data-rail="collapsed"] .rail-done { display: none; }
+}
+@media (max-width: 1023px) {
+  .rail-group { margin-inline: var(--space-1); padding: 0; height: 0; overflow: hidden; color: transparent; }
+  .rail-done { display: none; }
+}
+
+/* ---- the reading column ------------------------------------------------------------------------------------- */
+.docs-col {
+  width: 100%;
+  max-width: calc(var(--docs-prose-max) + 2 * var(--workspace-padding));
+  margin-inline: auto;
+  padding: var(--space-6) var(--workspace-padding) var(--space-12);
+}
+.prose { font-size: var(--docs-text-read); line-height: var(--docs-leading-read); overflow-wrap: break-word; }
+.prose :is(p, ul, ol, dl, pre) { margin: 0 0 var(--space-4); }
+.prose :is(ul, ol):not([class]), .prose .refs { padding-inline-start: var(--space-6); list-style: revert; }
+.prose li + li { margin-top: var(--space-1); }
+.prose > .label:first-child { display: block; margin-bottom: var(--space-2); } /* the page's kicker: "4 · Numbers" */
+.prose h1 { margin: 0 0 var(--space-3); font-size: var(--text-display); line-height: var(--leading-display); font-weight: 600; }
+.prose h1 .km { font-weight: 500; }
+.prose h2 {
+  margin: var(--space-12) 0 var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+  font-size: var(--docs-text-h2);
+  line-height: var(--docs-leading-h2);
+  font-weight: 600;
+}
+.prose h3 { margin: var(--space-6) 0 var(--space-2); font-size: var(--text-title); line-height: var(--leading-title); font-weight: 600; }
+.prose h2 + h3 { margin-top: var(--space-4); }
+.prose :is(h1, h2, h3) { scroll-margin-top: var(--space-4); }
+.prose .lead { max-width: 68ch; margin-bottom: var(--space-6); font-size: var(--docs-text-lead); line-height: var(--docs-leading-lead); color: var(--color-text-secondary); }
+.prose strong { font-weight: 600; }
+.prose :is(small, .small) { font-size: var(--text-small); line-height: var(--leading-small); }
+.prose hr { margin: var(--space-8) 0; border: 0; border-top: var(--border-width) solid var(--color-border); }
+.prose .km-lg { font-size: var(--text-khmer-lg); }
+.prose .note { font-size: var(--text-body); line-height: var(--leading-body); color: var(--color-text-secondary); }
+.prose :is(code, .mono) { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.prose code { padding: 0 var(--space-1); background: var(--color-selected); border-radius: var(--radius-sm); font-size: 0.875em; }
+.prose a code { color: inherit; }
+.prose pre {
+  overflow-x: auto;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--leading-body);
+}
+.prose pre code { padding: 0; background: none; font-size: inherit; }
+.prose pre .c { color: var(--color-text-muted); }
+.prose pre .k { color: var(--color-accent); }
+/* sources in small print, under what they back ("Sources: docs/BENCHMARKS.md …"; a code block's file path) */
+.prose .src { display: block; margin: var(--space-2) 0 var(--space-4); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+.prose .src code { padding: 0; background: none; font-size: 1em; }
+.prose pre + .src { margin-top: calc(-1 * var(--space-2)); font-family: var(--font-mono); }
+/* a Khmer term the owner still has to confirm ("? check", "check"): warning, always with its word */
+.prose :is(.unsure, .check) {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid var(--tint-warning-border);
+  border-radius: var(--radius-md);
+  background: var(--tint-warning);
+  color: var(--color-warning);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: 0.1em;
+}
+/* status pills beside a heading (Live, Training, Not started): the app's .pill, two more tones */
+.pill.warn { background: var(--tint-warning); border-color: var(--tint-warning-border); color: var(--color-warning); }
+.pill.info { background: var(--tint-accent); border-color: var(--tint-accent-border); color: var(--color-accent); }
+
+/* ---- boxes: one surface for every block that sits on the page ------------------------------------------------ */
+.prose :is(pre, .table-wrap, .card, div.box, dl.box, .chart, .diagram, figure .fig, .ex > li, .done, .chap-list a),
+.docs-pager-link, .docs-card, .docs-chapters {
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+/* notes: tinted by what they say (accent = about this project, warning = read with care, success = done right) */
+.prose :is(.callout, div.box, dl.box) { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); }
+.prose .callout { border: var(--border-width) solid var(--tint-accent-border); border-radius: var(--radius-sm); background: var(--tint-accent); }
+.prose .box.here { background: var(--tint-accent); border-color: var(--tint-accent-border); }
+.prose :is(.callout, .box).warn { background: var(--tint-warning); border-color: var(--tint-warning-border); }
+.prose .box.ok { background: var(--tint-success); border-color: var(--tint-success-border); }
+.prose :is(.callout, div.box, dl.box) > :last-child { margin-bottom: 0; }
+.prose .callout-title { margin: 0 0 var(--space-1); font-weight: 600; }
+.prose .box-title { display: block; margin: 0 0 var(--space-2); }
+.prose .box.here .box-title { color: var(--color-accent); }
+.prose .box.warn .box-title { color: var(--color-warning); }
+.prose .box.ok .box-title { color: var(--color-success); }
+.prose .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--docs-card-min), 1fr)); gap: var(--space-3); margin: var(--space-4) 0; }
+.prose .card { padding: var(--space-3) var(--space-4); }
+.prose .card h3 { margin: var(--space-2) 0 var(--space-1); }
+.prose .card p { margin: 0; font-size: var(--text-body); line-height: var(--leading-body); color: var(--color-text-secondary); }
+.prose .card .mono { font-size: var(--text-small); }
+.prose .versus { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: var(--space-4) 0; }
+.prose .versus .card h3 { margin-top: 0; }
+.prose .versus .card p + p { margin-top: var(--space-2); }
+/* key terms of a chapter, English over Khmer */
+.prose .terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--docs-terms-min), 1fr)); gap: var(--space-2) var(--space-4); }
+.prose .terms div { display: flex; flex-direction: column; }
+.prose .terms dt { font-size: var(--text-khmer-sm); font-weight: 500; }
+.prose .terms dd { margin: 0; color: var(--color-text-secondary); }
+
+/* ---- tables: the app's table, framed, scrolling inside its frame on a phone --------------------------------- */
+.prose .table-wrap { margin: var(--space-3) 0 var(--space-2); }
+.prose table { font-size: var(--text-body); line-height: var(--leading-body); }
+.prose thead th { background: var(--color-bg); white-space: nowrap; }
+.prose tbody tr:last-child > * { border-bottom: 0; }
+.prose :is(td, th).num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prose td.num { font-size: var(--text-small); }
+.prose td.good { color: var(--color-success); }
+.prose .after { color: var(--color-accent); font-weight: 600; }
+.prose .min-wide { min-width: var(--docs-table-wide); }
+.prose .min-mid { min-width: var(--docs-table-mid); }
+.prose .table-note { margin: 0 0 var(--space-3); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+.prose caption { caption-side: bottom; padding: var(--space-2) var(--cell-pad-x); text-align: start; font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+
+/* ---- charts: before / after bars, each value printed beside its bar ----------------------------------------- */
+.prose .chart { height: auto; margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); }
+.prose .chart-title { margin: 0; font-size: var(--text-body); line-height: var(--leading-body); font-weight: 600; }
+.prose .chart-sub { margin: 0 0 var(--space-2); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+.prose .bars {
+  display: grid;
+  grid-template-columns: minmax(var(--docs-bar-label), max-content) 1fr;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  margin: var(--space-3) 0;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+.prose .bars .lbl { color: var(--color-text-secondary); }
+.prose .bars .row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.prose .bars .bar {
+  flex: none;
+  width: calc(var(--w) * 1%);
+  min-width: var(--space-0-5);
+  max-width: calc(100% - var(--docs-bar-room));
+  height: var(--docs-bar);
+  border-radius: 0 var(--docs-bar-end) var(--docs-bar-end) 0;
+  background: var(--docs-chart-before);
+}
+.prose .bars .bar.is-after { background: var(--chart-1); }
+.prose .bars .val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--color-text); white-space: nowrap; }
+.prose .bars .gap { grid-column: 1 / -1; height: var(--space-2); }
+.prose .legend { margin: var(--space-2) 0 0; gap: var(--space-1) var(--space-3); }
+.prose .legend li + li { margin-top: 0; }
+.prose .swatch.before { background: var(--docs-chart-before); }
+
+/* ---- figures: inline SVG drawn with the tokens, so they follow light and dark -------------------------------- */
+.prose figure { margin: var(--space-6) 0; }
+.prose figure .fig { overflow-x: auto; padding: var(--space-3); }
+.prose figure svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.prose figure svg.wide { min-width: var(--docs-svg-wide); max-width: none; }
+.prose figcaption { margin-top: var(--space-2); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+.prose figure svg text { fill: var(--color-text); font-family: var(--font-ui); font-size: var(--docs-svg-text); }
+.prose figure svg .t-sm { font-size: var(--docs-svg-small); fill: var(--color-text-secondary); }
+.prose figure svg .t-mono { font-family: var(--font-mono); font-size: var(--docs-svg-mono); }
+.prose figure svg .t-mono-sm { font-family: var(--font-mono); font-size: var(--docs-svg-tiny); }
+.prose figure svg .t-km { font-family: var(--font-khmer); font-size: var(--docs-svg-km); }
+.prose figure svg .t-km-xl { font-family: var(--font-khmer); font-size: var(--docs-svg-km-xl); }
+.prose figure svg .t-xl { font-size: var(--docs-svg-xl); }
+.prose figure svg .t-b { font-weight: 600; }
+.prose figure svg .t-acc { fill: var(--color-accent); }
+.prose figure svg .t-muted { fill: var(--color-text-muted); }
+.prose figure svg .t-danger { fill: var(--color-danger); }
+.prose figure svg .t-ok { fill: var(--color-success); }
+.prose figure svg .b { fill: var(--color-surface-raised); stroke: var(--color-border-strong); stroke-width: 1; }
+.prose figure svg .b-soft { fill: var(--color-bg); stroke: var(--color-border); stroke-width: 1; }
+.prose figure svg .b-acc { fill: var(--tint-accent); stroke: var(--color-accent); stroke-width: 1.2; }
+.prose figure svg .b-ok { fill: var(--tint-success); stroke: var(--color-success); stroke-width: 1.2; }
+.prose figure svg .b-warn { fill: var(--tint-warning); stroke: var(--color-warning); stroke-width: 1.2; }
+.prose figure svg .b-danger { fill: var(--tint-danger); stroke: var(--color-danger); stroke-width: 1.2; }
+.prose figure svg .ln { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.3; }
+.prose figure svg .ln-soft { fill: none; stroke: var(--color-border-strong); stroke-width: 1; }
+.prose figure svg .ln-acc { fill: none; stroke: var(--color-accent); stroke-width: 1.8; }
+.prose figure svg .ln-danger { fill: none; stroke: var(--color-danger); stroke-width: 1.5; }
+.prose figure svg .dash { stroke-dasharray: 4 3; }
+.prose figure svg .fill-acc { fill: var(--color-accent); }
+.prose figure svg .fill-c2 { fill: var(--chart-2); }
+.prose figure svg .fill-c3 { fill: var(--chart-3); }
+.prose figure svg .fill-c4 { fill: var(--chart-4); }
+.prose figure svg .fill-c5 { fill: var(--chart-5); }
+.prose figure svg .fill-muted { fill: var(--color-border-strong); }
+.prose figure svg .arrow { fill: var(--color-text-secondary); }
+.prose figure svg .arrow-acc { fill: var(--color-accent); }
+/* the report's parts diagram, with its numbered steps beside it */
+.prose .diagram-grid { display: grid; grid-template-columns: minmax(0, var(--docs-diagram-max)) 1fr; gap: var(--space-6); align-items: start; margin: var(--space-4) 0; }
+.prose .diagram { display: block; width: 100%; height: auto; }
+.prose .diagram .box { fill: var(--color-surface-raised); stroke: var(--color-border-strong); stroke-width: 1; }
+.prose .diagram .box-accent { fill: var(--tint-accent); stroke: var(--color-accent); stroke-width: 1.5; }
+.prose .diagram .frame { fill: var(--color-bg); stroke: var(--color-border-strong); stroke-width: 1; stroke-dasharray: 4 3; }
+.prose .diagram .server { fill: var(--color-selected); stroke: var(--color-border-strong); stroke-width: 1; }
+.prose .diagram .t { fill: var(--color-text); font-family: var(--font-ui); font-size: var(--docs-svg-mono); font-weight: 600; }
+.prose .diagram .s { fill: var(--color-text-secondary); font-family: var(--font-ui); font-size: var(--docs-svg-tiny); }
+.prose .diagram .s-km { fill: var(--color-text-secondary); font-family: var(--font-khmer); font-size: var(--docs-svg-km-small); }
+.prose .diagram .lab { fill: var(--color-text-muted); font-family: var(--font-ui); font-size: var(--docs-svg-label); font-weight: 600; letter-spacing: 0.1em; }
+.prose .diagram .flow { fill: none; stroke: var(--color-text-secondary); stroke-width: 1.5; }
+.prose .diagram .flow-back { fill: none; stroke: var(--color-accent); stroke-width: 1.5; }
+.prose .diagram .head { fill: var(--color-text-secondary); }
+.prose .diagram .head-back { fill: var(--color-accent); }
+.prose .diagram .no { fill: none; stroke: var(--color-danger); stroke-width: 2; }
+.prose .diagram .no-t { fill: var(--color-danger); font-family: var(--font-ui); font-size: var(--docs-svg-tiny); font-weight: 600; }
+.prose .diagram .acc-t { fill: var(--color-accent); font-family: var(--font-ui); font-size: var(--docs-svg-tiny); font-weight: 500; }
+
+/* numbered steps (beside the diagram; a procedure in the guide) */
+.prose .steps { counter-reset: step; padding: 0; list-style: none; }
+.prose .steps > li { position: relative; margin: 0 0 var(--space-3); padding-inline-start: var(--space-8); counter-increment: step; }
+.prose .diagram-grid .steps > li { font-size: var(--text-body); line-height: var(--leading-body); }
+.prose .steps > li::before {
+  content: counter(step);
+  position: absolute;
+  top: var(--space-0-5);
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--docs-step-size);
+  height: var(--docs-step-size);
+  border-radius: var(--radius-pill);
+  background: var(--color-selected);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+
+/* timeline: dates down a line */
+.prose .timeline { position: relative; margin: var(--space-4) 0; padding: 0; list-style: none; }
+.prose .timeline::before { content: ""; position: absolute; top: var(--space-2); bottom: var(--space-2); left: calc(var(--docs-dot) / 2); width: var(--border-width-strong); background: var(--color-border); }
+.prose .timeline > li { position: relative; margin: 0; padding: 0 0 var(--space-6) var(--space-8); }
+.prose .timeline > li::before {
+  content: "";
+  position: absolute;
+  top: var(--space-2);
+  left: var(--border-width);
+  width: var(--docs-dot);
+  height: var(--docs-dot);
+  border: var(--border-width-strong) solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+.prose .timeline .when { display: block; font-family: var(--font-mono); font-size: var(--text-small); color: var(--color-text-muted); }
+.prose .timeline .what { display: block; margin-bottom: var(--space-1); font-weight: 600; }
+.prose .timeline ul { margin-bottom: 0; font-size: var(--text-body); line-height: var(--leading-body); }
+
+/* ---- exercises with folded answers; the reading list ------------------------------------------------------- */
+.prose .ex { counter-reset: ex; padding: 0; list-style: none; }
+.prose .ex > li { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); counter-increment: ex; }
+.prose .ex > li > p:first-child::before { content: "Exercise " counter(ex) ". "; font-weight: 600; color: var(--color-accent); }
+.prose details.ans { margin-top: var(--space-2); }
+.prose details.ans > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: max(var(--control-height-compact), var(--target-min));
+  color: var(--color-text-secondary);
+  font-size: var(--text-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+.prose details.ans > summary:hover { color: var(--color-text); }
+.prose details.ans[open] > summary { margin-bottom: var(--space-2); }
+.prose details.ans > :not(summary) { padding-inline-start: var(--space-3); border-inline-start: var(--border-width-strong) solid var(--color-border); }
+.prose .refs li { margin-bottom: var(--space-2); }
+.prose .refs .why { color: var(--color-text-secondary); }
+
+/* ---- learning guide: chapter done, the cover's chapter list and progress ----------------------------------- */
+.prose .done { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-12) 0 var(--space-4); padding: var(--space-3) var(--space-4); }
+.prose .done input { flex: none; width: var(--docs-check); height: var(--docs-check); margin: 0; accent-color: var(--color-accent); }
+.prose .done label { cursor: pointer; }
+.prose .chap-list { display: grid; gap: var(--space-2); margin: 0 0 var(--space-6); padding: 0; list-style: none; }
+.prose .chap-list li + li { margin-top: 0; }
+.prose .chap-list a {
+  display: grid;
+  grid-template-columns: var(--space-8) 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+.prose .chap-list a:hover { border-color: var(--color-border-strong); }
+.prose .chap-list .n { font-family: var(--font-mono); font-size: var(--text-body); font-weight: 500; color: var(--color-text-muted); }
+.prose .chap-list .t { display: flex; flex-direction: column; }
+.prose .chap-list .t b { font-weight: 500; }
+.prose .chap-list .t span { font-size: var(--text-body); line-height: var(--leading-body); color: var(--color-text-secondary); }
+.prose .chap-list .st { font-size: var(--text-label); line-height: var(--leading-label); font-weight: 500; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); white-space: nowrap; }
+.prose .chap-list a.is-done .st { color: var(--color-success); }
+.prose .progress { height: var(--docs-progress); margin: var(--space-2) 0 var(--space-6); overflow: hidden; border-radius: var(--radius-pill); background: var(--color-selected); }
+.prose .progress i { display: block; width: 0; height: 100%; border-radius: var(--radius-pill); background: var(--color-accent); }
+
+/* ---- glossaries: the report's tables, the guide's list with letters ----------------------------------------- */
+.prose .gloss { display: grid; gap: var(--space-3); margin: 0 0 var(--space-6); }
+.prose .gloss > div { padding: var(--space-2) 0; border-bottom: var(--border-width) solid var(--color-border); scroll-margin-top: var(--space-4); }
+.prose .gloss dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.prose .gloss dt b { font-weight: 500; }
+.prose .gloss dd { margin: var(--space-0-5) 0 0; }
+.prose .gk { font-family: var(--font-khmer); font-size: var(--text-khmer-sm); line-height: var(--leading-khmer); color: var(--color-text-secondary); }
+.prose .gk.muted { font-family: var(--font-ui); font-size: var(--text-body); line-height: var(--leading-body); color: var(--color-text-muted); }
+.prose .gch { margin-inline-start: var(--space-1); font-size: var(--text-small); color: var(--color-text-muted); white-space: nowrap; }
+.prose .letters { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0 0 var(--space-4); }
+.prose .letters a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: max(var(--docs-letter), var(--target-min));
+  min-height: max(var(--docs-letter), var(--target-min));
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.prose .letters a:hover { border-color: var(--color-accent); }
+
+/* ---- next / previous, the book's footer ------------------------------------------------------------------- */
+.docs-pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: var(--space-12) 0 var(--space-6); }
+.docs-pager-link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-height: var(--target-coarse);
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+.docs-pager-link:hover { border-color: var(--color-border-strong); }
+.docs-pager-link.next { grid-column: 2; align-items: flex-end; text-align: end; }
+.docs-pager-title { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-accent); font-weight: 500; }
+.docs-foot { padding-top: var(--space-4); border-top: var(--border-width) solid var(--color-border); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+.docs-foot p + p { margin-top: var(--space-1); }
+.docs-foot code { font-family: var(--font-mono); }
+@media (max-width: 559px) {
+  .docs-pager { grid-template-columns: minmax(0, 1fr); }
+  .docs-pager-link.next { grid-column: 1; }
+}
+
+/* ---- the panel: On this page, and the sources of the part in view ----------------------------------------- */
+.docs-toc { display: grid; gap: var(--space-0-5); }
+.docs-toc li + li { margin-top: 0; }
+.docs-toc-link {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-height: max(var(--control-height-compact), var(--target-min));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.docs-toc-link:hover { background: var(--color-hover); color: var(--color-text); }
+.docs-toc-link:is([aria-current], .active) { background: var(--color-selected); color: var(--color-text); font-weight: 500; }
+.docs-toc-link:is([aria-current], .active)::before {
+  content: "";
+  position: absolute;
+  top: var(--nav-bar-inset);
+  bottom: var(--nav-bar-inset);
+  left: 0;
+  width: var(--nav-bar-width);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+.docs-toc-link:focus-visible { outline-offset: calc(var(--focus-offset) * -1); }
+.docs-toc-link .rail-done { align-self: center; }
+.docs-src + .docs-src { margin-top: var(--space-3); padding-top: var(--space-3); border-top: var(--border-width) solid var(--color-border); }
+.docs-spy .docs-src:not(.in-view) { display: none; }
+.docs-spy .docs-src { margin: 0; padding: 0; border: 0; }
+.docs-src-head { margin-bottom: var(--space-2); font-weight: 500; }
+.docs-src-list { display: grid; gap: var(--space-2); font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-secondary); }
+.docs-src .label { display: block; margin: var(--space-3) 0 var(--space-1); }
+.docs-paths { display: grid; gap: var(--space-1); font-size: var(--text-small); line-height: var(--leading-small); }
+:is(.docs-src-list, .docs-paths) code { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.docs-src-none { font-size: var(--text-small); line-height: var(--leading-small); color: var(--color-text-muted); }
+
+/* ---- phones: the chapters open from a card above the text (the rail is the top row) ---------------------- */
+.docs-chapters { display: none; }
+@media (max-width: 767px) {
+  .docs-chapters { display: block; margin-bottom: var(--space-4); }
+  .docs-chapters .docs-toc { padding: 0 var(--space-2) var(--space-2); }
+  .rail-group, .rail-chapters { display: none; }
+  .rail-item.in-book { background: var(--color-selected); }
+  .rail-item.in-book::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: var(--nav-bar-inset);
+    right: var(--nav-bar-inset);
+    height: var(--nav-bar-width);
+    border-radius: var(--radius-pill);
+    background: var(--color-accent);
+  }
+  .docs-col { padding-top: var(--space-4); }
+  .prose h2 { margin-top: var(--space-8); }
+  .prose .diagram-grid, .prose .versus { grid-template-columns: minmax(0, 1fr); }
+  .prose .bars { grid-template-columns: minmax(0, 1fr); gap: var(--space-0-5); }
+  .prose .bars .lbl { margin-top: var(--space-1); }
+}
+
+/* ---- the hub --------------------------------------------------------------------------------------------- */
+.docs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--docs-hub-card-min), 1fr)); gap: var(--space-4); margin: var(--space-6) 0; }
+.docs-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+.docs-card:hover { border-color: var(--color-accent); }
+.docs-card-head { display: flex; align-items: center; gap: var(--space-2); color: var(--color-accent); }
+.docs-card-title { font-size: var(--text-title); line-height: var(--leading-title); font-weight: 600; color: var(--color-text); }
+.docs-card p { margin: 0; font-size: var(--text-body); line-height: var(--leading-body); color: var(--color-text-secondary); }
+.docs-card .meta { margin-top: auto; }
+
+@media print {
+  .rail, .topbar, .statusbar, .panel, .panel-resizer, .docs-pager, .docs-chapters, .skip-link { display: none !important; }
+  .shell { display: block; height: auto; overflow: visible; }
+  .shell-main, .work-col { overflow: visible !important; }
+  .prose details.ans { display: block; }
+}

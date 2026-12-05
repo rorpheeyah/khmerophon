@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Features · Project report · Khmerophon</title>
+</head>
+<body>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">3 · Features</p>
+<h1>Everything that exists today</h1>
+<p class="lead">Grouped by where you meet it. Each row gives the commit and date it arrived. "Merged" means it is on <code>main</code>; all of it is live unless the row says otherwise.</p>
+
+<div class="cards">
+  <div class="card"><h3>Website</h3><p>Landing page, playground, offline, auto-update</p></div>
+  <div class="card"><h3>Keyboards</h3><p>Sing Khmer, <span lang="km">ខ្មែរ</span> NiDA, English, symbols, emoji</p></div>
+  <div class="card"><h3>Engine</h3><p>Your own code, KV cache, model check</p></div>
+  <div class="card"><h3>Tools</h3><p>Eval, benchmarks, export, scoreboard, v2 pipeline</p></div>
+</div>
+
+<h2>Landing page and site</h2>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Feature</th><th>What it does</th><th>Arrived</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Landing page</strong></td><td>English and Khmer home page with a live demo on the real engine. Its 21 examples are typed into the demo on every test run, so the page never claims an output the engine does not give. 18.5 KB (gzip) of JS + CSS before the demo starts; first paint 0.82 s on a throttled phone.</td><td class="num"><code>9e8086c</code>, merged <code>5d95500</code><br>2026-12-03</td></tr>
+    <tr><td><strong>Site root switch</strong></td><td>Landing page at <code>/khmerophon/</code>, playground at <code>/khmerophon/playground/</code>; old links forward (<code>home.html</code> → root, <code>parity.html</code> → <code>playground/#parity</code>).</td><td class="num"><code>d7d98a1</code>, live <code>3d30122</code><br>2026-12-03</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>docs/BOARD.md</code> round 4 <code>landing</code>; <code>docs/BENCHMARKS.md</code> row <code>9e8086c</code>; <code>docs/PLAN.md</code> L3; <code>docs/ATTRIBUTION.md</code> (<code>frames.json</code> row).</p>
+
+<h2>Playground</h2>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Feature</th><th>What it does</th><th>Arrived</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Main view</strong></td><td>Type Sing Khmer, see the #1 update on every key and the top-5 list, tap a suggestion to insert it, copy the result.</td><td class="num"><code>e9b8c63</code><br>2026-11-30</td></tr>
+    <tr><td><strong>Deploy</strong></td><td>GitHub Pages via Actions. Model files are fetched from Hugging Face in CI at a pinned commit; nothing binary in git.</td><td class="num">W1<br>2026-11-30</td></tr>
+    <tr><td><strong>Design system</strong></td><td>"Media Lab": nav rail, top bar, inspector, status bar; bundled Roboto, Geist Mono, Kantumruy Pro; Lucide icons.</td><td class="num"><code>2fe9870</code><br>2026-11-30</td></tr>
+    <tr><td><strong>Appearance</strong></td><td>Light / Dark toggle; 7 accent colour presets (lowest contrast 4.76:1); one-colour brand mark in the rail.</td><td class="num">merged <code>8303d87</code><br>2026-12-01</td></tr>
+    <tr><td><strong>Typing area</strong></td><td>The result is a read-only well (no longer looks like an input); keyboard toggle inside the field; shortcut help that shows Mac or Windows keys.</td><td class="num">merged <code>535369e</code><br>2026-12-01</td></tr>
+    <tr><td><strong>Experiment panel</strong></td><td>Beam size, greedy only, chunk size, top-5 delay; live per-key latency (p50 / p95). Drag to resize, 280 px to min(560 px, 45%).</td><td class="num">W1; resize <code>805599f</code><br>2026-11-30 / 12-01</td></tr>
+    <tr><td><strong>One page, model loaded once</strong></td><td>Playground and Parity check are views of one page; switching no longer reloads the model; staged loading card.</td><td class="num">merged <code>80be332</code> + <code>472a4a5</code><br>2026-12-01</td></tr>
+    <tr><td><strong>Parity check</strong></td><td>Proves the browser gives the same top-1 as the Python eval: 4/4 eval rows, 41/41 stress rows, also in CI.</td><td class="num">W1<br>2026-11-30</td></tr>
+    <tr><td><strong>A/B view</strong> <code>#ab</code></td><td>The same input through two setups, side by side, with outputs and latency. The public build runs the engine on the original model and says so; builds with the KV export compare original vs KV.</td><td class="num">E2, merged <code>537963b</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Eval data</strong> <code>#collect</code></td><td>Write real eval rows: Sing Khmer, expected Khmer (tap "Use #1" and fix it), categories; download / load TSV. Works offline; rows live in memory only and the tab asks before closing with rows not downloaded.</td><td class="num"><code>20ea9a1</code>, merged <code>0dc8f59</code><br>2026-12-03</td></tr>
+    <tr><td><strong>Licences</strong> <code>#licences</code></td><td>Every licence and notice the site ships, with full texts; the model credit comes first. A CI check fails when a shipped package, font or file has no entry.</td><td class="num"><code>7fe0876</code>, merged <code>19dff70</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Opens in Sing Khmer</strong></td><td>Every visit starts in Sing Khmer, with a one-tap "Switch to Sing Khmer" in the other layouts. The fix for your report "keyboard not working after deployed".</td><td class="num">merged <code>3d512b7</code><br>2026-12-02</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>docs/PLAN.md</code> W1, W1.1, W2, C1; <code>docs/BOARD.md</code> rounds 2–4 and log 2026-12-02; <code>docs/eval/README.md</code>; <code>docs/ATTRIBUTION.md</code> (Licences rows).</p>
+
+<h2>Keyboards</h2>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Feature</th><th>What it does</th><th>Arrived</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Headless core</strong></td><td>Layouts are data (JSON), the core has no DOM, skins are CSS only. New themes and layouts plug in; a future Android keyboard can read the same layout files.</td><td class="num">merged <code>535369e</code><br>2026-12-01</td></tr>
+    <tr><td><strong>Sing Khmer</strong> (QWERTY)</td><td>Feeds the model. Bottom row: symbols, globe, comma, space, period, emoji, Enter; <code>? ! "</code> on a long press of the period.</td><td class="num">2026-12-01; bottom row 2026-12-02</td></tr>
+    <tr><td><strong><span lang="km">ខ្មែរ</span> NiDA</strong></td><td>Built from the public NiDA standard (2005), not from <code>android/</code>. Three levels on screen (plain, Shift, Alt; the rarely used lunar-date level left out), phone rows 11 / 11 / 8, the full grid on wide screens (≥ 680 px), its own Khmer pages for digits and punctuation, Unicode key names for screen readers. The 13 independent vowels (<span lang="km">ស្រៈពេញតួ</span>) come first on the phone's Alt level. Coverage test: 108 / 108 characters.</td><td class="num"><code>fc36609</code> 2026-12-02;<br><code>c83b5bc</code>, <code>c8887c3</code> 2026-12-03</td></tr>
+    <tr><td><strong>English</strong> (QWERTY)</td><td>Types straight into the text; accented letters on a long press.</td><td class="num"><code>fc36609</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Layout switch</strong></td><td>Globe key, the layout chip in the field, or ⌘⇧Space / Ctrl+Shift+Space.</td><td class="num"><code>fc36609</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Symbols and long press</strong></td><td>Symbol pages (digits are their first row), long-press alternatives (e.g. <code>$</code> → <code>៛ € £ ¥ ¢</code>).</td><td class="num">W1.2<br>2026-12-02</td></tr>
+    <tr><td><strong>Emoji panel</strong></td><td>Unicode 15.1 data (pinned by SHA-256), 16.7 KB gzip loaded only when first opened, drawn with the system emoji font; recents kept in memory for the page session only.</td><td class="num">W1.2<br>2026-12-02</td></tr>
+    <tr><td><strong>Real keys</strong></td><td>Light up their on-screen key. In <span lang="km">ខ្មែរ</span> mode a US keyboard types NiDA; AltGr / Option shows the third level.</td><td class="num">W1.1, W1.2</td></tr>
+    <tr><td><strong>Phone behaviour</strong></td><td>Shown by default on touch devices (the phone's own keyboard stays down); hidden with a mouse. Toggle ⌘K / Ctrl+K.</td><td class="num">merged <code>535369e</code><br>2026-12-01</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>docs/KEYBOARD.md</code> §1, §3.1, §3.2, §5, §6, §7; <code>docs/PLAN.md</code> W1.2, K1–K4, K11, "Virtual keyboard defaults", "Emoji recents"; <code>docs/ATTRIBUTION.md</code> (<code>khmer-nida.json</code>, emoji data rows).</p>
+
+<h2>Suggestions</h2>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Feature</th><th>What it does</th><th>Arrived</th></tr></thead>
+  <tbody>
+    <tr><td><strong>#1 and top-5</strong></td><td>The #1 comes from a greedy search on every key; the top-5 from a 5-beam search.</td><td class="num">W1<br>2026-11-30</td></tr>
+    <tr><td><strong>Choose with keys</strong></td><td>Alt / Option + ← → choose a suggestion, Enter inserts it; <code>, . ? " !</code> and Enter insert the chosen one, else the #1.</td><td class="num"><code>bfc14ea</code>, merged <code>98bd2fc</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Alt / Option + 1…5</strong></td><td>Type nothing in Sing Khmer, so odd Mac characters never reach the model (your K7: <em>"Type nothing"</em>).</td><td class="num"><code>0574f59</code>, merged <code>49712cb</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Top-5 as you type</strong></td><td>With the KV model there is no 200 ms wait: the top-5 is on screen 79.0 ms (p50) after the last key. <span class="pill">KV builds only</span> The public site's original model keeps the pause.</td><td class="num"><code>76f2871</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Abbreviations</strong></td><td>The model's own list of 46 entries (a plain table, not learned).</td><td class="num">W1</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>README.md</code> "The playground"; <code>docs/KEYBOARD.md</code> §5; <code>docs/PLAN.md</code> K3, K7, E2-1; <code>docs/BENCHMARKS.md</code> rows <code>76f2871</code>, <code>5bfad6a</code>; <code>docs/OWN_MODEL.md</code> §1.</p>
+
+<h2>Engine (your own code)</h2>
+<p>Your rule for it, 2026-12-02: <em>"the same or mirror but better"</em>. "Same" is proven by golden tests, "better" by benchmark rows. The writers worked clean-room: they never opened the engine port's files, <code>android/</code> or the <code>tools/model/</code> code. One look is on record: the E3b writer had seen a few lines of the two typing-loop files while doing E3 (header, imports, signatures, a 7-line helper), listed in <code>docs/TYPING.md</code> §7 for its reviewer.</p>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Step</th><th>What it did</th><th>Arrived</th></tr></thead>
+  <tbody>
+    <tr><td><strong>E1 spec</strong></td><td><code>docs/ENGINE.md</code>: 108 behaviour rules + 384 golden cases recorded from the old engine (which passed 384 / 384). Now 385: <code>nh aba</code> added with E3b-1 (<code>422b4e7</code>, 2026-12-02).</td><td class="num">merged <code>5653a7f</code><br>2026-12-02</td></tr>
+    <tr><td><strong>E2 build</strong></td><td>New engine in <code>web/src/engine2/</code> from the spec. Golden 384 / 384 on the original model. KV decoder: the self-attention cache follows each beam, the cross-attention cache is made once, the encoder runs once per chunk text.</td><td class="num">merged <code>537963b</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Model check</strong></td><td>Size + SHA-256 of every model file on every load (8.9 ms for the KV files); a mismatch stops the load (fail closed).</td><td class="num"><code>537963b</code><br>2026-12-02</td></tr>
+    <tr><td><strong>E3 switch</strong></td><td>The new engine is the only engine. The port was deleted without being opened: 6 files, 1,332 lines. App JS 401 → 297 KB.</td><td class="num">merged <code>a091021</code><br>2026-12-02</td></tr>
+    <tr><td><strong>E3b typing loop</strong></td><td><code>docs/TYPING.md</code> (66 rules, 58 scenarios) → <code>typing-session.ts</code> and <code>sing-composer.ts</code>, behaviour identical. Since then no upstream-derived code ships in <code>web/</code>.</td><td class="num">merged <code>0837465</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Typed text in memory</strong></td><td>The engine empties its caches of typed text on every commit, on new settings and when the page is hidden.</td><td class="num">E2 + fixes <code>5250993</code><br>2026-12-02</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>docs/PLAN.md</code> E1–E3b, "Web engine origin"; <code>docs/ENGINE.md</code> §7, §8; <code>docs/TYPING.md</code> status; <code>docs/BOARD.md</code> round 3 <code>engine-build</code>.</p>
+
+<h2>Offline and updates</h2>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Feature</th><th>What it does</th><th>Arrived</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Works offline</strong></td><td>A service worker keeps a copy after the first visit (same-origin files only). The copy was 33.6 MB at W1; now 52 files, 34.9 MB.</td><td class="num"><code>e9b8c63</code> 2026-11-30;<br>size: row <code>d7d98a1</code></td></tr>
+    <tr><td><strong>Auto-update</strong></td><td>A new deploy applies by itself on an empty page and never reloads while you have text; "New version ready · Update" is clickable; no automatic update while Eval data rows are not yet downloaded.</td><td class="num"><code>8ced47e</code>, merged <code>7f04728</code>; fix <code>7301d6f</code><br>2026-12-03</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>docs/PLAN.md</code> W1; <code>docs/BOARD.md</code> log 2026-12-02 / 12-03 and round 4 <code>auto-update</code>; <code>docs/BENCHMARKS.md</code> row <code>d7d98a1</code>.</p>
+
+<h2>Security by default</h2>
+<p>Your decision of 2026-12-02: the safe choice is the default and needs no setting. The policy (<code>docs/SECURITY.md</code>) is still a draft: its new hard rules 8–10 wait for your approval (S5).</p>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Rule in place</th><th>How it is checked</th></tr></thead>
+  <tbody>
+    <tr><td>Every page has a Content-Security-Policy that allows only the site's own origin; no analytics, no crash reporting</td><td>CI checks that each built page has the tag; checking its content is gap G14</td></tr>
+    <tr><td>Same-origin only: model, wasm, fonts, icons, eval files</td><td>e2e and parity fail on any foreign request</td></tr>
+    <tr><td>Input fields: spellcheck, autocomplete, autocorrect off (so the browser sends nothing to a cloud spellchecker)</td><td>review</td></tr>
+    <tr><td>Browser storage holds UI preferences and build state only, never typed text</td><td>review; a test is gap G9</td></tr>
+    <tr><td>Model files pinned to a Hugging Face commit + SHA-256; re-checked on every load; exports read safetensors only</td><td><code>scripts/get_model.sh</code>, the engine's check</td></tr>
+    <tr><td>GitHub Actions pinned to commit SHAs</td><td>CI files</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>docs/SECURITY.md</code> §1, §2 (T1, T2, T6–T8), §3.2 (W1, W3–W5), §5; <code>README.md</code> "Privacy and security"; <code>docs/BOARD.md</code> log 2026-12-02 (draft: 15 gaps).</p>
+
+<h2>Model tools (<code>tools/model/</code>)</h2>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Tool</th><th>What it does</th><th>Arrived</th></tr></thead>
+  <tbody>
+    <tr><td><strong>eval.py</strong></td><td>Runs any model on the eval files with the app's settings; prints top-1, top-5, CER and every wrong sentence. Runs in CI on every push that touches <code>tools/model/</code> or <code>docs/eval/</code>. <code>--by-note</code> scores per category.</td><td class="num"><code>174aa54</code> 2026-11-30;<br><code>6ebb296</code> 2026-12-03</td></tr>
+    <tr><td><strong>bench.py</strong></td><td>Desktop speed per letter key (#1 and top-5, p50 / p95), load time, size. Reference runs with Arm's KleidiAI kernels off, so Mac = Linux CI = browser.</td><td class="num"><code>174aa54</code>; KleidiAI off 2026-12-02</td></tr>
+    <tr><td><strong>KV export</strong></td><td><code>export.py</code> re-exports akkhara-mini from <code>model.safetensors</code> with a KV cache and int8; same bytes every run on the Mac; hashes in <code>kv.SHA256SUMS</code>; top-1 identical on 44 / 44 gated rows.</td><td class="num"><code>e2926a3</code>, merged <code>978735f</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Scoreboard</strong></td><td>One command compares any model with akkhara-mini, Mini KV and ByT5 on the same sets and machine (<code>docs/eval/SCOREBOARD.md</code>).</td><td class="num"><code>7ae6f79</code><br>2026-12-03</td></tr>
+    <tr><td><strong>ByT5 comparison</strong></td><td>Ing Muyleang's bigger model measured next to Mini KV on desktop. Eval only, never shipped (<code>docs/eval/BYT5.md</code>).</td><td class="num">merged <code>d6be435</code><br>2026-12-02</td></tr>
+    <tr><td><strong>v2 data</strong></td><td>Pinned licensed sources, your romanizer (Khmer → Sing spellings), pairs, leak check against the eval files, split by source document, manifest with SHA-256.</td><td class="num"><code>777dc39</code><br>2026-12-03</td></tr>
+    <tr><td><strong>v2 training</strong></td><td>From-scratch T5 at akkhara-mini's size, safetensors only, export with KV cache.</td><td class="num"><code>195e062</code><br>2026-12-03</td></tr>
+    <tr><td><strong>Model card draft</strong></td><td>Hugging Face card for the KV export, plus the README's own diagram and two charts drawn from <code>docs/BENCHMARKS.md</code>. Not published (HF1 open).</td><td class="num"><code>4ded4e7</code>, merged <code>ec8f920</code><br>2026-12-02</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>docs/PLAN.md</code> W0, W2, B1, HF1, KleidiAI decision; <code>docs/OWN_MODEL.md</code> "V2 progress"; <code>docs/ATTRIBUTION.md</code>; git log.</p>
+
+<h2>How the work is done</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Practice</th><th>Since</th></tr></thead>
+  <tbody>
+    <tr><td>Coordinator: each new task goes to its own sub session ("lane"), with its own worktree and files, tracked on <code>docs/BOARD.md</code>; merging waits for your word</td><td class="num"><code>15c897a</code> 2026-12-01</td></tr>
+    <tr><td>A box in <code>docs/PLAN.md</code> is ticked only after the reviewer agent passes it</td><td class="num">the plan, 2026-11-30</td></tr>
+    <tr><td>Every speed or accuracy change gets a before / after row in <code>docs/BENCHMARKS.md</code> (rule 5)</td><td class="num">2026-11-30</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Sources: <code>CLAUDE.md</code> "How the team works", rule 5; <code>docs/PLAN.md</code> intro; git log.</p>
+
+</article>
+</body>
+</html>

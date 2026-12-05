@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Overview · Project report · Khmerophon</title>
+</head>
+<body>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">1 · Overview · as of 2026-12-05</p>
+<h1>What you have built so far</h1>
+<p class="lead">Khmerophon is a keyboard for Khmer. You type <strong>Sing Khmer</strong> (Khmer in Latin letters), for example <code>nh tv psar</code>, and pick the Khmer script <span lang="km">ខ្ញុំទៅផ្សារ</span> from suggestions that a small model makes <strong>on your own device</strong>. Nothing you type leaves it.</p>
+<p class="src">Sources: <code>CLAUDE.md</code>, <code>README.md</code>.</p>
+
+<div class="callout">
+  <p class="callout-title">In one paragraph</p>
+  <p>Khmerophon started on 2026-11-30 as a hard fork of <strong>Akkhara Keyboard by Ing Muyleang</strong> (Apache-2.0). It runs his model <strong>akkhara-mini</strong> (an 18M-parameter character-level T5, int8 ONNX). You chose to build the <strong>web</strong> first: a landing page and a browser playground, both live. In six days the web engine and the typing loop were rewritten as your own code, the model was re-exported with a KV cache (same weights, much faster), and three keyboards were built. The Android app has not started: it waits for the decision point and will be new code. Your own model, <strong>v2</strong>, is in training: the full run on a rented GPU was chosen 2026-12-04. Its results are not in yet.</p>
+</div>
+<p class="src">Sources: <code>CLAUDE.md</code>; <code>docs/PLAN.md</code> (web track, decision point, mobile track, E1–E3b, V7); <code>docs/BOARD.md</code> log 2026-12-04; first fork commit <code>d9e1bb7</code> (2026-11-30).</p>
+
+<h2>What is live, what is not</h2>
+<div class="cards">
+  <div class="card"><span class="pill ok">Live</span><h3>Landing page</h3><p>Home page with a live demo on the real engine.</p><p class="mono"><a href="../../">rorpheeyah.github.io/khmerophon/</a></p></div>
+  <div class="card"><span class="pill ok">Live</span><h3>Playground</h3><p>Type, see the #1 and top-5, compare, test, collect eval rows.</p><p class="mono"><a href="../../playground/">…/khmerophon/playground/</a></p></div>
+  <div class="card"><span class="pill warn">Training</span><h3>v2 model (yours)</h3><p>Trained from scratch on licensed data. Results pending, not reported here.</p></div>
+  <div class="card"><span class="pill">Not started</span><h3>Android app</h3><p>Waits for the decision point. New code; <code>android/</code> is reference only.</p></div>
+</div>
+<p class="src">Sources: <code>README.md</code> (status); <code>docs/PLAN.md</code> L3 (landing at the root, playground at <code>playground/</code>, merged <code>d7d98a1</code>, live from <code>3d30122</code>), V7, mobile track note; <code>docs/BOARD.md</code> log 2026-12-04 and commit <code>41d6c1d</code> (2026-12-05).</p>
+
+<h2>At a glance</h2>
+<div class="table-wrap"><table>
+  <tbody>
+    <tr><th scope="row">Working days</th><td>2026-11-30 → 2026-12-05</td><td class="note">git log</td></tr>
+    <tr><th scope="row">Commits since the fork</th><td class="num">173 (132 without merges)</td><td class="note"><code>git rev-list --count aa2476c..41d6c1d</code></td></tr>
+    <tr><th scope="row">Rounds of work</th><td>Start (W0, W1) + rounds 2, 3, 4</td><td class="note">BOARD, git log</td></tr>
+    <tr><th scope="row">Sub sessions (lanes)</th><td class="num">20</td><td class="note">BOARD tables: 6 (round 2) + 8 (round 3) + <code>web-fixes</code> + 5 (round 4)</td></tr>
+    <tr><th scope="row">Model on the public site</th><td>akkhara-mini, original int8, 18.5 MB</td><td class="note">BENCHMARKS; PLAN M3 open</td></tr>
+    <tr><th scope="row">Engine</th><td>Your own code (clean room) since 2026-12-02</td><td class="note">PLAN E3, E3b</td></tr>
+    <tr><th scope="row">Fastest key in the browser</th><td><span class="num">#1 11.0 ms · top-5 16.7 ms</span> (p50, KV export; not on the public site yet)</td><td class="note">BENCHMARKS <code>7104144</code></td></tr>
+    <tr><th scope="row">Hand-checked eval rows</th><td class="num">4 (3 chat + 1 context)</td><td class="note">SCOREBOARD; PLAN B2: 100+ needed</td></tr>
+  </tbody>
+</table></div>
+<p class="src">"Fastest key": Apple M4, headless Chromium (Playwright 1.64.0), onnxruntime-web 1.31.1 wasm, 1 thread, 5 beams, 6-word chunks. The public site still serves the original model; the KV export ships only in builds made with <code>KHMEROPHON_KV=1</code> until open decision M3 / E2-3 is made (<code>docs/PLAN.md</code>).</p>
+
+<h2>How a key becomes Khmer</h2>
+<p>All of this runs inside the browser tab on your device. The server only hands over the site's files; it never sees what you type.</p>
+<div class="diagram-grid">
+  <svg class="diagram" viewBox="0 0 340 604" role="img" aria-labelledby="dg-title dg-desc" xmlns="http://www.w3.org/2000/svg">
+    <title id="dg-title">The parts of Khmerophon</title>
+    <desc id="dg-desc">GitHub Pages sends the site's files to the browser once. Inside the device: the keyboard sends Latin letters to the typing session, which sends text to the engine; the engine runs the model akkhara-mini and sends the #1 and top-5 in Khmer back to the keyboard area. A service worker keeps an offline copy. Typed text never leaves the device.</desc>
+    <defs>
+      <marker id="ah" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M0,0 L8,4 L0,8 z"/></marker>
+      <marker id="ahb" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="head-back" d="M0,0 L8,4 L0,8 z"/></marker>
+    </defs>
+    <!-- server -->
+    <rect class="server" x="64" y="10" width="262" height="48" rx="3"/>
+    <text class="t" x="76" y="30">GitHub Pages</text>
+    <text class="s" x="76" y="47">sends the site's files: page, engine, model</text>
+    <line class="flow" x1="194" y1="58" x2="194" y2="100" marker-end="url(#ah)"/>
+    <text class="s" x="202" y="84">files in (then updates)</text>
+    <!-- device frame -->
+    <rect class="frame" x="8" y="106" width="324" height="444" rx="3"/>
+    <text class="lab" x="20" y="124">YOUR DEVICE · BROWSER TAB</text>
+    <!-- keyboard -->
+    <rect class="box" x="64" y="134" width="262" height="56" rx="3"/>
+    <text class="t" x="76" y="155">1 Keyboard</text>
+    <text class="s-km" x="76" y="177">Sing Khmer · ខ្មែរ · English</text>
+    <line class="flow" x1="194" y1="190" x2="194" y2="220" marker-end="url(#ah)"/>
+    <text class="s" x="202" y="209">Latin letters</text>
+    <!-- typing session -->
+    <rect class="box" x="64" y="220" width="262" height="56" rx="3"/>
+    <text class="t" x="76" y="241">2 Typing session</text>
+    <text class="s" x="76" y="261">keeps what you type, shows #1 + top-5</text>
+    <line class="flow" x1="194" y1="276" x2="194" y2="306" marker-end="url(#ah)"/>
+    <text class="s" x="202" y="295">text to convert</text>
+    <!-- engine -->
+    <rect class="box-accent" x="64" y="306" width="262" height="70" rx="3"/>
+    <text class="t" x="76" y="327">3 Engine (worker, your code)</text>
+    <text class="s" x="76" y="346">6-word chunks · #1 greedy · top-5 beams</text>
+    <text class="s" x="76" y="364">checks model size + SHA-256 first</text>
+    <line class="flow" x1="194" y1="376" x2="194" y2="406" marker-end="url(#ah)"/>
+    <!-- model -->
+    <rect class="box" x="64" y="406" width="262" height="62" rx="3"/>
+    <text class="t" x="76" y="427">4 Model: akkhara-mini</text>
+    <text class="s" x="76" y="445">by Ing Muyleang · int8 · 18.5 MB</text>
+    <text class="s" x="76" y="461">run by ONNX Runtime Web (wasm, 1 thread)</text>
+    <!-- service worker -->
+    <rect class="box" x="64" y="484" width="262" height="52" rx="3"/>
+    <text class="t" x="76" y="505">5 Service worker</text>
+    <text class="s" x="76" y="524">offline copy · updates on an empty page</text>
+    <!-- suggestions back -->
+    <path class="flow-back" d="M64 341 H38 V162 H62" marker-end="url(#ahb)"/>
+    <text class="acc-t" x="30" y="252" text-anchor="middle" transform="rotate(-90 30 252)">#1 + top-5 in ខ្មែរ</text>
+    <!-- nothing leaves -->
+    <line class="no" x1="40" y1="552" x2="40" y2="594"/>
+    <line class="no" x1="33" y1="566" x2="47" y2="580"/>
+    <line class="no" x1="47" y1="566" x2="33" y2="580"/>
+    <text class="no-t" x="58" y="570">Typed text out of the device: never</text>
+    <text class="s" x="58" y="586">no analytics; the page loads only its own files</text>
+  </svg>
+  <ol class="steps">
+    <li><strong>Keyboard.</strong> On-screen keys or the real keyboard. In <em>Sing Khmer</em> the letters go to the typing session. In <span lang="km">ខ្មែរ</span> (NiDA) and English the keys type straight into the text, with no model.</li>
+    <li><strong>Typing session.</strong> Holds the Latin you are typing, asks the engine for the #1 and the top-5, and puts your pick (or the #1) into the text when you press <code>, . ? " !</code> or Enter.</li>
+    <li><strong>Engine.</strong> Your own code, in a background worker. Cuts the text into 6-word chunks, turns each character into an id, runs the model: greedy search for the #1, a 5-beam search for the top-5. Before loading, it checks every model file's size and SHA-256 and stops on a mismatch.</li>
+    <li><strong>Model.</strong> akkhara-mini by Ing Muyleang: T5 with 6 encoder and 3 decoder layers, 17.8M parameters, one token per character. The public site serves his original int8 files.</li>
+    <li><strong>Service worker.</strong> Keeps an offline copy after the first visit. A new deploy applies by itself when the page is empty; it never reloads while you have text.</li>
+  </ol>
+</div>
+<p class="src">Sources: <code>README.md</code> "How it works" and "Privacy and security"; <code>docs/ENGINE.md</code> §2, S-6; <code>docs/OWN_MODEL.md</code> §1 (architecture, 17.8M); <code>docs/KEYBOARD.md</code> §3.1, §5; <code>docs/SECURITY.md</code> T1, W1, W3; <code>docs/BOARD.md</code> round 4 <code>auto-update</code>.</p>
+
+<h2>How to read this report</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>Page</th><th>What it answers</th></tr></thead>
+  <tbody>
+    <tr><td><a href="v1-v2.html">v1 &amp; v2</a></td><td>Why there is a "v2" but no "v1" that you trained. Which model is whose.</td></tr>
+    <tr><td><a href="features.html">Features</a></td><td>Everything that exists, grouped, with the commit and date it arrived.</td></tr>
+    <tr><td><a href="numbers.html">Numbers</a></td><td>Before / after tables: speed, size, load time, accuracy. Machine named for each.</td></tr>
+    <tr><td><a href="timeline.html">Timeline</a></td><td>What merged when, round by round.</td></tr>
+    <tr><td><a href="decisions.html">Decisions</a></td><td>What you decided (with your words), and what is still open.</td></tr>
+    <tr><td><a href="credits.html">Credits</a></td><td>Who must be credited and why; what changes when v2 ships.</td></tr>
+    <tr><td><a href="glossary.html">Glossary</a></td><td>Terms in English and Khmer, one line each.</td></tr>
+  </tbody>
+</table></div>
+
+</article>
+</body>
+</html>

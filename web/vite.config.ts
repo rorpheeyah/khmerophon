@@ -2,7 +2,8 @@
  * Khmerophon web playground.
  *
  * Pages: index.html = the landing page (src/home/), the site's home; playground/index.html = the playground (src/main.ts,
- * its views #parity, #collect, #licences, #ab); home.html and parity.html = redirects from old addresses.
+ * its views #parity, #collect, #licences, #ab); home.html and parity.html = redirects from old addresses; docs/ = the
+ * docs hub and its books (web/docs/, built by the plugin in src/docs/build.ts, which adds them to the inputs).
  *
  * base: "/khmerophon/" for the build and `vite preview` (GitHub Pages: rorpheeyah.github.io/khmerophon/),
  * "/" for `vite` dev. Override with KHMEROPHON_BASE (for example "/" for a custom domain).
@@ -30,6 +31,7 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite';
 import { iconSvg, isIconName } from './src/ui/icons.ts';
+import { docsOnlyFiles, docsPages } from './src/docs/build.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
@@ -73,8 +75,8 @@ function modelPins(kvServed: boolean): Record<string, unknown> {
   }
   return out;
 }
-/** The KV model is never precached (it loads when picked, PLAN M4). */
-const NOT_PRECACHED = /^models\/akkhara-mini-kv\//;
+/** The KV model is never precached (it loads when picked, PLAN M4), nor the docs (docs/: cached when visited). */
+const NOT_PRECACHED = /^(?:models\/akkhara-mini-kv|docs)\//;
 /**
  * The KV model goes into a build only with KHMEROPHON_KV=1 (the dev server always serves it from public/): its
  * deploy path (PLAN M3) and its Licences entry are not decided, and CI has no KV export. Without it, dist/ has only
@@ -207,7 +209,7 @@ function serviceWorker(): Plugin {
         const p = resolve(dir, e.name);
         return e.isDirectory() ? walk(p) : [relative(outDir, p).split(sep).join('/')];
       });
-      const files = walk(outDir).filter((f) => f !== 'sw.js' && !NOT_PRECACHED.test(f)).sort();
+      const files = walk(outDir).filter((f) => f !== 'sw.js' && !NOT_PRECACHED.test(f) && !docsOnlyFiles.has(f)).sort();
       for (const page of ['index.html', 'playground/index.html']) {
         if (!files.includes(page)) throw new Error(`khmerophon-sw: ${outDir} has no ${page}`);
       }
@@ -234,7 +236,8 @@ function serviceWorker(): Plugin {
 
 export default defineConfig(({ command, isPreview }) => ({
   base: process.env.KHMEROPHON_BASE ?? (command === 'build' || isPreview ? '/khmerophon/' : '/'),
-  plugins: [repoFiles(), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
+  // docsPages: the docs pages (web/docs/, src/docs/build.ts): inputs, shell, docs-only icons; before khmerophon-icons
+  plugins: [repoFiles(), docsPages({ root: here, readFile: (p) => readFileSync(p, 'utf8') }), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
   define: {
     __ORT_WASM_BYTES__: JSON.stringify(statSync(ortWasm).size),
     __KHMEROPHON_MODEL_PINS__: JSON.stringify(modelPins(command === 'serve' || KV_IN_BUILD)),
