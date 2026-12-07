@@ -46,10 +46,28 @@ python3 -I tools/model/mirror.py verify YOUR-NAME/Akkhara-Mini-Khmer-ONNX-mirror
 `VERIFIED` means every file matches: same size, and same SHA-256 (or the same git id for small files), with no extra
 files. If `.gitattributes` shows `BYTES DIFFER`, upload that one file again (it was hidden in Finder).
 
-## Not done here
+## Used as a fallback (owner, 2026-12-07)
 
-- Switching `scripts/get_model.sh` and `web/scripts/fill-model.mjs` to fall back to the copy belongs to the
-  coordinator and the web-ui lane. The SHA-256 pins stay the same, because the files are the same.
+`scripts/get_model.sh` downloads each file from the original first. If a file can't be downloaded, or its SHA-256
+is wrong, it takes that file from this copy, pinned to commit `5021a45` (`MIRROR_REPO`, `MIRROR_SHA`). The SHA-256
+check is the same, so the model files come out identical either way. `web/scripts/fill-model.mjs`, `run_eval.sh` and
+CI all run `get_model.sh`, so they get the fallback too.
+
+```bash
+KHM_MODEL_SOURCE=mirror bash scripts/get_model.sh     # test the copy on its own
+KHM_MODEL_SOURCE=original bash scripts/get_model.sh   # original only, no fallback
+```
+
+If the model pin moves (`HF_SHA`): build and upload a new copy, `verify` it, then update `MIRROR_SHA`.
+
+What the fallback does not cover:
+- Both copies are on Hugging Face, so it helps if the original repo is deleted, renamed or gated, or its commit is
+  lost. It does not help if Hugging Face itself is down.
+- Only `get_model.sh` falls back. `tools/model/export.py` (KV re-export, `model.safetensors`), `export_byt5.py` and
+  `mirror.py` still download from the original only. They cache what they download, and the copy has all those files.
+
+## Still open (coordinator)
+
 - Hard rule 4 in `CLAUDE.md` says the shipped weights come "from muyleanging/Akkhara-Mini-Khmer-ONNX at the pinned
-  commit". A byte-identical copy still meets that. If the copy becomes a download source, the coordinator may want
-  to say so in the rule.
+  commit". The copy is byte for byte the same, so that still holds. It is now also a download source, so the rule
+  could mention it.
