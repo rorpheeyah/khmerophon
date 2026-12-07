@@ -9,6 +9,8 @@ The author's model card stays, renamed to `ORIGINAL_README.md`. Our own card (`R
 links to the original, and `LICENSE`, `NOTICE` and `SHA256SUMS` are added. We never remove the credit, and we never
 write "our model" or "trained by Khmerophon".
 
+**The copy:** [huggingface.co/sasaosawa/Akkhara-Mini-Khmer-ONNX-mirror](https://huggingface.co/sasaosawa/Akkhara-Mini-Khmer-ONNX-mirror), public. Uploaded by the owner on 2026-12-07 at commit `5021a45fc40e709a5e3c6192203b513f3bdadc1d`; `verify` result: VERIFIED, 24 of 24 files the same, no extras.
+
 | File | What |
 |---|---|
 | `tools/model/mirror.py` | `pin` (once per pinned commit), `build`, `verify OWNER/NAME` |
