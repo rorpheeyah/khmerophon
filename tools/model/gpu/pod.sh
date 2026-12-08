@@ -5,7 +5,8 @@
 #   bash tools/model/gpu/pod.sh USER@HOST PORT setup           # GPU check, pinned Python packages, data check
 #   bash tools/model/gpu/pod.sh USER@HOST PORT timing [PRICE]  # ~5-10 min timing run -> hours and cost estimate
 #   bash tools/model/gpu/pod.sh USER@HOST PORT full HOURS [RUN]   # arm the HOURS cap, start RUN (detached):
-#                                    full-gpu (default, the 30-epoch v2 run) or ft-gpu (akkhara-mini fine-tune)
+#                                    full-gpu (default, the 30-epoch v2 run), ft-gpu (akkhara-mini fine-tune) or
+#                                    akk-gpu (the 30-epoch v2 run on the build with the Akkhara parts)
 #   bash tools/model/gpu/pod.sh USER@HOST PORT resume HOURS [RUN] # same, from the newest checkpoint
 #   bash tools/model/gpu/pod.sh USER@HOST PORT cap HOURS       # re-arm the cap only (after a machine restart)
 #   bash tools/model/gpu/pod.sh USER@HOST PORT accept-unproven-cap   # OWNER'S CHOICE ONLY: RunPod stop without a
@@ -17,7 +18,7 @@
 # USER@HOST and PORT are the provider's SSH line (RunPod: "ssh root@1.2.3.4 -p 12345"). Your own SSH key and
 # ssh-agent are used as they are (KHM_SSH_KEY=/path/to/key picks one); the key never leaves the Mac and is never
 # printed. The machine's host key is kept in tools/model/out/gpu/known_hosts (git-ignored).
-# What goes up: only the files in BUNDLE below (train.py, three configs, the pod scripts and their hash-pinned
+# What goes up: only the files in BUNDLE below (train.py, four configs, the pod scripts and their hash-pinned
 # requirements, the licensed training data with its MANIFEST.json, and akkhara-mini's pinned weights, config and
 # tokenizer for the fine-tune: Apache-2.0, checked against finetune-gpu.json's SHA-256). No other repo file, no
 # notes, no keys.
@@ -43,6 +44,7 @@ BUNDLE=(
   tools/model/train/configs/full-gpu.json
   tools/model/train/configs/timing-gpu.json
   tools/model/train/configs/finetune-gpu.json
+  tools/model/train/configs/akk-gpu.json
   tools/model/gpu/requirements-gpu.txt
   tools/model/gpu/pod_setup.sh
   tools/model/gpu/pod_train.sh
@@ -102,7 +104,7 @@ EOF
   full|resume)
     [ $# -ge 1 ] || { echo "give the hard cap in hours (estimate.md says which)"; exit 2; }
     run="${2:-full-gpu}"
-    case "$run" in full-gpu|ft-gpu) ;; *) echo "RUN is full-gpu or ft-gpu"; exit 2 ;; esac
+    case "$run" in full-gpu|ft-gpu|akk-gpu) ;; *) echo "RUN is full-gpu, ft-gpu or akk-gpu"; exit 2 ;; esac
     case "$1" in *[!0-9.]*|"") echo "HOURS must be a number"; exit 2 ;; esac
     remote "bash '$rdir/tools/model/gpu/pod_train.sh' $cmd '$1' '$run'"
     ;;

@@ -4,8 +4,9 @@
 #   bash tools/model/gpu/pod_train.sh timing            # ~5-10 min: configs/timing-gpu.json, then the estimate
 #   bash tools/model/gpu/pod_train.sh full HOURS [RUN]   # the cap starts FIRST, then RUN's config (below)
 #   bash tools/model/gpu/pod_train.sh resume HOURS [RUN] # same, from the newest checkpoint of RUN
-#      RUN = full-gpu (default: configs/full-gpu.json, v2 from scratch) or ft-gpu (configs/finetune-gpu.json:
-#      akkhara-mini's weights fine-tuned, owner 2026-12-05)
+#      RUN = full-gpu (default: configs/full-gpu.json, v2 from scratch), ft-gpu (configs/finetune-gpu.json:
+#      akkhara-mini's weights fine-tuned, owner 2026-12-05) or akk-gpu (configs/akk-gpu.json: v2 from scratch on
+#      the build with the Akkhara parts, owner 2026-12-08)
 #   bash tools/model/gpu/pod_train.sh cap HOURS         # (re-)arm the cap only, e.g. after the machine restarted
 #   bash tools/model/gpu/pod_train.sh status [RUN]      # last log lines, checkpoints, cap
 #
@@ -33,6 +34,7 @@ config_of() {  # the only runs this script starts (allow-list)
   case "$1" in
     full-gpu) echo tools/model/train/configs/full-gpu.json ;;
     ft-gpu) echo tools/model/train/configs/finetune-gpu.json ;;
+    akk-gpu) echo tools/model/train/configs/akk-gpu.json ;;
     *) return 1 ;;
   esac
 }
@@ -47,7 +49,7 @@ case "$cmd" in
   full|resume)
     hours="${2:?give the hard cap in hours, e.g. $0 $cmd 6}"
     run="${3:-full-gpu}"
-    config="$(config_of "$run")" || { echo "unknown run '$run' (full-gpu or ft-gpu)"; exit 2; }
+    config="$(config_of "$run")" || { echo "unknown run '$run' (full-gpu, ft-gpu or akk-gpu)"; exit 2; }
     if pgrep -f "train/train.py" >/dev/null; then echo "a training run is already running"; exit 1; fi
     ck=""
     if [ "$cmd" = resume ]; then

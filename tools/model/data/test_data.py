@@ -11,6 +11,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import akkhara  # noqa: E402
 import build  # noqa: E402
 import khmer  # noqa: E402
 import scan  # noqa: E402
@@ -109,10 +110,54 @@ class BuildTest(unittest.TestCase):
         leak.long_expected = ["ខ្ញុំទៅផ្សារ"]
         leak.ngrams = set()
         leak.sings = {"nh tv psar"}
+        leak._prefix = None
         self.assertEqual(leak.why({"khmer": "ខ្ញុំទៅផ្សារ", "sing": "x"}), "equal")
         self.assertEqual(leak.why({"khmer": "ថ្ងៃនេះខ្ញុំទៅផ្សារ", "sing": "x"}), "contains")
         self.assertEqual(leak.why({"khmer": "ក", "sing": "NH  tv psar"}), "sing_equal")
         self.assertIsNone(leak.why({"khmer": "ខ្ញុំទៅ", "sing": "nh tv"}))
+
+    def test_leak_check_extra_rows(self):
+        leak = build.LeakCheck.__new__(build.LeakCheck)
+        leak.expected, leak.long_expected, leak.ngrams, leak.sings, leak._prefix = set(), [], set(), set(), None
+        leak.add("bong tov sala", "បងទៅសាលា")
+        self.assertEqual(leak.why({"khmer": "ថ្ងៃនេះបងទៅសាលាហើយ", "sing": "x"}), "contains")
+        self.assertEqual(leak.why({"khmer": "ក", "sing": "BONG tov  sala"}), "sing_equal")
+        self.assertIsNone(leak.why({"khmer": "បងទៅ", "sing": "bong tov"}))
+        leak.add("x", "ខ្ញុំទៅផ្សារ", contains=False)
+        self.assertIsNone(leak.why({"khmer": "ថ្ងៃនេះខ្ញុំទៅផ្សារ", "sing": "y"}))
+        self.assertEqual(leak.why({"khmer": "ខ្ញុំទៅផ្សារ", "sing": "y"}), "equal")
+
+    def test_speller_records_the_resource(self):
+        rom = Romanizer({}, {}, {"ទៅ": ["tv"]}, {"ទៅ": [("tov", 1.0)]})
+        sp = build.Speller(rom, {}, {}, {"ទៅ": ["tv"]})
+        seen = set()
+        for i in range(60):
+            used: set = set()
+            s = sp.word("ទៅ", random.Random(i), "chat", used)
+            seen |= used
+            self.assertEqual(used, {"akkhara"}, (s, used))
+        self.assertEqual(seen, {"akkhara"})
+        used = set()
+        build.Speller(Romanizer({}, {}, {}), {}, {}).word("ទៅ", random.Random(1), "clean", used)
+        self.assertEqual(used, {"ours"})
+
+
+class AkkharaTest(unittest.TestCase):
+    def test_held_only_spellings(self):
+        held = {"bng": {("បង", "bng")}, "mer": {("មើល", "mer")},
+                "sab bay": {("សប្បាយ", "sab bay")}, "sabbay": {("សប្បាយ", "sab bay")}}
+        allowed = {("មើល", "mer")}
+        self.assertTrue(akkhara.Akkhara.held_only("bng tv", "បងទៅ", held, allowed))
+        self.assertFalse(akkhara.Akkhara.held_only("mer kon", "មើលកុន", held, allowed))
+        self.assertFalse(akkhara.Akkhara.held_only("bng", "ខ្ញុំ", held, allowed))
+        self.assertTrue(akkhara.Akkhara.held_only("Bng!", "បង", held, allowed))
+        self.assertTrue(akkhara.Akkhara.held_only("nh Sab bay nas", "ខ្ញុំសប្បាយណាស់", held, allowed))
+        self.assertTrue(akkhara.Akkhara.held_only("nh sabbay", "ខ្ញុំសប្បាយ", held, allowed))
+        self.assertFalse(akkhara.Akkhara.held_only("nh sab bay", "ខ្ញុំសប្បាយ", held, allowed | {("សប្បាយ", "sab bay")}))
+
+    def test_grams_are_khmer_letters_only(self):
+        self.assertEqual(akkhara.khmer_letters("send តាម yt មក"), "តាមមក")
+        self.assertEqual(len(akkhara.grams("ក" * 13)), 2)
 
 
 if __name__ == "__main__":

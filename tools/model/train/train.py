@@ -266,8 +266,20 @@ def lr_at(step: int, cfg: dict) -> float:
     return peak * (o.get("min_lr_ratio", 0.1) + (1 - o.get("min_lr_ratio", 0.1)) * 0.5 * (1 + math.cos(math.pi * p)))
 
 
-def save_checkpoint(model, opt, state: dict, folder: str, tokenizer: str, init: dict | None = None) -> None:
-    """init (fine-tune only): written as init.json, so an export of this checkpoint credits akkhara-mini."""
+def data_sources(manifest: dict) -> list[dict]:
+    """Credit and licence of every data source the build used (MANIFEST.json), for the export's NOTICE."""
+    out = [{"id": x["id"], "licence": x["licence"], "credit": x["credit"]} for x in manifest["sources"] if x.get("used")]
+    akk = manifest.get("akkhara", {})
+    if akk.get("used"):
+        out.append({"id": "akkhara", "licence": akk["licence"], "credit": akk["credit"], "commit": akk["commit"]})
+    return out
+
+
+def save_checkpoint(model, opt, state: dict, folder: str, tokenizer: str, init: dict | None = None,
+                    data: dict | None = None) -> None:
+    """init (fine-tune only): written as init.json, so an export of this checkpoint credits akkhara-mini.
+    data: written as data.json (run, data manifest SHA-256, data_sources), so an export of any checkpoint (score_ft.sh,
+    a run stopped by the cap) credits every data source, e.g. Ing Muyleang's Akkhara-Sing-Khmer (CC BY-SA 4.0)."""
     tmp = folder + ".part"
     if os.path.exists(tmp):
         shutil.rmtree(tmp)
@@ -289,6 +301,9 @@ def save_checkpoint(model, opt, state: dict, folder: str, tokenizer: str, init: 
     if init:
         with open(os.path.join(tmp, "init.json"), "w", encoding="utf-8") as f:
             json.dump(init, f, indent=1, sort_keys=True)
+    if data:
+        with open(os.path.join(tmp, "data.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1, sort_keys=True)
     for name in os.listdir(tmp):
         if name.endswith((".bin", ".pt", ".pth", ".pkl", ".pickle", ".ckpt")):
             raise RuntimeError(f"pickle file in a checkpoint: {name}")
@@ -440,6 +455,8 @@ def main(argv=None) -> int:
     first_metrics = None
     keep_all = cfg.get("keep_checkpoints") == "all"
     ck_init = dict(init_info, run=run) if init_info else None
+    ck_data = {"run": run, "data_manifest_sha256": sha256_file(os.path.join(data_dir, "MANIFEST.json")),
+               "data_sources": data_sources(manifest)}
     if ev.get("at_start") and state["step"] == 0:  # the starting point (fine-tune: akkhara-mini itself)
         te = time.perf_counter()
         m = evaluate(model, val, vocab, device, cfg)
@@ -449,7 +466,7 @@ def main(argv=None) -> int:
             f"top-1 {100 * m['val_top1']:.1f}% ({m['val_decode_rows']} rows greedy)")
         first_metrics = m
         state["best_cer"], state["best_step"] = m["val_cer"], 0
-        save_checkpoint(model, opt, state, os.path.join(out, "checkpoint-0"), tok_path, ck_init)
+        save_checkpoint(model, opt, state, os.path.join(out, "checkpoint-0"), tok_path, ck_init, ck_data)
         win_t = time.perf_counter()
     while state["epoch"] < math.ceil(epochs) and not done:
         plan = batches(train, cfg["batch"]["max_tokens"], cfg["batch"]["max_batch"],
@@ -505,7 +522,7 @@ def main(argv=None) -> int:
                 ck = os.path.join(out, f"checkpoint-{state['step']}")
                 if state["best_cer"] is None or m["val_cer"] < state["best_cer"]:
                     state["best_cer"], state["best_step"] = m["val_cer"], state["step"]
-                save_checkpoint(model, opt, state, ck, tok_path, ck_init)
+                save_checkpoint(model, opt, state, ck, tok_path, ck_init, ck_data)
                 for old in [] if keep_all else os.listdir(out):  # keep the newest and the best checkpoint
                     if old.startswith("checkpoint-") and old not in (f"checkpoint-{state['step']}",
                                                                      f"checkpoint-{state['best_step']}"):
@@ -536,7 +553,10 @@ def main(argv=None) -> int:
         "config_file": os.path.relpath(os.path.abspath(args.config), REPO),
         "data_manifest_sha256": sha256_file(os.path.join(data_dir, "MANIFEST.json")),
         "data_outputs": {k: v["sha256"] for k, v in manifest["outputs"].items()},
-        "eval_hashes": {os.path.basename(k): v for k, v in manifest["eval_files"].items()},
+        "data_sources": ck_data["data_sources"],  # for the export's NOTICE (export.py --checkpoint)
+        # docs/eval only (scoreboard.py compares these with docs/eval today); every leak-checked set in the next key
+        "eval_hashes": {os.path.basename(k): v for k, v in manifest["eval_files"].items() if k.startswith("docs/eval/")},
+        "leak_check_files": manifest["eval_files"],
         "git": git_head(), "device": str(device), "torch": torch.__version__, "hardware": hw,
         "code_sha256": {"train.py": sha256_file(os.path.abspath(__file__)),
                         "config": sha256_file(os.path.abspath(args.config))},

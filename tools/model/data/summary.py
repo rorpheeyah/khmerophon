@@ -12,11 +12,13 @@ def main(path: str) -> int:
         m = json.load(f)
     o, s = m["outputs"], m["stats"]
     srcs = [x for x in m["sources"] if x["used"]]
-    ids = [x["id"] for x in srcs] + (["owner"] if m["owner_pairs"]["rows"] else [])
+    akk = m.get("akkhara", {})
+    ids = [x["id"] for x in srcs] + (["akkhara"] if akk.get("used") else []) + \
+        (["owner"] if m["owner_pairs"]["rows"] else [])
     print("| Source | Licence | Train | Val | Test | Dropped: scan / eval leak / duplicate |")
     print("|---|---|---:|---:|---:|---|")
     for sid in ids:
-        lic = next((x["licence"] for x in srcs if x["id"] == sid), "owner")
+        lic = next((x["licence"] for x in srcs if x["id"] == sid), akk.get("licence") if sid == "akkhara" else "owner")
         st = s.get(sid, {})
         print(f"| {sid} | {lic} | " + " | ".join(str(o[f"{sp}.jsonl"]["by_source"].get(sid, 0))
                                                  for sp in ("train", "val", "test")) +
@@ -29,6 +31,14 @@ def main(path: str) -> int:
     leak = s.get("eval_leak", {})
     print(f"Eval leak check against {', '.join(m['eval_files'])}: dropped {sum(leak.values())} "
           f"({', '.join(f'{k} {v}' for k, v in sorted(leak.items())) or 'none'}); 0 eval rows left in the data")
+    if akk.get("used"):
+        a = s.get("akkhara", {})
+        kept = {k[len("pairs_kept_"):]: v for k, v in a.items() if k.startswith("pairs_kept_")}
+        drop = {k[len("pairs_dropped_"):]: v for k, v in a.items() if k.startswith("pairs_dropped_")}
+        print(f"Akkhara ({akk['licence']}, {akk['commit'][:12]}): spellings for {a.get('careful_words', 0)} words "
+              f"(rule-based) and chat forms for {a.get('chat_words', 0)}; pairs kept {sum(kept.values())} "
+              f"({', '.join(f'{k} {v}' for k, v in sorted(kept.items()))}), dropped {sum(drop.values())} "
+              f"({', '.join(f'{k} {v}' for k, v in sorted(drop.items()))})")
     seg = s.get("segmentation", {})
     if seg:
         k, u = seg.get("khmer_words_known", 0), seg.get("khmer_words_unknown", 0)

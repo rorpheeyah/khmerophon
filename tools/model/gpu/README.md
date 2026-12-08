@@ -25,10 +25,11 @@ yourself.
 
 ## What leaves this Mac
 
-12 files, plus their `SHA256SUMS` list and a short bundle note (commit, file list): `train.py`, two configs, the 4 machine scripts with their hash-pinned package list
-(`requirements-gpu.txt`), and the licensed training data (`models/data/v2/` train + val + tokenizer + `MANIFEST.json`,
-438,083-pair build, no user text, no test split). No other repo file, no notes. Your SSH key stays on the Mac; the
-scripts need no API key or token.
+17 files, plus their `SHA256SUMS` list and a short bundle note (commit, file list): `train.py`, four configs, the 4 machine scripts with their hash-pinned package list
+(`requirements-gpu.txt`), the licensed training data (`models/data/v2/` train + val + tokenizer + `MANIFEST.json`, the
+build in the committed `tools/model/data/MANIFEST.json`; since 2026-12-08 it includes the Akkhara-Sing-Khmer parts,
+CC BY-SA 4.0; no user text, no test split) and akkhara-mini's pinned weights, config and tokenizer (Apache-2.0, for
+the fine-tune). No other repo file, no notes. Your SSH key stays on the Mac; the scripts need no API key or token.
 
 ## Steps
 
@@ -62,6 +63,18 @@ Same pod steps 1-6 and 11-12 above; instead of the timing run and `full`:
 | c | Claude | `bash tools/model/gpu/pod.sh root@HOST PORT full 1 ft-gpu`: 1 epoch of our v2 data at a low learning rate (1e-4) from akkhara-mini's weights, about 5 min on an RTX 4090; checkpoints at step 0 (= akkhara-mini) and about every quarter epoch, all kept |
 | d | Claude | `fetch ft-gpu` → **VERIFIED** (final + every checkpoint's model; never the optimizer state); then you stop and terminate the pod |
 | e | Claude | On the Mac: `bash tools/model/train/score_ft.sh models/v2/ft-gpu`: every step exported and scored on the owner's real chat rows, the dictionary sample and the test split. If the owner's rows fall below step 0, our data does not help; nothing ships either way without the owner (rule 4) |
+
+## Retrain with the Akkhara parts (owner, 2026-12-08: "Yes, accept CC BY-SA")
+
+Same steps 1-12 with run `akk-gpu` (`configs/akk-gpu.json`: `full-gpu.json` on the new data build). The timing run can
+be skipped: the RTX 4090 run of 2026-12-05 measured 105k tokens/s, 1.7 h for 30 epochs on a build of the same size.
+
+| # | Who | Step |
+|---|---|---|
+| 1-6 | You, then Claude | as above (RunPod: `accept-unproven-cap` again on the new pod if the cap check is refused) |
+| 9 | Claude | `bash tools/model/gpu/pod.sh root@HOST PORT full 3 akk-gpu` (3 h cap = 1.7 h x 1.3 + 1 h) |
+| 11 | Claude | `fetch akk-gpu` -> **VERIFIED**; then you stop and terminate the pod |
+| 13 | Claude | `bash tools/model/train/export_v2.sh models/v2/akk-gpu`: the export's `NOTICE` credits Ing Muyleang and states CC BY-SA 4.0; scoreboard and the owner's 193 rows; a `docs/BENCHMARKS.md` row |
 
 ## Cost
 
