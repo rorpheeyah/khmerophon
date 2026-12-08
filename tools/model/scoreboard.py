@@ -27,8 +27,8 @@ Eval sets (n = rows; printed next to every number):
               real_chat (32), challenges/context (86), challenges/glued (7) and --akkhara-test N seeded rows of its
               test split. Read at run time from the owner's folder (manifest tools/model/data/akkhara-sing-khmer.json:
               every file's SHA-256 is checked first), never copied into the repo, EVAL ONLY (never training data).
-              Skipped when the download is not on this machine (CI). The test split favours akkhara-mini (same
-              generator as its training data)
+              Skipped when the download is not on this machine (CI). The test split favours akkhara-mini and
+              ByT5 (same generator as their training data)
 Speed: bench.py, letter keys, #1 (greedy) and top-5 (beam) p50 / p95 ms per key, load ms; size = encoder + decoder.
 
 Results are cached per model (SHA-256 of its files), set (SHA-256 of its rows) and settings in
@@ -352,8 +352,8 @@ def render(results: dict, sets: dict, args) -> str:
               "dataset\"). Read at run time from the owner's gated download (SHA-256 checked against "
               "`tools/model/data/akkhara-sing-khmer.json`), never copied into the repo; eval only. `real_chat` and "
               "`challenges` are the author's hand-made test sets. The `test` split is held out from akkhara-mini's "
-              "training data but made by the same generator (romanized Wikipedia / MADLAD-400 / CC-100 sentences), "
-              "so it favours akkhara-mini. Rows outside a model's character set count as wrong.", ""]
+              "training data (and ByT5's) but made by the same generator (romanized Wikipedia / MADLAD-400 / CC-100 "
+              "sentences), so it favours those two. Rows outside a model's character set count as wrong.", ""]
     o += [
           "The owner's sets (`real_chat.tsv`, `context.tsv`) decide; they are tiny until the collector page fills "
           "them (W0), so a 1-row difference is noise.", ""]
