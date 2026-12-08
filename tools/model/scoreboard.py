@@ -2,7 +2,8 @@
 """One scoreboard for every model: akkhara-mini, Mini KV, ByT5 (eval only) and our own v2 checkpoints.
 
     bash tools/model/run_scoreboard.sh                 # sets up the models, then this; writes docs/eval/SCOREBOARD.md
-    python tools/model/scoreboard.py [--v2 DIR ...] [--dict 800] [--test-rows 300] [--no-bench] [--refresh]
+    python tools/model/scoreboard.py [--v2 DIR ...] [--dict 800] [--test-rows 300] [--akkhara-test 800]
+                                     [--akkhara-dir DIR | --no-akkhara] [--no-bench] [--refresh]
 
 Every model runs with the same engine and settings (eval.py / bench.py): 5 beams, top-5, 6-word chunks, the
 keyboard's Sing-mode rules (ime_sim.py), the abbreviation table in the model folder (akkhara-mini's for every
@@ -22,6 +23,12 @@ Eval sets (n = rows; printed next to every number):
               upstream dictionary (origin open, L7), and its Khmer words are also in v2's lexicon training data
   v2-test     --test-rows N seeded rows of our own held-out test split (models/data/v2/test.jsonl, made by
               tools/model/data/build.py). Biased toward v2: the Sing side is our romanizer's
+  akk-*       Akkhara-Sing-Khmer by Ing Muyleang (CC BY-SA 4.0, gated; owner's download, 2026-12-08): its
+              real_chat (32), challenges/context (86), challenges/glued (7) and --akkhara-test N seeded rows of its
+              test split. Read at run time from the owner's folder (manifest tools/model/data/akkhara-sing-khmer.json:
+              every file's SHA-256 is checked first), never copied into the repo, EVAL ONLY (never training data).
+              Skipped when the download is not on this machine (CI). The test split favours akkhara-mini (same
+              generator as its training data)
 Speed: bench.py, letter keys, #1 (greedy) and top-5 (beam) p50 / p95 ms per key, load ms; size = encoder + decoder.
 
 Results are cached per model (SHA-256 of its files), set (SHA-256 of its rows) and settings in
@@ -53,6 +60,13 @@ CACHE = os.path.join(HERE, "out", "scoreboard")
 V2_ROOT = os.path.join(REPO, "models", "v2")
 V2_TEST = os.path.join(REPO, "models", "data", "v2", "test.jsonl")
 V2_MANIFEST = os.path.join(HERE, "data", "MANIFEST.json")
+AKKHARA_MANIFEST = os.path.join(HERE, "data", "akkhara-sing-khmer.json")
+AKKHARA_SETS = (  # set name, file in the dataset's main branch (the test split is sampled: --akkhara-test)
+    ("akk-real-chat", "real_chat/test.jsonl"),
+    ("akk-context", "challenges/context.jsonl"),
+    ("akk-glued", "challenges/glued.jsonl"),
+    ("akk-test", "data/test.jsonl"),
+)
 SETTINGS = {"beams": 5, "k": 5, "chunk": 6, "threads": 1, "kleidiai": False}
 BUILTIN = (  # key, label, folder, kind
     ("mini", "akkhara-mini (original int8)", "models/akkhara-mini/onnx", "required"),
@@ -83,6 +97,30 @@ def rows_hash(rows: list[dict]) -> str:
                                    ensure_ascii=False).encode())
 
 
+def akkhara_files(args) -> dict[str, str] | None:
+    """{set name: path} in the owner's download of Akkhara-Sing-Khmer, each file checked against the manifest's
+    SHA-256 (a changed file stops the run); None, with a note, when the download is not on this machine."""
+    if args.no_akkhara or not os.path.exists(AKKHARA_MANIFEST):
+        return None
+    with open(AKKHARA_MANIFEST, encoding="utf-8") as f:
+        m = json.load(f)
+    main_branch = m["branches"]["main"]
+    root = args.akkhara_dir or os.path.join(os.path.expanduser(m["local_root"].split()[0]), main_branch["local_dir"])
+    want = {f["path"]: f["sha256"] for f in main_branch["file_list"]}
+    out = {}
+    for name, rel in AKKHARA_SETS:
+        path = os.path.join(root, rel)
+        if not os.path.isfile(path):
+            print(f"[scoreboard] Akkhara sets skipped: {path} not found (gated download, owner's machine only)",
+                  file=sys.stderr)
+            return None
+        if evalmod.sha256(path) != want[rel]:
+            raise SystemExit(f"scoreboard: {path} differs from {os.path.relpath(AKKHARA_MANIFEST, REPO)}: "
+                             "re-download it (do not edit the dataset)")
+        out[name] = path
+    return out
+
+
 def load_sets(args) -> dict[str, list[dict]]:
     sets = {
         "real_chat": evalmod.read_tsv(os.path.join(REPO, "docs/eval/real_chat.tsv"), ["sing", "expected"]),
@@ -95,6 +133,15 @@ def load_sets(args) -> dict[str, list[dict]]:
             pairs = [json.loads(line) for line in f if line.strip()]
         keep = sorted(random.Random(args.seed).sample(range(len(pairs)), min(args.test_rows, len(pairs))))
         sets["v2-test"] = [{"line": i + 1, "sing": pairs[i]["sing"], "expected": pairs[i]["khmer"]} for i in keep]
+    for name, path in (akkhara_files(args) or {}).items():
+        with open(path, encoding="utf-8") as f:
+            pairs = [json.loads(line) for line in f if line.strip()]
+        keep = range(len(pairs))
+        if name == "akk-test":
+            if not args.akkhara_test:
+                continue
+            keep = sorted(random.Random(args.seed).sample(range(len(pairs)), min(args.akkhara_test, len(pairs))))
+        sets[name] = [{"line": i + 1, "sing": pairs[i]["input"], "expected": pairs[i]["target"]} for i in keep]
     return sets
 
 
@@ -184,6 +231,9 @@ def main(argv=None) -> int:
     p.add_argument("--v2", nargs="*", default=[], help="extra v2 model folders (KV int8 export)")
     p.add_argument("--dict", type=int, default=800, help="dictionary sample rows (0 = none)")
     p.add_argument("--test-rows", type=int, default=300, help="rows of the v2 test split (0 = none)")
+    p.add_argument("--akkhara-test", type=int, default=800, help="rows of the Akkhara test split (0 = none)")
+    p.add_argument("--akkhara-dir", help="the Akkhara download's main-branch folder (default: from its manifest)")
+    p.add_argument("--no-akkhara", action="store_true", help="skip the four Akkhara sets")
     p.add_argument("--seed", type=int, default=20261202, help="parity_kv.py's seed (dictionary) and test sampling")
     p.add_argument("--no-bench", action="store_true", help="accuracy only")
     p.add_argument("--refresh", action="store_true", help="ignore the cache")
@@ -239,7 +289,10 @@ def render(results: dict, sets: dict, args) -> str:
     sep = "|---|---|" + "---|" * len(keys)
     o += ["## Accuracy", "", head, sep]
     titles = {"real_chat": "`real_chat.tsv` (owner)", "context": "`context.tsv` (owner)",
-              "dict": f"dictionary sample (seed {args.seed}) ¹", "v2-test": "v2 test split (synthetic) ²"}
+              "dict": f"dictionary sample (seed {args.seed}) ¹", "v2-test": "v2 test split (synthetic) ²",
+              "akk-real-chat": "Akkhara `real_chat` (hand-labelled) ³", "akk-context": "Akkhara `challenges/context` ³",
+              "akk-glued": "Akkhara `challenges/glued` ³",
+              "akk-test": f"Akkhara `test` split sample (seed {args.seed}) ³"}
     for name, rows in sets.items():
         o.append(f"| {titles[name]} | {len(rows)} | " +
                  " | ".join(cell(results[k]["sets"][name]["summary"]) for k in keys) + " |")
@@ -292,7 +345,16 @@ def render(results: dict, sets: dict, args) -> str:
           "",
           "² Our own held-out test split (`tools/model/data/build.py`, split by source document, never trained on); "
           "its Sing side is our romanizer's, so it favours v2. Rows outside a model's character set count as wrong.",
-          "",
+          ""]
+    if any(n.startswith("akk-") for n in sets):
+        o += ["³ From Akkhara-Sing-Khmer by Ing Muyleang (huggingface.co/datasets/muyleanging/Akkhara-Sing-Khmer @ "
+              "`67bd1b94e301`, CC BY-SA 4.0; cite Ing 2026, \"Akkhara: Sing Khmer to Khmer script transliteration "
+              "dataset\"). Read at run time from the owner's gated download (SHA-256 checked against "
+              "`tools/model/data/akkhara-sing-khmer.json`), never copied into the repo; eval only. `real_chat` and "
+              "`challenges` are the author's hand-made test sets. The `test` split is held out from akkhara-mini's "
+              "training data but made by the same generator (romanized Wikipedia / MADLAD-400 / CC-100 sentences), "
+              "so it favours akkhara-mini. Rows outside a model's character set count as wrong.", ""]
+    o += [
           "The owner's sets (`real_chat.tsv`, `context.tsv`) decide; they are tiny until the collector page fills "
           "them (W0), so a 1-row difference is noise.", ""]
     return "\n".join(o)
