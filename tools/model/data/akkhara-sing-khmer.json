@@ -1,0 +1,402 @@
+{
+ "format": 1,
+ "dataset": "muyleanging/Akkhara-Sing-Khmer",
+ "source_url": "https://huggingface.co/datasets/muyleanging/Akkhara-Sing-Khmer",
+ "author": "Ing Muyleang",
+ "licence": "cc-by-sa-4.0",
+ "licence_source": "dataset card (README.md front matter and 'License' line) at main@67bd1b94e301",
+ "other_licences_in_repo": {
+  "LICENSE-chhunneng.txt": "MIT, Copyright (c) 2025 Chrea Chanchhunneng. The card does not say which part it covers (maybe the public word list behind lexicon provenance 'external_list'; not confirmed)."
+ },
+ "access": "gated, approved by hand by the author; owner's Hugging Face account granted access 2026-12-08",
+ "downloaded": "2026-12-08",
+ "downloaded_by": "owner's signed-in session in the Claude desktop built-in browser, one click per file on the pinned-commit tree pages; no token, API key, git or hf CLI",
+ "hash_sources": "git blob ids and exact sizes from the public file listing (anonymous, no credentials; HF hides LFS sha256 there for gated repos); sha256 of Xet files read from each file's page while signed in",
+ "local_root": "~/projects/khmerophon_dataset (outside the repo; folder chosen by the owner 2026-12-08). Not committed, not uploaded.",
+ "status": "downloaded and verified only. NOT used for training or eval. Needs a docs/ATTRIBUTION.md row and the owner's licence decision before any use. Never train on real_posts.",
+ "branches": {
+  "main": {
+   "commit": "67bd1b94e3014b903962f7ec5e128eab9daf24bd",
+   "local_dir": "main@67bd1b94e301",
+   "files": 18,
+   "bytes": 102717076,
+   "all_verified": true,
+   "file_list": [
+    {
+     "path": ".gitattributes",
+     "bytes": 2617,
+     "sha256": "57bc55e05f1c8651f3fd9844e9e9751e737a0ba69efcebdaecedc1125be71c5b",
+     "storage": "git",
+     "hf_oid": "67f2ecce22ada023b6d220315cd8a20d12d9efe8",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "LICENSE-chhunneng.txt",
+     "bytes": 1076,
+     "sha256": "896eee0adc923a24e22b49d6ae966dbc69b90322d2999165df866e69ffe9fee0",
+     "storage": "git",
+     "hf_oid": "a32de9ddb7274ccc54e22d1c9f992ece5941d47b",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "README.md",
+     "bytes": 10577,
+     "sha256": "d4c13263502e2e85da457024970f55efe6acd01e93257a80a008034a22354be9",
+     "storage": "git",
+     "hf_oid": "e8b32382a917ce21032da9a96381db5b2f9a50ff",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "app/spellings.tsv",
+     "bytes": 1884880,
+     "sha256": "0c124d90b3cb397ec4a76c221f6f304334faf5f8907419dc06e1c92dcd9715c1",
+     "storage": "git",
+     "hf_oid": "a8504417769098b6e3e3bf569d365ebb5f90fbf5",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "challenges/context.jsonl",
+     "bytes": 11527,
+     "sha256": "4cd70b889ecbfc3c3ecfff6b438705e4c4d4d1fca13fadb3fc314d3ec5302885",
+     "storage": "git",
+     "hf_oid": "f4896e5a7c4db34e8be28099d3a40c14b0d7c822",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "challenges/glued.jsonl",
+     "bytes": 584,
+     "sha256": "1a5f71caf60db12d95466679779ba80b0310e80a2a68b0d1a068f5411c47d261",
+     "storage": "git",
+     "hf_oid": "5316faeb1cfe13e0a78c1948f37e2f7865f3b50c",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "data/test.jsonl",
+     "bytes": 1628254,
+     "sha256": "be29a33e9fabf10bda292be52cf1707dadd087a1c95b67a8a605abd43f02c62c",
+     "storage": "git",
+     "hf_oid": "1818c6366e0ccde698ef19839e438cfe8583793f",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "data/train.jsonl",
+     "bytes": 77975149,
+     "sha256": "e52da36f3241d2a9b220452cb44ae0fd1a64ed8f79d92228facd7b8b3fa5be6a",
+     "storage": "xet",
+     "hf_oid": "a292b1018cef9b112b99e18756f70b7ae9f12231",
+     "verified": true,
+     "hf_sha256": "e52da36f3241d2a9b220452cb44ae0fd1a64ed8f79d92228facd7b8b3fa5be6a",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "data/validation.jsonl",
+     "bytes": 1707552,
+     "sha256": "b522b1252416f454f28aa84d002aa35fdec993af9b664a892bca27bef8cebd26",
+     "storage": "git",
+     "hf_oid": "a6fbd72b8681f13df576e03f62e321ee0c6cb836",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "lexicon/generated.jsonl",
+     "bytes": 17400536,
+     "sha256": "592f3b66aa8daa741d9747ae56b42ef2627fd967a6bcc2691be2e0f5566a80c0",
+     "storage": "xet",
+     "hf_oid": "7aaefff5fc4d7d902646765f0fdbebd3c21f7287",
+     "verified": true,
+     "hf_sha256": "592f3b66aa8daa741d9747ae56b42ef2627fd967a6bcc2691be2e0f5566a80c0",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "lexicon/manual.jsonl",
+     "bytes": 1248263,
+     "sha256": "1f804c1a792b8243df6ed11cb5f174b386eb17c9895710d878c22bd05f32c76f",
+     "storage": "git",
+     "hf_oid": "9d0950a9201078a58bb4b3b7d6d6c89396873d7c",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "real_chat/test.jsonl",
+     "bytes": 2732,
+     "sha256": "4f1f7661cf6a550b88cc4a13ed13d1cba5d56160ef8606f2f4457603f7aa2dae",
+     "storage": "git",
+     "hf_oid": "33ce31b5dfc6c4f524279f49c24db0fb51ab1762",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "real_posts/train.jsonl",
+     "bytes": 67644,
+     "sha256": "d9aa92a8fc9d04a254cebc7f149df6e95d8f5ac84295655d265615d8c957554b",
+     "storage": "git",
+     "hf_oid": "d9ff66cb2ac01d0201e6bb91b8f5bab7cc84d8ca",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "space/demo_examples.tsv",
+     "bytes": 3240,
+     "sha256": "dea065caaa4cc26e5c2e3ca150da63445ce085669ce672de279e34267088df1d",
+     "storage": "git",
+     "hf_oid": "d454b69a8d245ed31b88244bae70c7e6ce3c1692",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "space/lm/khmer_bigram.tsv.gz",
+     "bytes": 765402,
+     "sha256": "3dc3b367bef1b7e89b3902e78bd096eab5ed5cc90ac681ad2ec00b9cbaa1f6ee",
+     "storage": "xet",
+     "hf_oid": "47cee3b29e3280247e54e75c1c4dd207a5de838a",
+     "verified": true,
+     "hf_sha256": "3dc3b367bef1b7e89b3902e78bd096eab5ed5cc90ac681ad2ec00b9cbaa1f6ee",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "space/real_chat.tsv",
+     "bytes": 1571,
+     "sha256": "e6e16cdaada4ebf3cdb5e44640e017ad07d84111c8189fc3a229cee24dad4c0e",
+     "storage": "git",
+     "hf_oid": "b19c57dc279a9f7d2c5fd19d8fcf80c00d60801d",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "space/rude_words.txt",
+     "bytes": 549,
+     "sha256": "3977d870d9cf19c171c4ea42798c54f6e67f1f04819d1b0e842f6e11cf9f7685",
+     "storage": "git",
+     "hf_oid": "f44ccb451c7a08cd5b0762db2398cd1d9f02842d",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "spelling_fixes.tsv",
+     "bytes": 4923,
+     "sha256": "e0e2e82e36466786a0883f4341a4a4a7058a6fcd8dda70c30cc2a206445b7335",
+     "storage": "git",
+     "hf_oid": "ab2c84001e4e4502b362414c9517804d83053f85",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    }
+   ]
+  },
+  "refs/convert/parquet": {
+   "commit": "b3c54d96fbc6d0f7bf073aa2f2f98054ab9b614b",
+   "local_dir": "refs-convert-parquet@b3c54d96fbc6",
+   "files": 10,
+   "bytes": 35701209,
+   "all_verified": true,
+   "file_list": [
+    {
+     "path": ".gitattributes",
+     "bytes": 2617,
+     "sha256": "57bc55e05f1c8651f3fd9844e9e9751e737a0ba69efcebdaecedc1125be71c5b",
+     "storage": "git",
+     "hf_oid": "67f2ecce22ada023b6d220315cd8a20d12d9efe8",
+     "verified": true,
+     "check": "size + git blob sha1 == HF tree oid"
+    },
+    {
+     "path": "challenge_context/test/0000.parquet",
+     "bytes": 7423,
+     "sha256": "892dea8ea22c7b0fc9620cad71f9177accaf74789edd51ba62208bb0bfd898ff",
+     "storage": "xet",
+     "hf_oid": "13401b0e7b6d84dee024446d8894ae80fc6cf7fa",
+     "verified": true,
+     "hf_sha256": "892dea8ea22c7b0fc9620cad71f9177accaf74789edd51ba62208bb0bfd898ff",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "challenge_glued/test/0000.parquet",
+     "bytes": 2009,
+     "sha256": "9ab285cf108324b9b322eef8594794de0d807b9ec00a6679dd7315f751792859",
+     "storage": "xet",
+     "hf_oid": "3eec5e56bcf7e7b78b1a93c17a7be7a5902cd601",
+     "verified": true,
+     "hf_sha256": "9ab285cf108324b9b322eef8594794de0d807b9ec00a6679dd7315f751792859",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "default/test/0000.parquet",
+     "bytes": 668841,
+     "sha256": "3af6c636d51baa150785c35579823e3fdd25574821d54f7809e4dbf4b9fc922c",
+     "storage": "xet",
+     "hf_oid": "59401b24608152fb5035691b4d9aa6870916ee55",
+     "verified": true,
+     "hf_sha256": "3af6c636d51baa150785c35579823e3fdd25574821d54f7809e4dbf4b9fc922c",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "default/train/0000.parquet",
+     "bytes": 32055308,
+     "sha256": "e53d6758e69c968cb6e040e3cc31af33b0c0c9e1edbbf661295a8607541f3a1a",
+     "storage": "xet",
+     "hf_oid": "2f0134488c28725ad8ea0de3063c7fe49c3dc637",
+     "verified": true,
+     "hf_sha256": "e53d6758e69c968cb6e040e3cc31af33b0c0c9e1edbbf661295a8607541f3a1a",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "default/validation/0000.parquet",
+     "bytes": 704671,
+     "sha256": "efc03610c89ca7d25f881d365da82fb11c7d9f75518eb98549e146bc912dda0b",
+     "storage": "xet",
+     "hf_oid": "92ce1db9d44183b9630960db5beaf3eae67da62f",
+     "verified": true,
+     "hf_sha256": "efc03610c89ca7d25f881d365da82fb11c7d9f75518eb98549e146bc912dda0b",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "lexicon_generated/train/0000.parquet",
+     "bytes": 2093105,
+     "sha256": "cfa2a0932cc11f2b4381d5fb678a3bdd11f5af871349b95fc5ce56135981c00c",
+     "storage": "xet",
+     "hf_oid": "a97f61a65d7c9d843044b55aead4863797527245",
+     "verified": true,
+     "hf_sha256": "cfa2a0932cc11f2b4381d5fb678a3bdd11f5af871349b95fc5ce56135981c00c",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "lexicon_manual/train/0000.parquet",
+     "bytes": 134098,
+     "sha256": "6c8d7ce759ec900c56747cc1b183bdbadc4af242b299ba76a1c8878b422446b4",
+     "storage": "xet",
+     "hf_oid": "c98ffafac3b493c1167ec0607f09acb7f019be52",
+     "verified": true,
+     "hf_sha256": "6c8d7ce759ec900c56747cc1b183bdbadc4af242b299ba76a1c8878b422446b4",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "real_chat/test/0000.parquet",
+     "bytes": 2831,
+     "sha256": "febc10449077f1105353f854ca76e396cb947306f3dd2380c389cf32bb3fd4ff",
+     "storage": "xet",
+     "hf_oid": "c4c4ef3ccbb738237170d02df5f6036c5b8dd656",
+     "verified": true,
+     "hf_sha256": "febc10449077f1105353f854ca76e396cb947306f3dd2380c389cf32bb3fd4ff",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    },
+    {
+     "path": "real_posts/train/0000.parquet",
+     "bytes": 30306,
+     "sha256": "600d6544dffe4ed40dc89a60fc2af70faa858433beed0d8ab5d2ecfc5ca05795",
+     "storage": "xet",
+     "hf_oid": "a67e27e6d2da6172cc8c989fa7b0145a59baa38f",
+     "verified": true,
+     "hf_sha256": "600d6544dffe4ed40dc89a60fc2af70faa858433beed0d8ab5d2ecfc5ca05795",
+     "check": "size + sha256 == SHA256 on the signed-in file page"
+    }
+   ]
+  }
+ },
+ "total_files": 28,
+ "total_bytes": 138418285,
+ "rows": {
+  "default/train": {
+   "main_file": "data/train.jsonl",
+   "parquet_file": "default/train/0000.parquet",
+   "rows_jsonl": 380280,
+   "rows_parquet": 380280,
+   "rows_card": 380280,
+   "matches_card": true
+  },
+  "default/validation": {
+   "main_file": "data/validation.jsonl",
+   "parquet_file": "default/validation/0000.parquet",
+   "rows_jsonl": 8242,
+   "rows_parquet": 8242,
+   "rows_card": 8242,
+   "matches_card": true
+  },
+  "default/test": {
+   "main_file": "data/test.jsonl",
+   "parquet_file": "default/test/0000.parquet",
+   "rows_jsonl": 7842,
+   "rows_parquet": 7842,
+   "rows_card": 7842,
+   "matches_card": true
+  },
+  "real_chat/test": {
+   "main_file": "real_chat/test.jsonl",
+   "parquet_file": "real_chat/test/0000.parquet",
+   "rows_jsonl": 32,
+   "rows_parquet": 32,
+   "rows_card": 32,
+   "matches_card": true
+  },
+  "real_posts/train": {
+   "main_file": "real_posts/train.jsonl",
+   "parquet_file": "real_posts/train/0000.parquet",
+   "rows_jsonl": 405,
+   "rows_parquet": 405,
+   "rows_card": 405,
+   "matches_card": true
+  },
+  "challenge_context/test": {
+   "main_file": "challenges/context.jsonl",
+   "parquet_file": "challenge_context/test/0000.parquet",
+   "rows_jsonl": 86,
+   "rows_parquet": 86,
+   "rows_card": 86,
+   "matches_card": true
+  },
+  "challenge_glued/test": {
+   "main_file": "challenges/glued.jsonl",
+   "parquet_file": "challenge_glued/test/0000.parquet",
+   "rows_jsonl": 7,
+   "rows_parquet": 7,
+   "rows_card": 7,
+   "matches_card": true
+  },
+  "lexicon_manual/train": {
+   "main_file": "lexicon/manual.jsonl",
+   "parquet_file": "lexicon_manual/train/0000.parquet",
+   "rows_jsonl": 12094,
+   "rows_parquet": 12094,
+   "rows_card": 12094,
+   "matches_card": true
+  },
+  "lexicon_generated/train": {
+   "main_file": "lexicon/generated.jsonl",
+   "parquet_file": "lexicon_generated/train/0000.parquet",
+   "rows_jsonl": 171297,
+   "rows_parquet": 171297,
+   "rows_card": 171297,
+   "matches_card": true
+  }
+ },
+ "label_counts": {
+  "data/train.jsonl source": {
+   "agy_chat": 22143,
+   "cc100": 91989,
+   "contrast": 18446,
+   "madlad400": 109950,
+   "manual_phrases": 1701,
+   "manual_unused_words": 24389,
+   "two_sentences": 14902,
+   "wikipedia": 96760
+  },
+  "lexicon/manual.jsonl provenance": {
+   "ai_generated_filtered": 3459,
+   "curated": 176,
+   "external_list": 237,
+   "native_speaker": 230,
+   "rule_based": 7992
+  }
+ },
+ "notes": [
+  "app/spellings.tsv git blob a8504417769098b6e3e3bf569d365ebb5f90fbf5 == android/app/src/main/assets/dict/spellings.tsv (byte-identical).",
+  "refs/convert/parquet is Hugging Face's automatic Parquet copy of the 9 parts; its row counts equal the main JSONL files.",
+  "lexicon/manual.jsonl: only 230 of 12,094 rows are provenance native_speaker.",
+  "real_posts/train: real people's posts (anonymized per the card). Counts only were read; no text printed."
+ ]
+}
