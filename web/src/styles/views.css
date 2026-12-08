@@ -26,3 +26,8 @@ body[data-view="collect"] .sb-glance + .sb-fill { display: block; }
 @media (max-width: 399px) {
   .rail-home .wordmark { display: none; }
 }
+/* the Docs link in the rail foot makes the phone's top row 334px wide: under 340px it goes (the landing page links
+   the docs too), so 320px has no sideways scroll */
+@media (max-width: 339px) {
+  .rail-docs { display: none; }
+}

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>0 · Start here · Learning guide · Khmerophon</title>
+</head>
+<body>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Chapter 0</p>
+<h1>Start here: the map of the field</h1>
+<p class="lead">Khmerophon looks like a keyboard. Under it sits a whole field of study. This chapter gives the field its names, shows where each part lives in the repository, and lays out a study plan.</p>
+
+<div class="box here">
+<p class="label box-title">How to use this guide</p>
+<ul>
+<li>Every chapter goes: <strong>the idea</strong> in plain words, <strong>where it lives in Khmerophon</strong> (file paths, short quotes of our own code), <strong>a diagram</strong>, <strong>exercises</strong> (answers folded away), <strong>further reading</strong>.</li>
+<li>It teaches the method, never v2's results. v2 (Khmerophon's own model) is still training; nothing here depends on its numbers.</li>
+<li>Hands-on scripts are in <code>docs/book/learn/notebooks/</code> (see <code>docs/book/learn/notebooks/README.md</code>). They run on the Mac's CPU in minutes.</li>
+<li>When this guide is not sure, it says so. Khmer terms marked <span class="check">check</span> are not yet checked by a native speaker.</li>
+</ul>
+</div>
+
+<dl class="terms box">
+<div><dt>Natural language processing (NLP)</dt><dd lang="km">ដំណើរការភាសាធម្មជាតិ</dd></div>
+<div><dt>Computational linguistics</dt><dd lang="km">ភាសាវិទ្យាគណនា <span class="check">check</span></dd></div>
+<div><dt>Machine learning</dt><dd lang="km">ការរៀនរបស់ម៉ាស៊ីន</dd></div>
+<div><dt>Transliteration</dt><dd lang="km">ការចម្លងអក្សរ <span class="check">check</span></dd></div>
+<div><dt>Research</dt><dd lang="km">ការស្រាវជ្រាវ</dd></div>
+<div><dt>Master's thesis</dt><dd lang="km">និក្ខេបបទថ្នាក់អនុបណ្ឌិត</dd></div>
+</dl>
+
+<h2 id="names">1. The field has a name</h2>
+<p>The big field is <strong>Natural Language Processing</strong> (NLP): making computers work with human language. When the focus is the science of language with computers, people call it <strong>Computational Linguistics</strong> (CL). Most master's programmes use one of these two names; in practice they overlap almost fully.</p>
+<p>Inside NLP, Khmerophon's keyboard solves one named problem:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Meaning</th><th>In Khmerophon</th></tr></thead>
+<tbody>
+<tr><td><strong>Transliteration</strong></td><td>Same language, other letters</td><td>Sing Khmer (Latin letters) to Khmer script</td></tr>
+<tr><td><strong>Back-transliteration</strong> / romanized-to-native conversion</td><td>From an informal Latin spelling back to the native script</td><td><code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span></td></tr>
+<tr><td><strong>Sequence-to-sequence</strong> (seq2seq)</td><td>A model reads one sequence and writes another</td><td>Letters in, Khmer letters out (akkhara-mini)</td></tr>
+<tr><td><strong>Input method</strong> (IME)</td><td>Software that turns keys into text a keyboard can't type directly</td><td>The candidate bar with the top-5</td></tr>
+<tr><td><strong>Low-resource NLP</strong></td><td>Languages with little digital text and few tools</td><td>Khmer: little open data, no standard romanization</td></tr>
+</tbody>
+</table></div>
+<p>Other languages have the same problem: Arabic typed in Latin letters ("Arabizi"), Hindi typed in Latin letters, Chinese typed as Pinyin, Japanese typed as romaji. Searching for those names finds research you can learn from.</p>
+
+<h2 id="keystroke">2. One keystroke through the fields</h2>
+<p>Follow one sentence through the app. Each stage belongs to a different discipline, and each has a chapter.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 732" width="440" role="img" aria-labelledby="f01t">
+<title id="f01t">The path of one typed sentence through Khmerophon, stage by stage, with the field and chapter of each stage.</title>
+<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<rect x="8" y="8" width="424" height="76" rx="2" class="b"/>
+<text x="22" y="32" class="t-b">1. Keys</text>
+<text x="22" y="54" class="t-mono">you type  nh tv psar</text>
+<text x="22" y="74" class="t-sm t-acc">Input methods, HCI · ch 10</text>
+<line x1="220" y1="84" x2="220" y2="98" class="ln" marker-end="url(#ar)"/>
+<rect x="8" y="100" width="424" height="76" rx="2" class="b"/>
+<text x="22" y="124" class="t-b">2. Buffer rules, chunks of 6 words</text>
+<text x="22" y="146" class="t-sm">marks , . ? &quot; ! commit; words go on</text>
+<text x="22" y="166" class="t-sm t-acc">Software engineering · ch 7, 10</text>
+<line x1="220" y1="176" x2="220" y2="190" class="ln" marker-end="url(#ar)"/>
+<rect x="8" y="192" width="424" height="76" rx="2" class="b"/>
+<text x="22" y="216" class="t-b">3. Tokenizer: letters to numbers</text>
+<text x="22" y="238" class="t-mono">78 72 3 84 86 3 80 83 65 82 1</text>
+<text x="22" y="258" class="t-sm t-acc">Text representation · ch 2</text>
+<line x1="220" y1="268" x2="220" y2="282" class="ln" marker-end="url(#ar)"/>
+<rect x="8" y="284" width="424" height="76" rx="2" class="b"/>
+<text x="22" y="308" class="t-b">4. Encoder, 6 layers</text>
+<text x="22" y="330" class="t-sm">11 positions × 384 numbers each</text>
+<text x="22" y="350" class="t-sm t-acc">Neural nets, Transformers · ch 3, 4</text>
+<line x1="220" y1="360" x2="220" y2="374" class="ln" marker-end="url(#ar)"/>
+<rect x="8" y="376" width="424" height="76" rx="2" class="b"/>
+<text x="22" y="400" class="t-b">5. Decoder, 3 layers, KV cache</text>
+<text x="22" y="422" class="t-sm">one Khmer letter per step, 243 scores</text>
+<text x="22" y="442" class="t-sm t-acc">Transformers, on-device ML · ch 4, 8</text>
+<line x1="220" y1="452" x2="220" y2="466" class="ln" marker-end="url(#ar)"/>
+<rect x="8" y="468" width="424" height="76" rx="2" class="b"/>
+<text x="22" y="492" class="t-b">6. Beam search, 5 beams</text>
+<text x="22" y="514" class="t-sm">keeps the 5 best partial spellings</text>
+<text x="22" y="534" class="t-sm t-acc">Search, decoding · ch 7</text>
+<line x1="220" y1="544" x2="220" y2="558" class="ln" marker-end="url(#ar)"/>
+<rect x="8" y="560" width="424" height="76" rx="2" class="b-ok"/>
+<text x="22" y="584" class="t-b">7. Suggestion bar</text>
+<text x="22" y="607" class="t-km" lang="km">ខ្ញុំទៅផ្សារ</text>
+<text x="22" y="626" class="t-sm t-acc">HCI, typing UX · ch 10</text>
+<rect x="8" y="656" width="424" height="70" rx="2" class="b-soft dash"/>
+<text x="22" y="680" class="t-b">Behind it all</text>
+<text x="22" y="700" class="t-sm">training (ch 3, 5) on licensed data (ch 6),</text>
+<text x="22" y="717" class="t-sm">measured (ch 9), under privacy rules (ch 11)</text>
+</svg>
+</div>
+<figcaption>Figure 0.1. One sentence, seven stages, each from a different discipline. The ids in stage 3 are the real ones from akkhara-mini's <code>tokenizer.json</code> (chapter 2 explains them).</figcaption>
+</figure>
+
+<h2 id="map">3. The map: every field, where it lives</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Field</th><th>Khmer</th><th>Its question</th><th>In Khmerophon</th><th>Ch.</th></tr></thead>
+<tbody>
+<tr><td>Linguistics, writing systems</td><td lang="km">ភាសាវិទ្យា</td><td>How does Khmer script work? How do people spell it in Latin letters?</td><td><code>tools/model/data/khmer.py</code>, <code>romanize.py</code></td><td class="num">1</td></tr>
+<tr><td>Text representation</td><td lang="km">តំណាងអត្ថបទ <span class="check">check</span></td><td>How do letters become numbers?</td><td><code>tokenizer.json</code>, <code>web/src/engine2/vocab.ts</code></td><td class="num">2</td></tr>
+<tr><td>Machine learning</td><td lang="km">ការរៀនរបស់ម៉ាស៊ីន</td><td>How does a program learn from examples?</td><td><code>tools/model/train/train.py</code></td><td class="num">3, 5</td></tr>
+<tr><td>Deep learning, Transformers</td><td lang="km">ការរៀនស៊ីជម្រៅ <span class="check">check</span></td><td>Which network reads and writes sequences well?</td><td><code>docs/model-io.md</code> (akkhara-mini, a T5)</td><td class="num">4</td></tr>
+<tr><td>Data, licences</td><td lang="km">ទិន្នន័យ និងអាជ្ញាប័ណ្ណ</td><td>Where may training text come from?</td><td><code>tools/model/data/</code>, <code>docs/ATTRIBUTION.md</code></td><td class="num">6</td></tr>
+<tr><td>Search, decoding</td><td lang="km">ការស្វែងរក</td><td>How to pick the best output among millions?</td><td><code>web/src/engine2/search.ts</code>, <code>tools/model/mini_model.py</code></td><td class="num">7</td></tr>
+<tr><td>Efficient ML, on-device ML</td><td lang="km">ML លើឧបករណ៍ <span class="check">check</span></td><td>How to make it fast and small enough for a phone?</td><td><code>tools/model/export.py</code>, <code>docs/BENCHMARKS.md</code></td><td class="num">8</td></tr>
+<tr><td>Evaluation</td><td lang="km">ការវាយតម្លៃ</td><td>How good is it, really? Compared with what?</td><td><code>tools/model/eval.py</code>, <code>docs/eval/</code></td><td class="num">9</td></tr>
+<tr><td>HCI, input methods</td><td lang="km">អន្តរកម្មមនុស្ស-កុំព្យូទ័រ <span class="check">check</span></td><td>What helps people type faster and with less effort?</td><td><code>web/src/keyboard/</code>, <code>docs/KEYBOARD.md</code></td><td class="num">10</td></tr>
+<tr><td>Ethics, privacy, law</td><td lang="km">ក្រមសីលធម៌ ឯកជនភាព</td><td>What may we do with people's text and others' work?</td><td><code>CLAUDE.md</code> hard rules, <code>docs/SECURITY.md</code> (draft)</td><td class="num">11</td></tr>
+<tr><td>ML engineering</td><td lang="km">វិស្វកម្ម ML <span class="check">check</span></td><td>Can someone else rebuild exactly what we built?</td><td>pinned packages, SHA-256 hashes, <code>MANIFEST.json</code></td><td class="num">5, 6, 8</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="who">4. Who built what (keep this honest)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Part</th><th>By</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>The model akkhara-mini (weights, tokenizer, training)</td><td>Ing Muyleang</td><td>Apache-2.0; pinned commit <code>0670120</code> of <code>muyleanging/Akkhara-Mini-Khmer-ONNX</code>. Not ours.</td></tr>
+<tr><td>Akkhara Keyboard (Android app the repo forked)</td><td>Ing Muyleang</td><td>Apache-2.0; <code>android/</code> is kept as reference only.</td></tr>
+<tr><td>KV-cache re-export of akkhara-mini</td><td>this project</td><td><code>tools/model/export.py</code>: same weights, a faster export (chapter 8)</td></tr>
+<tr><td>Web engine (<code>web/src/engine2/</code>)</td><td>this project</td><td>written as our own code from a behaviour spec (<code>docs/ENGINE.md</code>)</td></tr>
+<tr><td>Eval and benchmark tools, data pipeline, romanizer</td><td>this project</td><td><code>tools/model/</code>; some Python files are credited ports of the Kotlin code (their headers say so)</td></tr>
+<tr><td>v2, our own model</td><td>this project</td><td>trained from scratch; results pending, not part of this guide</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="plan">5. A study plan</h2>
+<h3>What you need first</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Prerequisite</th><th>How much</th><th>You have</th><th>Fill the gap with</th></tr></thead>
+<tbody>
+<tr><td>Programming</td><td>Python: lists, dicts, functions, classes, reading files</td><td>Kotlin; Python is close</td><td>The official Python tutorial (docs.python.org), 1 week</td></tr>
+<tr><td>Linear algebra</td><td>Vectors, matrices, dot product, matrix multiply, shapes</td><td>?</td><td>"Mathematics for Machine Learning", ch. 2 (Deisenroth, Faisal, Ong, 2020)</td></tr>
+<tr><td>Probability</td><td>Distributions, conditional probability, log, expectation</td><td>?</td><td>Same book, ch. 6</td></tr>
+<tr><td>Calculus</td><td>Derivative, chain rule, partial derivatives</td><td>?</td><td>Same book, ch. 5</td></tr>
+<tr><td>English reading</td><td>Papers are in English</td><td>Yes</td><td>Read one paper's abstract and figures a week</td></tr>
+</tbody>
+</table></div>
+
+<h3>16 weeks, about 5 hours a week</h3>
+<div class="table-wrap"><table>
+<thead><tr><th class="num">Week</th><th>Read</th><th>Do</th><th>Math that week</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Ch 0, 1</td><td>Read <code>tools/model/data/khmer.py</code></td><td>none</td></tr>
+<tr><td class="num">2</td><td>Ch 2</td><td>Notebook <code>01_tokenize_khmer.py</code></td><td>none</td></tr>
+<tr><td class="num">3–4</td><td>Ch 3</td><td>Notebook <code>02_attention_numpy.py</code>, sections 1–3 (softmax, loss, descent)</td><td>vectors, matrices, derivatives</td></tr>
+<tr><td class="num">5–6</td><td>Ch 4</td><td>Notebook 02, sections 4–8 (attention by hand, masks)</td><td>matrix multiply, softmax</td></tr>
+<tr><td class="num">7</td><td>Ch 5</td><td>Notebook <code>03_tiny_transliterator.py</code></td><td>log, chain rule</td></tr>
+<tr><td class="num">8</td><td>Ch 6</td><td>Read <code>tools/model/data/build.py</code> steps 1–7</td><td>none</td></tr>
+<tr><td class="num">9</td><td>Ch 7</td><td>Notebook <code>04_greedy_vs_beam.py</code></td><td>sums of logs</td></tr>
+<tr><td class="num">10</td><td>Ch 8</td><td>Read two rows of <code>docs/BENCHMARKS.md</code> and explain them</td><td>percentiles</td></tr>
+<tr><td class="num">11</td><td>Ch 9</td><td>Read <code>tools/model/eval.py</code></td><td>edit distance</td></tr>
+<tr><td class="num">12</td><td>Ch 10</td><td>Time yourself typing 3 sentences, two ways</td><td>none</td></tr>
+<tr><td class="num">13</td><td>Ch 11</td><td>Read <code>docs/SECURITY.md</code> §1–3</td><td>none</td></tr>
+<tr><td class="num">14–16</td><td>Ch 12</td><td>Write a 4-page technical report on one part of Khmerophon</td><td>basic statistics</td></tr>
+</tbody>
+</table></div>
+
+<h3>Towards a master's in Computational Linguistics or CS with NLP</h3>
+<p>Programmes differ, so check each one's current page. What they usually look for, and how this guide maps to it:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Usually asked</th><th>What it means</th><th>Your evidence</th></tr></thead>
+<tbody>
+<tr><td>A bachelor's in CS, linguistics or a related field</td><td>Some take CS-heavy, some linguistics-heavy students and teach the other half</td><td>Your degree, plus this guide's chapters 1–4</td></tr>
+<tr><td>Math</td><td>Linear algebra, probability, statistics, some calculus</td><td>Weeks 3–7 above, done properly</td></tr>
+<tr><td>Programming</td><td>Python, ideally some ML code</td><td>Khmerophon: an app plus an ML pipeline</td></tr>
+<tr><td>Statement of purpose</td><td>Why this field, what you want to study</td><td>"Khmer is a low-resource language; I built a keyboard and its tools" is a strong story</td></tr>
+<tr><td>English test (for English-taught programmes)</td><td>IELTS or TOEFL score</td><td>Check each programme</td></tr>
+<tr><td>Writing sample (some)</td><td>A report or paper</td><td>The report you write in weeks 14–16</td></tr>
+</tbody>
+</table></div>
+<p>Programmes and scholarships to look up (examples only; this guide does not know their current rules): the Erasmus Mundus master "Language and Communication Technologies" (LCT), Saarland University (Language Science and Technology), the University of Edinburgh (Speech and Language Processing), the University of Washington (Computational Linguistics, CLMS). Scholarships open to Cambodian students include Australia Awards, Fulbright, MEXT (Japan), Erasmus Mundus, DAAD (Germany), Chevening (UK) and GKS (Korea). Their rules change every year.</p>
+
+<h3>What the courses teach (a typical core)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Course</th><th>Topics</th><th>Chapters here</th></tr></thead>
+<tbody>
+<tr><td>Introduction to NLP</td><td>tokens, language models, classification, sequence models, evaluation</td><td>2, 4, 7, 9</td></tr>
+<tr><td>Machine learning</td><td>loss, optimisation, generalisation, regularisation</td><td>3, 5</td></tr>
+<tr><td>Linguistics for NLP</td><td>phonology, morphology, syntax, semantics, writing systems</td><td>1</td></tr>
+<tr><td>Formal languages, algorithms</td><td>automata, dynamic programming (edit distance, segmentation)</td><td>1, 6, 9</td></tr>
+<tr><td>Statistics, research methods</td><td>significance, experiment design, reproducibility</td><td>9, 12</td></tr>
+<tr><td>Ethics in NLP</td><td>data rights, privacy, bias</td><td>11</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>For each file, name its field from the map: <code>tools/model/eval.py</code>, <code>tools/model/data/romanize.py</code>, <code>web/src/engine2/search.ts</code>, <code>docs/ATTRIBUTION.md</code>, <code>web/src/keyboard/</code>.</p>
+<details class="ans"><summary>Answer</summary><p>Evaluation; linguistics (spelling rules) and data; search / decoding; data and licences (also ethics and law); HCI / input methods.</p></details></li>
+<li><p>Without looking, draw the seven stages of Figure 0.1 and write one sentence for each. Then compare.</p>
+<details class="ans"><summary>Answer</summary><p>Keys → buffer rules and chunks → tokenizer → encoder → decoder (one letter per step, KV cache) → beam search (top-5) → suggestion bar. If you missed one, reread that row: it is a chapter you will need.</p></details></li>
+<li><p>Is Sing Khmer to Khmer script translation or transliteration? Why does the difference matter for the model's size?</p>
+<details class="ans"><summary>Answer</summary><p>Transliteration: the language stays Khmer; only the letters change. The model does not need to learn two languages' grammar and meanings, only how sounds and spellings map, plus enough context to choose between words. That is one reason an 18M-parameter model (akkhara-mini) can work, where translation models are usually far bigger.</p></details></li>
+<li><p>Fill the "You have" column of the prerequisites table honestly. Which week of the plan needs the most extra time for you?</p>
+<details class="ans"><summary>Answer</summary><p>Your own answer. For most app developers it is weeks 3–7 (the math). Plan double time there; everything after builds on it.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Jurafsky, D. and Martin, J. H. <em>Speech and Language Processing</em>, 3rd edition draft (online, updated regularly). <span class="why">The standard NLP textbook. Start with the chapters on words and tokens, n-gram models and neural networks.</span></li>
+<li>Eisenstein, J. <em>Introduction to Natural Language Processing</em>. MIT Press, 2019. <span class="why">A more mathematical second textbook.</span></li>
+<li>Deisenroth, M. P., Faisal, A. A. and Ong, C. S. <em>Mathematics for Machine Learning</em>. Cambridge University Press, 2020. <span class="why">The math prerequisites, chapter by chapter.</span></li>
+<li>Bender, E. M. <em>Linguistic Fundamentals for Natural Language Processing: 100 Essentials from Morphology and Syntax</em>. Morgan &amp; Claypool, 2013. <span class="why">Linguistics for engineers, short.</span></li>
+<li>Zhang, A., Lipton, Z. C., Li, M. and Smola, A. J. <em>Dive into Deep Learning</em> (online book with code). <span class="why">Learn by running code; pairs well with the notebooks here.</span></li>
+<li>Stanford CS224N, "Natural Language Processing with Deep Learning" (lecture videos and notes, published yearly). <span class="why">A university course you can follow at home.</span></li>
+</ul>
+
+<div class="done"><input type="checkbox" id="done" data-ch="00"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+
+</article>
+</body>
+</html>

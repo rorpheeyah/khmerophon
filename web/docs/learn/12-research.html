@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>12 · From project to research · Learning guide · Khmerophon</title>
+</head>
+<body>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Chapter 12</p>
+<h1>From project to research <span class="km" lang="km">· ពីគម្រោងទៅការស្រាវជ្រាវ</span></h1>
+<p class="lead">A project asks "does it work for my users?". Research asks "what did we learn that someone else can use, and how sure are we?". Khmerophon already has many research habits: measurements before and after every change, pinned data, intervals. This chapter shows how to read papers, how a paper is shaped, how to frame this project as research, and which questions are still open.</p>
+
+<dl class="terms box">
+<div><dt>Research</dt><dd lang="km">ការស្រាវជ្រាវ</dd></div>
+<div><dt>Research paper</dt><dd lang="km">អត្ថបទស្រាវជ្រាវ <span class="check">check</span></dd></div>
+<div><dt>Research question</dt><dd lang="km">សំណួរស្រាវជ្រាវ <span class="check">check</span></dd></div>
+<div><dt>Hypothesis</dt><dd lang="km">សម្មតិកម្ម</dd></div>
+<div><dt>Related work</dt><dd lang="km">ការងារពាក់ព័ន្ធ <span class="check">check</span></dd></div>
+<div><dt>Contribution</dt><dd lang="km">ការរួមចំណែក <span class="check">check</span></dd></div>
+<div><dt>Reproducibility</dt><dd lang="km">ភាពអាចធ្វើឡើងវិញបាន <span class="check">check</span></dd></div>
+<div><dt>Master's thesis</dt><dd lang="km">និក្ខេបបទថ្នាក់អនុបណ្ឌិត <span class="check">check</span></dd></div>
+</dl>
+
+<h2 id="reading-papers">1. How to read a paper: three passes</h2>
+<p>Nobody reads a paper once from start to end. Keshav (2007) suggests three passes, each deeper, and stopping after any of them:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Pass</th><th>Time</th><th>Read</th><th>You can then say</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>5–10 min</td><td>title, abstract, introduction, headings, conclusion; glance at the references</td><td>the "five Cs": category (what kind of paper), context (which work it builds on), correctness (do the assumptions look valid), contributions, clarity</td></tr>
+<tr><td>2</td><td>up to an hour</td><td>everything, carefully; figures and tables closely; skip proofs; mark references to read</td><td>the main argument and its evidence, in your own words, to someone else</td></tr>
+<tr><td>3</td><td>hours</td><td>re-do the work in your head (or in code): same assumptions, would you get the same?</td><td>its hidden assumptions, weak points, and the next paper to write</td></tr>
+</tbody>
+</table></div>
+<p>For this field, read figures and tables first in pass 2: an NLP paper's claim usually lives in one table of results. Then ask the Chapter 9 questions of that table: which test set, how many rows, which baseline, same settings, any interval?</p>
+
+<h2 id="shape">2. The shape of a paper</h2>
+<p>Most empirical NLP papers have the same shape: broad at the start (the problem and why it matters), narrow in the middle (exactly what was done and measured), broad again at the end (what it means, and its limits). This guide's chapters map onto it.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 460 330" width="460" role="img" aria-labelledby="f121t">
+<title id="f121t">The hourglass shape of a paper, with the chapters of this guide that feed each section: introduction from chapter 1, related work from chapters 0 and 12, method from chapters 4, 5, 7 and 8, data from chapters 2 and 6, results from chapter 9, limitations from chapters 9 and 11.</title>
+<text x="150" y="18" class="t-sm" text-anchor="middle">Paper section</text>
+<text x="292" y="18" class="t-sm">Comes from</text>
+<rect x="20" y="30" width="260" height="34" rx="2" class="b-acc"/>
+<text x="150" y="52" class="t-b" text-anchor="middle">Abstract, introduction</text>
+<text x="292" y="52" class="t-sm">Ch 1: task, why Khmer</text>
+<rect x="40" y="72" width="220" height="34" rx="2" class="b"/>
+<text x="150" y="94" text-anchor="middle">Related work</text>
+<text x="292" y="94" class="t-sm">Ch 0, 12: the field</text>
+<rect x="65" y="114" width="170" height="34" rx="2" class="b"/>
+<text x="150" y="136" text-anchor="middle">Method</text>
+<text x="292" y="136" class="t-sm">Ch 4, 5, 7, 8</text>
+<rect x="65" y="156" width="170" height="34" rx="2" class="b-ok"/>
+<text x="150" y="178" text-anchor="middle">Data and setup</text>
+<text x="292" y="178" class="t-sm">Ch 2, 6: data, licences</text>
+<rect x="65" y="198" width="170" height="34" rx="2" class="b-ok"/>
+<text x="150" y="220" text-anchor="middle">Results</text>
+<text x="292" y="220" class="t-sm">Ch 9: metrics, intervals</text>
+<rect x="40" y="240" width="220" height="34" rx="2" class="b"/>
+<text x="150" y="262" text-anchor="middle">Analysis, limitations</text>
+<text x="292" y="262" class="t-sm">Ch 9, 11: errors, ethics</text>
+<rect x="20" y="282" width="260" height="34" rx="2" class="b-acc"/>
+<text x="150" y="304" class="t-b" text-anchor="middle">Conclusion, future work</text>
+<text x="292" y="304" class="t-sm">Ch 12: open questions</text>
+<line x1="286" y1="30" x2="286" y2="316" class="ln-soft"/>
+</svg>
+</div>
+<figcaption>Figure 12.1. The hourglass. Wide sections speak to every reader; narrow ones give exact details another researcher needs to check or repeat the work. Many NLP venues now require a limitations section and encourage an ethics statement (check the current call).</figcaption>
+</figure>
+
+<p>A useful habit: write the <strong>contribution list</strong> first, as the last paragraph of the introduction ("This paper makes three contributions: ..."). Each contribution needs one piece of evidence in the narrow part. If a contribution has no evidence, cut it; if a result supports no contribution, it may belong in an appendix.</p>
+
+<h2 id="framing">3. Framing Khmerophon as research</h2>
+<p>Three research areas meet in this project:</p>
+<ul>
+<li><strong>Low-resource NLP.</strong> Most NLP data and tools are for a handful of languages. Joshi et al. (2020) sort the world's languages into classes by available data, and show how far most are from the top. Khmer has a growing but small set of public resources; much of Chapter 6 is about finding data with a clear licence.</li>
+<li><strong>Transliteration.</strong> Knight and Graehl (1998) treated "back-transliteration" (from katakana back to English) as a chain of probabilistic models, the classic statement of the task. Roark et al. (2020) built the <strong>Dakshina</strong> dataset: native speakers of twelve South Asian languages romanizing words and sentences, the closest public analogue to Sing Khmer.</li>
+<li><strong>Text entry (HCI).</strong> Chapter 10's measures: speed, keystrokes, errors, latency, judged by people typing.</li>
+</ul>
+<p>Related work you must cite: Ing Muyleang's Akkhara Keyboard and the akkhara-mini model, which this project runs (hard rule 3); and anything you compare against.</p>
+
+<h3>Possible contributions (and what each still needs)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Possible contribution</th><th>Evidence in the repo today</th><th>Still needed</th></tr></thead>
+<tbody>
+<tr><td>A KV-cache engine that makes in-browser top-5 fast enough for every key</td><td><code>docs/BENCHMARKS.md</code>, the rows of commit <code>7104144</code> (akkhara-mini, one machine): top-5 p50 / p95 86.1 / 167.3 ms before, 16.7 / 29.4 ms after</td><td>more devices (phones), repeated runs with spread</td></tr>
+<tr><td>A public Sing Khmer test set from real chat</td><td>the format, the collector, the leak check; 3 + 1 rows today</td><td>hundreds of rows, several writers, consent, a data statement (Chapter 11)</td></tr>
+<tr><td>A licensed-only training pipeline for a small transliteration model</td><td>the method: pinned sources, manifest, romanizer, leak check (Chapters 5, 6)</td><td>results on a real test set. v2 is still being trained; this guide reports no v2 numbers</td></tr>
+<tr><td>A keyboard design where privacy is checked by tests</td><td>hard rules 1 and 2, CSP, e2e checks, the draft threat model</td><td>a security review by someone outside the project</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="reproduce">4. Reproducibility: someone else gets your numbers</h2>
+<p>A result counts when another person can get it again. Checklists from the ML community (Dodge et al., 2019; Pineau et al., 2021) ask the same few things: exact code, exact data, exact model, settings, seeds, hardware, and how many runs. This repository already does most of them:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Practice</th><th>Where it lives</th></tr></thead>
+<tbody>
+<tr><td>Pin the model by commit and hash</td><td><code>scripts/get_model.sh</code>: <code>HF_SHA="0670120da6f6…"</code> and a SHA-256 for each file</td></tr>
+<tr><td>Pin every package, with hashes</td><td><code>tools/model/requirements-export.txt</code>, installed with <code>--require-hashes</code></td></tr>
+<tr><td>Pin every data source</td><td><code>tools/model/data/sources.json</code> (SHA-256 per download) and <code>MANIFEST.json</code></td></tr>
+<tr><td>Seeds</td><td><code>tools/model/train/train.py</code>: "seeds for random, numpy and torch; seeded data order per epoch"</td></tr>
+<tr><td>No hidden inputs</td><td>the same file: "the socket module is blocked before anything is imported"</td></tr>
+<tr><td>Record the setting with the number</td><td><code>docs/BENCHMARKS.md</code> columns: Date, Commit, Platform, Device, Model + settings</td></tr>
+<tr><td>Say what "reproduced" means</td><td><code>docs/OWN_MODEL.md</code>: "GPU kernels are not bit-exact across machines: "reproduced" = same top-1 on the eval set"</td></tr>
+</tbody>
+</table></div>
+<p>The last row matters more than it looks. Floating-point sums give slightly different results on different hardware, so "bit-identical" is often impossible; a paper should say what level of agreement it promises.</p>
+
+<h2 id="questions">5. Open questions for a thesis</h2>
+<p>Each of these is a question, not a result. Each would need the evaluation method of Chapter 9 (enough rows, intervals, a fair baseline), and each must respect the hard rules as they stand.</p>
+<ol>
+<li><strong>Left context.</strong> The engine cuts text into fixed 6-word chunks, so "a word at the start of a chunk loses its left context" (<code>CLAUDE.md</code>, known problems). Does an overlapping window improve top-1 on ambiguous words, and what does it cost per key?</li>
+<li><strong>Synthetic vs real.</strong> A model trained only on romanizer-generated pairs: how far is it from real chat spelling, and which errors does the gap consist of?</li>
+<li><strong>How small?</strong> At what size or precision (int8, int4, fewer layers) does top-5 start to drop for Sing Khmer, and does the drop hit short chat forms first?</li>
+<li><strong>Personalisation under a constraint.</strong> Hard rule 1 says "Never train on what users type". Is there any useful adaptation that neither trains on nor stores typed text, for example choosing between a few pre-built spelling-style profiles? The rule is fixed for this question: changing it is the owner's decision, never a research result.</li>
+<li><strong>Typing speed.</strong> For chat, is Sing Khmer with suggestions faster or more accurate than NiDA, for whom, and after how much practice? (A user study, Chapter 10.)</li>
+<li><strong>Whose Khmer.</strong> How do you build a consented, dialect-aware Sing Khmer test set, and does the model serve all varieties equally? (Chapter 11.)</li>
+</ol>
+
+<h2 id="venues">6. Where such work is published</h2>
+<p>Typical homes, in general terms (calls change every year: check the current call for papers, dates, page limits and topics before planning anything):</p>
+<ul>
+<li>The ACL family of conferences (ACL, EMNLP, NAACL, EACL, AACL) and COLING, through their main tracks, their findings, and their workshops on low-resource languages; most have a student research workshop.</li>
+<li>LREC (language resources and evaluation) for datasets and tools, such as a Sing Khmer test set.</li>
+<li>HCI venues (for example CHI and MobileHCI) for text-entry studies.</li>
+</ul>
+<p>A workshop paper or a student research workshop is a realistic first target: shorter, with feedback aimed at students.</p>
+
+<h2 id="plan">7. From this guide to a master's thesis</h2>
+<p>Chapter 0's plan ends with weeks 14–16: "Write a 4-page technical report on one part of Khmerophon". That report is the first step on a path:</p>
+<ol class="steps">
+<li><strong>Report (weeks 14–16).</strong> One part of the project (the KV engine, the eval method, the romanizer), in the hourglass shape, with honest limits.</li>
+<li><strong>One question.</strong> Pick one from section 5, write a hypothesis and the measurement that would test it, before running anything.</li>
+<li><strong>Short paper or writing sample.</strong> The report plus that experiment. Useful for applications (Chapter 0 lists what programmes ask for).</li>
+<li><strong>Thesis.</strong> The same question, deeper: more data, more baselines, a user study, a full related-work chapter, under a supervisor.</li>
+</ol>
+
+<div class="box">
+<p class="label box-title">Run it</p>
+<p>No notebook. Take one paper from the reading lists of this guide, give it a first pass (10 minutes), and write the five Cs. Then open <code>docs/BENCHMARKS.md</code> and write the "Experimental setup" paragraph for the KV-cache row of commit <code>7104144</code> as a paper would: machine, runtime, model, settings, what was measured and how.</p>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>Do a first pass on Roark et al. (2020). Write the five Cs in five lines.</p>
+<details class="ans"><summary>Answer</summary><p>Roughly: category, a dataset paper; context, transliteration and romanized text for South Asian languages; correctness, data from native speakers, described in detail; contributions, the Dakshina dataset (romanization lexicons and romanized sentences for twelve languages) with baseline results; clarity, your judgement. Your wording will differ; the point is to have one line for each.</p></details></li>
+<li><p>Turn the chunking problem into a research question with a hypothesis and a test.</p>
+<details class="ans"><summary>Answer</summary><p>Question: does a window that overlaps the previous chunk by two words improve top-1 on words at chunk starts? Hypothesis: yes, by enough to see on a few hundred context rows. Test: the same model, engine and settings with and without overlap; top-1 with Wilson intervals and a paired test (McNemar) on the same rows; latency p50 / p95 per key with <code>/bench</code> (hard rule 5). Decide in advance what gain is worth what extra latency.</p></details></li>
+<li><p>Which of these lets someone else reproduce a number? (a) "we used akkhara-mini"; (b) the model at commit <code>0670120</code> with SHA-256 per file; (c) "pip install torch"; (d) a requirements file with versions and hashes.</p>
+<details class="ans"><summary>Answer</summary><p>(b) and (d). (a) does not say which version; (c) installs whatever is newest on the day. Together with the data manifest, seeds, settings and the device, (b) and (d) are the reproducible core.</p></details></li>
+<li><p>A reviewer asks: "Why not log what users type and train on it? You would have far more data." Write the answer for the paper.</p>
+<details class="ans"><summary>Answer</summary><p>A keyboard sees passwords, private messages and health or financial details; collecting them puts users at risk whatever the safeguards. The design goal is that no typed text leaves the device and no model is trained on it, enforced by the platform (no network permission, a same-origin CSP) and by tests. Training data is limited to public sources with known licences and to volunteer rows with written consent. This costs data; the paper measures what the model achieves within that constraint.</p></details></li>
+<li><p>Write a 100-word abstract for a report on the KV-cache engine, using only the rows of commit <code>7104144</code> in <code>docs/BENCHMARKS.md</code> (akkhara-mini). Include one honest limitation.</p>
+<details class="ans"><summary>Answer</summary><p>For example: "Live transliteration keyboards must update suggestions on every key. We re-export akkhara-mini, an 18M-parameter Sing Khmer to Khmer model by Ing Muyleang, with a key-value cache and write a new in-browser decoding engine. On one Apple M4 laptop in headless Chromium (ONNX Runtime Web, one thread), the time per key for the #1 falls from 19.1 / 38.9 ms to 11.0 / 17.0 ms (p50 / p95) and for an exact top-5 from 86.1 / 167.3 ms to 16.7 / 29.4 ms. Limitations: one machine, desktop only; accuracy was checked on a handful of rows and golden cases, not a large test set."</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Keshav, S. "How to Read a Paper". ACM SIGCOMM Computer Communication Review 37(3), 2007. <span class="why">Two pages; the three-pass method.</span></li>
+<li>Roark, B., Wolf-Sonkin, L., Kirov, C., Mielke, S. J., Johny, C., Demirşahin, I. and Hall, K. "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset". LREC 2020. <span class="why">The closest dataset to Sing Khmer; a model for a Khmer one.</span></li>
+<li>Knight, K. and Graehl, J. "Machine Transliteration". Computational Linguistics 24(4), 1998. <span class="why">The classic formulation of the task.</span></li>
+<li>Joshi, P., Santy, S., Budhiraja, A., Bali, K. and Choudhury, M. "The State and Fate of Linguistic Diversity and Inclusion in the NLP World". ACL 2020. <span class="why">Why low-resource work matters, with numbers.</span></li>
+<li>Dodge, J., Gururangan, S., Card, D., Schwartz, R. and Smith, N. A. "Show Your Work: Improved Reporting of Experimental Results". EMNLP 2019. <span class="why">Report the budget, not only the best run.</span></li>
+<li>Pineau, J. et al. "Improving Reproducibility in Machine Learning Research (A Report from the NeurIPS 2019 Reproducibility Program)". JMLR 22, 2021. <span class="why">The reproducibility checklist and why it exists.</span></li>
+<li>Zobel, J. <em>Writing for Computer Science</em>. 3rd ed., Springer, 2014. <span class="why">How to write the paper once the work is done.</span></li>
+<li>Ing Muyleang. Akkhara-Mini-Khmer-ONNX, model card on Hugging Face, pinned commit <code>0670120</code>. <span class="why">The model this project runs; cite it as its card asks.</span></li>
+</ul>
+
+<div class="done"><input type="checkbox" id="done" data-ch="12"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+
+</article>
+</body>
+</html>

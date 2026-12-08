@@ -138,6 +138,7 @@ jobs:
           err() { echo "::error::web/dist: $*"; fail=1; }
           sha256() { sha256sum "$1" | cut -d' ' -f1; }
           for f in index.html playground/index.html home.html parity.html eval/real_chat.tsv eval/context.tsv \
+                   docs/index.html docs/report/index.html docs/learn/index.html \
                    models/akkhara-mini/model.json models/akkhara-mini/NOTICE.txt; do
             [ -s "$f" ] || err "$f is missing"
           done
@@ -158,16 +159,22 @@ jobs:
             grep -lqF "$(basename "${wasm[0]}")" assets/*.js || err "no script in assets/ refers to ${wasm[0]}"
             echo "wasm=${wasm[0]}" >> "$GITHUB_OUTPUT"
           fi
-          # Content-Security-Policy in every page. The two app pages load their script and styles from the base path:
-          # index.html = the landing page (the site's home), playground/index.html = the playground. home.html (the
-          # landing's old address) and parity.html (old links to the parity view) are only redirects, so they must stay
-          # ones and load no app code
+          # Content-Security-Policy in every page. The app pages load their script and styles from the base path:
+          # index.html = the landing page (the site's home), playground/index.html = the playground, docs/** = the docs
+          # hub and its books (web/docs/, pages listed in web/src/docs/books.ts). home.html (the landing's old address)
+          # and parity.html (old links to the parity view) are only redirects, so they must stay ones and load no app code
           pages="$(find . -name '*.html' | sed 's#^\./##' | sort)"
+          docs=""
           for page in $pages; do
             grep -qF 'http-equiv="Content-Security-Policy"' "$page" || err "$page has no Content-Security-Policy"
-            case "$page" in index.html|playground/index.html|home.html|parity.html) ;; *) err "$page: a new page, add it to this check" ;; esac
+            case "$page" in
+              index.html|playground/index.html|home.html|parity.html) ;;
+              docs/index.html|docs/report/*.html|docs/learn/*.html) docs="$docs $page" ;;
+              *) err "$page: a new page, add it to this check" ;;
+            esac
           done
-          for page in index.html playground/index.html; do
+          [ "$(wc -w <<< "$docs")" -ge 3 ] || err "the docs pages are missing (found:$docs)"
+          for page in index.html playground/index.html $docs; do
             grep -qE "<script type=\"module\"[^>]* src=\"${KHMEROPHON_BASE}assets/[^\"]+\.js\"" "$page" \
               || err "$page does not load its module script from ${KHMEROPHON_BASE}assets/"
             grep -qE "<link rel=\"stylesheet\"[^>]* href=\"${KHMEROPHON_BASE}assets/[^\"]+\.css\"" "$page" \
@@ -282,8 +289,10 @@ jobs:
             if [ "$i" = 6 ]; then echo "::error::${url}models/akkhara-mini/model.json: hf_sha '$got', want $HF_SHA"; exit 1; fi
             sleep 10
           done
-          # the landing page (the site's home) at the root, the playground at playground/: each page's own marker
-          for pair in "${url}|<body class=\"home\">" "${url}playground/|<title>Khmerophon playground</title>"; do
+          # the landing page (the site's home) at the root, the playground at playground/, the docs hub at docs/: each
+          # page's own marker
+          for pair in "${url}|<body class=\"home\">" "${url}playground/|<title>Khmerophon playground</title>" \
+                      "${url}docs/|<body class=\"docs\" data-docs=\"hub\">"; do
             u="${pair%%|*}"; mark="${pair#*|}"
             page="$(get "$u")"  # read in full first: grep -q closing the pipe early would fail curl under pipefail
             grep -qF 'http-equiv="Content-Security-Policy"' <<< "$page" || { echo "::error::${u} has no Content-Security-Policy"; exit 1; }

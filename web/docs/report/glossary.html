@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Glossary · Project report · Khmerophon</title>
+</head>
+<body>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">8 · Glossary</p>
+<h1>Words used in this project</h1>
+<p class="lead">English term, Khmer term, one-line meaning.</p>
+<div class="callout warn">
+  <p class="callout-title">Khmer terms not yet checked</p>
+  <p>A <span class="unsure">? check</span> mark means the Khmer term is not yet checked by a native speaker: it may not be the standard one. A dash (–) means no common Khmer term was found and English is normally used.</p>
+</div>
+
+<h2>Typing and the Khmer language</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>English</th><th>Khmer</th><th>Meaning here</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Sing Khmer</th><td><span lang="km">ខ្មែរសិង</span> <span class="unsure">? check</span></td><td>Khmer written with Latin letters the way people chat, e.g. <code>nh tv psar</code>.</td></tr>
+    <tr><th scope="row">Khmer script</th><td lang="km">អក្សរខ្មែរ</td><td>The Khmer alphabet, e.g. <span lang="km">ខ្ញុំទៅផ្សារ</span>. What Khmerophon outputs.</td></tr>
+    <tr><th scope="row">Transliteration</th><td><span lang="km">ការចម្លងអក្សរ</span> <span class="unsure">? check</span></td><td>Turning text from one script into another by sound (here: Sing Khmer → Khmer script).</td></tr>
+    <tr><th scope="row">Romanizer</th><td>–</td><td>Khmerophon's v2 tool that goes the other way, Khmer → Sing spellings, to make training pairs.</td></tr>
+    <tr><th scope="row">Keyboard</th><td lang="km">ក្ដារចុច</td><td>The on-screen or physical keys.</td></tr>
+    <tr><th scope="row">Keyboard layout</th><td><span lang="km">ប្លង់ក្ដារចុច</span> <span class="unsure">? check</span></td><td>Which key types which character: Sing Khmer, <span lang="km">ខ្មែរ</span> NiDA, English.</td></tr>
+    <tr><th scope="row">NiDA</th><td>–</td><td>Cambodia's National ICT Development Authority; its 2005 standard Khmer Unicode keyboard.</td></tr>
+    <tr><th scope="row">Consonant / vowel</th><td lang="km">ព្យញ្ជនៈ / ស្រៈ</td><td>The two kinds of Khmer letters.</td></tr>
+    <tr><th scope="row">Independent vowel</th><td lang="km">ស្រៈពេញតួ</td><td>A vowel written as a full letter (<span lang="km">ឥ … ឳ</span>); 13 of them come first on the phone's Alt level.</td></tr>
+    <tr><th scope="row">Subscript consonant</th><td lang="km">ជើងអក្សរ</td><td>A consonant written under another (as in <span lang="km">ខ្ញុំ</span>).</td></tr>
+    <tr><th scope="row">Character</th><td lang="km">តួអក្សរ</td><td>One letter or sign; akkhara-mini reads and writes one character at a time.</td></tr>
+    <tr><th scope="row">Word / sentence</th><td lang="km">ពាក្យ / ប្រយោគ</td><td>The engine cuts your text into chunks of 6 words.</td></tr>
+    <tr><th scope="row">Abbreviation</th><td lang="km">អក្សរកាត់</td><td>A short form like <code>nh</code>; the model has a table of 46.</td></tr>
+    <tr><th scope="row">Punctuation</th><td><span lang="km">វណ្ណយុត្តិ</span> <span class="unsure">? check</span></td><td><code>, . ? " !</code> put the chosen suggestion into the text.</td></tr>
+    <tr><th scope="row">Symbol</th><td lang="km">និមិត្តសញ្ញា</td><td>The symbol pages of the keyboard.</td></tr>
+    <tr><th scope="row">Unicode</th><td lang="km">យូនីកូដ</td><td>The world standard that gives every character a number; Khmer is U+1780–U+17FF.</td></tr>
+    <tr><th scope="row">Suggestion</th><td><span lang="km">ពាក្យណែនាំ</span> <span class="unsure">? check</span></td><td>A Khmer candidate for what you typed.</td></tr>
+    <tr><th scope="row">#1 and top-5</th><td>–</td><td>The best suggestion, and the five best, shown as you type.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>The model</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>English</th><th>Khmer</th><th>Meaning here</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Artificial intelligence</th><td lang="km">បញ្ញាសិប្បនិម្មិត</td><td>The field; Khmerophon uses one small AI model.</td></tr>
+    <tr><th scope="row">Model</th><td lang="km">ម៉ូដែល</td><td>The trained network that turns Sing Khmer into Khmer script. Today: akkhara-mini by Ing Muyleang.</td></tr>
+    <tr><th scope="row">Training</th><td><span lang="km">ការបង្វឹក</span> <span class="unsure">? check</span></td><td>Teaching a model from example pairs. Khmerophon did none for v1; v2 is Khmerophon's own training.</td></tr>
+    <tr><th scope="row">Data / dataset</th><td lang="km">ទិន្នន័យ / សំណុំទិន្នន័យ</td><td>The examples used to train or test (v2: 438,083 Sing → Khmer pairs).</td></tr>
+    <tr><th scope="row">Weights / parameters</th><td>–</td><td>The numbers a model learned; akkhara-mini has 17.8 million.</td></tr>
+    <tr><th scope="row">T5</th><td>–</td><td>Google's encoder-decoder design that akkhara-mini and v2 follow.</td></tr>
+    <tr><th scope="row">Encoder / decoder</th><td>–</td><td>The encoder reads the Latin once; the decoder writes the Khmer one character per step.</td></tr>
+    <tr><th scope="row">Token</th><td>–</td><td>One unit of model input or output; here one character.</td></tr>
+    <tr><th scope="row">KV cache</th><td>–</td><td>The decoder keeps what it computed for earlier characters, so each step reads only the newest one. Why the KV export is up to 12.5× faster per step.</td></tr>
+    <tr><th scope="row">int8 / quantization</th><td>–</td><td>Storing the weights as 8-bit numbers to make the model smaller and faster (18.5 MB).</td></tr>
+    <tr><th scope="row">Greedy search</th><td>–</td><td>Always take the most likely next character: fast, gives the #1.</td></tr>
+    <tr><th scope="row">Beam search</th><td>–</td><td>Keep the 5 best partial answers at each step: gives the top-5.</td></tr>
+    <tr><th scope="row">ONNX / ONNX Runtime</th><td>–</td><td>The model file format, and Microsoft's engine that runs it (in the browser: as WebAssembly).</td></tr>
+    <tr><th scope="row">safetensors</th><td>–</td><td>A weight file format that cannot run code when loaded; the only one Khmerophon's exports read.</td></tr>
+    <tr><th scope="row">Epoch</th><td>–</td><td>One pass over all the training data; v2's full run plans 30.</td></tr>
+    <tr><th scope="row">GPU</th><td>–</td><td>A graphics chip that trains models fast; v2's full run uses a rented one.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Measuring</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>English</th><th>Khmer</th><th>Meaning here</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Evaluation (eval)</th><td lang="km">ការវាយតម្លៃ</td><td>Scoring a model on rows with a known right answer.</td></tr>
+    <tr><th scope="row">Accuracy</th><td lang="km">ភាពត្រឹមត្រូវ</td><td>How often the answer is right: top-1 (the #1 is right), top-5 (the right one is in the five).</td></tr>
+    <tr><th scope="row">CER</th><td><span lang="km">អត្រាកំហុសតួអក្សរ</span> <span class="unsure">? check</span></td><td>Character error rate: the share of characters wrong; lower is better.</td></tr>
+    <tr><th scope="row">Speed</th><td lang="km">ល្បឿន</td><td>Time per key, in milliseconds (<span lang="km">មិល្លីវិនាទី</span>).</td></tr>
+    <tr><th scope="row">p50 / p95</th><td>–</td><td>The typical key (half are faster) and a slow key (95% are faster).</td></tr>
+    <tr><th scope="row">Benchmark</th><td><span lang="km">ការវាស់ស្ទង់</span> <span class="unsure">? check</span></td><td>A measured run, logged as a row in <code>docs/BENCHMARKS.md</code> before and after each change.</td></tr>
+    <tr><th scope="row">Parity</th><td>–</td><td>Proof that two setups give the same output (browser vs Python, new engine vs old).</td></tr>
+    <tr><th scope="row">Golden test</th><td>–</td><td>Recorded inputs and outputs that new code must reproduce exactly (385 engine cases, 58 typing scenarios).</td></tr>
+    <tr><th scope="row">KleidiAI</th><td>–</td><td>Arm's fast int8 kernels on Apple chips; turned off for reference numbers so the Mac matches the browser.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>The web</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>English</th><th>Khmer</th><th>Meaning here</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Browser</th><td lang="km">កម្មវិធីរុករក</td><td>Chrome, Safari …; the playground runs entirely inside it.</td></tr>
+    <tr><th scope="row">Landing page</th><td lang="km">ទំព័រដើម</td><td>The site's home page, with a live demo.</td></tr>
+    <tr><th scope="row">Playground</th><td>–</td><td>The test page: type, compare, measure, collect eval rows.</td></tr>
+    <tr><th scope="row">Offline</th><td lang="km">ក្រៅបណ្ដាញ</td><td>Works with no internet after the first visit.</td></tr>
+    <tr><th scope="row">Service worker</th><td>–</td><td>A small background script that keeps the offline copy and applies updates.</td></tr>
+    <tr><th scope="row">Worker</th><td>–</td><td>A background thread; the engine runs there so typing never freezes.</td></tr>
+    <tr><th scope="row">WebAssembly (wasm)</th><td>–</td><td>Fast code format browsers run; ONNX Runtime Web uses it.</td></tr>
+    <tr><th scope="row">CSP</th><td>–</td><td>Content-Security-Policy: a page rule that blocks every other website.</td></tr>
+    <tr><th scope="row">Deploy</th><td>–</td><td>Publishing a new version to GitHub Pages.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Project, privacy and law</h2>
+<div class="table-wrap"><table>
+  <thead><tr><th>English</th><th>Khmer</th><th>Meaning here</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Privacy</th><td lang="km">ឯកជនភាព</td><td>Nothing you type leaves the device (hard rule 1).</td></tr>
+    <tr><th scope="row">Security</th><td lang="km">សុវត្ថិភាព</td><td>Security-by-Default: the safe choice needs no setting.</td></tr>
+    <tr><th scope="row">Hash (SHA-256)</th><td>–</td><td>A fingerprint of a file; a changed file gets a different hash, so the engine refuses it.</td></tr>
+    <tr><th scope="row">Licence</th><td lang="km">អាជ្ញាប័ណ្ណ</td><td>The terms under which code, a model or data may be used (Apache-2.0, CC BY 4.0, OFL …).</td></tr>
+    <tr><th scope="row">Attribution / credit</th><td><span lang="km">ការផ្ដល់កិត្តិយស</span> <span class="unsure">? check</span></td><td>Naming the author of what you use, as the licence asks.</td></tr>
+    <tr><th scope="row">Open source</th><td><span lang="km">កូដចំហ</span> <span class="unsure">? check</span></td><td>Code anyone may read and reuse under its licence.</td></tr>
+    <tr><th scope="row">Fork</th><td>–</td><td>A project that starts as a copy of another; Khmerophon forked Akkhara Keyboard.</td></tr>
+    <tr><th scope="row">Clean room</th><td>–</td><td>Rewriting from a written spec without opening the original code.</td></tr>
+    <tr><th scope="row">Commit / merge</th><td>–</td><td>A saved change in git (named by a short hash like <code>41d6c1d</code>) / joining a branch into <code>main</code>.</td></tr>
+    <tr><th scope="row">Lane / sub session</th><td>–</td><td>One task with its own files and worktree, run by its own Claude session.</td></tr>
+    <tr><th scope="row">Coordinator / reviewer</th><td>–</td><td>The main session that plans and merges on the owner's word / the agent that checks work before a box is ticked.</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Meanings follow <code>docs/ENGINE.md</code>, <code>docs/KEYBOARD.md</code>, <code>docs/OWN_MODEL.md</code>, <code>docs/SECURITY.md</code>, <code>docs/PLAN.md</code> and <code>CLAUDE.md</code>; the counts are the ones on the other pages of this report.</p>
+
+</article>
+</body>
+</html>

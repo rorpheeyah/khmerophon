@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Glossary · Learning guide · Khmerophon</title>
+</head>
+<body>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Reference</p>
+<h1>Glossary <span class="km" lang="km">· សទ្ទានុក្រម</span></h1>
+<p class="lead">Every term the guide uses: English first, then the Khmer term, then one line. The number after each line is the chapter where it matters most.</p>
+
+<div class="box warn">
+<p class="label box-title">About the Khmer terms</p>
+<p>Khmer technical vocabulary for machine learning is young, and several fields use English words even in Khmer conversation. Terms marked <span class="check">check</span> are the guide's best rendering, not yet checked by a native speaker. Where people in Cambodia normally say the English word, the entry says so instead of inventing one.</p>
+<p class="small muted"><!-- counts -->163 terms; 75 with a Khmer term, 40 of them marked <span class="check">check</span><!-- /counts --></p>
+</div>
+
+<!-- glossary -->
+<nav class="letters" aria-label="Jump to a letter"><a href="#LA">A</a><a href="#LB">B</a><a href="#LC">C</a><a href="#LD">D</a><a href="#LE">E</a><a href="#LF">F</a><a href="#LG">G</a><a href="#LH">H</a><a href="#LI">I</a><a href="#LK">K</a><a href="#LL">L</a><a href="#LM">M</a><a href="#LN">N</a><a href="#LO">O</a><a href="#LP">P</a><a href="#LQ">Q</a><a href="#LR">R</a><a href="#LS">S</a><a href="#LT">T</a><a href="#LU">U</a><a href="#LV">V</a><a href="#LW">W</a></nav>
+<h2 id="LA">A</h2>
+<dl class="gloss">
+<div id="g-abbreviation"><dt><b>Abbreviation</b> <span class="gk" lang="km">អក្សរកាត់</span></dt><dd>A short form people type, like <code>aba</code>. akkhara-mini ships a 46-entry table that bypasses the model. <span class="gch">ch 1, 7</span></dd></div>
+<div id="g-accessibility"><dt><b>Accessibility</b> <span class="gk" lang="km">ភាពងាយស្រួលចូលប្រើ</span> <span class="check">check</span></dt><dd>Usable by everyone, including screen-reader users and people with low vision. <span class="gch">ch 10</span></dd></div>
+<div id="g-accuracy"><dt><b>Accuracy</b> <span class="gk" lang="km">ភាពត្រឹមត្រូវ</span></dt><dd>Share of answers that are exactly right. <span class="gch">ch 9</span></dd></div>
+<div id="g-activation-function"><dt><b>Activation function</b> <span class="gk" lang="km">អនុគមន៍សកម្មភាព</span> <span class="check">check</span></dt><dd>The bend after a layer's multiply (ReLU, GELU); without it, layers collapse into one. <span class="gch">ch 3</span></dd></div>
+<div id="g-adam-adamw"><dt><b>Adam, AdamW</b> <span class="gk muted">usually said in English</span></dt><dd>Optimizers that adapt each parameter's step size; AdamW adds weight decay. Our trainer uses AdamW. <span class="gch">ch 3, 5</span></dd></div>
+<div id="g-ambiguity"><dt><b>Ambiguity</b> <span class="gk" lang="km">ភាពមិនច្បាស់លាស់</span> <span class="check">check</span></dt><dd>One input with several valid outputs: <code>nh</code> = <span lang="km">ខ្ញុំ</span> or <span lang="km">ញ៉ាំ</span>. <span class="gch">ch 1</span></dd></div>
+<div id="g-attention"><dt><b>Attention</b> <span class="gk muted">usually said in English</span></dt><dd>Each position takes a weighted mix of other positions; the weights come from how well a query matches each key. <span class="gch">ch 4</span></dd></div>
+<div id="g-attention-head"><dt><b>Attention head</b> <span class="gk" lang="km">ក្បាល</span> <span class="check">check</span></dt><dd>One of several attentions run side by side; akkhara-mini has 6 heads of 64 numbers. <span class="gch">ch 4</span></dd></div>
+<div id="g-attention-mask"><dt><b>Attention mask</b> <span class="gk muted">usually said in English</span></dt><dd>1 for real tokens, 0 for padding (or for future positions in the decoder). <span class="gch">ch 2, 4</span></dd></div>
+<div id="g-attribution"><dt><b>Attribution</b> <span class="gk" lang="km">ការបញ្ជាក់ប្រភព</span> <span class="check">check</span></dt><dd>Naming the authors and licence of work you use (<code>docs/ATTRIBUTION.md</code>). <span class="gch">ch 6, 11</span></dd></div>
+<div id="g-autocast"><dt><b>Autocast</b> <span class="gk muted">usually said in English</span></dt><dd>PyTorch's switch that runs most operations of a forward pass in 16 bits. <span class="gch">ch 5</span></dd></div>
+</dl>
+<h2 id="LB">B</h2>
+<dl class="gloss">
+<div id="g-backpropagation"><dt><b>Backpropagation</b> <span class="gk muted">usually said in English</span></dt><dd>Computing every gradient at once with the chain rule, from the loss back to the first layer. <span class="gch">ch 3</span></dd></div>
+<div id="g-batch"><dt><b>Batch</b> <span class="gk muted">usually said in English</span></dt><dd>Several examples processed together, padded to one shape. <span class="gch">ch 2, 3</span></dd></div>
+<div id="g-beam-search"><dt><b>Beam search</b> <span class="gk muted">usually said in English</span></dt><dd>Keep the best few partial outputs at every step instead of only one. The app uses 5 beams. <span class="gch">ch 7</span></dd></div>
+<div id="g-benchmark"><dt><b>Benchmark</b> <span class="gk muted">usually said in English</span></dt><dd>A repeatable measurement of speed or accuracy, logged in <code>docs/BENCHMARKS.md</code>. <span class="gch">ch 8</span></dd></div>
+<div id="g-bf16-bfloat16"><dt><b>bf16 (bfloat16)</b> <span class="gk muted">usually said in English</span></dt><dd>A 16-bit number format with float32's range but fewer digits; makes GPU training faster. <span class="gch">ch 5</span></dd></div>
+<div id="g-bpe-byte-pair-encoding"><dt><b>BPE (byte-pair encoding)</b> <span class="gk muted">usually said in English</span></dt><dd>Subword tokens built by merging the most frequent pairs of symbols. <span class="gch">ch 2</span></dd></div>
+<div id="g-byte"><dt><b>Byte</b> <span class="gk" lang="km">បៃ</span></dt><dd>8 bits. UTF-8 uses 3 bytes per Khmer code point. <span class="gch">ch 2</span></dd></div>
+</dl>
+<h2 id="LC">C</h2>
+<dl class="gloss">
+<div id="g-causal-mask"><dt><b>Causal mask</b> <span class="gk muted">usually said in English</span></dt><dd>Hides later positions from the decoder so it cannot peek at the letters it must predict. <span class="gch">ch 4, 5</span></dd></div>
+<div id="g-cer-character-error-rate"><dt><b>CER (character error rate)</b> <span class="gk" lang="km">អត្រាកំហុសតួអក្សរ</span> <span class="check">check</span></dt><dd>Edit distance between output and expected text, divided by the expected length. <span class="gch">ch 9</span></dd></div>
+<div id="g-character"><dt><b>Character</b> <span class="gk" lang="km">តួអក្សរ</span></dt><dd>A single written symbol; for the model, one Unicode code point. <span class="gch">ch 2</span></dd></div>
+<div id="g-checkpoint"><dt><b>Checkpoint</b> <span class="gk muted">usually said in English</span></dt><dd>The parameters (and optimizer state) saved at one training step. <span class="gch">ch 3, 5</span></dd></div>
+<div id="g-chunk"><dt><b>Chunk</b> <span class="gk muted">usually said in English</span></dt><dd>A group of 6 typed words the engine converts at once. <span class="gch">ch 7</span></dd></div>
+<div id="g-clean-room-engineering"><dt><b>Clean-room engineering</b> <span class="gk muted">usually said in English</span></dt><dd>Rewriting software from a behaviour spec without reading the original code (how <code>web/src/engine2/</code> was written). <span class="gch">ch 11</span></dd></div>
+<div id="g-code-point"><dt><b>Code point</b> <span class="gk" lang="km">ចំណុចកូដ</span> <span class="check">check</span></dt><dd>Unicode's number for a character: <span lang="km">ខ</span> is U+1781. <span class="gch">ch 2</span></dd></div>
+<div id="g-coeng"><dt><b>Coeng</b> <span class="gk" lang="km">ជើង</span></dt><dd>U+17D2, the sign that puts the next consonant under the previous one. <span class="gch">ch 1</span></dd></div>
+<div id="g-computational-linguistics"><dt><b>Computational linguistics</b> <span class="gk" lang="km">ភាសាវិទ្យាគណនា</span> <span class="check">check</span></dt><dd>The study of language with computers; close to NLP. <span class="gch">ch 0</span></dd></div>
+<div id="g-confidence-interval"><dt><b>Confidence interval</b> <span class="gk" lang="km">ចន្លោះទំនុកចិត្ត</span> <span class="check">check</span></dt><dd>A range that plausibly holds the true value, e.g. a Wilson 95% interval for an accuracy. <span class="gch">ch 9</span></dd></div>
+<div id="g-consent"><dt><b>Consent</b> <span class="gk" lang="km">ការយល់ព្រម</span></dt><dd>Permission given knowingly, for a stated use. <span class="gch">ch 6, 11</span></dd></div>
+<div id="g-consonant"><dt><b>Consonant</b> <span class="gk" lang="km">ព្យញ្ជនៈ</span></dt><dd>Khmer has 33 in use, in two series. <span class="gch">ch 1</span></dd></div>
+<div id="g-consonant-series"><dt><b>Consonant series</b> <span class="gk" lang="km">អក្សរសំឡេងអ / អក្សរសំឡេងអូ</span> <span class="check">check</span></dt><dd>First and second series: the class of a consonant decides how a following vowel sign is pronounced. <span class="gch">ch 1</span></dd></div>
+<div id="g-context"><dt><b>Context</b> <span class="gk" lang="km">បរិបទ</span></dt><dd>The surrounding words that decide which reading is right. <span class="gch">ch 1, 7</span></dd></div>
+<div id="g-contribution"><dt><b>Contribution</b> <span class="gk" lang="km">ការរួមចំណែក</span> <span class="check">check</span></dt><dd>What a paper adds, each claim backed by evidence. <span class="gch">ch 12</span></dd></div>
+<div id="g-copyright"><dt><b>Copyright</b> <span class="gk" lang="km">សិទ្ធិអ្នកនិពន្ធ</span></dt><dd>The author's right; without a licence, all rights are reserved. <span class="gch">ch 11</span></dd></div>
+<div id="g-corpus"><dt><b>Corpus</b> <span class="gk" lang="km">កម្រងអត្ថបទ</span> <span class="check">check</span></dt><dd>A large collection of text used for study or training. <span class="gch">ch 6</span></dd></div>
+<div id="g-cosine-decay"><dt><b>Cosine decay</b> <span class="gk muted">usually said in English</span></dt><dd>Lowering the learning rate along half a cosine wave after warmup, down to a floor. <span class="gch">ch 5</span></dd></div>
+<div id="g-cross-attention"><dt><b>Cross-attention</b> <span class="gk muted">usually said in English</span></dt><dd>Decoder positions attend to the encoder's output: how the decoder reads the input. <span class="gch">ch 4</span></dd></div>
+<div id="g-cross-entropy"><dt><b>Cross-entropy</b> <span class="gk muted">usually said in English</span></dt><dd>The usual loss: minus the log of the probability given to the correct token. <span class="gch">ch 3, 5</span></dd></div>
+</dl>
+<h2 id="LD">D</h2>
+<dl class="gloss">
+<div id="g-data-leakage"><dt><b>Data leakage</b> <span class="gk" lang="km">ការលេចធ្លាយទិន្នន័យ</span> <span class="check">check</span></dt><dd>Test material sneaking into training, which makes scores look better than they are. <span class="gch">ch 6, 9</span></dd></div>
+<div id="g-dataset"><dt><b>Dataset</b> <span class="gk" lang="km">សំណុំទិន្នន័យ</span></dt><dd>A collection of examples, with a source and a licence. <span class="gch">ch 6</span></dd></div>
+<div id="g-datasheet"><dt><b>Datasheet</b> <span class="gk muted">usually said in English</span></dt><dd>A document that describes a dataset: who made it, how, for what, with which limits. <span class="gch">ch 6</span></dd></div>
+<div id="g-decoder"><dt><b>Decoder</b> <span class="gk muted">usually said in English</span></dt><dd>The part of a seq2seq model that writes the output one token at a time. <span class="gch">ch 4</span></dd></div>
+<div id="g-decoding"><dt><b>Decoding</b> <span class="gk muted">usually said in English</span></dt><dd>Choosing an output from the model's scores: greedy, beam search, sampling. <span class="gch">ch 7</span></dd></div>
+<div id="g-dependent-vowel"><dt><b>Dependent vowel</b> <span class="gk" lang="km">ស្រៈនិស្ស័យ</span></dt><dd>A vowel sign written around a consonant (U+17B6–U+17C5). <span class="gch">ch 1</span></dd></div>
+<div id="g-diacritic"><dt><b>Diacritic</b> <span class="gk" lang="km">វណ្ណយុត្តិ</span></dt><dd>A mark added to a letter, such as nikahit or bantoc. <span class="gch">ch 1</span></dd></div>
+<div id="g-dropout"><dt><b>Dropout</b> <span class="gk muted">usually said in English</span></dt><dd>Randomly switching off parts of the network during training, against overfitting. <span class="gch">ch 3</span></dd></div>
+<div id="g-dynamic-quantisation"><dt><b>Dynamic quantisation</b> <span class="gk muted">usually said in English</span></dt><dd>int8 weights in the file, activations quantised per call with that call's own scale; no calibration step. <span class="gch">ch 8</span></dd></div>
+</dl>
+<h2 id="LE">E</h2>
+<dl class="gloss">
+<div id="g-edit-distance"><dt><b>Edit distance</b> <span class="gk" lang="km">ចម្ងាយកែសម្រួល</span> <span class="check">check</span></dt><dd>Fewest single-character insertions, deletions and substitutions that turn one string into another (Levenshtein). <span class="gch">ch 9</span></dd></div>
+<div id="g-embedding"><dt><b>Embedding</b> <span class="gk muted">usually said in English</span></dt><dd>The table row of numbers for each token id; the model's first layer. <span class="gch">ch 2, 4</span></dd></div>
+<div id="g-encoder"><dt><b>Encoder</b> <span class="gk muted">usually said in English</span></dt><dd>The part of a seq2seq model that reads the whole input into vectors. <span class="gch">ch 4</span></dd></div>
+<div id="g-eos"><dt><b>EOS</b> <span class="gk muted">usually said in English</span></dt><dd>The end-of-sequence token <code>&lt;/s&gt;</code>, id 1 in akkhara-mini. <span class="gch">ch 2</span></dd></div>
+<div id="g-epoch"><dt><b>Epoch</b> <span class="gk muted">usually said in English</span></dt><dd>One pass over the whole training set. <span class="gch">ch 3</span></dd></div>
+<div id="g-ethics"><dt><b>Ethics</b> <span class="gk" lang="km">ក្រមសីលធម៌</span></dt><dd>Questions of harm, consent and fairness, including those no rule forces. <span class="gch">ch 11</span></dd></div>
+<div id="g-evaluation"><dt><b>Evaluation</b> <span class="gk" lang="km">ការវាយតម្លៃ</span></dt><dd>Measuring how good a model is, on data it did not train on. <span class="gch">ch 9</span></dd></div>
+<div id="g-exact-match"><dt><b>Exact match</b> <span class="gk muted">usually said in English</span></dt><dd>The output equals the expected text, character by character. The base of top-1 and top-5. <span class="gch">ch 9</span></dd></div>
+<div id="g-exposure-bias"><dt><b>Exposure bias</b> <span class="gk muted">usually said in English</span></dt><dd>In training the decoder only sees correct previous letters, never its own mistakes. <span class="gch">ch 5</span></dd></div>
+</dl>
+<h2 id="LF">F</h2>
+<dl class="gloss">
+<div id="g-fairness"><dt><b>Fairness</b> <span class="gk" lang="km">ភាពយុត្តិធម៌</span> <span class="check">check</span></dt><dd>Whether a system serves all groups and language varieties equally well. <span class="gch">ch 11</span></dd></div>
+<div id="g-federated-learning"><dt><b>Federated learning</b> <span class="gk muted">usually said in English</span></dt><dd>Training on phones and sending model updates to a server; ruled out here by hard rule 1. <span class="gch">ch 11</span></dd></div>
+<div id="g-feed-forward-network-ffn"><dt><b>Feed-forward network (FFN)</b> <span class="gk muted">usually said in English</span></dt><dd>The two-layer network applied to each position inside every Transformer block. <span class="gch">ch 4</span></dd></div>
+<div id="g-filler-row"><dt><b>Filler row</b> <span class="gk muted">usually said in English</span></dt><dd>An empty row that tops up the last batch of a length class; carries no loss (labels -100). <span class="gch">ch 5</span></dd></div>
+<div id="g-fine-tuning"><dt><b>Fine-tuning</b> <span class="gk muted">usually said in English</span></dt><dd>Continuing to train an existing model on new data. <span class="gch">ch 5, 6</span></dd></div>
+<div id="g-float32-fp32"><dt><b>float32 (fp32)</b> <span class="gk muted">usually said in English</span></dt><dd>32-bit floating point numbers: the default precision. <span class="gch">ch 5, 8</span></dd></div>
+</dl>
+<h2 id="LG">G</h2>
+<dl class="gloss">
+<div id="g-gelu-gated-gelu"><dt><b>GELU, gated-GELU</b> <span class="gk muted">usually said in English</span></dt><dd>A smooth activation; the gated form multiplies two projections. akkhara-mini's FFN is gated-GELU. <span class="gch">ch 4</span></dd></div>
+<div id="g-golden-test"><dt><b>Golden test</b> <span class="gk muted">usually said in English</span></dt><dd>Fixed inputs with exact expected outputs (<code>web/test/engine-golden.json</code>) that any engine must reproduce. <span class="gch">ch 7</span></dd></div>
+<div id="g-gradient"><dt><b>Gradient</b> <span class="gk" lang="km">ជម្រាល</span> <span class="check">check</span></dt><dd>For each parameter, how fast the loss changes when it changes. <span class="gch">ch 3</span></dd></div>
+<div id="g-gradient-clipping"><dt><b>Gradient clipping</b> <span class="gk muted">usually said in English</span></dt><dd>Capping the size of a gradient so one bad batch cannot jump the model far away. <span class="gch">ch 3, 5</span></dd></div>
+<div id="g-graph-optimisation"><dt><b>Graph optimisation</b> <span class="gk muted">usually said in English</span></dt><dd>ONNX Runtime rewriting a graph when it opens it: constant folding, fusing small operations. <span class="gch">ch 8</span></dd></div>
+<div id="g-greedy-decoding"><dt><b>Greedy decoding</b> <span class="gk muted">usually said in English</span></dt><dd>Take the single best token at every step. <span class="gch">ch 7</span></dd></div>
+</dl>
+<h2 id="LH">H</h2>
+<dl class="gloss">
+<div id="g-hci-human-computer-interaction"><dt><b>HCI (human-computer interaction)</b> <span class="gk" lang="km">អន្តរកម្មរវាងមនុស្សនិងកុំព្យូទ័រ</span> <span class="check">check</span></dt><dd>The study of how people use computers; keyboards and suggestion bars are classic HCI topics. <span class="gch">ch 10</span></dd></div>
+<div id="g-held-out-data"><dt><b>Held-out data</b> <span class="gk muted">usually said in English</span></dt><dd>Data kept out of training, for validation or testing. <span class="gch">ch 3, 6, 9</span></dd></div>
+<div id="g-human-evaluation"><dt><b>Human evaluation</b> <span class="gk" lang="km">ការវាយតម្លៃដោយមនុស្ស</span> <span class="check">check</span></dt><dd>People judge outputs: acceptability, pairwise preference, task success. <span class="gch">ch 9</span></dd></div>
+<div id="g-hypothesis"><dt><b>Hypothesis</b> <span class="gk" lang="km">សម្មតិកម្ម</span></dt><dd>A testable expected answer, stated before the experiment. <span class="gch">ch 12</span></dd></div>
+</dl>
+<h2 id="LI">I</h2>
+<dl class="gloss">
+<div id="g-ime-input-method-editor"><dt><b>IME (input method editor)</b> <span class="gk" lang="km">វិធីបញ្ចូលអក្សរ</span> <span class="check">check</span></dt><dd>Software that turns key presses into text a keyboard cannot type directly. <span class="gch">ch 0, 10</span></dd></div>
+<div id="g-independent-vowel"><dt><b>Independent vowel</b> <span class="gk" lang="km">ស្រៈពេញតួ</span></dt><dd>A vowel that is a full letter (U+17A3–U+17B3). <span class="gch">ch 1</span></dd></div>
+<div id="g-inference"><dt><b>Inference</b> <span class="gk muted">usually said in English</span></dt><dd>Running a trained model to get outputs (as opposed to training it). <span class="gch">ch 8</span></dd></div>
+<div id="g-input-method"><dt><b>Input method</b> <span class="gk" lang="km">វិធីបញ្ចូលអក្សរ</span> <span class="check">check</span></dt><dd>See IME. <span class="gch">ch 10</span></dd></div>
+<div id="g-int8-quantization"><dt><b>int8, quantization</b> <span class="gk muted">usually said in English</span></dt><dd>Storing weights (and computing) with 8-bit integers instead of 32-bit floats: about 4x smaller. <span class="gch">ch 8</span></dd></div>
+</dl>
+<h2 id="LK">K</h2>
+<dl class="gloss">
+<div id="g-keyboard-layout"><dt><b>Keyboard layout</b> <span class="gk" lang="km">ប្លង់ក្ដារចុច</span> <span class="check">check</span></dt><dd>Which key types which character, on which level (plain, Shift, AltGr). <span class="gch">ch 10</span></dd></div>
+<div id="g-kspc"><dt><b>KSPC</b> <span class="gk muted">usually said in English</span></dt><dd>Keystrokes per character: presses needed / characters of the final text. <span class="gch">ch 10</span></dd></div>
+<div id="g-kv-cache"><dt><b>KV cache</b> <span class="gk muted">usually said in English</span></dt><dd>The saved keys and values of earlier positions, so each new decoder step computes only the newest letter. <span class="gch">ch 8</span></dd></div>
+</dl>
+<h2 id="LL">L</h2>
+<dl class="gloss">
+<div id="g-language-model"><dt><b>Language model</b> <span class="gk" lang="km">គំរូភាសា</span> <span class="check">check</span></dt><dd>A model of which text is likely; the decoder is a conditional language model. <span class="gch">ch 4, 7</span></dd></div>
+<div id="g-latency"><dt><b>Latency</b> <span class="gk muted">usually said in English</span></dt><dd>Time from a key press to its result. Reported as p50 and p95. <span class="gch">ch 8</span></dd></div>
+<div id="g-layer"><dt><b>Layer</b> <span class="gk" lang="km">ស្រទាប់</span></dt><dd>One step of computation with its own parameters. <span class="gch">ch 3</span></dd></div>
+<div id="g-layer-norm-rms-norm"><dt><b>Layer norm (RMS norm)</b> <span class="gk muted">usually said in English</span></dt><dd>Rescaling each vector to a standard size inside a block; T5 uses a simple RMS form. <span class="gch">ch 4</span></dd></div>
+<div id="g-learning-rate"><dt><b>Learning rate</b> <span class="gk" lang="km">អត្រារៀន</span> <span class="check">check</span></dt><dd>The step size of gradient descent; usually warmed up, then decayed. <span class="gch">ch 3, 5</span></dd></div>
+<div id="g-length-normalisation"><dt><b>Length normalisation</b> <span class="gk muted">usually said in English</span></dt><dd>Dividing an answer's summed log-probability by its length so short answers do not always win. <span class="gch">ch 7</span></dd></div>
+<div id="g-licence"><dt><b>Licence</b> <span class="gk" lang="km">អាជ្ញាប័ណ្ណ</span></dt><dd>The terms under which you may use, change and share a work (Apache-2.0, CC BY, CC BY-SA, ODC-BY). <span class="gch">ch 6, 11</span></dd></div>
+<div id="g-limitation"><dt><b>Limitation</b> <span class="gk" lang="km">ដែនកំណត់</span> <span class="check">check</span></dt><dd>What the study does not show, said plainly. <span class="gch">ch 12</span></dd></div>
+<div id="g-linguistics"><dt><b>Linguistics</b> <span class="gk" lang="km">ភាសាវិទ្យា</span></dt><dd>The scientific study of language. <span class="gch">ch 0, 1</span></dd></div>
+<div id="g-logits"><dt><b>Logits</b> <span class="gk muted">usually said in English</span></dt><dd>Raw scores before softmax, one per vocabulary entry. <span class="gch">ch 3</span></dd></div>
+<div id="g-loss"><dt><b>Loss</b> <span class="gk muted">usually said in English</span></dt><dd>One number for how wrong the model is on a batch; training lowers it. <span class="gch">ch 3</span></dd></div>
+<div id="g-loss-scaling"><dt><b>Loss scaling</b> <span class="gk muted">usually said in English</span></dt><dd>Multiplying the loss so small float16 gradients do not underflow; bf16 does not need it. <span class="gch">ch 5</span></dd></div>
+<div id="g-low-resource-language"><dt><b>Low-resource language</b> <span class="gk" lang="km">ភាសាដែលមានធនធានតិច</span> <span class="check">check</span></dt><dd>A language with little digital text and few tools, like Khmer. <span class="gch">ch 0, 12</span></dd></div>
+</dl>
+<h2 id="LM">M</h2>
+<dl class="gloss">
+<div id="g-machine-learning"><dt><b>Machine learning</b> <span class="gk" lang="km">ការរៀនរបស់ម៉ាស៊ីន</span></dt><dd>Programs that learn behaviour from examples instead of hand-written rules. <span class="gch">ch 0, 3</span></dd></div>
+<div id="g-manifest"><dt><b>Manifest</b> <span class="gk muted">usually said in English</span></dt><dd>A list of data files with source, version and SHA-256, written before the data is used (hard rule 6). <span class="gch">ch 6</span></dd></div>
+<div id="g-master-s-thesis"><dt><b>Master&#x27;s thesis</b> <span class="gk" lang="km">និក្ខេបបទថ្នាក់អនុបណ្ឌិត</span></dt><dd>A master's degree's research project and its written report. <span class="gch">ch 0, 12</span></dd></div>
+<div id="g-mixed-precision"><dt><b>Mixed precision</b> <span class="gk muted">usually said in English</span></dt><dd>Running most math in 16-bit floats and keeping sensitive values in 32-bit. <span class="gch">ch 5</span></dd></div>
+<div id="g-model"><dt><b>Model</b> <span class="gk" lang="km">ម៉ូដែល / គំរូ</span></dt><dd>The function and its learned parameters. <span class="gch">ch 0</span></dd></div>
+<div id="g-model-card"><dt><b>Model card</b> <span class="gk muted">usually said in English</span></dt><dd>A document that describes a model: data, intended use, limits, evaluation. <span class="gch">ch 11</span></dd></div>
+</dl>
+<h2 id="LN">N</h2>
+<dl class="gloss">
+<div id="g-nan-not-a-number"><dt><b>NaN (not a number)</b> <span class="gk muted">usually said in English</span></dt><dd>The result of undefined arithmetic such as −∞ − (−∞); once in the gradients, it spreads to the weights. <span class="gch">ch 5</span></dd></div>
+<div id="g-natural-language-processing-nlp"><dt><b>Natural language processing (NLP)</b> <span class="gk" lang="km">ដំណើរការភាសាធម្មជាតិ</span></dt><dd>Making computers work with human language. The name of the field. <span class="gch">ch 0</span></dd></div>
+<div id="g-neural-network"><dt><b>Neural network</b> <span class="gk" lang="km">បណ្ដាញសរសៃប្រសាទសិប្បនិម្មិត</span> <span class="check">check</span></dt><dd>A function built from stacked layers of multiply, add and bend. <span class="gch">ch 3</span></dd></div>
+<div id="g-nida-layout"><dt><b>NiDA layout</b> <span class="gk muted">usually said in English</span></dt><dd>The standard Khmer Unicode keyboard layout (2005), named after Cambodia's National ICT Development Authority (NiDA). <span class="gch">ch 10</span></dd></div>
+<div id="g-normalisation-nfc-nfd"><dt><b>Normalisation (NFC, NFD)</b> <span class="gk muted">usually said in English</span></dt><dd>Choosing one code point sequence for text that can be written two ways. <span class="gch">ch 2</span></dd></div>
+<div id="g-nucleus-top-p-sampling"><dt><b>Nucleus (top-p) sampling</b> <span class="gk muted">usually said in English</span></dt><dd>Sampling from the smallest set of tokens whose probabilities add up to p. <span class="gch">ch 7</span></dd></div>
+</dl>
+<h2 id="LO">O</h2>
+<dl class="gloss">
+<div id="g-on-device-ml"><dt><b>On-device ML</b> <span class="gk muted">usually said in English</span></dt><dd>Running the model on the user's phone or in the browser tab, not on a server. <span class="gch">ch 8, 11</span></dd></div>
+<div id="g-onnx-onnx-runtime"><dt><b>ONNX, ONNX Runtime</b> <span class="gk muted">usually said in English</span></dt><dd>A file format for trained models, and the engine that runs it (desktop, WebAssembly, Android). <span class="gch">ch 8</span></dd></div>
+<div id="g-optimizer"><dt><b>Optimizer</b> <span class="gk muted">usually said in English</span></dt><dd>The rule that turns gradients into parameter updates (SGD, Adam, AdamW). <span class="gch">ch 3</span></dd></div>
+<div id="g-overfitting"><dt><b>Overfitting</b> <span class="gk" lang="km">ការរៀនទន្ទេញហួសហេតុ</span> <span class="check">check</span></dt><dd>Memorising the training data instead of learning what generalises. <span class="gch">ch 3</span></dd></div>
+</dl>
+<h2 id="LP">P</h2>
+<dl class="gloss">
+<div id="g-p50-p95"><dt><b>p50, p95</b> <span class="gk muted">usually said in English</span></dt><dd>The median, and the time 95% of key presses stay under. <span class="gch">ch 8</span></dd></div>
+<div id="g-padding"><dt><b>Padding</b> <span class="gk muted">usually said in English</span></dt><dd>Filler tokens (id 0) that make sentences in a batch the same length. <span class="gch">ch 2</span></dd></div>
+<div id="g-parameter-weight"><dt><b>Parameter (weight)</b> <span class="gk" lang="km">ប៉ារ៉ាម៉ែត្រ</span></dt><dd>A number inside the model that training adjusts. akkhara-mini has 17.8 million. <span class="gch">ch 3</span></dd></div>
+<div id="g-parity"><dt><b>Parity</b> <span class="gk muted">usually said in English</span></dt><dd>Two implementations giving the same outputs on the same inputs. <span class="gch">ch 8</span></dd></div>
+<div id="g-password-field"><dt><b>Password field</b> <span class="gk" lang="km">ពាក្យសម្ងាត់</span></dt><dd>Hard rule 2: no suggestions, no storage, no learning in such fields. <span class="gch">ch 10, 11</span></dd></div>
+<div id="g-phoneme"><dt><b>Phoneme</b> <span class="gk" lang="km">ហ្វូណឹម / សូរសព្ទ</span> <span class="check">check</span></dt><dd>A sound unit of a language; our romanizer reads phonemes from the Google lexicon. <span class="gch">ch 1, 6</span></dd></div>
+<div id="g-privacy"><dt><b>Privacy</b> <span class="gk" lang="km">ឯកជនភាព</span></dt><dd>People's control over information about them, including what they type. <span class="gch">ch 11</span></dd></div>
+<div id="g-probability"><dt><b>Probability</b> <span class="gk" lang="km">ប្រូបាប៊ីលីតេ</span></dt><dd>A number from 0 to 1 for how likely something is. <span class="gch">ch 3</span></dd></div>
+</dl>
+<h2 id="LQ">Q</h2>
+<dl class="gloss">
+<div id="g-query-key-value"><dt><b>Query, key, value</b> <span class="gk muted">usually said in English</span></dt><dd>The three projections in attention: a query is matched against keys; values are mixed by the match. <span class="gch">ch 4</span></dd></div>
+</dl>
+<h2 id="LR">R</h2>
+<dl class="gloss">
+<div id="g-related-work"><dt><b>Related work</b> <span class="gk" lang="km">ការងារពាក់ព័ន្ធ</span> <span class="check">check</span></dt><dd>What others did on the same or a nearby problem. <span class="gch">ch 12</span></dd></div>
+<div id="g-relative-position-bias"><dt><b>Relative position bias</b> <span class="gk muted">usually said in English</span></dt><dd>T5's way of telling attention how far apart two positions are: 32 buckets, one table per stack, shared by all its blocks. <span class="gch">ch 4</span></dd></div>
+<div id="g-reproducibility"><dt><b>Reproducibility</b> <span class="gk" lang="km">ភាពអាចធ្វើឡើងវិញបាន</span> <span class="check">check</span></dt><dd>Someone else can rebuild the same result from the same inputs (pinned versions, seeds, hashes). <span class="gch">ch 5, 6, 12</span></dd></div>
+<div id="g-research"><dt><b>Research</b> <span class="gk" lang="km">ការស្រាវជ្រាវ</span></dt><dd>Careful work to answer a question others can check. <span class="gch">ch 12</span></dd></div>
+<div id="g-research-paper"><dt><b>Research paper</b> <span class="gk" lang="km">អត្ថបទស្រាវជ្រាវ</span> <span class="check">check</span></dt><dd>A written report of research, usually in the hourglass shape. <span class="gch">ch 12</span></dd></div>
+<div id="g-research-question"><dt><b>Research question</b> <span class="gk" lang="km">សំណួរស្រាវជ្រាវ</span> <span class="check">check</span></dt><dd>The precise question a study sets out to answer. <span class="gch">ch 12</span></dd></div>
+<div id="g-residual-connection"><dt><b>Residual connection</b> <span class="gk muted">usually said in English</span></dt><dd>Adding a block's input back to its output, so signals and gradients pass through many blocks. <span class="gch">ch 4</span></dd></div>
+<div id="g-romanization"><dt><b>Romanization</b> <span class="gk" lang="km">ការសរសេរជាអក្សរឡាតាំង</span> <span class="check">check</span></dt><dd>Writing a language in Latin letters. <span class="gch">ch 1</span></dd></div>
+</dl>
+<h2 id="LS">S</h2>
+<dl class="gloss">
+<div id="g-safetensors"><dt><b>Safetensors</b> <span class="gk muted">usually said in English</span></dt><dd>A file format for tensors that, unlike pickle, cannot run code when loaded. <span class="gch">ch 5</span></dd></div>
+<div id="g-scale-quantisation"><dt><b>Scale (quantisation)</b> <span class="gk muted">usually said in English</span></dt><dd>The step between two int8 codes: stored as round(w / s), read back as code × s. <span class="gch">ch 8</span></dd></div>
+<div id="g-score-beam"><dt><b>Score (beam)</b> <span class="gk" lang="km">ពិន្ទុ</span></dt><dd>Sum of an answer's log-probabilities divided by its length; at most 0, higher is better. <span class="gch">ch 7</span></dd></div>
+<div id="g-security"><dt><b>Security</b> <span class="gk" lang="km">សុវត្ថិភាព</span></dt><dd>Protection against misuse; Security-by-Default is a draft policy here (<code>docs/SECURITY.md</code>). <span class="gch">ch 11</span></dd></div>
+<div id="g-seq2seq-sequence-to-sequence"><dt><b>Seq2seq (sequence-to-sequence)</b> <span class="gk muted">usually said in English</span></dt><dd>A model that reads one sequence and writes another. <span class="gch">ch 0, 4</span></dd></div>
+<div id="g-sharealike"><dt><b>ShareAlike</b> <span class="gk muted">usually said in English</span></dt><dd>The CC BY-SA term: adaptations must carry the same licence. <span class="gch">ch 11</span></dd></div>
+<div id="g-softmax"><dt><b>Softmax</b> <span class="gk muted">usually said in English</span></dt><dd>Turns scores into probabilities that sum to 1. <span class="gch">ch 3</span></dd></div>
+<div id="g-subword"><dt><b>Subword</b> <span class="gk muted">usually said in English</span></dt><dd>A token between a character and a word, learned from data (BPE, SentencePiece). <span class="gch">ch 2</span></dd></div>
+<div id="g-suggestion"><dt><b>Suggestion</b> <span class="gk" lang="km">ពាក្យស្នើ</span> <span class="check">check</span></dt><dd>A candidate shown in the bar; a tap or a mark commits it. <span class="gch">ch 10</span></dd></div>
+<div id="g-synthetic-data"><dt><b>Synthetic data</b> <span class="gk" lang="km">ទិន្នន័យសំយោគ</span> <span class="check">check</span></dt><dd>Data made by rules or programs, like our romanizer's Sing spellings. <span class="gch">ch 6</span></dd></div>
+</dl>
+<h2 id="LT">T</h2>
+<dl class="gloss">
+<div id="g-t5"><dt><b>T5</b> <span class="gk muted">usually said in English</span></dt><dd>Text-to-Text Transfer Transformer (Raffel et al., 2020); akkhara-mini is a small T5. <span class="gch">ch 4</span></dd></div>
+<div id="g-tail-latency"><dt><b>Tail latency</b> <span class="gk muted">usually said in English</span></dt><dd>The slow end of the time distribution (p95, p99): the keys a user notices. <span class="gch">ch 8</span></dd></div>
+<div id="g-teacher-forcing"><dt><b>Teacher forcing</b> <span class="gk muted">usually said in English</span></dt><dd>During training the decoder sees the correct previous letters, not its own guesses. <span class="gch">ch 5</span></dd></div>
+<div id="g-temperature"><dt><b>Temperature</b> <span class="gk muted">usually said in English</span></dt><dd>Flattens (above 1) or sharpens (below 1) probabilities before sampling. <span class="gch">ch 7</span></dd></div>
+<div id="g-tensor"><dt><b>Tensor</b> <span class="gk muted">usually said in English</span></dt><dd>A box of numbers with a shape, like [1, 11, 384]. <span class="gch">ch 3</span></dd></div>
+<div id="g-test-set"><dt><b>Test set</b> <span class="gk" lang="km">សំណុំទិន្នន័យសាកល្បង</span> <span class="check">check</span></dt><dd>Data for the final, honest score; never used to choose anything. <span class="gch">ch 3, 9</span></dd></div>
+<div id="g-threat-model"><dt><b>Threat model</b> <span class="gk muted">usually said in English</span></dt><dd>What to protect, what can go wrong, the defence, and an honest status. <span class="gch">ch 11</span></dd></div>
+<div id="g-tied-embeddings"><dt><b>Tied embeddings</b> <span class="gk muted">usually said in English</span></dt><dd>The same table maps ids to vectors at the input and vectors to scores at the output. <span class="gch">ch 4</span></dd></div>
+<div id="g-token-tokenizer"><dt><b>Token, tokenizer</b> <span class="gk muted">usually said in English</span></dt><dd>A piece of text with an id; the tool that cuts text into tokens. <span class="gch">ch 2</span></dd></div>
+<div id="g-top-1-top-5"><dt><b>Top-1, top-5</b> <span class="gk muted">usually said in English</span></dt><dd>Share of rows where the expected text is the first suggestion, or among the first five. <span class="gch">ch 9</span></dd></div>
+<div id="g-top-k-sampling"><dt><b>Top-k sampling</b> <span class="gk muted">usually said in English</span></dt><dd>Drawing the next token at random from the k most likely. For varied text; the keyboard never samples. Not the top-k list. <span class="gch">ch 7</span></dd></div>
+<div id="g-training"><dt><b>Training</b> <span class="gk" lang="km">ការបណ្ដុះបណ្ដាល</span></dt><dd>Adjusting parameters to lower the loss on examples. <span class="gch">ch 3, 5</span></dd></div>
+<div id="g-transformer"><dt><b>Transformer</b> <span class="gk muted">usually said in English</span></dt><dd>The network built from attention and feed-forward blocks (Vaswani et al., 2017). <span class="gch">ch 4</span></dd></div>
+<div id="g-translation"><dt><b>Translation</b> <span class="gk" lang="km">ការបកប្រែ</span></dt><dd>Changing the language. Not our task. <span class="gch">ch 1</span></dd></div>
+<div id="g-transliteration"><dt><b>Transliteration</b> <span class="gk" lang="km">ការចម្លងអក្សរ</span> <span class="check">check</span></dt><dd>Changing the script, keeping the language. Our task. <span class="gch">ch 0, 1</span></dd></div>
+<div id="g-typing-speed"><dt><b>Typing speed</b> <span class="gk" lang="km">ល្បឿនវាយអក្សរ</span> <span class="check">check</span></dt><dd>How fast text is entered, usually in WPM, together with its error rate. <span class="gch">ch 10</span></dd></div>
+</dl>
+<h2 id="LU">U</h2>
+<dl class="gloss">
+<div id="g-unicode"><dt><b>Unicode</b> <span class="gk" lang="km">យូនីកូដ</span></dt><dd>The standard that gives every character a number. <span class="gch">ch 2</span></dd></div>
+<div id="g-unk"><dt><b>UNK</b> <span class="gk muted">usually said in English</span></dt><dd>The unknown token <code>&lt;unk&gt;</code>, id 2: any character not in the vocabulary. <span class="gch">ch 2</span></dd></div>
+<div id="g-utf-8"><dt><b>UTF-8</b> <span class="gk muted">usually said in English</span></dt><dd>The usual way to store Unicode as bytes: 1 byte for ASCII, 3 for Khmer. <span class="gch">ch 2</span></dd></div>
+</dl>
+<h2 id="LV">V</h2>
+<dl class="gloss">
+<div id="g-validation-set"><dt><b>Validation set</b> <span class="gk" lang="km">សំណុំទិន្នន័យផ្ទៀងផ្ទាត់</span> <span class="check">check</span></dt><dd>Held-out data used during training to watch progress and pick the checkpoint. <span class="gch">ch 3</span></dd></div>
+<div id="g-vocabulary"><dt><b>Vocabulary</b> <span class="gk" lang="km">វាក្យសព្ទ</span></dt><dd>The fixed list of tokens a model knows; 243 entries for akkhara-mini. <span class="gch">ch 2</span></dd></div>
+<div id="g-vowel"><dt><b>Vowel</b> <span class="gk" lang="km">ស្រៈ</span></dt><dd>Khmer has dependent vowel signs and independent vowel letters. <span class="gch">ch 1</span></dd></div>
+</dl>
+<h2 id="LW">W</h2>
+<dl class="gloss">
+<div id="g-warmup"><dt><b>Warmup</b> <span class="gk muted">usually said in English</span></dt><dd>Starting training with a small learning rate that grows over the first steps. <span class="gch">ch 5</span></dd></div>
+<div id="g-webassembly-wasm"><dt><b>WebAssembly (wasm)</b> <span class="gk muted">usually said in English</span></dt><dd>A fast, safe code format browsers run; ONNX Runtime Web uses it. <span class="gch">ch 8</span></dd></div>
+<div id="g-weight-decay"><dt><b>Weight decay</b> <span class="gk muted">usually said in English</span></dt><dd>A gentle pull of every weight towards zero, against overfitting. <span class="gch">ch 3</span></dd></div>
+<div id="g-word-segmentation"><dt><b>Word segmentation</b> <span class="gk" lang="km">ការកាត់ពាក្យ</span> <span class="check">check</span></dt><dd>Finding word boundaries in text written without spaces, like Khmer. <span class="gch">ch 2, 6</span></dd></div>
+<div id="g-wpm"><dt><b>WPM</b> <span class="gk muted">usually said in English</span></dt><dd>Words per minute; by convention a word is 5 characters, spaces included. <span class="gch">ch 10</span></dd></div>
+</dl>
+<!-- /glossary -->
+
+
+</article>
+</body>
+</html>

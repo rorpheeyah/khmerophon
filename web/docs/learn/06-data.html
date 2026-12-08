@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>6 · Data and licences · Learning guide · Khmerophon</title>
+</head>
+<body>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">Chapter 6</p>
+<h1>Data and licences <span class="km" lang="km">· ទិន្នន័យ និងអាជ្ញាប័ណ្ណ</span></h1>
+<p class="lead">A model can only be as good as its examples, and only as free to share as the licences of those examples allow. This chapter follows the training pairs of the v2 pipeline from download to train, validation and test: where each line comes from, what may and may not be used, how a Khmer sentence becomes several Sing spellings, and how the test set is kept honest.</p>
+
+<dl class="terms box">
+<div><dt>Data</dt><dd lang="km">ទិន្នន័យ</dd></div>
+<div><dt>Dataset</dt><dd lang="km">សំណុំទិន្នន័យ</dd></div>
+<div><dt>Licence</dt><dd lang="km">អាជ្ញាប័ណ្ណ</dd></div>
+<div><dt>Attribution</dt><dd lang="km">ការបញ្ជាក់ប្រភព <span class="check">check</span></dd></div>
+<div><dt>Corpus</dt><dd lang="km">កម្រងអត្ថបទ <span class="check">check</span></dd></div>
+<div><dt>Synthetic data</dt><dd lang="km">ទិន្នន័យសំយោគ <span class="check">check</span></dd></div>
+<div><dt>Data leakage</dt><dd lang="km">ការលេចធ្លាយទិន្នន័យ <span class="check">check</span></dd></div>
+<div><dt>Consent</dt><dd lang="km">ការយល់ព្រម</dd></div>
+</dl>
+
+<h2 id="idea">1. Why the data is built, not collected</h2>
+<p>The model learns from <strong>pairs</strong>: a Sing Khmer input and the Khmer it should become, for example <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span>. The best pairs would be real chat messages with their Khmer. But real chat is private, and hard rule 1 of this repository forbids the one source that would be easiest to get: <strong>never train on what users type</strong>. So the pipeline <em>builds</em> pairs instead:</p>
+<ol class="steps">
+<li>take Khmer text whose licence is known (word lists, place names, sentences);</li>
+<li>write Sing spellings for it with a program, <strong>our romanizer</strong>, the way people type in chat;</li>
+<li>keep anything close to the test files out, and split the rest so that the test set really is new.</li>
+</ol>
+<p>Pairs made by a program are <strong>synthetic data</strong>. They are cheap, unlimited and perfectly labelled (we know the right Khmer, because we started from it), but they only contain the spelling habits the program knows. Section 6 comes back to that limit.</p>
+<p>One more rule shapes everything here, hard rule 6: <em>any data file gets its source and licence in <code>docs/ATTRIBUTION.md</code> before it is used</em>, and training data that is never committed gets its row and a manifest (source, version, SHA-256) first. No data without a known licence.</p>
+
+<h2 id="licences">2. Licences in one page</h2>
+<p>A licence is the permission the author gives you. Text on the web without one is not free to use, even if anyone can read it. The families you will meet:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Licence</th><th>You may</th><th>You must</th><th>Meets it in this repo</th></tr></thead>
+<tbody>
+<tr><td><strong>CC0</strong> (public domain dedication)</td><td>anything</td><td>nothing (credit is polite)</td><td>the default for the owner's own pairs (decision 6)</td></tr>
+<tr><td><strong>CC BY</strong> 2.0 / 4.0</td><td>copy, change, use commercially</td><td>credit the author, name the licence, say what you changed</td><td>Google lexicon, GeoNames, ALT, Tatoeba</td></tr>
+<tr><td><strong>CC BY-SA</strong> 4.0</td><td>the same</td><td>credit, and share what you derive under the <em>same</em> licence ("ShareAlike")</td><td>Wikipedia, Wiktionary, the app's dictionary; not used for training</td></tr>
+<tr><td><strong>CC BY-NC(-SA)</strong></td><td>non-commercial use only</td><td>credit (and ShareAlike)</td><td>the ALT Khmer treebank: excluded</td></tr>
+<tr><td><strong>ODC-BY</strong> 1.0</td><td>use the <em>database</em></td><td>a notice; the licence covers the collection, not the text inside it</td><td>web-crawl sets (MADLAD-400, FineWeb-2): not used</td></tr>
+<tr><td><strong>MIT</strong>, <strong>Apache-2.0</strong> (software)</td><td>anything</td><td>keep the copyright notice (Apache-2.0 also: the <code>NOTICE</code> file, mark changes)</td><td>akkhara-mini and Akkhara Keyboard (Apache-2.0), Chhunneng (MIT)</td></tr>
+</tbody>
+</table></div>
+<div class="box warn">
+<p class="label box-title">Open questions, not answers</p>
+<p>Whether ShareAlike reaches a model trained on CC BY-SA text, and whether a web crawl's database licence lets you train on the text inside it, are not settled. <code>docs/OWN_MODEL.md</code> lists them as questions for a lawyer (L2 and L3, among L1-L10) and keeps such data out until they are answered. This chapter explains the licences in general terms; it is not legal advice.</p>
+</div>
+
+<h2 id="sources">3. What is used, and what is not</h2>
+<p>The sources in use are "Tier A" in <code>docs/OWN_MODEL.md</code> §5: text under a clear licence. Each has a row in the "v2 training data" table of <code>docs/ATTRIBUTION.md</code> and an entry in <code>tools/model/data/sources.json</code> with its URL, version and SHA-256.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Source</th><th>What is taken</th><th>Pinned version</th><th>Licence</th></tr></thead>
+<tbody>
+<tr><td>Google <code>language-resources</code>, Khmer lexicon</td><td>Khmer words and their phonemes: the romanizer's input, word pairs, the segmentation dictionary</td><td>commit <code>a90601024f07</code> (2021-09-10)</td><td>CC BY 4.0 (Copyright 2018 Google Inc.)</td></tr>
+<tr><td>GeoNames, Cambodia extract</td><td>Khmer-script place names (with the official Latin name when the word counts match)</td><td>daily snapshot, re-pinned on change</td><td>CC BY 4.0</td></tr>
+<tr><td>ALT Parallel Corpus (NICT), Khmer side</td><td>news sentences (translated from English Wikinews), cut into 2-12-word pieces</td><td>release 20191206</td><td>CC BY 4.0; the English sources CC BY 2.5</td></tr>
+<tr><td>Tatoeba, Khmer sentences</td><td>short everyday sentences, cut into pieces</td><td>weekly export, re-pinned on change</td><td>CC BY 2.0 FR</td></tr>
+<tr><td>Chhunneng/khmer-text-transliteration</td><td>only the word list <code>khmer_words.txt</code>, for word segmentation</td><td>commit <code>fe8028f10296</code></td><td>MIT</td></tr>
+</tbody>
+</table></div>
+<p>The Chhunneng repository also has 28,576 romanized spellings and chat variants. They are <strong>on hold</strong>: the files arrived in one bulk commit, and nothing in the repository says how they were made. If a model made them, using them would break the owner's decision B4 in <code>docs/PLAN.md</code> ("keep it clean": no model outputs as training data). Until decision V8, they are not even downloaded.</p>
+<p>Not used, and why (<code>docs/OWN_MODEL.md</code> §5 and its V2 progress note):</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Not used</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Khmer Wikipedia, Wiktionary</td><td>CC BY-SA: under the conservative reading the model would have to be CC BY-SA too (decision 3: not in the first model)</td></tr>
+<tr><td>Web crawls (MADLAD-400, FineWeb-2, CC-100, HPLT, OSCAR)</td><td>the licence covers the database, not the text in it (question L3)</td></tr>
+<tr><td>The Akkhara-Sing-Khmer dataset</td><td>CC BY-SA, gated, partly made with AI tools and from crawl text (L2, L3, decision 5)</td></tr>
+<tr><td><code>spellings.tsv</code> (the app's spelling list)</td><td>origin not stated (L7)</td></tr>
+<tr><td>Outputs of akkhara-mini or ByT5</td><td>owner decision B4: no model-made pairs; derivative status open (L6)</td></tr>
+<tr><td>FLORES+, the <code>tatoeba_mt</code> benchmark</td><td>test sets: they stay out of training</td></tr>
+<tr><td>Anything users type</td><td>hard rule 1</td></tr>
+</tbody>
+</table></div>
+
+<h2 id="fetch">4. Downloading without trusting the download</h2>
+<p>Training data is untrusted input: a file from the internet could be swapped, truncated, huge, or contain secrets someone pasted by mistake. <code>tools/model/data/fetch.py</code> treats it that way:</p>
+<ul>
+<li><strong>HTTPS from named hosts only.</strong> A redirect to any other host, or to plain HTTP, stops the download.</li>
+<li><strong>A size limit per file</strong>, checked while streaming, and for archives per member (no zip bombs, no paths taken from the archive).</li>
+<li><strong>A pinned SHA-256 per file.</strong> A mismatch deletes the file and stops ("fail closed"). Sources that only publish their latest snapshot (GeoNames, Tatoeba) need an explicit <code>--repin</code>, which writes the new hash into <code>sources.json</code> for review.</li>
+<li><strong>Standard library only</strong>, run with <code>python -I</code> (isolated mode): no third-party code ever reads the downloaded bytes.</li>
+</ul>
+<div class="box">
+<p class="label box-title">Where it lives</p>
+<pre><code>ALLOWED_HOSTS = {
+    "raw.githubusercontent.com",   # google/language-resources, Chhunneng/khmer-text-transliteration (pinned commits)
+    "download.geonames.org",       # GeoNames KH.zip
+    "www2.nict.go.jp",             # ALT Parallel Corpus (NICT)
+    "downloads.tatoeba.org",       # Tatoeba per-language export
+}</code></pre>
+<span class="src">tools/model/data/fetch.py</span>
+<p>Then every line of every source passes <code>tools/model/data/scan.py</code> before it is used. Its docstring lists what it looks for: "credentials and keys …, e-mail addresses, URLs, IP addresses, phone numbers …, card-like digit runs (Luhn-checked) and any run of 9+ digits, @handles". A line with a hit is dropped, never repaired, and the counts go into the manifest. It also says what it cannot find: names of people in news text.</p>
+</div>
+
+<h2 id="build">5. From a sentence to training pairs</h2>
+<p><code>tools/model/data/build.py</code> turns the raw files into <code>train.jsonl</code>, <code>val.jsonl</code> and <code>test.jsonl</code>. It is deterministic: the same inputs and seed give byte-identical outputs (<code>run_data.sh</code> builds twice and compares).</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 534" width="440" role="img" aria-labelledby="f61t">
+<title id="f61t">The data build in nine steps: fetch, scan, cut, spell, noise, target, leak check, dedupe and split, vocabulary.</title>
+<defs><marker id="ar6a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<rect x="8" y="8" width="424" height="46" rx="2" class="b-soft"/>
+<text x="20" y="27" class="t-b">1. Fetch</text><text x="128" y="27" class="t-sm">fetch.py</text>
+<text x="20" y="45" class="t-sm">pinned SHA-256, four allowed hosts, size limits</text>
+<line x1="220" y1="55" x2="220" y2="65" class="ln" marker-end="url(#ar6a)"/>
+<rect x="8" y="66" width="424" height="46" rx="2" class="b-soft"/>
+<text x="20" y="85" class="t-b">2. Scan</text><text x="128" y="85" class="t-sm">scan.py</text>
+<text x="20" y="103" class="t-sm">a line with a secret or personal data is dropped</text>
+<line x1="220" y1="113" x2="220" y2="123" class="ln" marker-end="url(#ar6a)"/>
+<rect x="8" y="124" width="424" height="46" rx="2" class="b"/>
+<text x="20" y="143" class="t-b">3. Cut</text><text x="128" y="143" class="t-sm">khmer.py runs(), Segmenter</text>
+<text x="20" y="161" class="t-sm">sentences → words → pieces of 2-12 words</text>
+<line x1="220" y1="171" x2="220" y2="181" class="ln" marker-end="url(#ar6a)"/>
+<rect x="8" y="182" width="424" height="46" rx="2" class="b-acc"/>
+<text x="20" y="201" class="t-b">4. Spell</text><text x="128" y="201" class="t-sm">romanize.py (section 6)</text>
+<text x="20" y="219" class="t-sm">2-4 Sing spellings per piece; the first clean, others chat (p 0.6)</text>
+<line x1="220" y1="229" x2="220" y2="239" class="ln" marker-end="url(#ar6a)"/>
+<rect x="8" y="240" width="424" height="46" rx="2" class="b-acc"/>
+<text x="20" y="259" class="t-b">5. Noise</text><text x="128" y="259" class="t-sm">like real typing</text>
+<text x="20" y="277" class="t-sm">glue all 0.05, glue a pair 0.04, split a word 0.06, capital 0.03</text>
+<line x1="220" y1="287" x2="220" y2="297" class="ln" marker-end="url(#ar6a)"/>
+<rect x="8" y="298" width="424" height="46" rx="2" class="b"/>
+<text x="20" y="317" class="t-b">6. Target</text><text x="128" y="317" class="t-sm">join()</text>
+<text x="20" y="335" class="t-sm">Khmer words joined like the engine joins (chapter 7)</text>
+<line x1="220" y1="345" x2="220" y2="355" class="ln" marker-end="url(#ar6a)"/>
+<rect x="8" y="356" width="424" height="46" rx="2" class="b-warn"/>
+<text x="20" y="375" class="t-b">7. Leak check</text><text x="128" y="375" class="t-sm">LeakCheck</text>
+<text x="20" y="393" class="t-sm">drop rows too close to any docs/eval/ row (section 7)</text>
+<line x1="220" y1="403" x2="220" y2="413" class="ln" marker-end="url(#ar6a)"/>
+<rect x="8" y="414" width="424" height="46" rx="2" class="b-warn"/>
+<text x="20" y="433" class="t-b">8. Dedupe, split</text><text x="148" y="433" class="t-sm">split_of(doc)</text>
+<text x="20" y="451" class="t-sm">by document: train 96%, validation 2%, test 2%</text>
+<line x1="220" y1="461" x2="220" y2="471" class="ln" marker-end="url(#ar6a)"/>
+<rect x="8" y="472" width="424" height="54" rx="2" class="b-ok"/>
+<text x="20" y="491" class="t-b">9. Vocabulary</text><text x="128" y="491" class="t-sm">tokenizer.json</text>
+<text x="20" y="509" class="t-sm">characters seen 2+ times in train, plus ASCII letters,</text>
+<text x="20" y="522" class="t-sm">digits, space and apostrophe; &lt;pad&gt; 0, &lt;/s&gt; 1, &lt;unk&gt; 2</text>
+</svg>
+</div>
+<figcaption>Figure 6.1. The steps of <code>tools/model/data/build.py</code> (its docstring lists them in this order), with the constants from the file. Blue: where the Sing side is invented. Yellow: where rows are removed to protect the test.</figcaption>
+</figure>
+
+<div class="box">
+<p class="label box-title">Where it lives</p>
+<pre><code>PIECE_MIN, PIECE_MAX = 2, 12
+CHAT_P = 0.6             # a spelling after the first is "chat" style with this probability
+GLUE_ALL_P = 0.05        # piece typed without spaces (nhtvpsar), pieces of &lt;= 4 words
+GLUE_PAIR_P = 0.04       # two neighbouring words glued
+SPLIT_WORD_P = 0.06      # a multi-syllable word typed in two parts (sab bay)
+CAPITAL_P = 0.03         # first letter capitalised (phone keyboards)</code></pre>
+<span class="src">tools/model/data/build.py (constants)</span>
+<p>Three details worth noticing in the same file:</p>
+<ul>
+<li><strong>Seeded per document.</strong> <code>doc_rng(seed, doc)</code> makes one random generator per document from a hash of the seed and the document id, "so a row does not depend on the order of the others, and a dropped source changes nothing else".</li>
+<li><strong>Every row carries its origin:</strong> <code>source</code>, <code>licence</code>, <code>doc</code>, <code>kind</code> (sentence, word, name, owner) and <code>spell</code> (which spelling resources made it). A source can be dropped and the set rebuilt without it.</li>
+<li><strong>Khmer digits are typed as ASCII digits</strong> on the Sing side; Latin words and ASCII digits stay as they are.</li>
+</ul>
+</div>
+
+<h2 id="romanizer">6. Our romanizer, and the limit of synthetic data</h2>
+<p><code>tools/model/data/romanize.py</code> was written for this repository and never uses any model's output. Its docstring gives the method in one line: "a consonant is spelled from its LETTER the way people do (ផ -&gt; ph / p, ថ -&gt; th, final ស -&gt; s), and the vowels from the phonemes (the sound, which depends on the consonant series)". The phonemes come from the Google lexicon: <span lang="km">ផ្សារ</span> is <code>p s aa</code>.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 262" width="440" role="img" aria-labelledby="f62t">
+<title id="f62t">How the romanizer spells phsar: consonants from their letters, the vowel from the lexicon's phoneme, an optional silent r, each with weights.</title>
+<defs><marker id="ar6b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
+<text x="8" y="26" class="t-km" lang="km">ផ្សារ</text>
+<text x="66" y="26" class="t-sm">lexicon phonemes: p s aa (CC BY 4.0, Google)</text>
+<rect x="8" y="44" width="98" height="58" rx="2" class="b"/>
+<text x="57" y="68" text-anchor="middle" class="t-km" lang="km">ផ</text>
+<text x="57" y="90" text-anchor="middle" class="t-sm">letter</text>
+<rect x="114" y="44" width="98" height="58" rx="2" class="b"/>
+<text x="163" y="68" text-anchor="middle" class="t-km" lang="km">ស</text>
+<text x="163" y="90" text-anchor="middle" class="t-sm">letter</text>
+<rect x="220" y="44" width="98" height="58" rx="2" class="b-acc"/>
+<text x="269" y="68" text-anchor="middle" class="t-mono">aa</text>
+<text x="269" y="90" text-anchor="middle" class="t-sm">sound</text>
+<rect x="326" y="44" width="106" height="58" rx="2" class="b-soft"/>
+<text x="379" y="68" text-anchor="middle" class="t-km" lang="km">រ</text>
+<text x="379" y="90" text-anchor="middle" class="t-sm">silent final</text>
+<line x1="57" y1="103" x2="57" y2="117" class="ln" marker-end="url(#ar6b)"/>
+<line x1="163" y1="103" x2="163" y2="117" class="ln" marker-end="url(#ar6b)"/>
+<line x1="269" y1="103" x2="269" y2="117" class="ln" marker-end="url(#ar6b)"/>
+<line x1="379" y1="103" x2="379" y2="117" class="ln" marker-end="url(#ar6b)"/>
+<text x="57" y="138" text-anchor="middle" class="t-mono">ph 5 · p 5</text>
+<text x="163" y="138" text-anchor="middle" class="t-mono">s 9</text>
+<text x="269" y="138" text-anchor="middle" class="t-mono">a 9 · aa 1</text>
+<text x="379" y="138" text-anchor="middle" class="t-mono">r 6 · – 4</text>
+<line x1="8" y1="156" x2="432" y2="156" class="ln-soft"/>
+<text x="8" y="180" class="t-sm">Most likely spelling (canonical): <tspan class="t-mono t-b">phsar</tspan></text>
+<text x="8" y="204" class="t-sm">"clean" draws in one run:</text>
+<text x="8" y="224" class="t-mono">psar  phsar  psa  phsa  psaa  phsaa  psaar</text>
+<text x="8" y="250" class="t-sm">"chat" may also drop vowels: <tspan class="t-mono">psr</tspan></text>
+</svg>
+</div>
+<figcaption>Figure 6.2. One word through the romanizer. The weights are relative (out of 10) and read from the tables in <code>romanize.py</code> (<code>L</code> for letters, <code>VOWELS</code> for sounds, the silent-<span lang="km">រ</span> rule in <code>plan()</code>). The spellings are what 40 seeded calls of <code>Romanizer.spell</code> gave for this word.</figcaption>
+</figure>
+
+<p>In "chat" style, a listed word takes one of its chat forms 70% of the time (<code>chat_forms.tsv</code>, written for this repo, has for example <span lang="km">ខ្ញុំ</span> <code>knhom, khnhom, knh, nh, kh, knhum</code> and <span lang="km">ទៅ</span> <code>tov, tv, tow, tou, tew</code>), a spelling of 4+ letters loses its vowels 8% of the time (<code>knhom</code> → <code>knhm</code>), and 97% of spellings are lower-cased.</p>
+<pre><code>if style == "chat" and word in self.chat and rng.random() &lt; 0.7:
+    return rng.choice(self.chat[word])</code></pre>
+<span class="src">tools/model/data/romanize.py (Romanizer._spell_core)</span>
+
+<div class="box warn">
+<p class="label box-title">The limit of synthetic data</p>
+<p>A model trained on these pairs learns <em>our romanizer's</em> idea of Sing Khmer. Real people do things it never does: new abbreviations, English words mixed in, typos from a small phone keyboard, spellings from other regions. Two consequences: the honest test is on <strong>real</strong> typed rows (<code>docs/eval/</code>, chapter 9), not on the synthetic test split; and the real pairs the owner and volunteers write, with written consent and a licence (decision 6), are worth far more per row than synthetic ones.</p>
+</div>
+
+<h2 id="leakage">7. Leakage, and splitting by document</h2>
+<p><strong>Leakage</strong> means test material reached training. The score then measures memory, not skill, and it looks better than it is. Two defences work together here.</p>
+<p><strong>The leak check</strong> (step 7) protects the hand-made eval files. A training row is dropped when its Khmer:</p>
+<ul>
+<li>equals a <code>docs/eval/</code> row's expected Khmer, or</li>
+<li>contains one that is 6 or more letters long (<code>LEAK_CONTAINS_MIN = 6</code>), or</li>
+<li>shares 20 or more letters in a row with one (<code>LEAK_NGRAM = 20</code>),</li>
+<li>or its Sing equals an eval input.</li>
+</ul>
+<p><strong>The split by document</strong> (step 8) protects the generated test split. One source document (an ALT sentence, a Tatoeba sentence, a lexicon word, a place name) becomes many rows: several spellings, overlapping pieces. If rows were split one by one, near-copies would sit on both sides.</p>
+
+<figure>
+<div class="fig">
+<svg viewBox="0 0 440 236" width="440" role="img" aria-labelledby="f63t">
+<title id="f63t">Splitting by row puts spellings of the same sentence in train and test; splitting by document keeps them together.</title>
+<text x="8" y="18" class="t-b">Split by row</text>
+<text x="232" y="18" class="t-b">Split by document</text>
+<rect x="8" y="30" width="200" height="88" rx="2" class="b-soft"/>
+<text x="16" y="48" class="t-sm">train</text>
+<rect x="16" y="58" width="56" height="24" rx="2" class="b-acc"/><text x="44" y="75" text-anchor="middle" class="t-mono-sm">A · 1</text>
+<rect x="80" y="58" width="56" height="24" rx="2" class="b-ok"/><text x="108" y="75" text-anchor="middle" class="t-mono-sm">B · 1</text>
+<rect x="144" y="58" width="56" height="24" rx="2" class="b-acc"/><text x="172" y="75" text-anchor="middle" class="t-mono-sm">A · 3</text>
+<rect x="16" y="88" width="56" height="24" rx="2" class="b-ok"/><text x="44" y="105" text-anchor="middle" class="t-mono-sm">B · 2</text>
+<rect x="8" y="126" width="200" height="58" rx="2" class="b-danger"/>
+<text x="16" y="144" class="t-sm">test</text>
+<rect x="16" y="152" width="56" height="24" rx="2" class="b-acc"/><text x="44" y="169" text-anchor="middle" class="t-mono-sm">A · 2</text>
+<rect x="80" y="152" width="56" height="24" rx="2" class="b-ok"/><text x="108" y="169" text-anchor="middle" class="t-mono-sm">B · 3</text>
+<text x="8" y="204" class="t-sm t-danger">test rows are other spellings</text>
+<text x="8" y="220" class="t-sm t-danger">of training sentences</text>
+<rect x="232" y="30" width="200" height="88" rx="2" class="b-soft"/>
+<text x="240" y="48" class="t-sm">train</text>
+<rect x="240" y="58" width="56" height="24" rx="2" class="b-acc"/><text x="268" y="75" text-anchor="middle" class="t-mono-sm">A · 1</text>
+<rect x="304" y="58" width="56" height="24" rx="2" class="b-acc"/><text x="332" y="75" text-anchor="middle" class="t-mono-sm">A · 2</text>
+<rect x="368" y="58" width="56" height="24" rx="2" class="b-acc"/><text x="396" y="75" text-anchor="middle" class="t-mono-sm">A · 3</text>
+<rect x="232" y="126" width="200" height="58" rx="2" class="b-ok"/>
+<text x="240" y="144" class="t-sm">test</text>
+<rect x="240" y="152" width="56" height="24" rx="2" class="b-ok"/><text x="268" y="169" text-anchor="middle" class="t-mono-sm">B · 1</text>
+<rect x="304" y="152" width="56" height="24" rx="2" class="b-ok"/><text x="332" y="169" text-anchor="middle" class="t-mono-sm">B · 2</text>
+<rect x="368" y="152" width="56" height="24" rx="2" class="b-ok"/><text x="396" y="169" text-anchor="middle" class="t-mono-sm">B · 3</text>
+<text x="232" y="204" class="t-sm t-ok">every test row comes from</text>
+<text x="232" y="220" class="t-sm t-ok">a document never trained on</text>
+</svg>
+</div>
+<figcaption>Figure 6.3. Two documents, A and B, three spellings each (A · 1 = document A, spelling 1). Splitting rows one by one leaks; splitting whole documents does not. A sketch: the real split also has a validation part.</figcaption>
+</figure>
+
+<div class="box">
+<p class="label box-title">Where it lives</p>
+<pre><code>SPLITS = (("train", 960), ("val", 980), ("test", 1000))
+
+def split_of(doc: str) -&gt; str:
+    x = int(hashlib.sha256(f"split:{doc}".encode()).hexdigest()[:8], 16) % 1000
+    return next(name for name, cut in SPLITS if x &lt; cut)</code></pre>
+<span class="src">tools/model/data/build.py</span>
+<p>A hash turns the document id into a number from 0 to 999: below 960 train, below 980 validation, the rest test. The same document always lands in the same split, on every machine, whatever else changes in the data. No random draw, so nothing to seed.</p>
+</div>
+
+<h2 id="docs">8. Writing the data down</h2>
+<p>A dataset nobody can describe cannot be trusted or reused. Gebru et al. proposed <strong>datasheets for datasets</strong>: a short document that answers, for every dataset, why it was made, what is in it, how it was collected and cleaned, what it should and should not be used for, how it is shared and who maintains it. In this repository the machine-readable part already exists:</p>
+<ul>
+<li><code>tools/model/data/MANIFEST.json</code> (committed; written by <code>build.py</code>): the seed, every setting above, each source with its URL, version, licence, credit and SHA-256, the SHA-256 of the eval files it checked against, the SHA-256 of the build's own code files, row counts, drop counts per reason, and the SHA-256 of every output.</li>
+<li><code>docs/ATTRIBUTION.md</code>: the human-readable licence and credit duties per source.</li>
+<li>The data itself is <strong>never committed</strong> (<code>models/data/</code> is git-ignored); anyone can rebuild it byte for byte from the pins.</li>
+</ul>
+<p>What a datasheet would add is prose: who the Khmer in ALT and Tatoeba represents (news style, everyday sentences), whose Sing spelling habits the romanizer encodes, what is missing (dialects, chat abbreviations it does not know), and the consent terms for the owner's pairs. That is a good first research exercise (chapter 12).</p>
+
+<div class="box here">
+<p class="label box-title">Run it</p>
+<p>Notebook 03, sections 1 and 2, does sections 3 to 7 of this chapter in miniature: it checks the lexicon's SHA-256 against the pin in <code>sources.json</code>, reads it the way <code>read_lexicon()</code> does, holds out 10% of words by a hash (never a random draw), spells the rest with our romanizer and builds the vocabulary from the training side only. Setup: <code>docs/book/learn/notebooks/README.md</code>.</p>
+<pre><code>tools/model/.venv-export/bin/python docs/book/learn/notebooks/03_tiny_transliterator.py --minutes 1</code></pre>
+</div>
+
+<h2 id="exercises">Exercises</h2>
+<ol class="ex">
+<li><p>A Khmer news site shows its articles to everyone and says "© all rights reserved". May the pipeline use them? What would have to change first?</p>
+<details class="ans"><summary>Answer</summary><p>No. Readable is not the same as licensed: without a licence there is no permission (hard rule 6: no data without a known licence). It could be used only with the publisher's written permission under stated terms, recorded as a row in <code>docs/ATTRIBUTION.md</code> and an entry in <code>sources.json</code> before any use.</p></details></li>
+<li><p>Suppose the only eval row is <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span> (12 letters). Which of these training rows does the leak check drop, and by which rule? (a) Khmer <span lang="km">ខ្ញុំទៅផ្សារទិញត្រី</span>; (b) Khmer <span lang="km">ផ្សារ</span>, Sing <code>psar</code>; (c) Khmer <span lang="km">គាត់ទៅផ្សារ</span>, Sing <code>nh tv psar</code>.</p>
+<details class="ans"><summary>Answer</summary><p>(a) dropped, "contains": it contains the eval Khmer, which has 6 or more letters. (b) kept: it does not contain the eval row (the rule is about training text containing eval text, not the other way), it is far shorter than 20 letters, and <code>psar</code> is not an eval input. (c) dropped, "sing_equal": its Sing equals the eval row's input, even though the Khmer differs.</p></details></li>
+<li><p>Why does <code>build.py</code> make one random generator per document (<code>doc_rng</code>) instead of one for the whole build?</p>
+<details class="ans"><summary>Answer</summary><p>With one shared generator, every draw depends on how many draws came before. Adding or dropping one source, or reading files in another order, would change the spellings of every later row. Per-document seeding makes each document's rows depend only on the seed and that document, so a change stays local and the build is reproducible.</p></details></li>
+<li><p>Why is the Chhunneng spelling file on hold while its word list is used?</p>
+<details class="ans"><summary>Answer</summary><p>The word list only helps cut Khmer text into words; no Sing spelling comes from it. The spelling file would put spellings into training pairs, and nobody knows how they were made. If a model made them, they would be model outputs as training data, which the owner ruled out (decision B4). Its MIT licence is fine; its origin is the problem.</p></details></li>
+<li><p>Write the first three answers of a datasheet for notebook 03's toy data: motivation, composition, licence.</p>
+<details class="ans"><summary>Answer</summary><p>Example. Motivation: to let a learner train a tiny transliteration model in minutes on a laptop. Composition: about 4,000 Khmer words of 2-10 code points from the Google Khmer lexicon (seeded sample), each with 1-3 Sing spellings from our romanizer; held out by word, about 10% test, one canonical spelling per test word; no sentences, no real typed text. Licence: the Khmer words and phonemes are CC BY 4.0 (Copyright 2018 Google Inc.); the spellings come from our Apache-2.0 code; the pairs are never saved or shared.</p></details></li>
+</ol>
+
+<h2 id="reading">Further reading</h2>
+<ul class="refs">
+<li>Gebru, T. et al. "Datasheets for Datasets". <em>Communications of the ACM</em> 64(12), 2021. <span class="why">The questions every dataset should answer.</span></li>
+<li>Bender, E. M. and Friedman, B. "Data Statements for Natural Language Processing: Toward Mitigating System Bias and Enabling Better Science". <em>TACL</em> 6, 2018. <span class="why">The NLP-specific version: speakers, language variety, annotators.</span></li>
+<li>Kreutzer, J. et al. "Quality at a Glance: An Audit of Web-Crawled Multilingual Datasets". <em>TACL</em> 10, 2022. <span class="why">What is really inside web crawls for low-resource languages.</span></li>
+<li>Riza, H. et al. "Introduction of the Asian Language Treebank". O-COCOSDA 2016. <span class="why">The paper behind the ALT corpus; its README asks for this citation.</span></li>
+<li>Sainz, O. et al. "NLP Evaluation in trouble: On the Need to Measure LLM Data Contamination for each Benchmark". Findings of EMNLP 2023. <span class="why">Leakage at the scale of large models.</span></li>
+<li>Creative Commons, the legal code of CC BY 4.0 and CC BY-SA 4.0; Open Data Commons, the ODC Attribution License 1.0. <span class="why">Read the licences themselves once; they are shorter than you expect.</span></li>
+</ul>
+
+<div class="done"><input type="checkbox" id="done" data-ch="06"><label for="done">I finished this chapter (kept in this browser only)</label></div>
+
+</article>
+</body>
+</html>

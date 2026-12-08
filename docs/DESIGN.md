@@ -150,7 +150,8 @@ status bar, `height: 100dvh`, main scrolls inside.
   home = the one-colour brand mark 18px in the accent (§2) + wordmark. Nav group: Playground (`keyboard`, `./`), Parity check
   (`flask-conical`, `#parity`) and Eval data (`table`, `#collect`): views of one page, switched without a reload (`ui/router.ts`; the model stays
   loaded); the current view is active (`--color-selected`, 2px accent bar on the left,
-  `aria-current="page"`). Foot (above a hairline): the theme button (`sun` / `moon` + Light / Dark, the theme in use,
+  `aria-current="page"`). Foot (above a hairline): Docs (`book-open`, `../docs/`, §9; another page, so not in the nav,
+  whose links are this page's views), the theme button (`sun` / `moon` + Light / Dark, the theme in use,
   + the muted word "theme": "Light theme"; a click flips it; name "Light theme", the words on screen, so a voice
   command that says them finds it; tooltip "Switch to dark theme"), the accent button (a 12px swatch of the accent +
   its name + the muted word "accent": "Blue accent"; name "Blue accent colour"; opens the accent picker, §6) and
@@ -183,8 +184,9 @@ status bar, `height: 100dvh`, main scrolls inside.
 - **768–1023px:** collapsed rail; the inspector follows the workspace as a collapsible section (a card whose
   summary is a chevron + "Experiment panel"); the top-bar toggle opens it and scrolls to it.
 - **Phones < 768px:** no rail. The top bar shows the brand mark + "Khmerophon" (the mark alone under 400px: with
-  three nav icons the row is 392px wide at 375px otherwise), then icon-only nav (Playground, Parity check, Eval data),
-  theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
+  three nav icons the row is 392px wide at 375px otherwise; the Docs link in the rail foot goes under 340px, where the
+  row would be 334px wide at 320px), then icon-only nav (Playground, Parity check, Eval data),
+  Docs (from 340px), theme, accent and inspector toggles; 40px icon buttons. The page scrolls normally
   (no fixed shell height). The model status stays visible above the input while the model loads.
   Built as one DOM: the rail becomes the left part of the top row (horizontal); the page name stays in the
   `h1` for screen readers only; the active nav item's 2px accent bar sits under the icon instead of on the left.
@@ -420,7 +422,9 @@ status bar, `height: 100dvh`, main scrolls inside.
   (offline status); sliders-horizontal (settings), activity (latency), cpu (model load), rotate-ccw
   (app defaults, reset); chevron-down; minus, plus (steppers); external-link (credit links); parity page:
   target, table, gauge, braces (sections), check / x (Pass / Fail), circle-check / circle-alert (run done /
-  failed).
+  failed). Docs (§9; `src/docs/icons.ts`, inlined into the HTML at build time, never in a script): book-open (Docs),
+  file-text (project report), graduation-cap (learning guide), list (On this page, chapters), file-code (sources),
+  arrow-left / arrow-right (previous / next); check marks a chapter done.
   Section labels in the workspace (KHMER, SUGGESTIONS, SING KHMER) stay text-only.
 
 ## 7. Don't
@@ -482,3 +486,79 @@ entry holds `khView`, e.g. the reload of an update) go on to `playground/` from 
   with its author (FAQ) and credited in the Licences view; nothing calls it ours.
 - **Budget.** Before the demo: JS + CSS under 60 KB gzip, no layout shift (CLS < 0.1), no engine, model or runtime
   request (e2e "landing").
+
+## 9. Docs (`docs/`: the project report and the learning guide)
+
+Public pages of the same site, built from the same system: the hub `docs/` (two cards) and one page per chapter in
+`docs/report/` and `docs/learn/`. A source page (`web/docs/<book>/<file>.html`) holds only its text,
+`<article class="prose">`; `web/src/docs/books.ts` lists the pages and `web/src/docs/build.ts` wraps each in the
+shell at build time, so the shell is written once. One script (`src/docs/docs.ts`) and one stylesheet
+(`src/docs/docs.css`, which `@import`s `style.css` and `styles/panel.css` as the landing does); both are the docs'
+own files (`assets/docs-*`): the app's chunks stay byte-identical and the offline copy holds no docs file (a visited
+page is cached by the browser as usual). The text reads the same without the script.
+
+- **Shell (§5).** The playground's rail, top bar, main, inspector and status bar, unchanged. Rail nav: Docs
+  (`book-open`), Project report (`file-text`), Learning guide (`graduation-cap`), Playground (`keyboard`); the hub
+  is `active`, the book a page is in is `in-book` (text colour, 500). Foot: the playground's theme, accent and
+  Collapse buttons, the same keys (`khmerophon.theme`, `.accent`, `.rail`): a choice made here holds in the
+  playground and back. Top bar: the page's name + "Project report · page 4 of 8" (the guide: "chapter 7 of 12",
+  "glossary"); on book pages the inspector toggle (`panel-right`, "Page panel"). Status bar: when the book was
+  written, and Licences. Favicon `khmerophon-icon.svg`, rail mark `khmerophon-icon-mono` (`data-brand`).
+- **Chapter navigation.** Under the nav, above a hairline, a `.label` with the book's name, then its chapters as rail
+  items: a mono number (`.rail-num`, `--text-label`, muted; accent when active) + the title; the page's chapter is
+  `active` with `aria-current="page"`. A guide chapter marked done ends in a success `check` (12px, "done" for
+  screen readers). A long book scrolls inside the rail (from 768px; the foot stays put) and opens scrolled to the
+  page's chapter. Icons-only rail (collapsed, or under 1024px): the group head folds away and the numbers stay.
+- **Next / previous.** After the text, `nav.docs-pager`: two surface boxes side by side, each a `.label` ("Previous",
+  "Next") over the title with `arrow-left` / `arrow-right`; the first page has Next only (on the right), the last
+  Previous only. Then the book's footer (small, secondary, above a hairline). The order is `books.ts`.
+- **Prose.** A reading column (`.docs-col`): at most `--docs-prose-max` 760px (about 75 characters) plus the
+  workspace padding, left in the main area. Reading type: body `--docs-text-read` 16/26, lead 18/28 secondary,
+  h1 = `--text-display`, h2 `--docs-text-h2` 20/28 (18/26 on phones) with a hairline and 48px above (32px on
+  phones), h3 = `--text-title`; Khmer in Kantumruy Pro at its own sizes (§3), never mono or uppercase. The kicker
+  is the app's `.label`. Inline code mono on `--color-selected`; links are the app's (accent, underlined). Source lines
+  (`.src`, "Sources: …") in `--text-small` muted after the part they back. The owner's "? check" marks
+  (`.unsure`, `.check`) are a warning-tint pill with the word. Spacing extends §4 with `--space-8` 32px and
+  `--space-12` 48px for long text.
+- **Surface boxes.** One rule for every block that sits on the page: `--color-surface`, 1px `--color-border`,
+  radius 2px, 12-16px padding. Code blocks, tables (`.table-wrap`; numbers mono `.num`), cards, callouts, charts,
+  diagrams, figures, exercises, the "done" box, the cover's chapter rows, the pager and the hub cards. Callouts
+  (the report's `.callout`, the guide's `.box`) carry a title (`.callout-title`, or a `.label` `.box-title`): a
+  `.callout` or `.box.here` is accent-tinted, `.warn` warning-tinted, `.ok` success; a plain `.box` stays a surface.
+- **Figures.** `<figure>` holding an inline SVG drawn for the page (`.fig`), its caption in `--text-small`
+  secondary ("Figure 7.1. …"). The SVG's classes map to tokens (strokes `.b`, `.b-soft`, `.b-acc`, …; fills
+  `.fill-acc`, `.fill-c2…4`; text `.t-sm`, `.t-mono`, `.t-km`, …, sized by `--docs-svg-*` in SVG units; strokes `--docs-stroke-*`, dashes `--docs-dash`), so a
+  figure follows the theme and the accent. Before / after bars: before in `--docs-chart-before` (neutral), after in
+  `--chart-1`, the value printed beside each bar; a legend names both.
+- **Exercises.** `ol.ex`: each question a surface box led by "Exercise n." in the accent (500); its answer a
+  `details.ans` ("Answer", secondary; open shows the answer under a hairline). Further reading: `ul.refs`, each
+  reference followed by a muted line on why to read it (`.why`). Papers are cited, never linked or loaded.
+- **Glossary.** One per book (they differ in scope and form). The report: tables by topic (English, Khmer, meaning).
+  The guide: `nav.letters` (36px squares, the app's control look) and per letter an h2 and `dl.gloss`: the term
+  (500), its Khmer (`.gk`, `lang="km"`) or "usually said in English" (muted), a "check" pill when unsure, the
+  meaning, and the chapters it appears in (`.gch`, mono, muted). The guide's entries are written by
+  `web/docs/learn/glossary.py`.
+- **The panel.** The playground's inspector (`panel.css`, `ui/resize.ts`): the left edge drags (and takes arrows,
+  Home / End, Enter to reset), the width is `khmerophon.panelWidth`, shared with the playground. The handle's
+  name is "Side panel width" here (`docs.ts` renames the playground's "Experiment panel width"). Two groups: *On
+  this page* (`list`; meta "n parts"): the h1 and every h2, links styled like rail items (`.docs-toc-link` repeats
+  `.rail-item`'s look: the app's phone rule for `.rail-item` is not scoped to the rail, so the class itself can't be
+  used in the panel); the part in view (the last
+  heading above a line 30% down the window) has `aria-current="location"` and the 2px accent bar. *Sources*
+  (`file-code`; meta "part in view"): that part's source lines and its code paths (a `.label` "Code paths", then
+  mono paths); without the script every part's block is listed. Open by default from 1024px, closed below; the top
+  bar's toggle opens and closes it and the choice is kept (`khmerophon.docs.panel`). Under 1024px it is a section
+  after the text, and the toggle scrolls to it (the playground's rule).
+- **Phones (under 768px).** No rail column: the rail is the top row (§5): brand mark, the four links (the book's
+  link gets the 2px accent bar under its icon), theme, accent, then the panel toggle; under 480px the wordmark goes
+  (as the playground's under 400px), so 375px has no sideways scroll; under 360px the accent picker goes too
+  (the row is 334px wide at 320px otherwise; the stored accent still applies). Above the text a chapters card
+  (`details.panel-sec.docs-chapters`, the panel's section look): "Project report · page 4 of 8", opening to the
+  chapter list with the page marked.
+- **Hub.** `.label` "Docs", h1, lead, then two `a.docs-card` (surface box, the book's icon + title, its one line, a
+  meta line: "8 pages · snapshot 2026-12-05"), side by side when there is room (at least 260px each).
+- **Guide progress.** A chapter ends in a "done" box (checkbox in the accent, "I finished this chapter (kept in this
+  browser only)"); the cover lists the chapters as surface rows (mono number, title + one line, the status word
+  "Done" in success) under a 6px pill bar (`--color-selected`, accent fill) and its `.label` "n of 13 chapters
+  done". Kept in `khmerophon.learn.done` (chapter numbers only, docs/SECURITY.md W5); nothing leaves the browser.
+- **Print.** The shell, pager and panel are hidden: the text alone.

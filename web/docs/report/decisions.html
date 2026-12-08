@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Decisions · Project report · Khmerophon</title>
+</head>
+<body>
+<!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
+     next / previous links; web/src/docs/books.ts lists the pages. -->
+<article class="prose">
+<p class="label">6 · Decisions</p>
+<h1>What the owner decided, and what is still open</h1>
+<p class="lead">The owner's words are quoted where the docs recorded them. IDs (K7, B4 …) are the ones in <code>docs/PLAN.md</code> "Open decisions".</p>
+
+<div class="callout">
+  <p class="callout-title">Three things only the owner can do</p>
+  <ol>
+    <li><strong>Write 100+ real chat rows</strong> on the Eval data page (B2). Every accuracy comparison, and v2's switch, waits on it. Today there are 3.</li>
+    <li><strong>Check the Khmer as a native speaker</strong> (V9): the romanizer's chat spellings in <code>tools/model/data/chat_forms.tsv</code> and the landing page's 141 Khmer strings.</li>
+    <li><strong>Review the security draft</strong> (S0, S1–S5): approve or change new hard rules 8–10, pick a security contact, switch on the repo settings.</li>
+  </ol>
+</div>
+<p class="src">Sources: <code>docs/PLAN.md</code> B2, V9, S0, S1–S5; <code>docs/BOARD.md</code> Queued (v2 switch on 100+ real rows).</p>
+
+<h2>Decided</h2>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>Date</th><th>Decision</th><th>Owner's words</th><th>Recorded in</th></tr></thead>
+  <tbody>
+    <tr><td class="num">2026-11-30</td><td>Web first; the mobile scope is chosen later from real numbers</td><td>–</td><td><code>docs/SPEC.md</code>, <code>docs/PLAN.md</code></td></tr>
+    <tr><td class="num">2026-11-30</td><td>Proposed defaults, accepted: W0 baseline provisional; Hugging Face model pinned to one commit; Python 3.13 pinned</td><td>–</td><td>PLAN "Decided 2026-11-30"</td></tr>
+    <tr><td class="num">2026-11-30</td><td>Design system: Media Lab, from Kalofon Studio</td><td><em>"Media Lab. Kalofon has a lot of things or components that could be used."</em></td><td><code>docs/DESIGN.md</code></td></tr>
+    <tr><td class="num">2026-12-01</td><td>Theme toggle Light / Dark only; accent presets</td><td><em>"make toggle theme only light/dark"</em>; <em>"a app theme color pick with some pre colors option"</em></td><td><code>docs/DESIGN.md</code> §2</td></tr>
+    <tr><td class="num">2026-12-01</td><td>Headless keyboard: one core, many layouts and skins</td><td><em>"Keyboard can have many theme style or layout, but core still work the same. Should make it headless?"</em></td><td><code>docs/KEYBOARD.md</code></td></tr>
+    <tr><td class="num">2026-12-02</td><td><strong>Security-by-Default</strong> on every track; the mobile app is <strong>new code</strong> (no upstream Android source); keyboards Sing Khmer + <span lang="km">ខ្មែរ</span> + English with symbols and emoji, keyboard first</td><td><em>"switch to native language keyboard too (Khmer) … symbol and emoji and even for future like sticker or gif"</em></td><td>PLAN "Decided 2026-12-02"; <code>docs/KEYBOARD.md</code></td></tr>
+    <tr><td class="num">2026-12-02</td><td>Rewrite the web engine as Khmerophon's own code; parity proves "same", benchmarks prove "better"</td><td><em>"the same or mirror but better"</em>; then <em>"Yes, new engine"</em>, <em>"Start E3"</em>, <em>"Yes, E3b after E3"</em></td><td>PLAN "Web engine origin", E3, E3b</td></tr>
+    <tr><td class="num">2026-12-02</td><td>Engine questions E-1 to E-6 (hash check every load, targets, keep a full-prefix path, clear caches, keep quirks, keep the A/B view)</td><td><em>"Take the lead's defaults on all 6 questions"</em>; E-4: <em>"Yes, clear when hidden"</em></td><td>PLAN E-1–E-6; <code>docs/ENGINE.md</code> §8</td></tr>
+    <tr><td class="num">2026-12-02</td><td>No top-5 wait with the KV model (E2-1)</td><td><em>"turn off the 200 ms wait for new + KV"</em></td><td>PLAN E2-1</td></tr>
+    <tr><td class="num">2026-12-02</td><td>Reference numbers: KleidiAI off, so Mac = Linux CI = browser</td><td>proposed default, accepted</td><td>PLAN "Which numbers count as the reference"</td></tr>
+    <tr><td class="num">2026-12-02</td><td>Licences page now; on-screen keyboard defaults kept; parity check auto-runs; emoji recents in memory only</td><td>–</td><td>PLAN open decisions (ticked)</td></tr>
+    <tr><td class="num">2026-12-02</td><td>Stickers / GIFs: offline packs first; an online GIF provider later, off by default, behind a switch and a privacy notice</td><td>–</td><td>PLAN "Stickers and GIFs"</td></tr>
+    <tr><td class="num">2026-12-02</td><td>Keyboard K1–K4: Shift + Space = zero-width break (replaced 2026-12-03 by K8b: a plain space on every level); emoji at Unicode 15.1; suggestions on Alt / Option + ← →; <code>? ! "</code> on a long press</td><td>K4: <em>"OK"</em></td><td>PLAN K1–K4</td></tr>
+    <tr><td class="num">2026-12-02</td><td>K7: Alt / Option + 1…5 do nothing in Sing Khmer</td><td><em>"Type nothing"</em></td><td>PLAN K7</td></tr>
+    <tr><td class="num">2026-12-02</td><td>B1: measure ByT5-Small, eval only (exception to rule 4)</td><td><em>"Yes, measure it"</em></td><td>PLAN B1</td></tr>
+    <tr><td class="num">2026-12-02</td><td>Web credit: code credit leaves the UI after E3b; the model credit stays, moved to the Licences view (C1)</td><td><em>"in web, still add credit? clean it up, merge commit push when everything is ready"</em>; <em>"Move it to Licences only"</em></td><td><code>docs/BOARD.md</code> log; PLAN C1</td></tr>
+    <tr><td class="num">2026-12-03</td><td>New versions apply by themselves after a deploy</td><td><em>"Yes, fix it"</em></td><td><code>docs/BOARD.md</code> log</td></tr>
+    <tr><td class="num">2026-12-03</td><td><strong>Start v2</strong>: (b) from scratch; training allowed (rule 4 changed); no CC BY-SA text, no web crawls; no model-made pairs; eval data from the owner + a collector page</td><td><em>"Let's start with Model"</em></td><td>PLAN "Own model (v2)"; commit <code>22618c2</code></td></tr>
+    <tr><td class="num">2026-12-03</td><td>B4: no ByT5 or akkhara-mini outputs as v2 training data</td><td><em>"Yes, keep it clean"</em></td><td>PLAN B4</td></tr>
+    <tr><td class="num">2026-12-03</td><td>Full NiDA keyboard; then K11: lunar symbols removed, invisible-character keys blank, independent vowels first on the phone's Alt level</td><td><em>"Khmer virtual keyboard need more improvement. It missing a lot of characters."</em>; <em>"This Khmer symbols are rarely use or never"</em>; <em>"Keep NiDA there"</em></td><td><code>docs/KEYBOARD.md</code>; PLAN K11; BOARD log</td></tr>
+    <tr><td class="num">2026-12-03</td><td>L3: landing page at the site root, playground at <code>playground/</code> (not <code>app/</code>)</td><td>–</td><td>PLAN L3</td></tr>
+    <tr><td class="num">2026-12-04</td><td>V7: 3-epoch run on the Mac first; the full run on a rented GPU (over Kaggle's free tier and the Mac)</td><td><em>"Start the run"</em>; <em>"Rented GPU"</em></td><td>PLAN V7; BOARD log</td></tr>
+    <tr><td class="num">2026-12-05</td><td>v2 write-up, model card and learning lane start once the full run is scored</td><td><em>"After the results"</em></td><td>BOARD Queued; <code>41d6c1d</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2>Still open</h2>
+<p>The middle column is the proposed default: the owner can accept the defaults or name the ones to change.</p>
+<div class="table-wrap"><table class="min-wide">
+  <thead><tr><th>ID</th><th>Question</th><th>Proposed default</th></tr></thead>
+  <tbody>
+    <tr><td colspan="3"><strong>Data and model</strong></td></tr>
+    <tr><td class="num">B2</td><td>Real eval data: 100+ real chat sentences</td><td>the owner fills it first</td></tr>
+    <tr><td class="num">V7</td><td>Compute for v2 (rented GPU chosen; the box in PLAN is still open)</td><td>3-epoch run first, then decide; full run needs those numbers and the owner's go on the cost</td></tr>
+    <tr><td class="num">V8</td><td>Keep ALT, Tatoeba and Chhunneng in v2's data? Chhunneng's spellings are on hold (no recorded origin): keep its word list, or drop it entirely?</td><td>keep ALT and Tatoeba</td></tr>
+    <tr><td class="num">V9</td><td>Native check of <code>chat_forms.tsv</code> and the landing page's 141 Khmer strings</td><td>the owner</td></tr>
+    <tr><td class="num">v2 6</td><td>Friends' pairs: who writes them, consent, licence</td><td>the owner + friends, one-line written consent, CC0</td></tr>
+    <tr><td class="num">v2 8–12</td><td>Hugging Face names; credit line after v2; tell Ing Muyleang; lawyer consults; publish the owner's pairs as a dataset</td><td><code>khmerophon-mini</code>; About line; yes; yes; yes (Tier A only)</td></tr>
+    <tr><td class="num">B3</td><td>Keep ByT5 as an eval-only ceiling and re-run it once B2 exists?</td><td>yes</td></tr>
+    <tr><td class="num">HF1</td><td>Publish the model card for the KV export: repo and model names, publish the engine too</td><td>draft now, publish after the owner decides</td></tr>
+    <tr><td class="num">M1 / M2</td><td>Threads; 5.4% of dictionary words get another top-1 with the KV export</td><td>1 thread; accept</td></tr>
+    <tr><td colspan="3"><strong>Site and engine</strong></td></tr>
+    <tr><td class="num">E2-3 / M3</td><td>Put the KV model on the live site: export in CI checked against <code>kv.SHA256SUMS</code>, or host it on Hugging Face</td><td>CI export</td></tr>
+    <tr><td class="num">M4</td><td>The offline copy grows 33.6 → 52.6 MB with both models</td><td>precache only the default model</td></tr>
+    <tr><td class="num">E2-2</td><td>KV #1 p50 is 11.0 ms vs the 10 ms target</td><td>accept now; more in W3</td></tr>
+    <tr><td class="num">T1 / T2</td><td>An empty #1 at commit puts the Latin in as typed; clear caches when the Latin is deleted to nothing</td><td>yes; yes</td></tr>
+    <tr><td class="num">E7</td><td>Eval data: does a download count as saved when tapped?</td><td>keep</td></tr>
+    <tr><td class="num">CF1</td><td>Cloudflare Pages for real headers (frame-ancestors, threads)</td><td>later, measure threads first</td></tr>
+    <tr><td colspan="3"><strong>Keyboard</strong></td></tr>
+    <tr><td class="num">K9</td><td>Word suggestions in <span lang="km">ខ្មែរ</span> mode from the Google lexicon (~217 KB gzip); English too, with licensed lists</td><td>later</td></tr>
+    <tr><td class="num">K10</td><td>Limit K7 to the Mac</td><td>yes</td></tr>
+    <tr><td class="num">K6</td><td>Always-shown number row</td><td>not now (costs height on phones)</td></tr>
+    <tr><td colspan="3"><strong>Security, licences, brand</strong></td></tr>
+    <tr><td class="num">S0, S5</td><td>Review <code>docs/SECURITY.md</code>; approve new hard rules 8–10 and the reviewer security line</td><td>approve</td></tr>
+    <tr><td class="num">S1</td><td>Security contact</td><td>GitHub private vulnerability reporting only</td></tr>
+    <tr><td class="num">S2</td><td>Online GIF: hard-rule 1 wording; on Android, companion app or optional module</td><td>decide when GIF work starts</td></tr>
+    <tr><td class="num">S3</td><td>Repo settings: secret scanning, push protection, Dependabot, protect <code>main</code></td><td>yes; the owner clicks the switches</td></tr>
+    <tr><td class="num">S4</td><td><code>style-src 'unsafe-inline'</code> in the playground</td><td>accept as known risk</td></tr>
+    <tr><td class="num">L1 / L2</td><td>ONNX Runtime licence texts from PyPI (GitHub repo answered 404); <code>LICENSE</code> / <code>NOTICE</code> in the Pages workflow triggers</td><td>accept; yes</td></tr>
+    <tr><td class="num">Brand</td><td>Final brand colour (placeholder <code>#1D4ED8</code>; the web accent is separate)</td><td>–</td></tr>
+    <tr><td class="num">Mobile</td><td>Package ID, reference phone, Play account, privacy policy host</td><td>wait for the decision point</td></tr>
+  </tbody>
+</table></div>
+<p class="src">Source: <code>docs/PLAN.md</code> "Open decisions (owner)" (unticked items), <code>docs/OWN_MODEL.md</code> §8 decisions 6–12, <code>docs/SECURITY.md</code> §6.</p>
+
+</article>
+</body>
+</html>
