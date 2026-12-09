@@ -196,8 +196,9 @@ status bar, `height: 100dvh`, main scrolls inside.
      `check` while "Copied"); the output under it reads as output, not a field (W1.1, owner #2).
   3. *Suggestions*, read like the keyboard's candidate bar: one header row (`.sugg-bar`: the `SUGGESTIONS` label, the
      #1's meta beside it, "#1 greedy 20 ms" or "#1 from top-5", and the top-5's meta at the right end, "top-5 · 134 ms",
-     "top-5 after 200 ms" while it waits, "top-5 off (greedy only)"), the #1, and the top-5 strip right under it. The
-     header row is one line on every screen: the metas are short and, on a narrow phone, cut with an ellipsis (the
+     "top-5 after 200 ms" while it waits (original model), "top-5 as you type" (KV model, no pause), "top-5 off
+     (greedy only)"), the #1, and the top-5 strip right under it. The header row is one line on every screen: the
+     metas are short and, on a narrow phone, cut with an ellipsis (the
      top-5's first) rather than wrap, because a second line appearing while typing would move the field. With no chips
      the strip's row keeps its height and says what will be there (`#top5-hint`, §6), so the field never jumps on the
      first key and the empty state is not a hole.
@@ -237,8 +238,9 @@ status bar, `height: 100dvh`, main scrolls inside.
   Update; a playground with nothing typed applies the version on its own, so the button shows while there is text,
   another tab of the site is open, another view is shown, or this tab already took that version on its own once),
   the glance in the free space between offline and privacy: `#panel-glance` (the
-  settings, "5 beams · 6-word chunks · top-5 after 200 ms") then `#latency-glance` ("p50 #1 20.6 ms · top-5
-  142.8 ms", once there are samples), two items, each shown whole or not at all, never cut, the latency first to go,
+  settings, "5 beams · 6-word chunks · top-5 as you type", or "… · top-5 after 200 ms" with the original model)
+  then `#latency-glance` ("p50 #1 20.6 ms · top-5 142.8 ms", once there are samples), two items, each shown whole
+  or not at all, never cut, the latency first to go,
   so typing never takes the settings away (the inspector's "In use" line says the same; gone under 1024px),
   privacy and Licences. From 768px the bar is one 32px row; phones: model + offline, then privacy and Licences,
   one row each.
@@ -344,8 +346,9 @@ status bar, `height: 100dvh`, main scrolls inside.
   accent with on-accent text. "Keep as typed" = dashed border, Roboto 14px. The chip chosen with Alt / Option + ← →
   (Enter or a mark inserts it) = a 2px accent ring, 1px off the chip (`aria-current`). Phones: one swipe row. No chips yet (an
   empty field, the model loading, Basic mode, greedy only): the row keeps the chips' height and shows `#top5-hint`
-  instead, `--text-small` muted ("The top-5 appears here after a 200 ms pause in typing.", "… once the model is
-  ready.", "The top-5 is off: greedy only, in the experiment panel.", "No suggestions in Basic mode.").
+  instead, `--text-small` muted ("The top-5 appears here as you type." with the KV model, "… after a 200 ms pause
+  in typing." with the original, "… once the model is ready.", "The top-5 is off: greedy only, in the experiment
+  panel.", "No suggestions in Basic mode.").
 - **Sing Khmer field** (the input): a `.field` box, `--color-surface-raised`, 1px `--color-border-strong` border (hover
   `--color-text-muted`), radius 2px; the textarea inside has no border, padding 6px 10px, `--text-body` (16px on a
   coarse pointer), accent caret. Focus = accent border + 1px accent ring on the box (field focus). Trailing inside
@@ -399,7 +402,7 @@ status bar, `height: 100dvh`, main scrolls inside.
   its off outline is `--color-text-muted` (Kalofon's `--color-border-strong` is 2.7:1 on the dark surface).
 - **Tables:** header cells in `.label` style; numbers mono, right-aligned; 1px row borders. Number tables are
   `--text-small`; in an inspector under 400px and on phones the latency table drops the words under the names
-  ("every key", "after pause") and the Last column.
+  ("every key", "beam search") and the Last column.
 - **Charts:** box 96px, `--color-bg` inside the surface, 1px border, radius 2px; bars `--chart-1` / `--chart-2`;
   p50 dashed `--color-text` at 70%; p95 dotted `--color-danger`; settings mark `--color-text-muted`.
   Load stack: 8px pill track, segments `--chart-1`…`--chart-5`.

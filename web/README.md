@@ -183,7 +183,9 @@ desktop, light and dark) in `out/e2e/`. Exit 1 on any failed check.
 
 | Reference | Model | Gate |
 |---|---|---|
-| `tools/model/out/eval.json` | original int8 | top-1 identical (docs/PLAN.md W1) |
+| `tools/model/out/eval-kv.json` | KV-cache int8 (the default; `--model kv`) | top-1 identical |
+| `out/eval-kv-stress.json` | KV-cache int8 | top-1 identical |
+| `tools/model/out/eval.json` | original int8 (`--model original`, or a build without the KV export) | top-1 identical (docs/PLAN.md W1) |
 | `out/eval-stress.json` | original int8 | top-1 identical |
 | `out/eval-fake.json`, `out/eval-fake-b3c4.json` | fake, two settings | every field identical |
 

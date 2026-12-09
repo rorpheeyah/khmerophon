@@ -1,10 +1,10 @@
 /**
  * Per-key latency like tools/model/bench.py (steps 2 and 3), in the browser:
  *   warm-up quick(WARMUP_TEXT); then for each sentence ONE engine, one character at a time with the
- *   keyboard's Sing-mode rules. Letter key = time quick() (#1, greedy) then candidates() (top-5). Unlike
- *   the app, top-5 runs on every key (no 200 ms pause). Spaces with text in the buffer are reported apart;
- *   , . ? " ! commit (a cache hit). Each keystroke counts once with its median over the passes; p50/p95
- *   (numpy linear) over the keystrokes of each kind.
+ *   keyboard's Sing-mode rules. Letter key = time quick() (#1, greedy) then candidates() (top-5). Top-5 runs
+ *   on every key (no pause), as in the app with the KV model (the app waits 200 ms with the original). Spaces
+ *   with text in the buffer are reported apart; , . ? " ! commit (a cache hit). Each keystroke counts once with
+ *   its median over the passes; p50/p95 (numpy linear) over the keystrokes of each kind.
  */
 import { direct, type Exec } from './evalrun';
 import { PUNCT } from '../engine2/keys';

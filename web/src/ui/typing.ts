@@ -642,12 +642,13 @@ export class TypingView implements KeyTarget, KeyRouting {
     this.markChosen();
     this.el.top5Meta.textContent = s.greedyOnly ? 'top-5 off (greedy only)'
       : fresh ? `top-5 · ${ms(list.ms)}`
-      : c.ready && c.buffer.trim() ? `top-5 after ${s.top5DelayMs} ms`
+      : c.ready && c.buffer.trim() ? (s.top5DelayMs === 0 ? 'top-5 as you type' : `top-5 after ${s.top5DelayMs} ms`)
       : '';
     // the empty top-5 row says what will be there (CSS shows it only while the list is empty), not a hole
     const hint = c.failed ? 'No suggestions in Basic mode.'
       : !c.ready ? 'The top-5 appears here once the model is ready.'
       : s.greedyOnly ? 'The top-5 is off: greedy only, in the experiment panel.'
+      : s.top5DelayMs === 0 ? 'The top-5 appears here as you type.' // no pause: the KV model's default, or the slider at 0
       : `The top-5 appears here after a ${s.top5DelayMs} ms pause in typing.`;
     const h = this.el.top5Hint;
     if (h.childElementCount > 0 || h.textContent !== hint) h.textContent = hint; // no DOM write per key

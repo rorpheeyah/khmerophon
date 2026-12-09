@@ -229,7 +229,7 @@ E3b was a parity rewrite: every quirk below stayed (as ENGINE decision 5), so th
 
 | Command | What |
 |---|---|
-| `node web/scripts/typing-golden.mjs --check` | Replays the fixture's own 75 scenarios on `web/src/engine/typing-session.ts` and `web/src/ui/sing-composer.ts` (made from the old `session.ts` / `composer.ts`, deleted in E3b; Node + Vite's module loader, about 0.2 s, no browser, no model); table on stdout, fresh results in `web/out/typing-golden-check.json`; exit 1 on a difference |
+| `node web/scripts/typing-golden.mjs --check` | Replays the fixture's own 78 scenarios on `web/src/engine/typing-session.ts` and `web/src/ui/sing-composer.ts` (made from the old `session.ts` / `composer.ts`, deleted in E3b; Node + Vite's module loader, about 0.2 s, no browser, no model); table on stdout, fresh results in `web/out/typing-golden-check.json`; exit 1 on a difference |
 | `… --check --gate outcome` | Gates only the drawn states (without times) and the end state; every other difference is listed (diagnostic) |
 | `… --check --only ty-pick,ty-clear` | Only these scenarios |
 | `node web/scripts/typing-golden.mjs` | Rebuilds the fixture from today's code (only for an intended change with the owner's yes, with a reviewed diff; §6) |
@@ -247,17 +247,17 @@ How a scenario runs: the real `Composer` and `TypingSession`, wired like `Engine
 
 | Gate | Must hold |
 |---|---|
-| G-typing | `node web/scripts/typing-golden.mjs --check` (`--gate all`): all 75 scenarios identical in every event |
+| G-typing | `node web/scripts/typing-golden.mjs --check` (`--gate all`): all 78 scenarios identical in every event |
 | G-glue | `npm run e2e` and `npm run parity` PASS, unchanged scripts |
 | G-engine | `node web/scripts/engine-golden.mjs --check` PASS (385 cases; `live` 33 drive the session through the worker protocol) |
 | G-build | `npm run build` with no new warnings; `node web/scripts/bench-typing.mjs` before / after, row in `docs/BENCHMARKS.md` (hard rule 5: the composer is on the key path) |
 
 What pins which rules:
 
-| Rules | Typing fixture (75 scenarios, 3393 events) | Existing e2e steps (`web/scripts/e2e.mjs`) | Engine fixture |
+| Rules | Typing fixture (78 scenarios, 3512 events) | Existing e2e steps (`web/scripts/e2e.mjs`) | Engine fixture |
 |---|---|---|---|
 | Q-1 to Q-6 | `ty-type-fast`, `ty-commit-during-top5`, `ty-settings-during-top5`, `ty-hidden-during-quick`, `ty-late-events`, `ty-error-*` | — | `live` (fresh session per case) |
-| W-1 to W-10 | `ty-type-pause`, `ty-greedy-only`, `ty-top5-delay-0`, `ty-top5-empty`, `ty-mark-in-flight`, `ty-back-to-shown`, `ty-empty-first-in-flight`, `ty-settings*`, `ty-tab-enter` (blank `update` -> `idle`) | "type nh tv psar", "greedy only", "settings: beam 3, chunk 4" | `live`: #1, top-5 after the pause, `commitBest`, `idle` |
+| W-1 to W-10 | `ty-type-pause`, `ty-greedy-only`, `ty-top5-delay-0`, `ty-kv-*`, `ty-top5-empty`, `ty-mark-in-flight`, `ty-back-to-shown`, `ty-empty-first-in-flight`, `ty-settings*`, `ty-tab-enter` (blank `update` -> `idle`) | "type nh tv psar", "greedy only", "settings: beam 3, chunk 4" | `live`: #1, top-5 after the pause, `commitBest`, `idle` |
 | M-1 to M-9 | all (every drawn state); `ty-stale-top5`, `ty-pick-stale`, `ty-keep-busy`, `ty-tab-enter` | "tap candidate", "keyboard rules" | — |
 | R-1 to R-19 | one or more `ty-*` each (the scenario's `rules` field) | "keyboard rules", "copy", "paste", "failed load + Retry", "keyboard tap" | `ime` (the same rules as a procedure, ENGINE I-1 to I-7) |
 | H-1 to H-7 | `ty-marks-queued`, `ty-type-on-after-mark`, `ty-*-busy`, `ty-restart-*`, `ty-error-*`, `ty-failed-while-waiting` | "keyboard rules" (fast commit, typing on after a mark) | — |
@@ -269,6 +269,8 @@ New e2e steps: none needed. The keyboard lane owns `e2e.mjs`; if a browser-level
 The fixture is frozen at today's code (`meta.sources` holds the SHA-256 of the two files). After E3b starts it is not rebuilt; a later intended change (§4 fixes) is a rebuild from the new code with the owner's yes, a reviewed diff of the changed scenarios, and a note here. Determinism: same sources -> same bytes (two runs on 2026-12-02 compared with `cmp`: identical; again on 2026-12-09).
 
 **Rebuild 2026-12-09 (T1, T2; owner yes, PLAN T1 / T2):** the 58 scenarios keep their ids, steps and order. 49 are byte-identical. 9 changed, exactly the intended ones, with their `about` text: T1 (R-18) `ty-error-update`, `ty-restart-waiting`, `ty-restart-type-mark`, `ty-empty-first`, `ty-empty-first-in-flight` (the Latin as typed instead of only the mark); T2 (R-19) `ty-delete-to-empty`, `ty-stale-top5`, `ty-late-events`, `ty-delete-then-clear` (`update ''` -> `commit`, cache `[]`). 17 new at the end: `ty-t1-*` (9), `ty-t2-*` (6), `ty-ime-compose`, `ty-basic-delete`. Engine fixture unchanged.
+
+**Added 2026-12-09 (no code change, `meta.sources` unchanged):** 3 scenarios at the end that run T1 and T2 with no top-5 pause (`top5DelayMs` 0, the site's default since `1f1096f`): `ty-kv-t1-mark` (a #1 that is "" and an empty top-5, then a mark: the Latin as typed), `ty-kv-t2-delete-retype`, `ty-kv-t2-delete-during-top5` (the commit cancels the running top-5, caches `[]`). The 75 before them are byte-identical (only the last one's line gained its comma); same bytes on a second run (`cmp`).
 
 ---
 

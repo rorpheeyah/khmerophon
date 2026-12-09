@@ -88,7 +88,7 @@ Each rule has a check. **CI** = a step in `.github/workflows/`; **test** = a scr
 |---|---|
 | M1. Weights only in safe formats: ONNX, safetensors (GGUF if ever needed). Never pickle (`.bin`, `.pt`, `.pkl`); if `torch.load` is unavoidable, `weights_only=True`. Never `trust_remote_code`. | review |
 | M2. Downloads over HTTPS, pinned to a commit (never `main`), SHA-256 checked; a mismatch deletes the file and stops. | CI (already) |
-| M3. Export and quantisation run in CI or a clean container, and the release gets a `SHA256SUMS` file; the app bundles the expected hashes. | CI (future, with the first own export) |
+| M3. Export and quantisation run in CI or a clean container, and the release gets a `SHA256SUMS` file; the app bundles the expected hashes. | CI (built for the KV export in `1f1096f`, 2026-12-09: `pages.yml` exports it and checks it against `tools/model/kv.SHA256SUMS`; proven by the first CI run; v2 when it ships) |
 | M4. Size check before download and before load (phones and browsers have little memory). | test (gap G4) |
 | M5. v2 training data: licence first (hard rule 6), scan for secrets and personal data, filter unverified scraped text for poisoning, keep the filter report with the release. | manual until v2 starts |
 
@@ -223,7 +223,7 @@ Change rule 2 and add rules 8-10:
 | 5 | Browser model hash + size check at load | G4 | M | after question 4; with or after `model-kv` lands (it changes the model files), or inside the engine rewrite |
 | 6 | Trusted Types in the CSP | G6, G11 | M | next web phase |
 | 7 | Android security spec (A1-A5) before the new app starts | G12 | S | when the mobile track starts |
-| 8 | Model release pipeline: export in CI, `SHA256SUMS`, bundled hashes | M3 | M | with the first own export |
+| 8 | Model release pipeline: export in CI, `SHA256SUMS`, bundled hashes | M3 | M | built for the KV export (`1f1096f`, 2026-12-09); met after the first CI run passes; v2 when it ships |
 | 9 | v2 data scan / filter / licence report | M5 | L | when v2 starts |
 
 ## 6. Open questions for the owner

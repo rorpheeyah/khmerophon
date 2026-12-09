@@ -20,8 +20,8 @@ own device makes the suggestions; nothing you type leaves it.
   alternatives, emoji.
 - **Works offline** after the first visit (service worker).
 - **For testing:** an experiment panel (beams, chunk size, top-5 delay, greedy only) with per-key latency; an A/B
-  view that runs the engine with the original model and, in builds with the KV export, with the KV-cache model, side
-  by side on the same input (the public build shows the original model only); a parity check; a Licences view.
+  view that runs the engine with the original model and with the KV-cache model side by side on the same input (a
+  build without the KV export shows the original model only); a parity check; a Licences view.
 
 ## How it works
 
@@ -137,7 +137,9 @@ commit) with a KV cache, int8, the two decoders merged into one graph; no retrai
 [`docs/model-io.md`](docs/model-io.md); hashes: [`tools/model/kv.SHA256SUMS`](tools/model/kv.SHA256SUMS). A
 Hugging Face model card for it is drafted in
 [`docs/hf/khmerophon-mini-kv/README.md`](docs/hf/khmerophon-mini-kv/README.md); whether and where to publish it is
-not decided, and the public site serves the original model until then (`docs/PLAN.md`, open decisions E2-3 / M3).
+not decided (`docs/PLAN.md`, open decision HF1). The public site runs this export by default: CI makes it and checks
+every file against `kv.SHA256SUMS` (PLAN M3); the original int8 files load, and are cached, only when picked in the
+playground or run as side A of the A/B view (PLAN M4).
 
 ## Run it yourself
 
