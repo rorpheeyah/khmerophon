@@ -37,6 +37,11 @@ export function dropLast(s: string): string {
   return s.slice(0, pair ? n - 2 : n - 1);
 }
 
+/** R-18 (T1): a #1 that holds nothing (blank) for Latin that is not blank: the Latin as typed, never lost. */
+function orLatin(best: string, latin: string): string {
+  return isBlank(best) && !isBlank(latin) ? latin : best;
+}
+
 /** H-1: what goes into the text, in typing order. Only `commit` waits for the worker. */
 type Step =
   | { kind: 'text'; text: string }
@@ -145,7 +150,10 @@ export class Composer {
     this.buffer = text;
     if (this.live && this.live.forText !== text) this.live = null;
     if (isBlank(text)) this.top5 = null;
-    if (!this.busy) this.sendLatin(text); // H-3: while busy it waits for the queue to run out
+    if (!this.busy) { // H-3: while busy it waits for the queue to run out
+      if (text === '') this.latinGone(); // R-19 (T2): deleted to empty, the worker empties its caches now
+      else this.sendLatin(text);
+    }
     this.onChange();
   }
 
@@ -169,7 +177,7 @@ export class Composer {
       return;
     }
     if (!this.busy && live !== null && live.forText === latin && live.items.length > 0) { // R-4: the #1 on screen
-      this.committed += live.items[0] + mark;
+      this.committed += orLatin(live.items[0]!, latin) + mark;
       this.lastSent = '';
       this.engine.commit();
       this.onChange();
@@ -193,7 +201,7 @@ export class Composer {
   pick(i: number): boolean {
     const row = this.live;
     if (this.busy || row === null || row.forText !== this.buffer || !(i >= 0 && i < row.items.length)) return false;
-    this.insertKnown(row.items[i]!);
+    this.insertKnown(orLatin(row.items[i]!, this.buffer));
     return true;
   }
 
@@ -300,10 +308,10 @@ export class Composer {
     let piece = step.latin;
     if (this.ready && !this.failed) {
       this.sendLatin(step.latin);
-      piece = await new Promise<string>((settle) => {
+      piece = orLatin(await new Promise<string>((settle) => {
         this.giveUp = () => settle(step.latin);
         this.engine.commitBest().then(settle, () => settle(''));
-      });
+      }), step.latin); // R-18: '' (no session, a lost worker, a failed #1, an empty #1) -> the Latin as typed
       this.giveUp = null;
       this.lastSent = ''; // the worker emptied its buffer
     }
@@ -316,11 +324,15 @@ export class Composer {
   /** H-5: the queue ran out: resume the Latin typed meanwhile, or tell the worker the Latin it had is gone. */
   private drained(): void {
     if (this.buffer !== '') this.sendLatin(this.buffer);
-    else if (this.lastSent !== '') {
-      this.lastSent = '';
-      this.engine.commit();
-    }
+    else this.latinGone();
     for (const done of this.finishers.splice(0)) done(this.committed);
     this.onChange();
+  }
+
+  /** H-5, R-19: no Latin any more; if the worker still has some, it is told `commit` (it empties its caches). */
+  private latinGone(): void {
+    if (this.lastSent === '') return;
+    this.lastSent = '';
+    this.engine.commit();
   }
 }
