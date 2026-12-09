@@ -41,7 +41,7 @@
     <tr><td><strong>Experiment panel</strong></td><td>Beam size, greedy only, chunk size, top-5 delay; live per-key latency (p50 / p95). Drag to resize, 280 px to min(560 px, 45%).</td><td class="num">W1; resize <code>805599f</code><br>2026-11-30 / 12-01</td></tr>
     <tr><td><strong>One page, model loaded once</strong></td><td>Playground and Parity check are views of one page; switching no longer reloads the model; staged loading card.</td><td class="num">merged <code>80be332</code> + <code>472a4a5</code><br>2026-12-01</td></tr>
     <tr><td><strong>Parity check</strong></td><td>Proves the browser gives the same top-1 as the Python eval: 4/4 eval rows, 41/41 stress rows, also in CI.</td><td class="num">W1<br>2026-11-30</td></tr>
-    <tr><td><strong>A/B view</strong> <code>#ab</code></td><td>The same input through two setups, side by side, with outputs and latency. The public build runs the engine on the original model and says so; builds with the KV export compare original vs KV.</td><td class="num">E2, merged <code>537963b</code><br>2026-12-02</td></tr>
+    <tr><td><strong>A/B view</strong> <code>#ab</code></td><td>The same input through two setups, side by side, with outputs and latency. The public site compares the original model (A) with the KV export (B); a build without the KV export runs A only and says so.</td><td class="num">E2, merged <code>537963b</code><br>2026-12-02</td></tr>
     <tr><td><strong>Eval data</strong> <code>#collect</code></td><td>Write real eval rows: Sing Khmer, expected Khmer (tap "Use #1" and fix it), categories; download / load TSV. Works offline; rows live in memory only and the tab asks before closing with rows not downloaded.</td><td class="num"><code>20ea9a1</code>, merged <code>0dc8f59</code><br>2026-12-03</td></tr>
     <tr><td><strong>Licences</strong> <code>#licences</code></td><td>Every licence and notice the site ships, with full texts; the model credit comes first. A CI check fails when a shipped package, font or file has no entry.</td><td class="num"><code>7fe0876</code>, merged <code>19dff70</code><br>2026-12-02</td></tr>
     <tr><td><strong>Opens in Sing Khmer</strong></td><td>Every visit starts in Sing Khmer, with a one-tap "Switch to Sing Khmer" in the other layouts. The fix for the owner's report "keyboard not working after deployed".</td><td class="num">merged <code>3d512b7</code><br>2026-12-02</td></tr>
@@ -73,7 +73,7 @@
     <tr><td><strong>#1 and top-5</strong></td><td>The #1 comes from a greedy search on every key; the top-5 from a 5-beam search.</td><td class="num">W1<br>2026-11-30</td></tr>
     <tr><td><strong>Choose with keys</strong></td><td>Alt / Option + ← → choose a suggestion, Enter inserts it; <code>, . ? " !</code> and Enter insert the chosen one, else the #1.</td><td class="num"><code>bfc14ea</code>, merged <code>98bd2fc</code><br>2026-12-02</td></tr>
     <tr><td><strong>Alt / Option + 1…5</strong></td><td>Type nothing in Sing Khmer, so odd Mac characters never reach the model (the owner's K7: <em>"Type nothing"</em>).</td><td class="num"><code>0574f59</code>, merged <code>49712cb</code><br>2026-12-02</td></tr>
-    <tr><td><strong>Top-5 as you type</strong></td><td>With the KV model there is no 200 ms wait: the top-5 is on screen 79.0 ms (p50) after the last key. <span class="pill">KV builds only</span> The public site's original model keeps the pause.</td><td class="num"><code>76f2871</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Top-5 as you type</strong></td><td>With the KV model there is no 200 ms wait: the top-5 is on screen 79.0 ms (p50) after the last key. The KV model is the public site's default since <code>1f1096f</code> (2026-12-09); the original model, when picked, keeps the pause.</td><td class="num"><code>76f2871</code><br>2026-12-02</td></tr>
     <tr><td><strong>Abbreviations</strong></td><td>The model's own list of 46 entries (a plain table, not learned).</td><td class="num">W1</td></tr>
   </tbody>
 </table></div>
@@ -98,11 +98,11 @@
 <div class="table-wrap"><table class="min-wide">
   <thead><tr><th>Feature</th><th>What it does</th><th>Arrived</th></tr></thead>
   <tbody>
-    <tr><td><strong>Works offline</strong></td><td>A service worker keeps a copy after the first visit (same-origin files only). The copy was 33.6 MB at W1; now 52 files, 34.9 MB.</td><td class="num"><code>e9b8c63</code> 2026-11-30;<br>size: row <code>d7d98a1</code></td></tr>
+    <tr><td><strong>Works offline</strong></td><td>A service worker keeps a copy after the first visit (same-origin files only). The copy was 33.6 MB at W1; now 54 files, 35.0 MB with the default (KV) model. The original model's 18.5 MB are added only when it is picked or the A/B view runs it.</td><td class="num"><code>e9b8c63</code> 2026-11-30;<br>size: row <code>47d5486</code></td></tr>
     <tr><td><strong>Auto-update</strong></td><td>A new deploy applies by itself on an empty page and never reloads while you have text; "New version ready · Update" is clickable; no automatic update while Eval data rows are not yet downloaded.</td><td class="num"><code>8ced47e</code>, merged <code>7f04728</code>; fix <code>7301d6f</code><br>2026-12-03</td></tr>
   </tbody>
 </table></div>
-<p class="src">Sources: <code>docs/PLAN.md</code> W1; <code>docs/BOARD.md</code> log 2026-12-02 / 12-03 and round 4 <code>auto-update</code>; <code>docs/BENCHMARKS.md</code> row <code>d7d98a1</code>.</p>
+<p class="src">Sources: <code>docs/PLAN.md</code> W1; <code>docs/BOARD.md</code> log 2026-12-02 / 12-03 and round 4 <code>auto-update</code>; <code>docs/BENCHMARKS.md</code> rows <code>d7d98a1</code>, <code>47d5486</code>.</p>
 
 <h2>Security by default</h2>
 <p>The owner's decision of 2026-12-02: the safe choice is the default and needs no setting. The policy (<code>docs/SECURITY.md</code>) is still a draft: its new hard rules 8–10 wait for the owner's approval (S5).</p>

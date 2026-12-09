@@ -353,7 +353,8 @@ function render(r: ParityRunResult, $: <T extends HTMLElement>(id: string) => T)
   $('stat-cer').textContent = pct(chars ? (a.top1_edits + b.top1_edits) / chars : 0);
   $('stat-load').textContent = `${load.totalMs.toFixed(0)} ms`;
   const st = doc.settings as { beams: number; k: number; chunk_words: number };
-  const model = doc.runtime['fake'] ? `fake model ${doc.runtime['fake']}` : 'original int8';
+  const model = doc.runtime['fake'] ? `fake model ${doc.runtime['fake']}`
+    : doc.runtime['engine'] === 'v2 (kv)' ? 'KV-cache int8' : 'original int8'; // the model the playground loaded
   $('run-meta').textContent = `${model} · ${st.beams} beams · top-${st.k} · ${st.chunk_words}-word chunks · `
     + `${rows} rows in ${(doc.timing.run_ms / 1000).toFixed(2)} s`;
 

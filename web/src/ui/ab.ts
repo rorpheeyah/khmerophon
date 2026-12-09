@@ -3,8 +3,8 @@
  * two models side by side.
  *
  *   A  the engine (src/engine2) + original int8 model
- *   B  the engine + KV-cache model; when this build has no KV model only A runs and the view says so (PLAN M3: the KV
- *      model's deploy path is not decided)
+ *   B  the engine + KV-cache model (the site's default since 1f1096f); when this build has no KV model
+ *      (KHMEROPHON_KV=0, or no export) only A runs and the view says so
  *
  * Each side is its own EngineClient (its own worker), started when Compare is pressed and stopped when the view is
  * left (views rule: nothing it opens stays active outside it). The two run one after the other, never at the same

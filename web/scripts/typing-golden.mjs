@@ -547,6 +547,13 @@ const SCENARIOS = [
   // Basic mode (no suggestions)
   ['ty-basic-delete', 'Basic mode: Latin deleted to empty (commit to the worker that has no session), then typed again as typed', ['R-16', 'R-19', 'R-6'],
     [[0, 'fail'], ...keys(10, 'ab=', 10), [50, 'backspace'], [60, 'backspace'], [70, 'backspace'], ...keys(80, 'ab=', 10), [120, 'key', '.']]],
+  // T1 and T2 with no top-5 pause (the site's default since 1f1096f: new engine + KV model, top5DelayMs 0)
+  ['ty-kv-t1-mark', 'no top-5 pause: a #1 that is "" and an empty top-5 (both run on every key), then a mark: the Latin as typed, then the mark', ['R-18', 'W-3', 'R-4'],
+    [[0, 'load', { top5DelayMs: 0 }], ...keys(100, 'a=~', 40), [300, 'key', '.']]],
+  ['ty-kv-t2-delete-retype', 'no top-5 pause: Latin deleted to empty is a commit, then typed again from an empty cache', ['R-19', 'W-3', 'SEC-2'],
+    [[0, 'load', { top5DelayMs: 0 }], ...keys(100, 'nh', 40), [300, 'backspace'], [340, 'backspace'], ...keys(380, 'nh', 40)]],
+  ['ty-kv-t2-delete-during-top5', 'no top-5 pause: Latin deleted to empty while its top-5 runs: commit stops it, caches emptied', ['R-19', 'W-5', 'SEC-2'],
+    [[0, 'load', { top5DelayMs: 0 }], ...keys(100, 'nh', 40), [155, 'backspace'], [156, 'backspace']]],
 ].map(([id, about, rules, steps]) => ({ id, about, rules, steps }));
 
 {

@@ -8,7 +8,7 @@
 <!-- The page's text only. The build (web/src/docs/build.ts) adds the site's shell, the chapters, the panel and the
      next / previous links; web/src/docs/books.ts lists the pages. -->
 <article class="prose">
-<p class="label">1 · Overview · as of 2026-12-05</p>
+<p class="label">1 · Overview · as of 2026-12-05 (the site's model: 2026-12-09)</p>
 <h1>What Khmerophon has built so far</h1>
 <p class="lead">Khmerophon is a keyboard for Khmer. You type <strong>Sing Khmer</strong> (Khmer in Latin letters), for example <code>nh tv psar</code>, and pick the Khmer script <span lang="km">ខ្ញុំទៅផ្សារ</span> from suggestions that a small model makes <strong>on your own device</strong>. Nothing you type leaves it.</p>
 <p class="src">Sources: <code>CLAUDE.md</code>, <code>README.md</code>.</p>
@@ -35,13 +35,13 @@
     <tr><th scope="row">Commits since the fork</th><td class="num">173 (132 without merges)</td><td class="note"><code>git rev-list --count aa2476c..41d6c1d</code></td></tr>
     <tr><th scope="row">Rounds of work</th><td>Start (W0, W1) + rounds 2, 3, 4</td><td class="note">BOARD, git log</td></tr>
     <tr><th scope="row">Sub sessions (lanes)</th><td class="num">20</td><td class="note">BOARD tables: 6 (round 2) + 8 (round 3) + <code>web-fixes</code> + 5 (round 4)</td></tr>
-    <tr><th scope="row">Model on the public site</th><td>akkhara-mini, original int8, 18.5 MB</td><td class="note">BENCHMARKS; PLAN M3 open</td></tr>
+    <tr><th scope="row">Model on the public site</th><td>akkhara-mini, Khmerophon's KV-cache export (same weights), 18.5 MB; the original int8 when picked</td><td class="note">BENCHMARKS <code>47d5486</code>; PLAN M3, M4</td></tr>
     <tr><th scope="row">Engine</th><td>Khmerophon's own code (clean room) since 2026-12-02</td><td class="note">PLAN E3, E3b</td></tr>
-    <tr><th scope="row">Fastest key in the browser</th><td><span class="num">#1 11.0 ms · top-5 16.7 ms</span> (p50, KV export; not on the public site yet)</td><td class="note">BENCHMARKS <code>7104144</code></td></tr>
+    <tr><th scope="row">Fastest key in the browser</th><td><span class="num">#1 11.0 ms · top-5 16.7 ms</span> (p50, KV export, now the site's default)</td><td class="note">BENCHMARKS <code>7104144</code></td></tr>
     <tr><th scope="row">Hand-checked eval rows</th><td class="num">4 (3 chat + 1 context)</td><td class="note">SCOREBOARD; PLAN B2: 100+ needed</td></tr>
   </tbody>
 </table></div>
-<p class="src">"Fastest key": Apple M4, headless Chromium (Playwright 1.64.0), onnxruntime-web 1.31.1 wasm, 1 thread, 5 beams, 6-word chunks. The public site still serves the original model; the KV export ships only in builds made with <code>KHMEROPHON_KV=1</code> until open decision M3 / E2-3 is made (<code>docs/PLAN.md</code>).</p>
+<p class="src">"Fastest key": Apple M4, headless Chromium (Playwright 1.64.0), onnxruntime-web 1.31.1 wasm, 1 thread, 5 beams, 6-word chunks. Since <code>1f1096f</code> (2026-12-09) the public site runs the KV export by default, with the top-5 on every key: CI exports it and checks every file against <code>tools/model/kv.SHA256SUMS</code> (PLAN M3). The original int8 files load, and are cached, only when picked in the playground or run as side A of the A/B view (PLAN M4).</p>
 
 <h2>How a key becomes Khmer</h2>
 <p>All of this runs inside the browser tab on your device. The server only hands over the site's files; it never sees what you type.</p>
@@ -103,7 +103,7 @@
     <li><strong>Keyboard.</strong> On-screen keys or the real keyboard. In <em>Sing Khmer</em> the letters go to the typing session. In <span lang="km">ខ្មែរ</span> (NiDA) and English the keys type straight into the text, with no model.</li>
     <li><strong>Typing session.</strong> Holds the Latin you are typing, asks the engine for the #1 and the top-5, and puts your pick (or the #1) into the text when you press <code>, . ? " !</code> or Enter.</li>
     <li><strong>Engine.</strong> Khmerophon's own code, in a background worker. Cuts the text into 6-word chunks, turns each character into an id, runs the model: greedy search for the #1, a 5-beam search for the top-5. Before loading, it checks every model file's size and SHA-256 and stops on a mismatch.</li>
-    <li><strong>Model.</strong> akkhara-mini by Ing Muyleang: T5 with 6 encoder and 3 decoder layers, 17.8M parameters, one token per character. The public site serves his original int8 files.</li>
+    <li><strong>Model.</strong> akkhara-mini by Ing Muyleang: T5 with 6 encoder and 3 decoder layers, 17.8M parameters, one token per character. The public site runs Khmerophon's KV-cache export of his weights (no retraining); his original int8 files load when picked.</li>
     <li><strong>Service worker.</strong> Keeps an offline copy after the first visit. A new deploy applies by itself when the page is empty; it never reloads while you have text.</li>
   </ol>
 </div>

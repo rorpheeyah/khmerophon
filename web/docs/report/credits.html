@@ -16,7 +16,7 @@
   <p class="callout-title">The two reasons credit is needed today</p>
   <ol>
     <li><strong>The repository is a fork.</strong> Khmerophon began as a copy of <strong>Akkhara Keyboard by Ing Muyleang</strong> (Apache-2.0), and <code>android/</code> still holds his source. So <code>LICENSE</code> and <code>NOTICE</code> stay.</li>
-    <li><strong>The site ships his model.</strong> akkhara-mini (Apache-2.0) is served unchanged, so his credit stays wherever it is shipped. On the web it is the first entry of the Licences view.</li>
+    <li><strong>The site ships his model.</strong> akkhara-mini (Apache-2.0) runs by default as Khmerophon's KV-cache re-export of his weights (no retraining); his original files are served unchanged and load when picked. His credit stays wherever either is shipped. On the web it is the first entry of the Licences view.</li>
   </ol>
   <p>Hard rule 3: attribution stays. Apache-2.0 does not grant use of the "Akkhara" name or logo, which is why the fork has its own name.</p>
 </div>
@@ -28,7 +28,7 @@
   <tbody>
     <tr><td>App code</td><td>Akkhara Keyboard, Ing Muyleang. <strong>Web: Khmerophon's own code since E3b</strong> (2026-12-02); <code>android/</code> is reference only</td><td>Apache-2.0</td><td><code>LICENSE</code>, <code>NOTICE</code> in the repo; credit in the README. The web ships no upstream code, so the Licences view credits the model and tells the project's history</td></tr>
     <tr><td>Model: akkhara-mini</td><td>Ing Muyleang, Hugging Face <code>muyleanging/Akkhara-Mini-Khmer-ONNX</code> at <code>0670120</code></td><td>Apache-2.0</td><td>Credit the model and author; its notice with the files. Web: first in the Licences view (the owner's choice C1, <em>"Move it to Licences only"</em>)</td></tr>
-    <tr><td>KV-cache re-export</td><td>Made by <code>tools/model/export.py</code> from his weights, unchanged</td><td>Apache-2.0 (derived work)</td><td>Same credit as the original, plus a <code>NOTICE.txt</code> saying it is Khmerophon's re-export. Not deployed yet</td></tr>
+    <tr><td>KV-cache re-export</td><td>Made by <code>tools/model/export.py</code> from his weights, unchanged</td><td>Apache-2.0 (derived work)</td><td>Same credit as the original, plus a <code>NOTICE.txt</code> saying it is Khmerophon's re-export. The site's default model since <code>1f1096f</code> (2026-12-09)</td></tr>
     <tr><td>ByT5-Small</td><td>Ing Muyleang</td><td>Apache-2.0</td><td>Eval only, never shipped; credited in <code>docs/eval/BYT5.md</code></td></tr>
     <tr><td>Dictionary in <code>android/</code></td><td>Wiktionary</td><td>CC BY-SA 4.0</td><td>Its notice. Read only at run time as an eval sample; never training data</td></tr>
     <tr><td>Fonts: Roboto, Geist Mono, Kantumruy Pro</td><td>Their font projects</td><td>SIL OFL 1.1</td><td>Licence texts shipped with the fonts (the site's <code>fonts/licenses/</code>, which these pages use too)</td></tr>

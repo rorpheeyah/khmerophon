@@ -12,11 +12,11 @@
 <h1>Before and after</h1>
 <p class="lead">Every number is copied from <code>docs/BENCHMARKS.md</code>, <code>docs/eval/SCOREBOARD.md</code> or <code>docs/eval/BYT5.md</code>, with the row's commit and the machine. Times are milliseconds per letter key; <strong>p50</strong> is the typical key, <strong>p95</strong> a slow one (95% of keys are faster). Lower is better.</p>
 
-<div class="callout warn">
+<div class="callout">
   <p class="callout-title">Read the speed numbers with this in mind</p>
-  <p>The public site still runs the <strong>original</strong> model on Khmerophon's own engine. The big speed-up comes from the <strong>KV-cache export</strong>, which today ships only in builds made with <code>KHMEROPHON_KV=1</code>. Putting it on the live site is open decision M3 / E2-3.</p>
+  <p>The big speed-up comes from the <strong>KV-cache export</strong>. Since <code>1f1096f</code> (2026-12-09) it is the public site's default model, with the top-5 on every key. The <strong>original</strong> model still runs on Khmerophon's own engine when it is picked in the playground, and keeps the 200 ms pause before its top-5.</p>
 </div>
-<p class="src">Sources: <code>docs/PLAN.md</code> W2 Accept, E2-3, M3; <code>README.md</code> "The KV-cache export".</p>
+<p class="src">Sources: <code>docs/PLAN.md</code> W2 Accept, E2-3, M3, M4; <code>docs/BENCHMARKS.md</code> row <code>47d5486</code>; <code>README.md</code> "The KV-cache export".</p>
 
 <h2>Speed in the browser, per key</h2>
 <div class="chart">
@@ -115,7 +115,7 @@
 </table></div>
 <p class="table-note">Apple M4 · headless Chromium · onnxruntime-web 1.31.1 wasm · original model · rows <code>3b5730f</code> → <code>a52f8b1</code>, 2026-12-01 (W1.1 #4: the parity page used to freeze for ~11 s and build the model again on every switch).</p>
 <div class="table-wrap"><table>
-  <thead><tr><th>Today, after the root switch</th><th class="num">ms</th></tr></thead>
+  <thead><tr><th>After the root switch (original model)</th><th class="num">ms</th></tr></thead>
   <tbody>
     <tr><th scope="row">Model thread total, cold</th><td class="num">561</td></tr>
     <tr><th scope="row">Ready after page open</th><td class="num">603</td></tr>
@@ -124,7 +124,7 @@
     <tr><th scope="row">→ Parity check / → Playground</th><td class="num">85 / 32</td></tr>
   </tbody>
 </table></div>
-<p class="table-note">Row <code>d7d98a1</code>, 2026-12-03.</p>
+<p class="table-note">Row <code>d7d98a1</code>, 2026-12-03. With the KV export as the default (row <code>47d5486</code>, 2026-12-09; the same within noise as its build before, <code>065f09f</code>: 587 / 644 / 374 / 291 ms): model thread 594 ms cold; ready after page open 643 / 380 / 282 ms (cold / offline copy / repeat); → Parity check 86 ms, → Playground 32 ms.</p>
 <p class="src">Sources: <code>docs/BENCHMARKS.md</code> rows <code>3b5730f</code> (load row), <code>a52f8b1</code>, <code>d7d98a1</code>; <code>docs/PLAN.md</code> W1.1 (Loading).</p>
 
 <h2>Size</h2>
@@ -135,7 +135,7 @@
     <tr><td>Model files (encoder + decoder)</td><td class="num">18.5 MB</td><td class="num">18.5 MB</td><td class="num"><code>e2926a3</code> (KV export, same size)</td></tr>
     <tr><td>App JS on first load, gzip</td><td class="num">23.6 KB</td><td class="num">40.4 KB</td><td class="num"><code>fec0051</code> → <code>23c3c9a</code> (grew with three keyboards, full NiDA, Eval data, auto-update)</td></tr>
     <tr><td>Landing page JS + CSS before the demo, gzip</td><td class="num">18.5 KB</td><td class="num">19.2 KB</td><td class="num"><code>9e8086c</code> → <code>23c3c9a</code></td></tr>
-    <tr><td>Offline copy</td><td class="num">33.6 MB</td><td class="num">34.9 MB, 52 files</td><td class="num">PLAN W1 → <code>d7d98a1</code></td></tr>
+    <tr><td>Offline copy</td><td class="num">33.6 MB</td><td class="num">35.0 MB, 54 files (+18.5 MB once the original is picked or compared)</td><td class="num">PLAN W1 → <code>47d5486</code></td></tr>
     <tr><td>ONNX Runtime <code>.wasm</code> (downloaded once)</td><td class="num" colspan="2">14.8 MB</td><td class="num"><code>e9b8c63</code></td></tr>
   </tbody>
 </table></div>
@@ -164,7 +164,7 @@
 <h2>A bigger model, for comparison only: ByT5-Small</h2>
 <p>The owner asked on 2026-12-02 how much a 17× bigger model buys (<em>"Yes, measure it"</em>). It is Ing Muyleang's, measured under an eval-only exception to rule 4 and never shipped.</p>
 <div class="table-wrap"><table class="min-mid">
-  <thead><tr><th></th><th class="num">Mini KV (ships in KV builds)</th><th class="num">ByT5-Small int8 (eval only)</th></tr></thead>
+  <thead><tr><th></th><th class="num">Mini KV (the site's default)</th><th class="num">ByT5-Small int8 (eval only)</th></tr></thead>
   <tbody>
     <tr><th scope="row">800 dictionary inputs: top-1 / top-5</th><td class="num">266 / 404</td><td class="num">287 / 421</td></tr>
     <tr><th scope="row">CER</th><td class="num">17.26%</td><td class="num">14.87%</td></tr>

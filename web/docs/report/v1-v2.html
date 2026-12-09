@@ -44,7 +44,7 @@
     <tr><th scope="row">Architecture</th><td>T5, 6 encoder + 3 decoder layers, d_model 384, 17.8M parameters, one token per character (243 entries)</td><td>Same size class: 17.76M parameters, its own character vocabulary built from its own data</td></tr>
     <tr><th scope="row">Training data</th><td>398k Sing → Khmer pairs, made with AI tools; dataset <code>Akkhara-Sing-Khmer</code>, CC BY-SA 4.0, gated; text from Khmer Wikipedia, MADLAD-400, CC-100</td><td>Licensed sources only (Tier A): Google Khmer lexicon, GeoNames, ALT, Tatoeba, a Chhunneng word list; <strong>438,083 pairs</strong>; 0 eval rows inside; no model-made pairs; nothing users type</td></tr>
     <tr><th scope="row">What Khmerophon did to it</th><td>Re-exported with a KV cache and int8 (same weights), new engine around it. No retraining</td><td>Everything: data, romanizer, training, export</td></tr>
-    <tr><th scope="row">On the public site</th><td>Yes (original int8 files)</td><td>No. Local and CI only until it passes</td></tr>
+    <tr><th scope="row">On the public site</th><td>Yes: the KV-cache export by default; the original int8 files when picked</td><td>No. Local and CI only until it passes</td></tr>
     <tr><th scope="row">Credit needed</th><td>Yes, Ing Muyleang (Apache-2.0, hard rule 3)</td><td>The weights owe nothing to akkhara-mini (option b; a lawyer should confirm, L5 / L6). Data sources need their CC BY credit</td></tr>
     <tr><th scope="row">Results</th><td>See <a href="numbers.html">Numbers</a></td><td><span class="pill warn">Pending</span> not reported here</td></tr>
   </tbody>
@@ -57,8 +57,8 @@
 <div class="table-wrap"><table class="min-wide">
   <thead><tr><th>Name in the docs</th><th>Whose weights</th><th>What it is</th><th>Where it runs</th></tr></thead>
   <tbody>
-    <tr><td><strong>akkhara-mini</strong> (original int8)</td><td>Ing Muyleang</td><td>His published files at Hugging Face commit <code>0670120</code>; 18.5 MB (encoder 11.0 + decoder 7.5)</td><td>The public site; the reference for every comparison</td></tr>
-    <tr><td><strong>Mini KV</strong> (Khmerophon's KV export)</td><td>Ing Muyleang (unchanged)</td><td>His weights re-exported by <code>tools/model/export.py</code> with a KV cache, int8, decoders merged; 18.5 MB. v1 work: no retraining</td><td>Dev server and builds with <code>KHMEROPHON_KV=1</code>; not deployed until M3</td></tr>
+    <tr><td><strong>akkhara-mini</strong> (original int8)</td><td>Ing Muyleang</td><td>His published files at Hugging Face commit <code>0670120</code>; 18.5 MB (encoder 11.0 + decoder 7.5)</td><td>The public site, when picked in the playground and as side A of the A/B view; the reference for every comparison</td></tr>
+    <tr><td><strong>Mini KV</strong> (Khmerophon's KV export)</td><td>Ing Muyleang (unchanged)</td><td>His weights re-exported by <code>tools/model/export.py</code> with a KV cache, int8, decoders merged; 18.5 MB. v1 work: no retraining</td><td>The public site's default model since <code>1f1096f</code> (2026-12-09): CI exports it and checks it against <code>kv.SHA256SUMS</code> (M3)</td></tr>
     <tr><td><strong>ByT5-Small</strong></td><td>Ing Muyleang</td><td>His bigger model, 299.6M parameters; 301.1 MB at int8. <strong>Eval only</strong>, under the owner's exception to rule 4</td><td>Desktop measurement only; never shipped, never in <code>web/</code>, CI or git</td></tr>
     <tr><td><strong>v2</strong></td><td><strong>Khmerophon</strong></td><td>Trained from scratch at akkhara-mini's size</td><td>Local and CI until V2-5 and the owner's approval</td></tr>
   </tbody>

@@ -79,7 +79,7 @@ Messages from the worker (`protocol.ts:61-73`):
 | `k` | 5 | not in panel | Candidates returned | `settings.ts:5-6,20` |
 | `chunkWords` | 6 | 1-12 | Words per chunk | `settings.ts:7-8,21`, `playground/index.html:136` |
 | `greedyOnly` | false | switch | No beam search anywhere: #1 greedy, candidate list = that one result, finished chunks greedy too | `settings.ts:9-13,22`, `playground/index.html:151`, `live.ts:133-136`, `session.ts:106` |
-| `top5DelayMs` | 200 | 0-1000, step 50 | Typing pause before the top-k runs (session glue) | `settings.ts:14-15,23`, `playground/index.html:145`, `session.ts:107` |
+| `top5DelayMs` | 200 (the engine's; the page uses 0 with the KV model, the site's default: `KV_TOP5_DELAY_MS`) | 0-1000, step 50 | Typing pause before the top-k runs (session glue) | `settings.ts:14-15,23`, `playground/index.html:145`, `session.ts:107` |
 | `WARMUP_TEXT` | `nh jg tv sala rean` | — | One `quick()` after load, not timed per key | `settings.ts:27`, `worker.ts:72-74` |
 
 | Rule | Learned from | Parity |
@@ -311,7 +311,7 @@ What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies t
 | Encoder (and cross-attention) once per chunk text for #1 and top-5 | now | no | encoder runs per key (§4) |
 | Model hash and size check before the session (§5) | now | no | load time (§4), e2e |
 | Caches of typed text emptied on every commit and when the page is hidden (decision 4; the engine offers a clear, the session's `commit` calls it, and the page tells the worker when it is hidden: a small glue change, designed in E2) | now | not in the fixture (every case starts fresh); in the page, a buffer typed again after a commit gets greedy #1 instead of a cached beam #1 until its top-5 arrives (L-1) | UI path #1 p50 / p95 (§4), e2e cache-size check |
-| Top-5 without the 200 ms wait | after the latency targets are met | no (when it appears, not what) | UI path p50 / p95 (§4) |
+| Top-5 without the 200 ms wait | done with the KV model (owner 2026-12-02, E2-1; the site's default since `1f1096f`, 2026-12-09); the original keeps 200 ms | no (when it appears, not what) | UI path p50 / p95 (§4) |
 | Context across chunks: 1-3 overlap words, Khmer forced as decoder prefix (W3) | later | yes | eval top-1 / top-5 / CER, `i-chunk-*` rows, hard rule 5 |
 | NBSP as a word break; lower case before the model; digit / Latin pass-through | later, owner's call | yes | the rows named in X-4, P-1, P-2 |
 
