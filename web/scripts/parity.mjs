@@ -9,14 +9,20 @@
  *   npm run parity -- --bench 0                     # skip the per-key timing (default: 5 passes)
  *   npm run parity -- --strict                      # real model: also fail on greedy / top-5 differences
  *   npm run parity -- --key-delay 120               # UI-path check: ms between keys (0 = skip the check)
- *   npm run parity -- --model kv                    # the KV-cache model (a KHMEROPHON_KV=1 build) vs the Python
- *                                                   # KV loop (tools/model/out/eval-kv.json, out/eval-kv-stress.json;
- *                                                   # top-1 gated, the rest reported)
+ *   npm run parity -- --model kv                    # the KV-cache model (the build must have it: KHMEROPHON_KV=1)
+ *   npm run parity -- --model original              # the original model (picked in the page, as a visitor would)
+ *
+ * Model: by default the build's default model (vite.config.ts: the KV-cache export whenever the build has it, read
+ * from dist/sw.js), which the page then loads with nothing stored; --model picks one and stores it in the page
+ * (localStorage khmerophon.model), as the Engine panel would.
  *
  * References (default: those that exist):
- *   ../tools/model/out/eval.json      eval.py, real model, docs/eval/*.tsv           (required)
- *   out/eval-stress.json              eval.py, real model, parity/stress.tsv + context.tsv
+ *   ../tools/model/out/eval.json      eval.py, original model, docs/eval/*.tsv       (required for --model original)
+ *   out/eval-stress.json              eval.py, original model, parity/stress.tsv + context.tsv
+ *   ../tools/model/out/eval-kv.json   eval.py --model <KV folder>, docs/eval/*.tsv   (required for --model kv; top-1
+ *   out/eval-kv-stress.json           eval.py --model <KV folder>, stress.tsv        gated, the rest reported)
  *   out/eval-fake.json, out/eval-fake-b3c4.json   parity/fake_reference.py: fake model, two settings
+ *   (parity/make_refs.sh writes them all)
  *
  * For each reference, its TSV files (repo-relative) are typed in the browser with its settings (beams,
  * k, chunk_words), exactly like eval.py, on the same model files (SHA-256 checked).
@@ -55,22 +61,26 @@ const { values: args } = parseArgs({
     strict: { type: 'boolean', default: false },
     'key-delay': { type: 'string', default: '120' },
     engine: { type: 'string', default: 'new' },
-    model: { type: 'string', default: 'original' },
+    model: { type: 'string' }, // default: the build's default model
   },
 });
 // one engine since step E3 (src/engine2); --engine new is still accepted, the port (old) is gone
 if (args.engine !== 'new') throw new Error(`--engine ${args.engine}: the only engine is "new" (the port was deleted in step E3)`);
-if (!['original', 'kv'].includes(args.model)) {
+if (args.model !== undefined && !['original', 'kv'].includes(args.model)) {
   throw new Error('--model must be original or kv');
 }
-// the KV model goes into a build only when asked (vite.config.ts KHMEROPHON_KV)
+// asked for the KV model: the build must have it (vite.config.ts KHMEROPHON_KV=1 fails the build without its files)
 if (args.model === 'kv') process.env.KHMEROPHON_KV = '1';
-const DEFAULT_REFS = args.model === 'kv'
-  ? [join(repo, 'tools/model/out/eval-kv.json'), join(web, 'out/eval-kv-stress.json'), // eval.py --model <kv folder>
-    join(web, 'out/eval-fake.json'), join(web, 'out/eval-fake-b3c4.json')]
-  : [join(repo, 'tools/model/out/eval.json'), join(web, 'out/eval-stress.json'),
-    join(web, 'out/eval-fake.json'), join(web, 'out/eval-fake-b3c4.json')];
-const refs = args.ref?.length ? args.ref.map((p) => resolve(p)) : DEFAULT_REFS.filter((p, i) => i === 0 || existsSync(p));
+/** The references for a model: the first is required, the others are used when they exist. */
+const refsFor = (model) => {
+  if (args.ref?.length) return args.ref.map((p) => resolve(p));
+  const all = model === 'kv'
+    ? [join(repo, 'tools/model/out/eval-kv.json'), join(web, 'out/eval-kv-stress.json'), // eval.py --model <kv folder>
+      join(web, 'out/eval-fake.json'), join(web, 'out/eval-fake-b3c4.json')]
+    : [join(repo, 'tools/model/out/eval.json'), join(web, 'out/eval-stress.json'),
+      join(web, 'out/eval-fake.json'), join(web, 'out/eval-fake-b3c4.json')];
+  return all.filter((p, i) => i === 0 || existsSync(p));
+};
 const benchRepeat = Number(args.bench);
 
 class UsageError extends Error {}
@@ -147,14 +157,22 @@ async function main() {
       throw new UsageError(`web/public/models/akkhara-mini/${f} is missing: run "npm run model" in web/ first`);
     }
   }
-  const references = refs.map((p) => ({ path: p, doc: readRef(p) }));
-
   if (!args['no-build']) {
     console.error('[parity] vite build');
     await build({ root: web, logLevel: 'warn' });
   } else if (!existsSync(join(web, 'dist/parity.html')) || !existsSync(join(web, 'dist/playground/index.html'))) {
     throw new UsageError('dist/ has no playground/index.html or parity.html: run without --no-build (or npm run build)');
   }
+  // the build's default model: the one its offline copy precaches (vite.config.ts)
+  const sw = readFileSync(join(web, 'dist/sw.js'), 'utf8');
+  const precache = sw.slice(sw.indexOf('const PRECACHE = ['), sw.indexOf('const ON_DEMAND = ['));
+  const buildDefault = precache.includes('"models/akkhara-mini-kv/encoder_model.int8.onnx"') ? 'kv' : 'original';
+  const model = args.model ?? buildDefault;
+  if (model === 'kv' && !existsSync(join(web, 'dist/models/akkhara-mini-kv/decoder_model_merged.int8.onnx'))) {
+    throw new UsageError('dist/ has no KV-cache model: build with KHMEROPHON_KV=1 (bash tools/model/run_export.sh, npm run model)');
+  }
+  console.error(`[parity] model: ${model}${model === buildDefault ? ' (the build\'s default)' : ` (picked; the build's default is ${buildDefault})`}`);
+  const references = refsFor(model).map((p) => ({ path: p, doc: readRef(p) }));
   const server = await preview({ root: web, logLevel: 'warn', preview: { host: '127.0.0.1', port: 4173, strictPort: false, open: false } });
   const siteUrl = server.resolvedUrls?.local[0];
   if (!siteUrl) throw new Error('vite preview did not report a URL');
@@ -163,10 +181,11 @@ async function main() {
 
   const browser = await chromium.launch({ headless: !args.headed });
   const context = await browser.newContext({ serviceWorkers: 'block' }); // cold load: no offline copy in the way
-  // the model the page starts with (the panel's choice, kept in localStorage; engine/client.ts storedChoice)
-  await context.addInitScript((m) => {
-    if (m === 'kv') localStorage.setItem('khmerophon.model', 'kv'); else localStorage.removeItem('khmerophon.model');
-  }, args.model);
+  // the model the page starts with: nothing stored = the build's default; else stored by name, as the Engine panel
+  // does (engine/client.ts storedChoice / storeChoice)
+  await context.addInitScript(([m, d]) => {
+    if (m === d) localStorage.removeItem('khmerophon.model'); else localStorage.setItem('khmerophon.model', m);
+  }, [model, buildDefault]);
   const requests = [];
   const foreign = [];
   const pageErrors = [];
@@ -254,19 +273,19 @@ async function main() {
       const bad = sc.rows.filter((r) => !r.same);
       if (bad.length) exit = 1;
       report.push('## UI path: EngineClient (model in a Web Worker), typed key by key', '',
-        `${sc.rows.length} buffers, ${sc.keyDelayMs} ms between keys, ${args.model === 'kv' ? 'top-5 with no pause (new + KV default)' : 'top-5 after the 200 ms pause'} · ` +
+        `${sc.rows.length} buffers, ${sc.keyDelayMs} ms between keys, ${model === 'kv' ? 'top-5 with no pause (new + KV default)' : 'top-5 after the 200 ms pause'} · ` +
         `worker load ${ms(sc.load.totalMs)} ms + warm-up ${ms(sc.load.warmupMs)} ms · ` +
         `top-5 equal to the direct engine: ${sc.rows.length - bad.length}/${sc.rows.length} ${bad.length ? '**FAIL**' : 'PASS'}`, '',
         '| Per key (this session) | Results | p50 / p95 ms |', '|---|---|---|',
         `| #1 (quick) | ${sc.latency.quick.n} | ${ms(sc.latency.quick.p50)} / ${ms(sc.latency.quick.p95)} |`,
-        `| top-5 (${args.model === 'kv' ? 'every key, no pause' : 'after the pause'}) | ${sc.latency.top5.n} | ${ms(sc.latency.top5.p50)} / ${ms(sc.latency.top5.p95)} |`, '');
+        `| top-5 (${model === 'kv' ? 'every key, no pause' : 'after the pause'}) | ${sc.latency.top5.n} | ${ms(sc.latency.top5.p50)} / ${ms(sc.latency.top5.p95)} |`, '');
       for (const r of bad) report.push(`- \`${r.buffer}\`: worker ${r.top5.join(' / ')} vs direct ${r.direct.join(' / ')}`);
     }
 
-    report.unshift(`Engine: src/engine2 · model: ${args.model}`, '',
+    report.unshift(`Engine: src/engine2 · model: ${model}${model === buildDefault ? ' (the build\'s default)' : ' (picked)'}`, '',
       '## Summary', '', '| Reference | Model | Rows | Top-1 | Greedy #1 | Top-5 list | Segments | Result |',
       '|---|---|---|---|---|---|---|---|',
-      ...summary.map((x) => `| ${x.ref} | ${x.fake ? `fake ${x.fake}` : args.model === 'kv' ? 'KV-cache int8' : 'original int8'} | ${x.rows} | ${x.top1}/${x.rows} | ` +
+      ...summary.map((x) => `| ${x.ref} | ${x.fake ? `fake ${x.fake}` : model === 'kv' ? 'KV-cache int8' : 'original int8'} | ${x.rows} | ${x.top1}/${x.rows} | ` +
         `${x.quick}/${x.rows} | ${x.top5}/${x.rows} | ${x.segments}/${x.rows} | ${x.pass ? 'PASS' : '**FAIL**'} |`), '');
 
     // timing (first real-model run)

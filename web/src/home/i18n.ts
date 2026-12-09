@@ -31,12 +31,12 @@ const TEXT = {
       + 'tokenized; the encoder reads it; the decoder writes one Khmer letter per step; the search keeps '
       + 'the #1 and the top 5 for the suggestion bar. In the browser, the page, the engine worker, the model check, the '
       + 'service worker and the model files all run on your device; nothing typed leaves it. The diagram is drawn for the '
-      + 'KV-cache export of the model, which is not on the site yet: the site runs the original export, without the caches.',
+      + 'KV-cache export of the model, which this site runs by default.',
     pause: 'Pause',
     play: 'Play',
     keys: (n: number, of: number) => `${n} / ${of} keys`,
     everyKey: 'on every key',
-    afterPause: '+ top 5 after a pause',
+    plusTop5: '+ top 5',
     idle: 'Tap the box or a “Try” example to start.',
     starting: 'Starting the model…',
     download: 'Downloading the model…',
@@ -71,12 +71,12 @@ const TEXT = {
       + 'ហើយបំប្លែងជាលេខ។ encoder អានវា។ decoder សរសេរអក្សរខ្មែរមួយ ក្នុងមួយជំហាន។ ការស្វែងរក រក្សាជម្រើសទី១ និងជម្រើស ៥ '
       + 'សម្រាប់របារជម្រើស។ ក្នុងកម្មវិធីរុករក ទំព័រ ម៉ាស៊ីន ការពិនិត្យម៉ូដែល service worker និងឯកសារម៉ូដែល '
       + 'ដំណើរការលើឧបករណ៍របស់អ្នកទាំងអស់ ហើយអ្វីដែលវាយ មិនចេញពីវាទេ។ ដ្យាក្រាមនេះគូរសម្រាប់ការនាំចេញជាមួយ KV cache '
-      + 'ដែលមិនទាន់នៅលើគេហទំព័រ៖ គេហទំព័រប្រើការនាំចេញដើម ដោយគ្មាន cache។',
+      + 'ដែលគេហទំព័រនេះប្រើ។',
     pause: 'ផ្អាក',
     play: 'លេង',
     keys: (n: number, of: number) => `${n} / ${of} គ្រាប់ចុច`,
     everyKey: 'រាល់គ្រាប់ចុច',
-    afterPause: '+ ជម្រើស ៥ ក្រោយការឈប់',
+    plusTop5: '+ ជម្រើស ៥',
     idle: 'ប៉ះប្រអប់ ឬឧទាហរណ៍ «សាកល្បង» ដើម្បីចាប់ផ្តើម។',
     starting: 'កំពុងចាប់ផ្តើមម៉ូដែល…',
     download: 'កំពុងទាញយកម៉ូដែល…',

@@ -1,14 +1,15 @@
 # Khmerophon web playground
 
-Type Sing Khmer, get Khmer script, with the original akkhara-mini int8 model running in the browser
-(ONNX Runtime Web, WebAssembly, 1 thread). Nothing you type leaves the page: the site only loads its own
+Type Sing Khmer, get Khmer script, with akkhara-mini running in the browser (ONNX Runtime Web, WebAssembly,
+1 thread): by default our KV-cache int8 export of it (same weights, no retraining), the original int8 files
+when picked in the Engine panel. Nothing you type leaves the page: the site only loads its own
 files, and the built pages carry a Content-Security-Policy that blocks every other origin.
 
 ## Commands (run in `web/`, Node 24)
 
 ```
 npm ci --ignore-scripts     # exact versions from package-lock.json
-npm run model               # fill public/models/akkhara-mini/ (see below)
+npm run model               # fill public/models/akkhara-mini/ and akkhara-mini-kv/ (see below)
 npm run dev                 # http://localhost:5173/          (base "/"; the playground at /playground/)
 npm run build               # type check + dist/              (base "/khmerophon/", GitHub Pages)
 npm run preview             # serve dist/ at http://localhost:4173/khmerophon/ (playground: …/khmerophon/playground/)
@@ -27,7 +28,8 @@ node scripts/bench-typing.mjs   # build, then the typing UI's main-thread cost p
 ## Main view
 
 Follows the keyboard's Sing mode (`docs/TYPING.md`). The Latin you type stays underlined in the
-Khmer output; the #1 updates on every key (greedy), the top-5 after a 200 ms pause in typing.
+Khmer output; the #1 updates on every key (greedy), the top-5 too with the KV-cache model (the default; after a
+200 ms pause in typing with the original model).
 
 | You do | What happens |
 |---|---|
@@ -48,9 +50,14 @@ settings changed; Reset) and the model load steps.
 ## Offline
 
 The build writes `dist/sw.js` (template `src/sw.js`, plugin `khmerophon-sw` in `vite.config.ts`): it precaches
-every file of `dist/` (pages, JS, CSS, icon, ONNX Runtime `.wasm`, model files, eval files; 33.6 MB) in the
-cache `khmerophon-<hash of all files>`, scope = the base (`/khmerophon/`), each file checked against the SHA-256
-the build listed (a stale or changed file fails the install: a version's cache holds exactly its build). A first
+every file of `dist/` (pages, JS, CSS, icon, ONNX Runtime `.wasm`, the default model's files, both models'
+`NOTICE.txt` and `model.json`, eval files; 35.0 MB) in the cache `khmerophon-<hash of all files>`, scope = the base
+(`/khmerophon/`), each file checked against the SHA-256 the build listed (a stale or changed file fails the install:
+a version's cache holds exactly its build). The other model's four files (18.5 MB) are listed as `ON_DEMAND`: the
+worker caches each one when a page loads it and its size and SHA-256 match (marked `X-Khmerophon-Kept: on-demand`),
+and a new version keeps the marked ones from the old cache when their bytes are unchanged (PLAN M4). A model file an
+older version only precached (the original, before the KV export became the default) is not kept: a returning visitor
+stores only the model they use. The docs pages are cached by the browser when visited. A first
 visit registers it after the model has loaded; a returning visit (already served by it) at once.
 
 New deploys (`src/ui/offline.ts`): the page looks for a new `sw.js` on every visit and when the tab shows
@@ -67,7 +74,7 @@ network-first page could start a new `playground/index.html` on the old version'
 GET requests in its scope. `npm run dev` has no service worker (it serves source modules on the fly); use
 `npm run build && npm run preview` to try offline.
 
-## Model folder
+## Model folders
 
 `web/public/models/akkhara-mini/` (gitignored) holds `encoder.int8.onnx`, `decoder.int8.onnx`,
 `tokenizer.json`, `abbreviations.tsv` and a `model.json` manifest (Hugging Face repo, commit, sizes, SHA-256).
@@ -75,6 +82,14 @@ GET requests in its scope. `npm run dev` has no service worker (it serves source
 SHA-256 against the pins in `scripts/get_model.sh`; if the source folder is incomplete it runs
 `scripts/get_model.sh` first (Hugging Face, pinned commit). Vite copies `public/` into `dist/`, so the model
 is deployed with the site and served same-origin. Never commit these files.
+
+`web/public/models/akkhara-mini-kv/` (gitignored): the KV-cache export (`encoder_model.int8.onnx`,
+`decoder_model_merged.int8.onnx`, the same `tokenizer.json` and `abbreviations.tsv`, its `NOTICE.txt`), copied by
+`npm run model` from `../models/akkhara-mini-kv/onnx/` (made by `bash tools/model/run_export.sh`, every file checked
+against `tools/model/kv.SHA256SUMS`). A build has it, as the default model, when these files match the pins;
+`KHMEROPHON_KV=1` makes it required (CI exports it on every run), `KHMEROPHON_KV=0` leaves it out,
+`KHMEROPHON_MODEL=original` keeps the original as the default. A visitor's pick of the other model is kept in
+`localStorage` (`khmerophon.model`).
 
 ## Layout
 

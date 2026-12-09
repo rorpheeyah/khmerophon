@@ -1,6 +1,6 @@
 {
- "$comment": "Made by web/scripts/home-examples.mjs --write: the engine's #1 after each key and its top 5, typed into the landing page's demo. Never edit by hand; `npm run e2e` checks it.",
- "model": "akkhara-mini @ 0670120 (Ing Muyleang, Apache-2.0)",
+ "$comment": "Made by web/scripts/home-examples.mjs --write: the engine's #1 after each key (the settled row) and its top 5, typed into the landing page's demo. Never edit by hand; `npm run e2e` checks it.",
+ "model": "akkhara-mini, KV-cache export, @ 0670120 (Ing Muyleang, Apache-2.0)",
  "settings": "5 beams, top 5, 6-word chunks (app defaults)",
  "examples": [
   {
@@ -32,7 +32,7 @@
     ["so", "ស"],
     ["sok", "សុខ"],
     ["sok ", "សុខ"],
-    ["sok s", "សុខសួស"],
+    ["sok s", "សុខសួស្តី"],
     ["sok sa", "សុខសា"],
     ["sok sab", "សុខសប្បាយ"],
     ["sok saba", "សុខសប្បាយ"],
@@ -58,7 +58,7 @@
     ["tos ", "តោះ"],
     ["tos n", "តោះណា"],
     ["tos nh", "តោះញ៉ាំ"],
-    ["tos nha", "ទោះណា"],
+    ["tos nha", "ទោះញ៉ាំ"],
     ["tos nham", "តោះញ៉ាំ"],
     ["tos nham ", "តោះញ៉ាំ"],
     ["tos nham b", "តោះញ៉ាំបង"],

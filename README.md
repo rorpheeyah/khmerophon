@@ -27,7 +27,7 @@ own device makes the suggestions; nothing you type leaves it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hf/khmerophon-mini-kv/images/architecture-dark.svg">
-  <img alt="How a key becomes Khmer with the Khmerophon engine: Sing text, chunks, tokenizer, encoder, decoder with a self-attention cache and a cross-attention cache, search, suggestion bar. Below, the browser: page, engine worker, model check, service worker and model files, all on the device; the public site serves the original int8 files, the KV export is only in KV builds; nothing typed leaves the device." src="docs/hf/khmerophon-mini-kv/images/architecture-light.svg" width="100%">
+  <img alt="How a key becomes Khmer with the Khmerophon engine: Sing text, chunks, tokenizer, encoder, decoder with a self-attention cache and a cross-attention cache, search, suggestion bar. Below, the browser: page, engine worker, model check, service worker and model files, all on the device; the public site runs the KV export by default, the original int8 files load when picked; nothing typed leaves the device." src="docs/hf/khmerophon-mini-kv/images/architecture-light.svg" width="100%">
 </picture>
 
 The diagram shows the Khmerophon engine (next section):
@@ -53,7 +53,7 @@ Khmerophon's web engine (`web/src/engine2/` in the
 behaviour spec ([`docs/ENGINE.md`](https://github.com/rorpheeyah/khmerophon/blob/main/docs/ENGINE.md)). It
 replaced the first web engine, a credited port of the upstream Akkhara Keyboard code, on 2026-12-02 (step E3 in
 `docs/PLAN.md`): the port is deleted and this is the playground's only engine (the public site runs it with the
-original int8 files). The typing loop around it was rewritten as our own code too (E3b, 2026-12-02,
+KV-cache export by default; the original int8 files load when picked). The typing loop around it was rewritten as our own code too (E3b, 2026-12-02,
 `web/src/engine/typing-session.ts` and `web/src/ui/sing-composer.ts`). It runs akkhara-mini by Ing Muyleang: the original int8 files (full-prefix path) or the
 KV-cache export (KV path). What it does differently (the comparison was measured before the switch):
 

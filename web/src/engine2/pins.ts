@@ -34,7 +34,7 @@ declare const __KHMEROPHON_MODEL_PINS__: Record<string, ModelPins>;
 
 export const MODEL_PINS: Readonly<Record<string, ModelPins>> = __KHMEROPHON_MODEL_PINS__;
 
-/** The original int8 model (default) and the KV-cache export. */
+/** The original int8 model and the KV-cache export (the default whenever a build has it, vite.config.ts). */
 export const ORIGINAL_MODEL = 'akkhara-mini';
 export const KV_MODEL = 'akkhara-mini-kv';
 

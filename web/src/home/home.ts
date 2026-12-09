@@ -7,11 +7,13 @@
  * Our own code (Apache-2.0).
  */
 import './home.css'; // @imports the app's style.css (tokens, base, components): one stylesheet, nothing shared with the app's chunks
-import { MODEL_PINS, ORIGINAL_MODEL } from '../engine2/pins';
+import { KV_MODEL, MODEL_PINS, ORIGINAL_MODEL } from '../engine2/pins';
 import frames from './frames.json';
 import { applyAttributes, lang, setLang, words } from './i18n';
 
 declare const __ORT_WASM_BYTES__: number;
+/** The build's default model (vite.config.ts): the KV-cache export whenever the build has it. */
+declare const __KHMEROPHON_DEFAULT_MODEL__: 'kv' | 'original';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T | null => document.getElementById(id) as T | null;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -74,9 +76,9 @@ function initLang(): void {
   sync();
 }
 
-// ---- sizes the page quotes: this build's pinned model files + ONNX Runtime's .wasm --------------------------------
+// ---- sizes the page quotes: this build's default model's pinned files + ONNX Runtime's .wasm -----------------------
 function initSizes(): void {
-  const pins = MODEL_PINS[ORIGINAL_MODEL];
+  const pins = MODEL_PINS[__KHMEROPHON_DEFAULT_MODEL__ === 'kv' ? KV_MODEL : ORIGINAL_MODEL];
   if (!pins) return;
   const files = [pins.encoder, pins.decoder, pins.tokenizer, pins.abbreviations];
   if (files.some((f) => f.bytes === null)) return; // not in this build: keep the page's words
@@ -128,7 +130,7 @@ function initShow(): void {
     best.textContent = n === 0 ? '' : e.keys[n - 1]![1];
     best.dataset['state'] = n === 0 ? 'empty' : 'on';
     keys.replaceChildren(said(w.keys(n, e.keys.length)));
-    meta.replaceChildren(said(step > e.keys.length ? w.afterPause : w.everyKey));
+    meta.replaceChildren(said(step > e.keys.length ? w.plusTop5 : w.everyKey));
     card.dataset['typing'] = String(auto && step <= e.keys.length);
   };
   const showExample = (i: number, end: boolean): void => {

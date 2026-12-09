@@ -98,17 +98,22 @@
  *   failed + Retry  (own profile, no service worker) the encoder download fails: failed state with Retry, Latin goes
  *                   in as typed; Retry loads the model and "nh tv psar" converts
  *   engine and model switch  (own profile) the engine is src/engine2 (an E2 "old" choice in storage is ignored, the
- *                   panel offers no old engine), "nh tv psar" converts, its load time has a model check (size + SHA-256);
- *                   the KV-cache model when this build has it, and back to the original; the
+ *                   panel offers no old engine); the page starts on the build's default model (the KV-cache model when
+ *                   the build has it, PLAN M3), "nh tv psar" converts, its load time has a model check (size + SHA-256);
+ *                   the other model (stored by name), and back to the default (key removed); the
  *                   engine's caches of typed text are 0 after a commit and after the page is hidden (owner E-4), and
  *                   the same buffer typed again is computed afresh (the encoder runs again); the top-5 pause is the
- *                   model's default (KV: none, owner; original: 200 ms); the choice survives a reload; the KV files
- *                   are not in the offline precache
+ *                   model's default (KV: none, owner; original: 200 ms); the choice survives a reload; sw.js precaches
+ *                   the default model only, the other model's four files are ON_DEMAND (PLAN M4)
  *   model check     (own profile) a served model file with one byte changed, then one whose Content-Length
  *                   is above its pin, then one too large with no usable Content-Length (encoded): refused before any
  *                   session (failed state naming the file); Retry with the real files loads
  *   model check: offline copy  (own profile, service worker) a changed tokenizer.json in the offline copy is refused
  *                   and its entry deleted (S-3); Retry loads the real file
+ *   other model on demand  (own profile, service worker) the model that is not the default is not in the offline copy
+ *                   until picked; a wrong answer for one of its files (cut short) reaches the page but is not cached;
+ *                   picked, it loads and the service worker keeps its four files (marked X-Khmerophon-Kept); offline, a
+ *                   reload starts on it with no file from the network and "nh tv psar" converts
  *   new engine: commit / hide during #1, k = 1  the engine2 worker spoken to directly: a commit or a hidden page
  *                   while the #1 of a 9-word buffer runs leaves its caches at 0 (also the top-5 a timer starts later);
  *                   typed again they fill; k = 1 with an abbreviation gives one candidate
@@ -142,7 +147,7 @@
  *                   brings deploy B in under an open landing tab: with nothing typed in its demo it reloads once into B
  *                   and the demo works; with demo text it keeps the text and shows "New version · Reload"
  *   update: empty page, no reload loop, typed text stays, offline after, typed in another view, Eval rows not
- *                   downloaded, Stay on the leave warning, two tabs   a deploy
+ *                   downloaded, Stay on the leave warning, two tabs, picked model kept   a deploy
  *                   (build B = this build with a marker, out/e2e-dist-b/, served at the same address): an empty page
  *                   reloads once into B on its own; once per version, never a loop; a page with typed text (also in the
  *                   A/B view's field, or Eval data rows not downloaded) never reloads, its status bar button applies B
@@ -223,6 +228,22 @@ async function main() {
   };
   console.error(`[e2e] serving dist/ at ${siteUrl}`);
   mkdirSync(args.shots, { recursive: true });
+  // the build's models (vite.config.ts): the default one is in sw.js's PRECACHE, the other one (when the build has both)
+  // in its ON_DEMAND list. The KV model is in a build unless KHMEROPHON_KV=0 or its export is missing.
+  const swList = (name) => {
+    const m = new RegExp(`const ${name} = \\[([\\s\\S]*?)\\n\\];`).exec(readFileSync(join(distA, 'sw.js'), 'utf8'));
+    if (!m) throw new UsageError(`dist/sw.js has no ${name} list`);
+    return [...m[1].matchAll(/\{"path":"([^"]+)"/g)].map((x) => x[1]);
+  };
+  const MODELS = {
+    original: { dir: 'akkhara-mini', files: ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'] },
+    kv: { dir: 'akkhara-mini-kv', files: ['encoder_model.int8.onnx', 'decoder_model_merged.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'] },
+  };
+  const kvInBuild = existsSync(join(distA, 'models/akkhara-mini-kv/decoder_model_merged.int8.onnx'));
+  const defaultModel = swList('PRECACHE').includes('models/akkhara-mini-kv/encoder_model.int8.onnx') ? 'kv' : 'original';
+  const otherModel = defaultModel === 'kv' ? 'original' : 'kv';
+  const DEF = MODELS[defaultModel]; // the folder a page loads when nothing is stored
+  console.error(`[e2e] default model: ${defaultModel}${kvInBuild ? `; ${otherModel} loads when picked` : ' (no KV model in this build)'}`);
 
   const browser = await chromium.launch({ headless: !args.headed });
   const context = await browser.newContext({
@@ -1591,7 +1612,8 @@ async function main() {
         if (await page.locator('.workspace').isVisible()) fail('the playground is still shown in the licences view');
         const rows = await page.evaluate(() => [...document.querySelectorAll('#licences-table tbody tr')].map((r) => ({
           id: r.dataset.id, links: [...r.querySelectorAll('.lic-files a')].map((a) => a.href) })));
-        const ids = manifest.components.map((c) => c.id);
+        // the KV export's entry shows only in a build that ships it (ui/licences.ts)
+        const ids = manifest.components.map((c) => c.id).filter((id) => id !== 'akkhara-mini-kv' || kvInBuild);
         if (JSON.stringify(rows.map((r) => r.id)) !== JSON.stringify(ids)) fail(`rows ${rows.map((r) => r.id)}, want ${ids}`);
         // the model's credit first: the intro's first line, the first row, the first full text (its NOTICE)
         const credit = await page.evaluate(() => {
@@ -1599,8 +1621,15 @@ async function main() {
           return { id: first?.id ?? null, text: first?.textContent.replace(/\s+/g, ' ').trim() ?? null, link: first?.querySelector('a')?.href ?? null,
             firstText: document.querySelector('details.lic-text')?.dataset.file ?? null };
         });
-        if (credit.id !== 'lic-model-credit' || ids[0] !== 'akkhara-mini' || credit.firstText !== 'models/akkhara-mini/NOTICE.txt'
-          || credit.text !== 'The model is akkhara-mini by Ing Muyleang (Apache-2.0), served unchanged. Its NOTICE and licence are the first texts below.'
+        const firstId = kvInBuild ? 'akkhara-mini-kv' : 'akkhara-mini';
+        const creditText = !kvInBuild
+          ? 'The model is akkhara-mini by Ing Muyleang (Apache-2.0), served unchanged. Its NOTICE and licence are the first texts below.'
+          : 'The model is akkhara-mini by Ing Muyleang (Apache-2.0), in two forms: our KV-cache export of its weights (no retraining)'
+            + (defaultModel === 'kv' ? ', which this site runs by default, and the original files, served unchanged.'
+              : ' and the original files, served unchanged, which this build runs by default.')
+            + ' Their NOTICEs and the licence are the first texts below.';
+        if (credit.id !== 'lic-model-credit' || ids[0] !== firstId || credit.firstText !== `models/${firstId}/NOTICE.txt`
+          || credit.text !== creditText
           || credit.link !== 'https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX') fail(`model credit: ${JSON.stringify(credit)}, first row ${ids[0]}`);
         // every text: a file of this site that loads (the page fetches nothing from anywhere else)
         const links = [...new Set(rows.flatMap((r) => r.links))];
@@ -1915,7 +1944,7 @@ async function main() {
         return route.abort('blockedbyclient');
       });
       let broken = true;
-      await ctx.route('**/models/akkhara-mini/encoder.int8.onnx', (route) => (broken ? route.abort('failed') : route.continue()));
+      await ctx.route(`**/models/${DEF.dir}/${DEF.files[0]}`, (route) => (broken ? route.abort('failed') : route.continue()));
       const p = await ctx.newPage();
       p.on('pageerror', (e) => pageErrors.push(`retry page: ${e.message}`));
       try {
@@ -1962,8 +1991,11 @@ async function main() {
       await p.waitForFunction((t) => document.getElementById('best')?.dataset.for === t, text, { timeout: 20_000 });
       return p.locator('#best').textContent();
     };
-    // the KV model is in a build only with KHMEROPHON_KV=1 (vite.config.ts); both cases are checked
-    const kvInBuild = existsSync(join(web, 'dist/models/akkhara-mini-kv/decoder_model_merged.int8.onnx'));
+    /** The top-5 pause is the model's app default: none with the KV model (owner), 200 ms with the original. */
+    const checkDelay = (d, model) => {
+      if (model === 'kv' ? d.setting !== 0 || d.out !== '0 ms' || !/top-5 as you type/.test(d.applied) || !/app defaults/.test(d.applied)
+        : d.setting !== 200 || d.out !== '200 ms') fail(`${model} model top-5 pause: ${JSON.stringify(d)}`);
+    };
 
     await check('engine and model switch', async () => {
       const ctx = await engineContext();
@@ -1978,13 +2010,12 @@ async function main() {
         await readyIn(p);
         const now = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(),
           verifyMs: window.khmerophonApp.load?.loadTimes?.verifyMs ?? null, oldPick: document.getElementById('engine-pick-old') !== null }));
-        if (now.choice.engine !== 'new' || now.choice.model !== 'original') fail(`default: ${JSON.stringify(now)}`);
+        if (now.choice.engine !== 'new' || now.choice.model !== defaultModel) fail(`default: ${JSON.stringify(now)}`);
         if (now.oldPick) fail('the panel still offers the old engine');
         if (typeof now.verifyMs !== 'number') fail('the load has no model check time');
         const delayOf = () => p.evaluate(() => ({ out: document.getElementById('delay-out').textContent,
           applied: document.getElementById('applied').textContent, setting: window.khmerophonApp.settings().top5DelayMs }));
-        const delayNew = await delayOf();
-        if (delayNew.setting !== 200 || delayNew.out !== '200 ms') fail(`original model top-5 pause: ${JSON.stringify(delayNew)}`);
+        checkDelay(await delayOf(), defaultModel);
         const field = p.locator('#sing');
         await field.click();
         await field.pressSequentially('nh tv psar', { delay: 70 });
@@ -2017,42 +2048,51 @@ async function main() {
         const retyped = await p.evaluate(() => window.khmerophonApp.cacheInfo());
         if (!retyped || retyped.sources < 1) fail(`retyped buffer after hiding: ${JSON.stringify(retyped)}`);
         if (!hasKhmer(again)) fail(`#1 of the retyped buffer: "${again}"`);
-        let kv = null;
-        if (kvInBuild) {
+        let other = null;
+        if (kvInBuild) { // the other model (the original when the KV model is the default): its own pause, stored by name
           const n = await p.evaluate(() => window.khmerophonApp.loads);
-          await p.locator('label[for="model-pick-kv"]').click();
+          await p.locator(`label[for="model-pick-${otherModel}"]`).click();
           await p.waitForFunction((x) => window.khmerophonApp.loads > x, n, { timeout: 90_000 });
           await readyIn(p);
-          const delayKv = await delayOf(); // owner: no top-5 pause with new + KV, still the app defaults
-          if (delayKv.setting !== 0 || delayKv.out !== '0 ms' || !/top-5 as you type/.test(delayKv.applied) || !/app defaults/.test(delayKv.applied)) {
-            fail(`new + KV top-5 pause: ${JSON.stringify(delayKv)}`);
-          }
+          checkDelay(await delayOf(), otherModel);
+          const stored = await p.evaluate(() => localStorage.getItem('khmerophon.model'));
+          if (stored !== otherModel) fail(`stored pick of the ${otherModel} model: ${JSON.stringify(stored)}`);
           await clearText(p);
           await field.click();
           await field.pressSequentially('nh tv psar', { delay: 70 });
-          kv = await bestIn(p, 'nh tv psar');
-          if (kv !== KHMER) fail(`#1 on the KV model: "${kv}"`);
+          other = await bestIn(p, 'nh tv psar');
+          if (other !== KHMER) fail(`#1 on the ${otherModel} model: "${other}"`);
         } else if (await p.locator('#model-pick-kv').isEnabled()) fail('KV model offered although this build has none');
         await p.reload({ waitUntil: 'load' });
         await readyIn(p);
         const kept = await p.evaluate(() => window.khmerophonApp.engine());
-        if (kept.engine !== 'new' || kept.model !== (kvInBuild ? 'kv' : 'original')) fail(`after reload: ${JSON.stringify(kept)}`);
+        if (kept.engine !== 'new' || kept.model !== (kvInBuild ? otherModel : 'original')) fail(`after reload: ${JSON.stringify(kept)}`);
         await p.screenshot({ path: join(args.shots, 'desktop-engine-new-light.png') });
         out.screenshots.push(relative(web, join(args.shots, 'desktop-engine-new-light.png')));
-        if (kvInBuild) { // back to the original model: its 200 ms pause, the stored choice gone
+        if (kvInBuild) { // back to the default model: its own pause, the stored pick gone
           const n2 = await p.evaluate(() => window.khmerophonApp.loads);
-          await p.locator('label[for="model-pick-original"]').click();
+          await p.locator(`label[for="model-pick-${defaultModel}"]`).click();
           await p.waitForFunction((x) => window.khmerophonApp.loads > x, n2, { timeout: 90_000 });
           await readyIn(p);
           const back = await p.evaluate(() => ({ choice: window.khmerophonApp.engine(), model: localStorage.getItem('khmerophon.model'),
             engineKey: localStorage.getItem('khmerophon.engine') }));
-          if (back.choice.model !== 'original' || back.model !== null || back.engineKey !== null) fail(`back to original: ${JSON.stringify(back)}`);
-          const delayBack = await delayOf();
-          if (delayBack.setting !== 200 || delayBack.out !== '200 ms') fail(`original model top-5 pause: ${JSON.stringify(delayBack)}`);
+          if (back.choice.model !== defaultModel || back.model !== null || back.engineKey !== null) fail(`back to ${defaultModel}: ${JSON.stringify(back)}`);
+          checkDelay(await delayOf(), defaultModel);
         }
-        const sw = await (await p.request.get(new URL('sw.js', siteUrl).href)).text();
-        if (sw.includes('akkhara-mini-kv')) fail('the KV model is in the offline precache');
-        return { verifyMs: now.verifyMs, best, before, afterCommit, afterHidden, retyped, kv, kvInBuild };
+        // the offline copy (PLAN M4): the default model's files precached, the other model's four model files only on
+        // demand; both models' NOTICE.txt and model.json precached (the Licences view offline)
+        const precache = swList('PRECACHE');
+        const later = swList('ON_DEMAND');
+        const want = (m) => MODELS[m].files.map((f) => `models/${MODELS[m].dir}/${f}`);
+        const missing = want(defaultModel).filter((f) => !precache.includes(f) || later.includes(f));
+        if (missing.length) fail(`default model files not precached: ${missing.join(', ')}`);
+        if (kvInBuild) {
+          const wrong = want(otherModel).filter((f) => precache.includes(f) || !later.includes(f));
+          if (wrong.length || later.length !== 4) fail(`the ${otherModel} model's files are not (only) on demand: ${wrong.join(', ')}; on demand: ${later.join(', ')}`);
+          const meta = ['akkhara-mini', 'akkhara-mini-kv'].flatMap((d) => [`models/${d}/NOTICE.txt`, `models/${d}/model.json`]).filter((f) => !precache.includes(f));
+          if (meta.length) fail(`not precached: ${meta.join(', ')}`);
+        } else if (later.length) fail(`on demand without a second model: ${later.join(', ')}`);
+        return { verifyMs: now.verifyMs, defaultModel, best, before, afterCommit, afterHidden, retyped, other, kvInBuild, onDemand: later };
       } finally {
         await ctx.close();
       }
@@ -2061,14 +2101,14 @@ async function main() {
     await check('model check: wrong hash, too large', async () => {
       const ctx = await engineContext();
       let mode = 'byte'; // byte -> declared (a Content-Length above the pin) -> stream (no usable length) -> real
-      await ctx.route('**/models/akkhara-mini/tokenizer.json', async (route) => {
+      await ctx.route(`**/models/${DEF.dir}/tokenizer.json`, async (route) => {
         if (mode !== 'byte') return route.continue();
         const res = await route.fetch();
         const body = Buffer.from(await res.body());
         body[body.length - 2] ^= 0x01; // one byte changed
         return route.fulfill({ response: res, body });
       });
-      await ctx.route('**/models/akkhara-mini/abbreviations.tsv', async (route) => {
+      await ctx.route(`**/models/${DEF.dir}/abbreviations.tsv`, async (route) => {
         if (mode !== 'declared' && mode !== 'stream') return route.continue();
         const res = await route.fetch();
         const body = Buffer.concat([Buffer.from(await res.body()), Buffer.from('\nxx\tyy\n')]);
@@ -2125,7 +2165,7 @@ async function main() {
       await watchContext(ctx);
       const p = await ctx.newPage();
       p.on('pageerror', (e) => pageErrors.push(`offline S-3 page: ${e.message}`));
-      const tok = new URL('models/akkhara-mini/tokenizer.json', siteUrl).href;
+      const tok = new URL(`models/${DEF.dir}/tokenizer.json`, siteUrl).href;
       const entry = () => p.evaluate(async (u) => {
         for (const name of await caches.keys()) if (name.startsWith('khmerophon-') && await (await caches.open(name)).match(u)) return name;
         return null;
@@ -2152,6 +2192,84 @@ async function main() {
         await readyIn(p);
         return { status, dropped: true };
       } finally {
+        await ctx.close();
+      }
+    });
+
+    await check('other model on demand (cached when loaded, offline after)', async () => {
+      // PLAN M4: only the default model is precached; the other one is fetched when picked, and the service worker keeps
+      // it once its size and SHA-256 matched, so a page that starts on it works offline too
+      if (!kvInBuild) return { skipped: 'this build has only the original model' };
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'allow', colorScheme: 'light' });
+      await watchContext(ctx);
+      const seen = [];
+      ctx.on('request', (r) => seen.push({ url: r.url(), sw: Boolean(r.serviceWorker()) }));
+      const p = await ctx.newPage();
+      watch(p, 'other model on demand');
+      const o = MODELS[otherModel];
+      const urls = o.files.map((f) => new URL(`models/${o.dir}/${f}`, siteUrl).href);
+      const cached = () => p.evaluate(async (us) => {
+        const hits = new Set();
+        for (const name of await caches.keys()) {
+          if (!name.startsWith('khmerophon-')) continue;
+          const c = await caches.open(name);
+          for (const u of us) if (await c.match(u)) hits.add(u);
+        }
+        return [...hits];
+      }, urls);
+      try {
+        await p.goto(appUrl, { waitUntil: 'load' });
+        await readyIn(p);
+        await p.waitForFunction(() => document.body.dataset.offline === 'ready' && navigator.serviceWorker.controller !== null,
+          null, { timeout: 120_000 });
+        const before = await cached();
+        if (before.length) fail(`in the offline copy before it was picked: ${before.join(', ')}`);
+        // a wrong answer (here: cut short) is passed on to the page but never cached
+        const cut = urls.find((u) => u.endsWith('/tokenizer.json'));
+        const isCut = (u) => u.href === cut;
+        await ctx.route(isCut, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"cut":' }));
+        const from0 = seen.length;
+        const got = await p.evaluate(async (u) => (await fetch(u)).text(), cut);
+        await ctx.unroute(isCut);
+        await p.waitForTimeout(500); // the worker checks the answer after passing it on
+        if (got !== '{"cut":') fail(`the cut answer reached the page as ${JSON.stringify(got.slice(0, 40))}`);
+        if (!seen.slice(from0).some((r) => r.sw && r.url.split('?')[0] === cut)) fail('the cut answer did not come through the service worker');
+        const wrong = await cached();
+        if (wrong.length) fail(`a wrong answer was cached: ${wrong.join(', ')}`);
+        const n = await p.evaluate(() => window.khmerophonApp.loads);
+        await p.locator(`label[for="model-pick-${otherModel}"]`).click();
+        await p.waitForFunction((x) => window.khmerophonApp.loads > x, n, { timeout: 90_000 });
+        await readyIn(p);
+        const t0 = Date.now();
+        let after = await cached();
+        while (after.length < urls.length && Date.now() - t0 < 20_000) { await p.waitForTimeout(250); after = await cached(); }
+        if (after.length !== urls.length) fail(`cached after the load: ${after.length} of ${urls.length} files`);
+        const marks = await p.evaluate(async (us) => {
+          const out = [];
+          for (const name of await caches.keys()) {
+            if (!name.startsWith('khmerophon-')) continue;
+            for (const u of us) { const r = await (await caches.open(name)).match(u); if (r) out.push(r.headers.get('X-Khmerophon-Kept')); }
+          }
+          return out;
+        }, urls);
+        if (marks.some((m) => m !== 'on-demand')) fail(`cached without the on-demand mark: ${JSON.stringify(marks)}`);
+        // offline: a reload starts on the picked model, its files from the offline copy (none from the network)
+        await ctx.setOffline(true);
+        const from = seen.length;
+        await p.reload({ waitUntil: 'load' });
+        await readyIn(p);
+        const kept = await p.evaluate(() => window.khmerophonApp.engine());
+        if (kept.model !== otherModel) fail(`after the offline reload: ${JSON.stringify(kept)}`);
+        const fetched = seen.slice(from).filter((r) => r.sw && urls.includes(r.url.split('?')[0]));
+        if (fetched.length) fail(`fetched from the network although cached: ${fetched.map((r) => r.url).join(', ')}`);
+        const field = p.locator('#sing');
+        await field.click();
+        await field.pressSequentially('nh tv psar', { delay: 70 });
+        const best = await bestIn(p, 'nh tv psar');
+        if (best !== KHMER) fail(`#1 on the ${otherModel} model offline: "${best}"`);
+        return { model: otherModel, cached: after.length, wrongAnswerCached: false, best };
+      } finally {
+        await ctx.setOffline(false).catch(() => {});
         await ctx.close();
       }
     });
@@ -2428,6 +2546,7 @@ async function main() {
 
     await deployChecks({
       check, siteUrl, appUrl, distA, distB, serve, stopServer, watch, fail, out,
+      onDemand: kvInBuild ? { model: otherModel, urls: MODELS[otherModel].files.map((f) => new URL(`models/${MODELS[otherModel].dir}/${f}`, siteUrl).href) } : null,
       shots: args.shots, noteShot: (path) => out.screenshots.push(relative(web, path)),
       newContext: async () => {
         const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'allow', colorScheme: 'light' });

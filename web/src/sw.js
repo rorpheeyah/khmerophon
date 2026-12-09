@@ -1,20 +1,27 @@
 /**
  * Khmerophon service worker: the playground works offline after the first visit.
  *
- * Template. The build (vite.config.ts, plugin "khmerophon-sw") fills in VERSION and PRECACHE and writes
+ * Template. The build (vite.config.ts, plugin "khmerophon-sw") fills in VERSION, PRECACHE and ON_DEMAND and writes
  * dist/sw.js. VERSION is a hash of every deployed file, so any change makes a new sw.js: the browser
  * installs it next to the old one, and when it activates the old caches are deleted.
  *
- *   install   download every file of the build (pages, JS, CSS, icons, ONNX Runtime .wasm, model files,
- *             eval files) into the cache "khmerophon-<VERSION>". `cache: 'no-cache'` revalidates with the
- *             server, so nothing stale from the HTTP cache ends up in a new version. Each file must be a
- *             same-origin, non-redirected answer whose SHA-256 is the one this build listed: a stale or
- *             changed file (a half-updated CDN, a proxy) fails the install, so a version's cache holds exactly
- *             that build's files, or nothing (the browser tries again on the next visit or update check).
+ *   install   download every file of PRECACHE (pages, JS, CSS, icons, ONNX Runtime .wasm, the default model's
+ *             files, both models' NOTICE.txt and model.json, eval files) into the cache "khmerophon-<VERSION>".
+ *             `cache: 'no-cache'` revalidates with the server, so nothing stale from the HTTP cache ends up in a
+ *             new version. Each file must be a same-origin, non-redirected answer whose SHA-256 is the one this
+ *             build listed: a stale or changed file (a half-updated CDN, a proxy) fails the install, so a version's
+ *             cache holds exactly that build's files, or nothing (the browser tries again on the next visit or
+ *             update check). Then the ON_DEMAND files an older version cached when they were loaded (marked
+ *             with the header X-Khmerophon-Kept: on-demand) are copied over when their bytes are still this build's:
+ *             a visitor who picked the other model keeps it offline across updates. A file an older version only
+ *             precached (the original model, before the KV export became the default) has no mark and is not
+ *             kept: it leaves with the old cache, so a returning visitor stores only the model they use.
  *   activate  delete every other khmerophon-* cache, take control of open pages.
  *   fetch     same-origin GET inside the scope: the cached copy, else the network. Navigations map to the
  *             cached page (query ignored). Requests to other origins are never touched (and the pages'
- *             Content-Security-Policy blocks them anyway).
+ *             Content-Security-Policy blocks them anyway). An ON_DEMAND file (the four model files of the model
+ *             that is not the default, PLAN M4) fetched from the network is cached once its size and SHA-256 are
+ *             this build's ("cached when loaded"); a wrong or partial answer is passed on but never cached.
  *
  * The page stays cache-first too, on purpose: index.html and the files it loads (the model files and fonts
  * have fixed names, not hashed ones) must come from one build. A network-first page could start a new
@@ -35,6 +42,7 @@
  */
 const VERSION = /* @khmerophon:version */ 'dev';
 const PRECACHE = /* @khmerophon:precache */ [];
+const ON_DEMAND = /* @khmerophon:on-demand */ [];
 
 const PREFIX = 'khmerophon-';
 const CACHE = PREFIX + VERSION;
@@ -46,6 +54,16 @@ const inScope = (href) => {
 };
 const TOTAL_BYTES = PRECACHE.reduce((s, f) => s + f.bytes, 0);
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+/** ON_DEMAND by absolute URL. */
+const LATER = new Map(ON_DEMAND.map((f) => [urlOf(f.path), f]));
+/** `bytes` are exactly the listed file: its size and SHA-256. */
+const isFile = async (bytes, f) => bytes.byteLength === f.bytes && hex(await crypto.subtle.digest('SHA-256', bytes)) === f.sha256;
+/** Marks an ON_DEMAND file this worker cached because a page loaded it (the install carries only these over). */
+const KEPT = 'X-Khmerophon-Kept';
+/** A response to cache for a checked ON_DEMAND file: its bytes, its type, its true length (no encoding headers), the mark. */
+const keptResponse = (bytes, type) => new Response(bytes, {
+  headers: { 'Content-Type': type || 'application/octet-stream', 'Content-Length': String(bytes.byteLength), [KEPT]: 'on-demand' },
+});
 /** Every open tab of the site (controlled by the old version or by none); an asking page is one of them. */
 const siteTabs = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) => inScope(c.url));
 
@@ -71,8 +89,29 @@ self.addEventListener('install', (event) => {
       await caches.delete(CACHE); // no half-filled version; the browser retries on the next visit
       throw e;
     }
+    // the other model, if an older version cached it when it was loaded (marked): kept when its bytes are this build's
+    for (const f of ON_DEMAND) {
+      try {
+        const url = urlOf(f.path);
+        for (const name of await caches.keys()) {
+          if (!name.startsWith(PREFIX) || name === CACHE) continue;
+          const old = await (await caches.open(name)).match(url, { ignoreSearch: true, ignoreVary: true });
+          if (old?.headers.get(KEPT) !== 'on-demand') continue; // not there, or only precached by an older version
+          const bytes = await old.arrayBuffer();
+          if (await isFile(bytes, f)) { await cache.put(url, keptResponse(bytes, old.headers.get('Content-Type'))); break; }
+        }
+      } catch { /* not kept: it is fetched again when it is loaded */ }
+    }
   })());
 });
+
+/** Cache an ON_DEMAND file fetched from the network, only when its bytes are the listed file. */
+async function keepOnDemand(cache, url, f, res) {
+  try {
+    const bytes = await res.arrayBuffer();
+    if (await isFile(bytes, f)) await cache.put(url, keptResponse(bytes, res.headers.get('Content-Type')));
+  } catch { /* not cached: the next load fetches it again */ }
+}
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
@@ -120,6 +159,13 @@ self.addEventListener('fetch', (event) => {
     let key = url.origin + url.pathname;
     if (req.mode === 'navigate' && key.endsWith('/')) key += 'index.html';
     const hit = await cache.match(key, { ignoreSearch: true, ignoreVary: true });
-    return hit ?? fetch(req);
+    if (hit) return hit;
+    const later = LATER.get(key);
+    if (!later || req.headers.has('range')) return fetch(req);
+    const res = await fetch(req);
+    if (res.ok && res.status === 200 && res.type === 'basic' && !res.redirected && inScope(res.url)) {
+      event.waitUntil(keepOnDemand(cache, key, later, res.clone())); // the page reads the answer meanwhile
+    }
+    return res;
   })());
 });
