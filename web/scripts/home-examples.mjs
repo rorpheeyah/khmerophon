@@ -6,13 +6,17 @@
  * compares, or records them.
  *
  *   node scripts/home-examples.mjs                      check: every claim on the page and in frames.json (exit 1 on a miss)
- *   node scripts/home-examples.mjs --write              record src/home/frames.json again (the hero card's key-by-key #1
+ *   node scripts/home-examples.mjs --write              record src/home/frames.json again with the build's default model
+ *                                                       (the hero card's key-by-key #1
  *                                                       and top 5), then check
  *   node scripts/home-examples.mjs --explore "a|b|c"    print #1 and top 5 of each input (to pick new examples)
  *   --url <page>                                        a running site's landing page, its root (default: vite build + preview)
  *
  * What is checked (also by `npm run e2e`, step "landing", which imports checkLanding from here):
- *   - frames.json: for every example, the #1 after each key (the Latin typed so far) and the top 5 of the whole text
+ *   - frames.json: for every example, the #1 after each key (the Latin typed so far) and the top 5 of the whole text.
+ *     "The #1" is always read from the settled row, the top 5's first: with the KV-cache model (the default) the top 5
+ *     follows the quick #1 within milliseconds on every key, so the quick one would be a race (with the original
+ *     model the row settles after the typing pause)
  *   - the landing page: every element with data-claim="<Khmer>": its text (the Latin) gives that Khmer as #1, or as item n
  *     of the top 5 with data-claim-rank="n"; the Khmer the page shows next to it ([data-km] in the same [data-claims]
  *     box) is that same text; every [data-claim-list] (the Latin): its [data-km-list] items are the engine's top 5
@@ -166,12 +170,12 @@ export async function suggest(page, text, kind = 'top5', timeout = 20_000) {
     .filter((b) => !b.hasAttribute('data-stale')).map((b) => b.dataset.text));
 }
 
-/** Every Latin prefix of `sing` with its #1, then the top 5 of the whole text. */
+/** Every Latin prefix of `sing` with its #1 (the settled row's first), then the top 5 of the whole text. */
 export async function record(page, sing) {
   const keys = [];
   for (let i = 1; i <= sing.length; i++) {
     const prefix = sing.slice(0, i);
-    const [best] = await suggest(page, prefix, 'quick');
+    const [best] = await suggest(page, prefix, 'top5');
     keys.push([prefix, best]);
   }
   const top5 = await suggest(page, sing, 'top5');
@@ -187,7 +191,7 @@ export async function checkLanding(page, { siteHome } = {}) {
   if (frames.examples.map((e) => e.sing).join('|') !== HERO.join('|')) failures.push(`frames.json examples: ${frames.examples.map((e) => e.sing).join(', ')}`);
   for (const ex of frames.examples) {
     for (const [prefix, want] of ex.keys) {
-      const [got] = await suggest(page, prefix, 'quick');
+      const [got] = await suggest(page, prefix, 'top5'); // the settled row (see the top of this file)
       if (got !== want) failures.push(`frames "${prefix}": page says ${want}, engine ${got}`);
     }
     const top5 = await suggest(page, ex.sing, 'top5');
@@ -199,7 +203,7 @@ export async function checkLanding(page, { siteHome } = {}) {
   })));
   if (claims.length === 0) failures.push('the landing page has no data-claim examples');
   for (const c of claims) {
-    const items = await suggest(page, c.sing, c.rank === 1 ? 'quick' : 'top5');
+    const items = await suggest(page, c.sing, 'top5'); // #1 too: the settled row
     const got = items[c.rank - 1];
     if (got !== c.want) failures.push(`claim "${c.sing}" #${c.rank}: page says ${c.want}, engine ${got ?? '(none)'}`);
     rows.push({ sing: c.sing, rank: c.rank, want: c.want, got });
@@ -378,6 +382,8 @@ async function main() {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ serviceWorkers: 'block' });
+    const dirs = new Set(); // the model folder the demo loads: the build's default model
+    page.on('request', (r) => { const m = /\/models\/(akkhara-mini(?:-kv)?)\//.exec(r.url()); if (m) dirs.add(m[1]); });
     await page.goto(url, { waitUntil: 'load' });
     if (args.explore !== undefined) {
       await startDemo(page);
@@ -391,10 +397,13 @@ async function main() {
       await startDemo(page);
       const examples = [];
       for (const sing of HERO) examples.push(await record(page, sing));
-      const model = JSON.parse(readFileSync(join(web, 'public/models/akkhara-mini/model.json'), 'utf8'));
+      if (dirs.size !== 1) throw new Error(`the demo loaded the model folders ${[...dirs].join(', ') || '(none)'} (want one)`);
+      const [dir] = dirs;
+      const model = JSON.parse(readFileSync(join(web, `public/models/${dir}/model.json`), 'utf8'));
       const out = {
-        $comment: 'Made by web/scripts/home-examples.mjs --write: the engine\'s #1 after each key and its top 5, typed into the landing page\'s demo. Never edit by hand; `npm run e2e` checks it.',
-        model: `akkhara-mini @ ${String(model.hf_sha ?? '').slice(0, 7)} (Ing Muyleang, Apache-2.0)`, settings: '5 beams, top 5, 6-word chunks (app defaults)',
+        $comment: 'Made by web/scripts/home-examples.mjs --write: the engine\'s #1 after each key (the settled row) and its top 5, typed into the landing page\'s demo. Never edit by hand; `npm run e2e` checks it.',
+        model: `akkhara-mini${dir === 'akkhara-mini-kv' ? ', KV-cache export,' : ''} @ ${String(model.hf_sha ?? '').slice(0, 7)} (Ing Muyleang, Apache-2.0)`,
+        settings: '5 beams, top 5, 6-word chunks (app defaults)',
         examples,
       };
       // one line per key: [Latin so far, its #1]

@@ -4,8 +4,8 @@
  *
  *   const engine = new EngineClient({ onQuick, onTop5, onIdle, onError });
  *   engine.subscribe((s) => show(s));                // loading (with progress) / ready / failed
- *   const info = await engine.load();                // model from <base>models/akkhara-mini/
- *   input.oninput = () => engine.update(sing);       // every key: #1 now, top-5 after the pause
+ *   const info = await engine.load();                // the visitor's model, else the build's default (KV when in it)
+ *   input.oninput = () => engine.update(sing);       // every key: #1 now, top-5 after the pause (none with KV)
  *   chip.onclick = () => { insert(item); engine.commit(); };
  *   const best = await engine.commitBest();          // , . ? " ! or enter
  *   engine.setSettings({ beams: 3 });                // new engine, empty cache
@@ -14,8 +14,9 @@
  *   await engine.call('eval', {...}, onProgress);    // parity view: eval, bench, diagnostics in the worker
  *   await engine.restart({ engine: 'new', model: 'kv' }); // another model: a fresh worker, load again
  *
- * The engine is src/engine2 (since step E3 the only one; its worker speaks protocol.ts), with the original int8
- * model or the KV-cache model. The visitor's model is kept in localStorage (khmerophon.model; validated on read).
+ * The engine is src/engine2 (since step E3 the only one; its worker speaks protocol.ts), with the KV-cache model (the
+ * default whenever the build has it, PLAN M3) or the original int8 model. A visitor's pick of the model that is not the
+ * build's default is kept in localStorage (khmerophon.model; validated on read); picking the default removes the key.
  */
 import { KV_MODEL, MODEL_PINS, modelFolderUrl } from '../engine2/pins';
 import { defaultModelUrl } from './paths';
@@ -29,26 +30,35 @@ export type EngineKind = 'new';
 export type ModelChoice = 'original' | 'kv';
 export interface EngineChoice { engine: EngineKind; model: ModelChoice }
 
-/** the build's starting model: 'original'; 'kv' only in builds made for measurements (KHMEROPHON_MODEL=kv) */
+/**
+ * The build's starting model (vite.config.ts): 'kv' when the build has the KV-cache model, else 'original'
+ * (KHMEROPHON_MODEL=original makes the original the default of a build with both).
+ */
 declare const __KHMEROPHON_DEFAULT_MODEL__: ModelChoice;
+export const DEFAULT_MODEL: ModelChoice = __KHMEROPHON_DEFAULT_MODEL__;
 const MODEL_KEY = 'khmerophon.model';
 /** E2's old / new engine choice: no longer read; removed the next time a model is stored */
 const OLD_ENGINE_KEY = 'khmerophon.engine';
 
-/** The visitor's model (the build's default when none is stored; the original one when the build has no KV model). */
+/**
+ * The visitor's model: the one stored, else the build's default; the original one when the build has no KV model.
+ * Before the KV model became the default nothing was stored for the original (it was the default then), so those
+ * visitors start on the KV model now.
+ */
 export function storedChoice(): EngineChoice {
   let m: string | null = null;
   try { m = localStorage.getItem(MODEL_KEY); } catch { /* storage blocked */ }
   const kv = Boolean(MODEL_PINS[KV_MODEL]?.inBuild);
-  const want = m === 'kv' || m === 'original' ? m : __KHMEROPHON_DEFAULT_MODEL__;
+  const want = m === 'kv' || m === 'original' ? m : DEFAULT_MODEL;
   return { engine: 'new', model: want === 'kv' && kv ? 'kv' : 'original' };
 }
 
+/** Keep a pick: the build's default removes the key (a later default follows), the other model is stored by name. */
 export function storeChoice(c: EngineChoice): void {
   try {
     localStorage.removeItem(OLD_ENGINE_KEY);
-    if (c.model === 'kv') localStorage.setItem(MODEL_KEY, 'kv');
-    else localStorage.removeItem(MODEL_KEY);
+    if (c.model === DEFAULT_MODEL) localStorage.removeItem(MODEL_KEY);
+    else localStorage.setItem(MODEL_KEY, c.model);
   } catch { /* storage blocked: the choice lasts for this page */ }
 }
 
@@ -57,7 +67,7 @@ export function defaultsFor(c: EngineChoice): EngineSettings {
   return c.model === 'kv' ? { ...DEFAULT_SETTINGS, top5DelayMs: KV_TOP5_DELAY_MS } : { ...DEFAULT_SETTINGS };
 }
 
-/** The model folder of a choice. */
+/** The model folder of a choice (defaultModelUrl: the original model's folder, web/public/models/akkhara-mini/). */
 export function modelUrlFor(c: EngineChoice): string {
   return c.model === 'kv' ? modelFolderUrl(KV_MODEL) : defaultModelUrl();
 }

@@ -19,10 +19,17 @@
  *  - web fonts: public/fonts/*.woff2 (+ licenses/), copied to dist/fonts/; style.css points at /fonts/...,
  *    which Vite prefixes with the base in the build
  *  - the built pages carry a Content-Security-Policy that only allows our own origin
- *  - dist/sw.js (offline): precaches every file of dist/ except models/akkhara-mini-kv/ (the KV model loads only
- *    when picked, PLAN M4), each checked against its SHA-256, cache versioned by a hash of the build
+ *  - dist/sw.js (offline): precaches every file of dist/ except the other model's four model files (PLAN M4: only the
+ *    default model is in the offline copy; the other one is listed as ON_DEMAND and cached when it is loaded, after
+ *    its size and SHA-256 matched) and the docs; each checked against its SHA-256, cache versioned by a hash of both lists
  *  - model pins (__KHMEROPHON_MODEL_PINS__, src/engine2/pins.ts): size and SHA-256 of every model file, from
  *    scripts/get_model.sh and tools/model/kv.SHA256SUMS, checked by the engine before any session is built
+ *  - models (PLAN M3): the KV-cache export (web/public/models/akkhara-mini-kv/, from tools/model/run_export.sh +
+ *    npm run model) is the default model whenever the build has it; the original akkhara-mini stays pickable.
+ *      KHMEROPHON_KV=1      the KV model is required: the build fails unless its four files match kv.SHA256SUMS (CI)
+ *      KHMEROPHON_KV=0      left out: dist/ has only the original model, which is then the default
+ *      unset                in when web/public/models/akkhara-mini-kv/ matches the pins, else left out
+ *      KHMEROPHON_MODEL=original   the original model is the default even with the KV model in the build
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -47,7 +54,7 @@ const ortWasm = createRequire(import.meta.url).resolve('onnxruntime-web/ort-wasm
  * never from model.json. A size is baked only when the file is in web/public/models/<id>/ with the pinned hash
  * (then `inBuild`); otherwise the hash alone is checked and the model is reported as not in this build.
  */
-function modelPins(kvServed: boolean): Record<string, unknown> {
+function modelPins(): Record<string, ModelPinsOut> {
   const sha = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
   const getModel = readFileSync(resolve(repo, 'scripts/get_model.sh'), 'utf8');
   const original = Object.fromEntries([...getModel.matchAll(/^(\S+\.(?:onnx|json|tsv)) ([0-9a-f]{64})$/gm)]
@@ -60,7 +67,7 @@ function modelPins(kvServed: boolean): Record<string, unknown> {
     { id: 'akkhara-mini-kv', label: 'KV-cache int8', sums: kv,
       files: ['encoder_model.int8.onnx', 'decoder_model_merged.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'] },
   ];
-  const out: Record<string, unknown> = {};
+  const out: Record<string, ModelPinsOut> = {};
   for (const m of models) {
     let inBuild = true;
     const pins = m.files.map((name) => {
@@ -72,19 +79,50 @@ function modelPins(kvServed: boolean): Record<string, unknown> {
       if (bytes === null) inBuild = false;
       return { name, sha256: want, bytes };
     });
-    if (m.id === 'akkhara-mini-kv' && !kvServed) inBuild = false;
-    out[m.id] = { id: m.id, label: m.label, encoder: pins[0], decoder: pins[1], tokenizer: pins[2], abbreviations: pins[3], inBuild };
+    out[m.id] = { id: m.id, label: m.label, encoder: pins[0]!, decoder: pins[1]!, tokenizer: pins[2]!, abbreviations: pins[3]!, inBuild };
   }
   return out;
 }
-/** The KV model is never precached (it loads when picked, PLAN M4), nor the docs (docs/: cached when visited). */
-const NOT_PRECACHED = /^(?:models\/akkhara-mini-kv|docs)\//;
+interface FilePinOut { name: string; sha256: string; bytes: number | null }
+interface ModelPinsOut {
+  id: string; label: string; encoder: FilePinOut; decoder: FilePinOut; tokenizer: FilePinOut; abbreviations: FilePinOut; inBuild: boolean;
+}
+const ORIGINAL_ID = 'akkhara-mini';
+const KV_ID = 'akkhara-mini-kv';
+
+/** The docs are never precached (docs/: cached when visited). */
+const NOT_PRECACHED = /^docs\//;
+const PINS = modelPins();
 /**
- * The KV model goes into a build only with KHMEROPHON_KV=1 (the dev server always serves it from public/): its
- * deploy path (PLAN M3) and its Licences entry are not decided, and CI has no KV export. Without it, dist/ has only
- * the original model, and the A/B view says the KV model is not in the build.
+ * KHMEROPHON_KV (see the top of this file): '1' = required (a build fails without the pinned files), '0' = left out,
+ * unset = in when the pinned files are in web/public/models/akkhara-mini-kv/. The dev server serves public/ as it is.
  */
-const KV_IN_BUILD = process.env.KHMEROPHON_KV === '1';
+const KV_ENV = process.env.KHMEROPHON_KV;
+if (KV_ENV !== undefined && KV_ENV !== '' && KV_ENV !== '0' && KV_ENV !== '1') {
+  throw new Error(`KHMEROPHON_KV=${KV_ENV}: use 1 (KV model required), 0 (left out) or leave it unset`);
+}
+const KV_FILES_OK = PINS[KV_ID]!.inBuild;
+const KV_IN_BUILD = KV_ENV !== '0' && KV_FILES_OK;
+/** The model a page starts with until the visitor picks the other one (engine/client.ts storedChoice). */
+const DEFAULT_MODEL: 'kv' | 'original' = (() => {
+  const want = process.env.KHMEROPHON_MODEL;
+  if (want === 'original') return 'original';
+  if (want !== undefined && want !== '' && want !== 'kv') throw new Error(`KHMEROPHON_MODEL=${want}: use kv or original`);
+  return KV_IN_BUILD ? 'kv' : 'original';
+})();
+/** Build only: the checks that can stop a build (not the dev server or `vite preview`). */
+function checkModels(): void {
+  if (KV_ENV === '1' && !KV_FILES_OK) {
+    throw new Error('KHMEROPHON_KV=1: web/public/models/akkhara-mini-kv/ is missing or does not match tools/model/kv.SHA256SUMS '
+      + '(bash tools/model/run_export.sh, then npm run model)');
+  }
+  if (process.env.KHMEROPHON_MODEL === 'kv' && !KV_IN_BUILD) throw new Error('KHMEROPHON_MODEL=kv: this build has no KV-cache model');
+}
+/** dist/ paths of a model's four pinned files (encoder, decoder, tokenizer, abbreviations). */
+const modelFiles = (id: string): string[] => {
+  const m = PINS[id]!;
+  return [m.encoder, m.decoder, m.tokenizer, m.abbreviations].map((f) => `models/${id}/${f.name}`);
+};
 
 /**
  * docs/eval/*.tsv at <base>eval/ (dev server) and in dist/eval/ (build, then preview / Pages).
@@ -191,21 +229,25 @@ function contentSecurityPolicy(): Plugin {
 /**
  * Build only: dist/sw.js from src/sw.js (the offline service worker). After everything is written
  * (bundle + public/ incl. the model files + eval files), every file in dist/ goes into the precache list
- * with its size and SHA-256 (the worker caches a file only with that hash), and VERSION = hash of all paths
- * and contents: any change = a new sw.js = a new cache, and the old caches are deleted when it activates.
- * Registered by src/ui/offline.ts with scope = base.
+ * with its size and SHA-256 (the worker caches a file only with that hash), except the docs and the four model files
+ * of the model that is not the default: those go into the ON_DEMAND list (same fields), cached by the worker when a
+ * page loads them and their size and SHA-256 match (PLAN M4). The other model's NOTICE.txt and model.json stay
+ * precached (the Licences view works offline). VERSION = hash of both lists' paths and contents: any change = a new
+ * sw.js = a new cache, and the old caches are deleted when it activates. Registered by src/ui/offline.ts with scope = base.
  */
 function serviceWorker(): Plugin {
   const template = resolve(here, 'src/sw.js');
   let outDir = '';
+  let models = true; // false in a build that copies no public/ (scripts/licences.mjs records what the bundle is made of)
   return {
     name: 'khmerophon-sw',
     apply: 'build',
     configResolved(c) {
       outDir = resolve(c.root, c.build.outDir);
+      models = Boolean(c.publicDir) && c.build.copyPublicDir;
     },
     closeBundle() {
-      if (!KV_IN_BUILD) rmSync(resolve(outDir, 'models/akkhara-mini-kv'), { recursive: true, force: true });
+      if (!KV_IN_BUILD) rmSync(resolve(outDir, `models/${KV_ID}`), { recursive: true, force: true });
       const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
         if (e.name.startsWith('.')) return [];
         const p = resolve(dir, e.name);
@@ -215,58 +257,74 @@ function serviceWorker(): Plugin {
       for (const page of ['index.html', 'playground/index.html']) {
         if (!files.includes(page)) throw new Error(`khmerophon-sw: ${outDir} has no ${page}`);
       }
+      const defaultId = DEFAULT_MODEL === 'kv' ? KV_ID : ORIGINAL_ID;
+      for (const f of models ? modelFiles(defaultId) : []) {
+        if (!files.includes(f)) throw new Error(`khmerophon-sw: the default model's ${f} is not in ${outDir}`);
+      }
+      // the other model's four files load when picked (PLAN M4); with only one model in dist/ the list is empty
+      const later = new Set(models && KV_IN_BUILD ? modelFiles(defaultId === KV_ID ? ORIGINAL_ID : KV_ID) : []);
       const all = createHash('sha256');
-      const precache = files.map((path) => {
+      const entry = (path: string, list: string): { path: string; bytes: number; sha256: string } => {
         const bytes = readFileSync(resolve(outDir, path));
         const sha256 = createHash('sha256').update(bytes).digest('hex');
-        all.update(`${path}\0${sha256}\n`);
-        return { path, bytes: bytes.length, sha256 }; // sw.js installs a file only with this hash
-      });
+        all.update(`${list}\0${path}\0${sha256}\n`);
+        return { path, bytes: bytes.length, sha256 }; // sw.js keeps a file only with this hash
+      };
+      const precache = files.filter((f) => !later.has(f)).map((f) => entry(f, 'precache'));
+      const onDemand = files.filter((f) => later.has(f)).map((f) => entry(f, 'on-demand'));
+      if (onDemand.length !== later.size) throw new Error(`khmerophon-sw: ${[...later].filter((f) => !files.includes(f)).join(', ')} not in ${outDir}`);
       const version = all.digest('hex').slice(0, 12);
       const src = readFileSync(template, 'utf8');
-      const marks = [/\/\* @khmerophon:version \*\/ '[^']*'/, /\/\* @khmerophon:precache \*\/ \[\]/];
+      const marks = [/\/\* @khmerophon:version \*\/ '[^']*'/, /\/\* @khmerophon:precache \*\/ \[\]/, /\/\* @khmerophon:on-demand \*\/ \[\]/];
       if (!marks.every((m) => m.test(src))) throw new Error('khmerophon-sw: markers missing in src/sw.js');
+      const list = (xs: typeof precache): string => `[\n${xs.map((f) => `  ${JSON.stringify(f)},`).join('\n')}\n]`;
       const out = src
         .replace(marks[0]!, JSON.stringify(version))
-        .replace(marks[1]!, `[\n${precache.map((f) => `  ${JSON.stringify(f)},`).join('\n')}\n]`);
+        .replace(marks[1]!, list(precache))
+        .replace(marks[2]!, list(onDemand));
       writeFileSync(resolve(outDir, 'sw.js'), out);
-      const mb = precache.reduce((s, f) => s + f.bytes, 0) / 1e6;
-      this.info?.(`sw.js: version ${version}, ${precache.length} files, ${mb.toFixed(1)} MB precached`);
+      const mb = (xs: typeof precache): string => (xs.reduce((s, f) => s + f.bytes, 0) / 1e6).toFixed(1);
+      this.info?.(`sw.js: version ${version}, default model ${defaultId}, ${precache.length} files, ${mb(precache)} MB precached; `
+        + `${onDemand.length} files, ${mb(onDemand)} MB cached when loaded`);
     },
   };
 }
 
-export default defineConfig(({ command, isPreview }) => ({
-  base: process.env.KHMEROPHON_BASE ?? (command === 'build' || isPreview ? '/khmerophon/' : '/'),
-  // docsPages: the docs pages (web/docs/, src/docs/build.ts): inputs, shell, docs-only icons; before khmerophon-icons
-  plugins: [repoFiles(), docsPages({ root: here, readFile: (p) => readFileSync(p, 'utf8'), site: docsSite, icons: docsIcons }), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
-  define: {
-    __ORT_WASM_BYTES__: JSON.stringify(statSync(ortWasm).size),
-    __KHMEROPHON_MODEL_PINS__: JSON.stringify(modelPins(command === 'serve' || KV_IN_BUILD)),
-    // the model a page starts with until the visitor picks one: the original; KHMEROPHON_MODEL=kv only for measurements
-    // (npm run loading on such a build, with KHMEROPHON_KV=1)
-    __KHMEROPHON_DEFAULT_MODEL__: JSON.stringify(process.env.KHMEROPHON_MODEL === 'kv' ? 'kv' : 'original'),
-  },
-  optimizeDeps: {
-    exclude: ['onnxruntime-web'],
-  },
-  // dev server: the default, plus the architecture diagram the landing page shows (docs/hf images; the build hashes it)
-  server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(repo, 'docs/hf/khmerophon-mini-kv/images')] } },
-  worker: {
-    format: 'es',
-  },
-  build: {
-    target: 'es2022',
-    sourcemap: false,
-    // the ONNX Runtime .wasm is a separate 15 MB asset, not a JS chunk
-    chunkSizeWarningLimit: 600,
-    rolldownOptions: {
-      input: {
-        main: resolve(here, 'playground/index.html'), // the playground (src/main.ts)
-        parity: resolve(here, 'parity.html'), // redirect: old address of the parity view
-        home: resolve(here, 'index.html'), // the landing page (src/home/), the site's home
-        homeOld: resolve(here, 'home.html'), // redirect: old address of the landing page
+export default defineConfig(({ command, isPreview }) => {
+  if (command === 'build' && !isPreview) checkModels();
+  return {
+    base: process.env.KHMEROPHON_BASE ?? (command === 'build' || isPreview ? '/khmerophon/' : '/'),
+    // docsPages: the docs pages (web/docs/, src/docs/build.ts): inputs, shell, docs-only icons; before khmerophon-icons
+    plugins: [repoFiles(), docsPages({ root: here, readFile: (p) => readFileSync(p, 'utf8'), site: docsSite, icons: docsIcons }), inlineIcons(), contentSecurityPolicy(), serviceWorker()],
+    define: {
+      __ORT_WASM_BYTES__: JSON.stringify(statSync(ortWasm).size),
+      // the dev server serves public/ as it is: the KV model is offered there whenever its files match the pins
+      __KHMEROPHON_MODEL_PINS__: JSON.stringify(command === 'serve' || KV_IN_BUILD ? PINS
+        : { ...PINS, [KV_ID]: { ...PINS[KV_ID]!, inBuild: false } }),
+      // the model a page starts with until the visitor picks the other one: the KV model when the build has it
+      __KHMEROPHON_DEFAULT_MODEL__: JSON.stringify(DEFAULT_MODEL),
+    },
+    optimizeDeps: {
+      exclude: ['onnxruntime-web'],
+    },
+    // dev server: the default, plus the architecture diagram the landing page shows (docs/hf images; the build hashes it)
+    server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), resolve(repo, 'docs/hf/khmerophon-mini-kv/images')] } },
+    worker: {
+      format: 'es',
+    },
+    build: {
+      target: 'es2022',
+      sourcemap: false,
+      // the ONNX Runtime .wasm is a separate 15 MB asset, not a JS chunk
+      chunkSizeWarningLimit: 600,
+      rolldownOptions: {
+        input: {
+          main: resolve(here, 'playground/index.html'), // the playground (src/main.ts)
+          parity: resolve(here, 'parity.html'), // redirect: old address of the parity view
+          home: resolve(here, 'index.html'), // the landing page (src/home/), the site's home
+          homeOld: resolve(here, 'home.html'), // redirect: old address of the landing page
+        },
       },
     },
-  },
-}));
+  };
+});

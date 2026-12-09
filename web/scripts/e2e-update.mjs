@@ -25,6 +25,10 @@
  *   update: two tabs            one tab with text, one empty: B is applied in neither on its own (another tab is
  *                               open); Update in the empty one reloads it into B; the other keeps its text and shows
  *                               the button, which then applies B there
+ *   update: picked model kept   (builds with both models, PLAN M4) the other model picked on A, its four files cached
+ *                               when loaded; B deployed: B's cache has them (carried over, none downloaded again) and the
+ *                               page still runs that model. Then the same files as an older version only precached
+ *                               them (no X-Khmerophon-Kept mark): B does not keep them
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -53,8 +57,9 @@ export const versionOf = (dir) => {
  * `serve(dir)`: the site's server now serves `dir` at the same address; `stopServer()`: no server at all.
  * `newContext()`: a fresh profile (service workers allowed, own-origin only, requests logged by e2e.mjs).
  * Screenshots go to `shots` (status bar with the update button, light and dark); `noteShot(path)` lists them.
+ * `onDemand`: { model, urls } of the model sw.js caches only when loaded (its ON_DEMAND list), or null (one model).
  */
-export async function deployChecks({ check, siteUrl, appUrl, distA, distB, serve, stopServer, newContext, watch, fail, out, shots, noteShot }) {
+export async function deployChecks({ check, siteUrl, appUrl, distA, distB, serve, stopServer, newContext, watch, fail, out, shots, noteShot, onDemand }) {
   const vA = versionOf(distA);
   const vB = versionOf(distB);
   if (vA === vB) throw new Error('deploy B has the same version as A');
@@ -254,7 +259,8 @@ export async function deployChecks({ check, siteUrl, appUrl, distA, distB, serve
       const now = await typed(p);
       if (now.text !== '' || now.sing !== '') fail(`text after the update: ${JSON.stringify(now)}`);
       // the typed text was written nowhere: storage, IndexedDB, the offline copy (exactly the build's files)
-      const precache = [...readFileSync(join(distB, 'sw.js'), 'utf8').matchAll(/^ {2}\{"path":"([^"]+)"/gm)].map((m) => m[1]);
+      const sw = readFileSync(join(distB, 'sw.js'), 'utf8'); // PRECACHE only: the ON_DEMAND model files were never loaded here
+      const precache = [...sw.slice(sw.indexOf('const PRECACHE = ['), sw.indexOf('const ON_DEMAND = [')).matchAll(/^ {2}\{"path":"([^"]+)"/gm)].map((m) => m[1]);
       const st = await p.evaluate(async () => {
         const dump = (s) => Object.fromEntries(Array.from({ length: s.length }, (_, i) => [s.key(i), s.getItem(s.key(i))]));
         const files = {};
@@ -445,5 +451,82 @@ export async function deployChecks({ check, siteUrl, appUrl, distA, distB, serve
     } finally {
       await ctx.close();
     }
+  });
+
+  await check('update: picked model kept', async () => {
+    if (!onDemand) return { skipped: 'this build has only one model' };
+    const { model, urls } = onDemand;
+    /** How many of `urls` the cache `name` holds, and how many of those carry the on-demand mark. */
+    const count = (p, name) => p.evaluate(async ([n, us]) => {
+      const c = await caches.open(n);
+      let held = 0;
+      let marked = 0;
+      for (const u of us) {
+        const r = await c.match(u);
+        if (r) held++;
+        if (r?.headers.get('X-Khmerophon-Kept') === 'on-demand') marked++;
+      }
+      return { held, marked };
+    }, [name, urls]);
+    const allMarked = (p, name, what) => until(p, async ([n, us]) => {
+      const c = await caches.open(n);
+      for (const u of us) if ((await c.match(u))?.headers.get('X-Khmerophon-Kept') !== 'on-demand') return false;
+      return true;
+    }, [name, urls], what, 30_000);
+    const result = {};
+
+    // picked on A: carried into B's cache, not downloaded again
+    await serve(distA);
+    let ctx = await newContext();
+    try {
+      const fetched = [];
+      ctx.on('request', (r) => { if (r.serviceWorker()) fetched.push(r.url().split('?')[0]); });
+      const { p } = await open(ctx, 'update: picked model');
+      await p.goto(appUrl, { waitUntil: 'load' });
+      await ready(p, 'A', vA);
+      const n = await p.evaluate(() => window.khmerophonApp.loads);
+      await p.locator(`label[for="model-pick-${model}"]`).click();
+      await until(p, (x) => window.khmerophonApp.loads > x && document.body.dataset.model === 'ready', n, `the ${model} model loaded on A`);
+      await allMarked(p, `khmerophon-${vA}`, `its files cached by A`);
+      await serve(distB);
+      const from = fetched.length;
+      await p.goto(appUrl, { waitUntil: 'load' }); // a returning visit: one automatic reload into B
+      await ready(p, 'B', vB);
+      const inB = await count(p, `khmerophon-${vB}`);
+      if (inB.marked !== urls.length) fail(`B's cache: ${JSON.stringify(inB)} of ${urls.length} files (want all, marked)`);
+      const again = fetched.slice(from).filter((u) => urls.includes(u));
+      if (again.length) fail(`downloaded again after the update: ${again.join(', ')}`);
+      const on = await p.evaluate(() => window.khmerophonApp.engine().model);
+      if (on !== model) fail(`B runs ${on} (want ${model}, the picked one)`);
+      result.picked = { model, carried: inB.marked, downloadedAgain: 0 };
+    } finally {
+      await ctx.close();
+    }
+
+    // only precached by an older version (no mark), never picked: B does not keep them
+    await serve(distA);
+    ctx = await newContext();
+    try {
+      const { p } = await open(ctx, 'update: precached model');
+      await p.goto(appUrl, { waitUntil: 'load' });
+      await ready(p, 'A', vA);
+      await p.evaluate(async (us) => {
+        const legacy = await caches.open('khmerophon-0-precached'); // as an older version's precache: no mark
+        for (const u of us) await legacy.put(u, new Response(await (await fetch(u)).arrayBuffer()));
+      }, urls);
+      await allMarked(p, `khmerophon-${vA}`, 'the fetches cached by A');
+      await p.evaluate(async ([n, us]) => { const c = await caches.open(n); for (const u of us) await c.delete(u); }, [`khmerophon-${vA}`, urls]);
+      await serve(distB);
+      await p.goto(appUrl, { waitUntil: 'load' });
+      await ready(p, 'B', vB);
+      const inB = await count(p, `khmerophon-${vB}`);
+      if (inB.held) fail(`B kept ${inB.held} file(s) an older version only precached`);
+      const left = await p.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('khmerophon-')));
+      if (left.length !== 1) fail(`caches after the update: ${left.join(', ')} (want only B's)`);
+      result.precachedOnly = { kept: inB.held };
+    } finally {
+      await ctx.close();
+    }
+    return result;
   });
 }

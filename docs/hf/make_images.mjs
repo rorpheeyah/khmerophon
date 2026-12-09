@@ -279,8 +279,8 @@ function architecture(t) {
     + 'ញ៉ាំទៅផ្សារ as #2. Panel 2, in the browser: the page (main thread) sends the Latin to the engine worker (our engine '
     + 'with ONNX Runtime Web, wasm, 1 thread) and shows #1 and top-5; before load the model check compares size and SHA-256 '
     + 'of every model file with pins built into the bundle (Khmerophon engine); the model files come from the same origin, kept offline by the '
-    + 'service worker (the public site serves the original int8 files; the KV export is only in KV builds and not '
-    + 'precached); typed text stays in memory, the caches are emptied on commit, on new settings and when the page is '
+    + 'service worker (the public site runs the KV export by default and keeps it offline; the original int8 files '
+    + 'are cached when picked); typed text stays in memory, the caches are emptied on commit, on new settings and when the page is '
     + 'hidden; nothing typed leaves the device.';
   let s = svgOpen(W, H, t, 'Khmerophon: akkhara-mini with a KV cache, and the web engine', desc);
   s += `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">`
@@ -360,8 +360,8 @@ function architecture(t) {
   const r2 = r1 + rh + 34;
   const rh2 = 124;
   s += box(t, { x: 56, y: r2, w: 256, h: rh2, title: 'Typed text stays here', lines: ['in memory only, never sent', 'engine caches emptied on', 'commit and when hidden'] });
-  s += box(t, { x: 384, y: r2, w: 272, h: rh2, title: 'Service worker', lines: ["offline copy of the site's files", 'same-origin GET requests only', 'KV files: not precached'] });
-  s += box(t, { x: 712, y: r2, w: 272, h: rh2, title: 'Model files (same origin)', lines: ['public site: the original int8', 'KV export: in KV builds only', '+ tokenizer, abbreviations'] });
+  s += box(t, { x: 384, y: r2, w: 272, h: rh2, title: 'Service worker', lines: ["offline copy of the site's files", 'same-origin GET requests only', 'original: cached when picked'] });
+  s += box(t, { x: 712, y: r2, w: 272, h: rh2, title: 'Model files (same origin)', lines: ['public site: the KV export', 'original int8: when picked', '+ tokenizer, abbreviations'] });
   s += arrow(t, [[656, r2 + 62], [711, r2 + 62]], { label: 'offline', lx: 684, ly: r2 + 54 });
   s += arrow(t, [[848, r2], [848, r1 + rh + 1]]);
 

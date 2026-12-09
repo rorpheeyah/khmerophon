@@ -223,7 +223,7 @@ export function mountAb(host: HTMLElement): void {
   note.id = 'ab-note';
   note.append(kvInBuild()
     ? 'A = the engine with the original int8 model, B = the same engine with the KV-cache model. '
-    : 'This build has no KV-cache model (its deploy path is not decided yet, PLAN M3; locally: bash tools/model/run_export.sh, npm run model, then build with KHMEROPHON_KV=1). Only A runs: the engine with the original int8 model. ',
+    : 'This build has no KV-cache model (built with KHMEROPHON_KV=0, or without the export; locally: bash tools/model/run_export.sh, npm run model, then build again). Only A runs: the engine with the original int8 model. ',
   'Per key = the bench method (each letter key: #1, then top-5, no pause), median of 3 passes. The sides run one after the other. Nothing you type is stored or sent.');
   head.append(form, status, note);
   const out = el('div', undefined, 'sections');

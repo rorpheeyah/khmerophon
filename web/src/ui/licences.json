@@ -2,6 +2,25 @@
   "$comment": "What the built site ships and under which licence: the Licences view (ui/licences.ts) shows it, scripts/licences.mjs checks it against a build. ships.files = globs in dist/, ships.modules = repo paths of bundled sources, ships.packages = npm packages bundled, ships.virtual = bundler helper modules, ships.fonts = font families (read from the woff2 files). text.file = its path in dist/; text.from = where its words come from (checked). Paths in from / versionFrom are relative to the repository root.",
   "components": [
     {
+      "id": "akkhara-mini-kv",
+      "name": "akkhara-mini model, KV-cache export",
+      "version": "0670120",
+      "versionFrom": { "json": "web/dist/models/akkhara-mini-kv/model.json", "key": "hf_sha", "length": 7 },
+      "versionNote": "Hugging Face commit of the weights",
+      "licence": "Apache-2.0",
+      "by": "Ing Muyleang",
+      "what": "The model the site runs by default: akkhara-mini's weights (model.safetensors at the same Hugging Face commit, unchanged, no retraining), exported again by Khmerophon (tools/model/export.py). What we changed: the two .onnx files are new graphs made from those weights, with a KV cache and the two decoder steps merged into one file, quantised to int8 like the original; tokenizer.json and abbreviations.tsv are the original files, unchanged. Its NOTICE says what it is.",
+      "home": "https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX",
+      "texts": [
+        { "title": "Model NOTICE (KV-cache export)", "file": "models/akkhara-mini-kv/NOTICE.txt" },
+        { "title": "Apache License 2.0", "file": "licences/LICENSE.txt" }
+      ],
+      "ships": {
+        "files": ["models/akkhara-mini-kv/encoder_model.int8.onnx", "models/akkhara-mini-kv/decoder_model_merged.int8.onnx",
+          "models/akkhara-mini-kv/tokenizer.json", "models/akkhara-mini-kv/abbreviations.tsv"]
+      }
+    },
+    {
       "id": "akkhara-mini",
       "name": "akkhara-mini model",
       "version": "0670120",
@@ -9,7 +28,7 @@
       "versionNote": "Hugging Face commit",
       "licence": "Apache-2.0",
       "by": "Ing Muyleang",
-      "what": "The Sing Khmer to Khmer script model (char-level T5, ONNX int8) with its tokenizer and abbreviation list, served unchanged.",
+      "what": "The Sing Khmer to Khmer script model (char-level T5, ONNX int8) with its tokenizer and abbreviation list, served unchanged. The playground loads it when it is picked (Engine panel: Original).",
       "home": "https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX",
       "texts": [
         { "title": "Model NOTICE", "file": "models/akkhara-mini/NOTICE.txt" },
@@ -35,7 +54,7 @@
       ],
       "ships": {
         "files": ["index.html", "playground/index.html", "parity.html", "sw.js", "assets/main-*.js", "assets/main-*.css", "assets/parity-*.js",
-          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/collect-*.js", "assets/collect-*.css", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json",
+          "assets/licences-*.js", "assets/media-*.js", "assets/media-*.css", "assets/engine2-worker-*.js", "assets/ab-*.js", "assets/collect-*.js", "assets/collect-*.css", "assets/khmerophon-icon-*.svg", "eval/*.tsv", "models/akkhara-mini/model.json", "models/akkhara-mini-kv/model.json",
           "home.html", "assets/home-*.js", "assets/home-*.css", "assets/demo-*.js", "assets/client-*.js", "assets/preload-helper-*.js", "assets/architecture-*.svg",
           "docs/index.html", "docs/report/*.html", "docs/learn/*.html", "assets/docs-*.js", "assets/docs-*.css"],
         "modules": ["web/src/**", "web/index.html", "web/playground/index.html", "web/parity.html", "web/home.html", "brand/icons/svg/*.svg", "docs/hf/khmerophon-mini-kv/images/architecture-*.svg", "web/docs/**"],

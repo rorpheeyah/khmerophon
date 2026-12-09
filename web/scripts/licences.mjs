@@ -262,8 +262,8 @@ function update(components) {
 
 // ---- the check -----------------------------------------------------------------------------------------------------
 async function main() {
-  const { components } = JSON.parse(readFileSync(join(repo, MANIFEST), 'utf8'));
-  if (args.update && update(components) > 0) {
+  const { components: all } = JSON.parse(readFileSync(join(repo, MANIFEST), 'utf8'));
+  if (args.update && update(all) > 0) {
     // dist/ still has the old texts: the check below would only report that
     console.error('[licences] public/licences/ changed: run npm run build, then this check again');
     return 1;
@@ -272,6 +272,12 @@ async function main() {
   if (!existsSync(join(dist, 'models/akkhara-mini/model.json'))) {
     throw new SetupError('web/dist/ has no model files: run npm run model, then npm run build');
   }
+  // a build without the KV-cache export (KHMEROPHON_KV=0, or no export in public/) ships none of its files: its entry
+  // and the claims on its folder are left out, as the Licences view does (src/ui/licences.ts)
+  const KV_DIR = 'models/akkhara-mini-kv/';
+  const kvInBuild = existsSync(join(dist, KV_DIR));
+  const components = kvInBuild ? all : all.filter((c) => c.id !== 'akkhara-mini-kv').map((c) => (c.ships?.files
+    ? { ...c, ships: { ...c.ships, files: c.ships.files.filter((g) => !g.startsWith(KV_DIR)) } } : c));
   const ids = new Set();
   for (const c of components) {
     if (ids.has(c.id)) bad('manifest', `two entries with the id "${c.id}"`);

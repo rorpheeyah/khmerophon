@@ -3,6 +3,9 @@
 # Push to main and manual runs on main: the same, then deploy to https://rorpheeyah.github.io/khmerophon/.
 # The model comes from Hugging Face at the commit pinned in scripts/get_model.sh (SHA-256 checked) and is
 # deployed with the site, served from our own origin; it is never committed (checked below). No secrets.
+# The site's default model is our KV-cache export of it (PLAN M3): tools/model/run_export.sh builds it here from the
+# pinned weights in a hash-pinned venv on every run (never cached), and the run fails unless every file is
+# byte-identical to tools/model/kv.SHA256SUMS. The original model stays on the site, loaded when picked (PLAN M4).
 name: pages
 
 on:
@@ -37,12 +40,13 @@ jobs:
   build:
     name: build and test
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45  # 30 before the KV export: + torch venv, export, a second parity run (first CI run will tell)
     permissions:
       contents: read
       pages: read  # configure-pages reads the site's base path (deploy runs only)
     env:
       DEPLOY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      KHMEROPHON_KV: "1"  # every build must have the KV-cache model (vite.config.ts): it is the site's default
     outputs:
       hf_sha: ${{ steps.hf.outputs.sha }}
       wasm: ${{ steps.dist.outputs.wasm }}
@@ -69,7 +73,9 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: tools/model/requirements.txt
+          cache-dependency-path: |
+            tools/model/requirements.txt
+            tools/model/requirements-export.txt
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
@@ -83,6 +89,7 @@ jobs:
           sha="$(sed -n 's/^HF_SHA="\([0-9a-f]\{40\}\)"$/\1/p' scripts/get_model.sh)"
           test -n "$sha"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "sha12=${sha:0:12}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -95,6 +102,20 @@ jobs:
       - name: Install pinned Python dependencies
         run: python -m pip install --disable-pip-version-check -r tools/model/requirements.txt
 
+      # the export's source files (model.safetensors, config, tokenizer, abbreviations at the pinned commit): export.py
+      # checks every file's SHA-256 again on a cache hit, so the cache only saves the download
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: tools/model/out/hf-${{ steps.hf.outputs.sha12 }}
+          key: akkhara-mini-hf-source-${{ steps.hf.outputs.sha }}
+
+      - name: KV-cache export (pinned venv; fails unless every file matches tools/model/kv.SHA256SUMS)
+        env:
+          PYTHON: python  # setup-python's 3.13: run_export.sh makes tools/model/.venv-export with it
+        run: |
+          echo "# KV-cache export (tools/model/export.py)" >> "$GITHUB_STEP_SUMMARY"
+          bash tools/model/run_export.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Install pinned npm dependencies
         working-directory: web
         run: npm ci --ignore-scripts
@@ -105,7 +126,7 @@ jobs:
           echo "# Accent contrast" >> "$GITHUB_STEP_SUMMARY"
           npm run --silent contrast | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Model files into the site (web/public/models/akkhara-mini)
+      - name: Model files into the site (web/public/models/akkhara-mini and akkhara-mini-kv)
         working-directory: web
         run: npm run model
 
@@ -129,7 +150,7 @@ jobs:
         working-directory: web
         run: npm run build
 
-      - name: Check web/dist (model files, ONNX Runtime wasm, base path, CSP)
+      - name: Check web/dist (model files, offline copy, ONNX Runtime wasm, base path, CSP)
         id: dist
         working-directory: web/dist
         run: |
@@ -139,7 +160,8 @@ jobs:
           sha256() { sha256sum "$1" | cut -d' ' -f1; }
           for f in index.html playground/index.html home.html parity.html eval/real_chat.tsv eval/context.tsv \
                    docs/index.html docs/report/index.html docs/learn/index.html \
-                   models/akkhara-mini/model.json models/akkhara-mini/NOTICE.txt; do
+                   models/akkhara-mini/model.json models/akkhara-mini/NOTICE.txt \
+                   models/akkhara-mini-kv/model.json models/akkhara-mini-kv/NOTICE.txt; do
             [ -s "$f" ] || err "$f is missing"
           done
           # the four model files, byte-identical to the pins in scripts/get_model.sh
@@ -151,6 +173,25 @@ jobs:
             elif [ "$(sha256 "$p")" != "$want" ]; then err "$p does not match its pinned SHA-256"
             fi
           done <<< "$pins"
+          # the KV-cache export (the default model): its four files and its NOTICE.txt, byte-identical to tools/model/kv.SHA256SUMS
+          kvpins="$(awk 'NF == 2 && length($1) == 64 && $1 ~ /^[0-9a-f]+$/ { print $2, $1 }' ../../tools/model/kv.SHA256SUMS)"
+          [ "$(printf '%s\n' "$kvpins" | wc -l)" -eq 5 ] || err "could not read the 5 KV pins from tools/model/kv.SHA256SUMS"
+          while read -r f want; do
+            p="models/akkhara-mini-kv/$f"
+            if [ ! -f "$p" ]; then err "$p is missing"
+            elif [ "$(sha256 "$p")" != "$want" ]; then err "$p does not match tools/model/kv.SHA256SUMS"
+            fi
+          done <<< "$kvpins"
+          # the offline copy (PLAN M4): sw.js precaches the KV model; the original's four model files load on demand
+          precache="$(sed -n '/^const PRECACHE = \[/,/^\];/p' sw.js)"
+          ondemand="$(sed -n '/^const ON_DEMAND = \[/,/^\];/p' sw.js)"
+          for f in encoder_model.int8.onnx decoder_model_merged.int8.onnx tokenizer.json abbreviations.tsv; do
+            grep -qF "\"path\":\"models/akkhara-mini-kv/$f\"" <<< "$precache" || err "sw.js does not precache models/akkhara-mini-kv/$f"
+          done
+          for f in encoder.int8.onnx decoder.int8.onnx tokenizer.json abbreviations.tsv; do
+            grep -qF "\"path\":\"models/akkhara-mini/$f\"" <<< "$ondemand" || err "models/akkhara-mini/$f is not on demand in sw.js"
+            if grep -qF "\"path\":\"models/akkhara-mini/$f\"" <<< "$precache"; then err "sw.js precaches models/akkhara-mini/$f"; fi
+          done
           # ONNX Runtime Web: the .wasm is a same-origin asset and the bundle points at it
           shopt -s nullglob
           wasm=(assets/ort-wasm*.wasm)
@@ -209,10 +250,11 @@ jobs:
           echo "# Licences" >> "$GITHUB_STEP_SUMMARY"
           node scripts/licences.mjs | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Python references (eval.py and the fake-model logic references)
+      - name: Python references (eval.py on both models and the fake-model logic references)
         id: refs
         env:
           PYTHON: python
+          KV_REFS: "1"  # the KV export must be there (made above)
         run: bash web/parity/make_refs.sh
 
       - name: Headless Chromium (pinned Playwright)
@@ -221,11 +263,13 @@ jobs:
         working-directory: web
         run: node_modules/.bin/playwright install --with-deps chromium  # the version pinned in package-lock.json
 
-      - name: Parity (browser vs tools/model/eval.py; exit 1 = mismatch or foreign request, 2 = setup)
+      - name: Parity (browser vs tools/model/eval.py, both models; exit 1 = mismatch or foreign request, 2 = setup)
         working-directory: web
         run: |
-          echo "# Parity: browser vs tools/model/eval.py" >> "$GITHUB_STEP_SUMMARY"
+          echo "# Parity: browser vs tools/model/eval.py, the default model (KV-cache export)" >> "$GITHUB_STEP_SUMMARY"
           npm run --silent parity -- --no-build | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "# Parity: the original model (picked)" >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent parity -- --no-build --model original --bench 0 --out out/parity-original.json | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: End-to-end (main view, offline via service worker, same-origin network log)
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
@@ -244,6 +288,7 @@ jobs:
           name: web-results
           path: |
             tools/model/out/eval.json
+            tools/model/out/eval-kv.json
             web/out/*.json
             web/out/e2e/
           if-no-files-found: warn
@@ -275,7 +320,7 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
 
-      - name: Smoke test (the live site serves the pages, the pinned model and the wasm)
+      - name: Smoke test (the live site serves the pages, both pinned models and the wasm)
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
           HF_SHA: ${{ needs.build.outputs.hf_sha }}
@@ -299,7 +344,12 @@ jobs:
             grep -qF "$mark" <<< "$page" || { echo "::error::${u} is not the expected page (no ${mark})"; exit 1; }
           done
           get -I "${url}models/akkhara-mini/encoder.int8.onnx" >/dev/null
+          # the default model: our KV-cache export of the same weights
+          got="$(get "${url}models/akkhara-mini-kv/model.json" | jq -r .hf_sha)"
+          [ "$got" = "$HF_SHA" ] || { echo "::error::${url}models/akkhara-mini-kv/model.json: hf_sha '$got', want $HF_SHA"; exit 1; }
+          get -I "${url}models/akkhara-mini-kv/encoder_model.int8.onnx" >/dev/null
+          get -I "${url}models/akkhara-mini-kv/decoder_model_merged.int8.onnx" >/dev/null
           type="$(get -I "${url}${WASM}" | tr -d '\r' | awk -F': *' 'tolower($1) == "content-type" { print $2 }')"
           echo "${url}${WASM}: $type"
           [ "$type" = "application/wasm" ] || { echo "::error::${WASM} is served as '$type', not application/wasm"; exit 1; }
-          echo "Live: $url (model @ ${HF_SHA:0:7})" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Live: $url (model @ ${HF_SHA:0:7}, KV-cache export as the default)" | tee -a "$GITHUB_STEP_SUMMARY"

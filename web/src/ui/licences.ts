@@ -7,6 +7,7 @@
  * fetched the first time it is opened and shown as plain text (textContent): file text never goes through innerHTML.
  * The view is built once per page and kept, like the Parity check; switching views keeps the loaded model.
  */
+import { KV_MODEL, MODEL_PINS, ORIGINAL_MODEL } from '../engine2/pins';
 import { iconNode } from './icon-dom';
 import data from './licences.json';
 
@@ -15,7 +16,11 @@ interface Component {
   id: string; name: string; version: string; versionNote?: string; licence: string;
   by: string; what: string; home?: string; texts: Text[];
 }
-const components: Component[] = data.components;
+/** The KV-cache export's entry only in a build that ships it (vite.config.ts KHMEROPHON_KV). */
+const kvInBuild = Boolean(MODEL_PINS[KV_MODEL]?.inBuild);
+/** The model a page starts with (vite.config.ts): the KV export when the build has it, unless KHMEROPHON_MODEL=original. */
+declare const __KHMEROPHON_DEFAULT_MODEL__: 'kv' | 'original';
+const components: Component[] = data.components.filter((c) => c.id !== KV_MODEL || kvInBuild);
 
 /** Hook for the e2e test (scripts/e2e.mjs): the state of each full text. */
 declare global {
@@ -182,7 +187,7 @@ function fullTexts(): { nodes: HTMLElement[]; states: () => Record<string, strin
  * come from the model's entry, so they cannot drift from the row and the texts below.
  */
 function modelCredit(): HTMLElement {
-  const m = components.find((c) => c.id === 'akkhara-mini');
+  const m = components.find((c) => c.id === ORIGINAL_MODEL);
   if (!m) throw new Error('licences.json has no akkhara-mini entry');
   const p = el('p', undefined, 'lic-lead');
   p.id = 'lic-model-credit';
@@ -193,8 +198,13 @@ function modelCredit(): HTMLElement {
     name.rel = 'noopener noreferrer';
     name.append(iconNode('external-link', 'link-icon'));
   }
-  p.append('The model is ', m.home ? name : 'akkhara-mini', ` by ${m.by} (${m.licence}), served unchanged. `
-    + 'Its NOTICE and licence are the first texts below.');
+  p.append('The model is ', m.home ? name : 'akkhara-mini', ` by ${m.by} (${m.licence}), `
+    + (kvInBuild ? (__KHMEROPHON_DEFAULT_MODEL__ === 'kv'
+      ? 'in two forms: our KV-cache export of its weights (no retraining), which this site runs by default, and '
+        + 'the original files, served unchanged.'
+      : 'in two forms: our KV-cache export of its weights (no retraining) and the original files, served unchanged, '
+        + 'which this build runs by default.') + ' Their NOTICEs and the licence are the first texts below.'
+      : 'served unchanged. Its NOTICE and licence are the first texts below.'));
   return p;
 }
 
