@@ -28,7 +28,7 @@ export interface KeyboardViewOptions {
   minLitMs?: number;
 }
 
-/** a label that is a word or an abbreviation (Alt, Sing Khmer), not a character: drawn at the label size */
+/** a label that is a word or an abbreviation (Alt, Romanized Khmer), not a character: drawn at the label size */
 const WORD = /^[A-Za-z][A-Za-z+ ]{2,}$/;
 
 /** a cap's font for a canvas (at 100px) and its letter-spacing in em */

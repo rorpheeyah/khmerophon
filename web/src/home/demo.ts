@@ -1,5 +1,5 @@
 /**
- * The landing page's live demo: a chat frame where the visitor types Sing Khmer and sees the engine's #1 on every key
+ * The landing page's live demo: a chat frame where the visitor types romanized Khmer and sees the engine's #1 on every key
  * and its top 5 (on every key with the KV-cache model, the default; after the typing pause with the original), with the
  * times this device took. Loaded by home.ts on the visitor's first
  * move (focus, a tap, a "Try" example), so the landing page itself carries no engine code.

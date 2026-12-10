@@ -270,7 +270,7 @@ function arrow(t, pts, { label, lx, ly, anchor = 'middle', color } = {}) {
 function architecture(t) {
   const W = 1040;
   const H = 1228;
-  const desc = 'Panel 1, how a key becomes Khmer: you type Sing Khmer (nh tv psar); the text is cut into chunks of 6 words '
+  const desc = 'Panel 1, how a key becomes Khmer: you type romanized Khmer (nh tv psar); the text is cut into chunks of 6 words '
     + '(finished chunks cached, cache emptied on commit); the tokenizer gives one id per character (243-entry vocabulary, at '
     + 'most 159 ids then end of sequence); the encoder (6 layers, d_model 384) runs once per chunk text; the decoder (3 layers, '
     + '6 heads of 64, int8) runs one step per Khmer letter with two caches: the cross-attention cache, made once at step 1 '
@@ -292,7 +292,7 @@ function architecture(t) {
     { size: 13.5, fill: t.ink2 });
   const ay = 100;
   const ah = 116;
-  s += box(t, { x: 32, y: ay, w: 220, h: ah, title: 'You type', lines: [{ t: 'nh tv psar', mono: true }, 'Sing Khmer, Latin letters', 'underlined until you pick'] });
+  s += box(t, { x: 32, y: ay, w: 220, h: ah, title: 'You type', lines: [{ t: 'nh tv psar', mono: true }, 'romanized Khmer', 'underlined until you pick'] });
   s += box(t, { x: 284, y: ay, w: 220, h: ah, title: 'Chunks', lines: ['6 words per chunk', 'finished chunks: top-5 cached', 'cache emptied on commit'] });
   s += box(t, { x: 536, y: ay, w: 220, h: ah, title: 'Tokenizer', lines: ['one id per character', '243-entry vocabulary', 'at most 159 ids, then </s>'] });
   s += box(t, { x: 788, y: ay, w: 220, h: ah, accent: true, title: 'Encoder', lines: ['6 layers · d_model 384', 'once per chunk text', { t: '[1, S, 384]', mono: true }] });

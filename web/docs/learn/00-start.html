@@ -37,7 +37,7 @@
 <div class="table-wrap"><table>
 <thead><tr><th>Name</th><th>Meaning</th><th>In Khmerophon</th></tr></thead>
 <tbody>
-<tr><td><strong>Transliteration</strong></td><td>Same language, other letters</td><td>Sing Khmer (Latin letters) to Khmer script</td></tr>
+<tr><td><strong>Transliteration</strong></td><td>Same language, other letters</td><td>Romanized Khmer (Latin letters) to Khmer script</td></tr>
 <tr><td><strong>Back-transliteration</strong> / romanized-to-native conversion</td><td>From an informal Latin spelling back to the native script</td><td><code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span></td></tr>
 <tr><td><strong>Sequence-to-sequence</strong> (seq2seq)</td><td>A model reads one sequence and writes another</td><td>Letters in, Khmer letters out (akkhara-mini)</td></tr>
 <tr><td><strong>Input method</strong> (IME)</td><td>Software that turns keys into text a keyboard can't type directly</td><td>The candidate bar with the top-5</td></tr>
@@ -194,7 +194,7 @@
 <details class="ans"><summary>Answer</summary><p>Evaluation; linguistics (spelling rules) and data; search / decoding; data and licences (also ethics and law); HCI / input methods.</p></details></li>
 <li><p>Without looking, draw the seven stages of Figure 0.1 and write one sentence for each. Then compare.</p>
 <details class="ans"><summary>Answer</summary><p>Keys → buffer rules and chunks → tokenizer → encoder → decoder (one letter per step, KV cache) → beam search (top-5) → suggestion bar. If you missed one, reread that row: it is a chapter you will need.</p></details></li>
-<li><p>Is Sing Khmer to Khmer script translation or transliteration? Why does the difference matter for the model's size?</p>
+<li><p>Is romanized Khmer to Khmer script translation or transliteration? Why does the difference matter for the model's size?</p>
 <details class="ans"><summary>Answer</summary><p>Transliteration: the language stays Khmer; only the letters change. The model does not need to learn two languages' grammar and meanings, only how sounds and spellings map, plus enough context to choose between words. That is one reason an 18M-parameter model (akkhara-mini) can work, where translation models are usually far bigger.</p></details></li>
 <li><p>Fill the "You have" column of the prerequisites table honestly. Which week of the plan needs the most extra time for you?</p>
 <details class="ans"><summary>Answer</summary><p>Your own answer. For most app developers it is weeks 3–7 (the math). Plan double time there; everything after builds on it.</p></details></li>

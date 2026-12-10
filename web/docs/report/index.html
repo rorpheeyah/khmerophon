@@ -10,7 +10,7 @@
 <article class="prose">
 <p class="label">1 · Overview · as of 2026-12-05 (the site's model: 2026-12-09)</p>
 <h1>What Khmerophon has built so far</h1>
-<p class="lead">Khmerophon is a keyboard for Khmer. You type <strong>Sing Khmer</strong> (Khmer in Latin letters), for example <code>nh tv psar</code>, and pick the Khmer script <span lang="km">ខ្ញុំទៅផ្សារ</span> from suggestions that a small model makes <strong>on your own device</strong>. Nothing you type leaves it.</p>
+<p class="lead">Khmerophon is a keyboard for Khmer. You type <strong>romanized Khmer</strong> (Khmer in Latin letters), for example <code>nh tv psar</code>, and pick the Khmer script <span lang="km">ខ្ញុំទៅផ្សារ</span> from suggestions that a small model makes <strong>on your own device</strong>. Nothing you type leaves it.</p>
 <p class="src">Sources: <code>CLAUDE.md</code>, <code>README.md</code>.</p>
 
 <div class="callout">
@@ -65,7 +65,7 @@
     <!-- keyboard -->
     <rect class="box" x="64" y="134" width="262" height="56" rx="3"/>
     <text class="t" x="76" y="155">1 Keyboard</text>
-    <text class="s-km" x="76" y="177">Sing Khmer · ខ្មែរ · English</text>
+    <text class="s-km" x="76" y="177">Romanized Khmer · ខ្មែរ · English</text>
     <line class="flow" x1="194" y1="190" x2="194" y2="220" marker-end="url(#ah)"/>
     <text class="s" x="202" y="209">Latin letters</text>
     <!-- typing session -->
@@ -100,7 +100,7 @@
     <text class="s" x="58" y="586">no analytics; the page loads only its own files</text>
   </svg>
   <ol class="steps">
-    <li><strong>Keyboard.</strong> On-screen keys or the real keyboard. In <em>Sing Khmer</em> the letters go to the typing session. In <span lang="km">ខ្មែរ</span> (NiDA) and English the keys type straight into the text, with no model.</li>
+    <li><strong>Keyboard.</strong> On-screen keys or the real keyboard. In <em>Romanized Khmer</em> the letters go to the typing session. In <span lang="km">ខ្មែរ</span> (NiDA) and English the keys type straight into the text, with no model.</li>
     <li><strong>Typing session.</strong> Holds the Latin you are typing, asks the engine for the #1 and the top-5, and puts your pick (or the #1) into the text when you press <code>, . ? " !</code> or Enter.</li>
     <li><strong>Engine.</strong> Khmerophon's own code, in a background worker. Cuts the text into 6-word chunks, turns each character into an id, runs the model: greedy search for the #1, a 5-beam search for the top-5. Before loading, it checks every model file's size and SHA-256 and stops on a mismatch.</li>
     <li><strong>Model.</strong> akkhara-mini by Ing Muyleang: T5 with 6 encoder and 3 decoder layers, 17.8M parameters, one token per character. The public site runs Khmerophon's KV-cache export of his weights (no retraining); his original int8 files load when picked.</li>

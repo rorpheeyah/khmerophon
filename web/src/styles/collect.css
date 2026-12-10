@@ -6,7 +6,7 @@
 
 #view-collect {
   --col-side: 440px;        /* the form's column, beside the files and rows from 960px of page width */
-  --col-cell-min: 160px;    /* Sing Khmer and Expected Khmer columns wrap from here */
+  --col-cell-min: 160px;    /* Romanized Khmer and Expected Khmer columns wrap from here */
   --col-bar-height: 6px;
   --col-gutter: 28px;       /* the row number beside a card */
   container: col-page / inline-size;

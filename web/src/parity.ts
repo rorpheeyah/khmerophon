@@ -378,7 +378,7 @@ function render(r: ParityRunResult, $: <T extends HTMLElement>(id: string) => T)
   add('real_chat', doc.real_chat.rows);
   add('context', doc.context.rows);
   const rowsSec = section('table', 'Rows', `${rows} rows · top-1 ${top1}/${rows}`, [table(
-    ['Row', 'Sing', 'Expected', 'Top-1', { sr: 'Top-1 matches' }, 'Greedy #1', { sr: 'Greedy #1 matches' }, 'Top-5', 'ms'],
+    ['Row', 'Romanized', 'Expected', 'Top-1', { sr: 'Top-1 matches' }, 'Greedy #1', { sr: 'Greedy #1 matches' }, 'Top-5', 'ms'],
     list, ['mono', 'mono', 'km-cell', 'km-cell', 'mark', 'km-cell', 'mark', 'km-cell wide', 'num'],
   )]);
 

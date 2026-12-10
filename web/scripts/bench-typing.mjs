@@ -104,7 +104,7 @@ async function main() {
     const LAYOUT = { 'Khmer NiDA, shown': 'khmer-nida', 'English, shown': 'english-qwerty' };
     const sing = page.locator('#sing');
     for (const mode of modes) {
-      const layout = LAYOUT[mode] ?? null; // null: Sing Khmer, the model
+      const layout = LAYOUT[mode] ?? null; // null: Romanized Khmer, the model
       // a fresh page per pass: the engine's cache starts empty each time
       await page.evaluate((m) => {
         try {
@@ -113,7 +113,7 @@ async function main() {
       }, mode === 'keyboard hidden' ? 'hidden' : 'shown');
       await page.reload({ waitUntil: 'load' });
       await page.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
-      // every visit opens in Sing Khmer (the layout is not stored): the switch goes round to the one wanted
+      // every visit opens in Romanized Khmer (the layout is not stored): the switch goes round to the one wanted
       for (let i = 0; layout && i < 3 && (await layoutNow()) !== layout; i++) await nextLayout();
       if (layout && (await layoutNow()) !== layout) throw new Error(`could not set "${mode}"`);
       if (!result.load) {

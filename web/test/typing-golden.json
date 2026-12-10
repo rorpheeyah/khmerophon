@@ -2325,7 +2325,7 @@
     {"t":272,"state":{"committed":"Q[nh tv].","buffer":"","pending":[],"live":null,"top5":null,"top5Ref":null,"busy":false,"ready":true,"failed":false}}
    ],
    "final":{"committed":"Q[nh tv].","buffer":"","pending":[],"live":null,"top5":null,"top5Ref":null,"busy":false,"ready":true,"failed":false,"drawn":true,"engineCache":[],"waitingCommits":0}},
-  {"id":"ty-insert-emoji","about":"an emoji in Sing Khmer: the #1, then the emoji; nothing typed: just the emoji","rules":["R-4","V-11"],
+  {"id":"ty-insert-emoji","about":"an emoji in Romanized Khmer: the #1, then the emoji; nothing typed: just the emoji","rules":["R-4","V-11"],
    "steps":[[0,"load"],[100,"key","n"],[140,"key","h"],[180,"key"," "],[220,"key","t"],[260,"key","v"],[300,"insert","😀"],[320,"insert","👍"]],
    "trace":[
     {"t":0,"state":{"committed":"","buffer":"","pending":[],"live":null,"top5":null,"top5Ref":null,"busy":false,"ready":false,"failed":false}},
@@ -2372,7 +2372,7 @@
     {"t":320,"state":{"committed":"Q[nh tv]😀👍","buffer":"","pending":[],"live":null,"top5":null,"top5Ref":null,"busy":false,"ready":true,"failed":false}}
    ],
    "final":{"committed":"Q[nh tv]😀👍","buffer":"","pending":[],"live":null,"top5":null,"top5Ref":null,"busy":false,"ready":true,"failed":false,"drawn":true,"engineCache":[],"waitingCommits":0}},
-  {"id":"ty-leave-sing","about":"leaving Sing Khmer with Latin typed: its #1 goes in (like Enter)","rules":["R-4","V-11"],
+  {"id":"ty-leave-sing","about":"leaving Romanized Khmer with Latin typed: its #1 goes in (like Enter)","rules":["R-4","V-11"],
    "steps":[[0,"load"],[100,"key","n"],[140,"key","h"],[180,"key"," "],[220,"key","t"],[260,"key","v"],[300,"leaveSing"]],
    "trace":[
     {"t":0,"state":{"committed":"","buffer":"","pending":[],"live":null,"top5":null,"top5Ref":null,"busy":false,"ready":false,"failed":false}},
@@ -3158,7 +3158,7 @@
     {"t":300,"engine":"clear"}
    ],
    "final":{"committed":"a=😀","buffer":"","pending":[],"live":null,"top5":null,"top5Ref":null,"busy":false,"ready":true,"failed":false,"drawn":true,"engineCache":[],"waitingCommits":0}},
-  {"id":"ty-t1-leave-sing","about":"leaving Sing Khmer with a #1 that is \"\": the Latin as typed","rules":["R-18","R-4","V-11"],
+  {"id":"ty-t1-leave-sing","about":"leaving Romanized Khmer with a #1 that is \"\": the Latin as typed","rules":["R-18","R-4","V-11"],
    "steps":[[0,"load"],[100,"key","a"],[140,"key","="],[300,"leaveSing"]],
    "trace":[
     {"t":0,"state":{"committed":"","buffer":"","pending":[],"live":null,"top5":null,"top5Ref":null,"busy":false,"ready":false,"failed":false}},

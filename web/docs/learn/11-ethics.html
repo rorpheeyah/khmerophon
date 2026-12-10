@@ -30,7 +30,7 @@
 <figure>
 <div class="fig">
 <svg viewBox="0 0 460 316" width="460" role="img" aria-labelledby="f111t">
-<title id="f111t">The device boundary. Keys, the Sing buffer, the model and the suggestions all stay on the device. Only the site's own files come in. Typed text, clipboard, usage and crash reports never go out.</title>
+<title id="f111t">The device boundary. Keys, the Latin buffer, the model and the suggestions all stay on the device. Only the site's own files come in. Typed text, clipboard, usage and crash reports never go out.</title>
 <defs><marker id="ar11" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker>
 <marker id="ar11a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow-acc"/></marker></defs>
 <rect x="8" y="8" width="262" height="304" rx="6" class="b-soft dash"/>
@@ -38,7 +38,7 @@
 <rect x="22" y="44" width="150" height="40" rx="2" class="b"/>
 <text x="34" y="69">Keys you press</text>
 <rect x="22" y="98" width="150" height="40" rx="2" class="b"/>
-<text x="34" y="123">Sing buffer</text>
+<text x="34" y="123">Latin buffer</text>
 <rect x="22" y="152" width="150" height="40" rx="2" class="b-acc"/>
 <text x="34" y="169" class="t-b">akkhara-mini</text><text x="34" y="184" class="t-sm">ONNX, runs here</text>
 <rect x="22" y="206" width="150" height="40" rx="2" class="b-ok"/>
@@ -165,9 +165,9 @@
 <p>A transliteration keyboard makes guesses about how people spell. Whose spelling does it learn? These are open questions, for this project and for a thesis; none has an answer in the repo yet:</p>
 <ul>
 <li><strong>Spelling styles.</strong> Some people type <code>nh</code>, others <code>knhom</code> or <code>khnhom</code>. Do short chat forms work as well as full ones? Chapter 9's eval has too few rows to tell.</li>
-<li><strong>Dialects.</strong> Sing Khmer follows pronunciation, and pronunciation varies by region (Phnom Penh, Battambang, Khmer Krom, Northern Khmer). Does the model serve them equally, or does it quietly push everyone toward one standard?</li>
+<li><strong>Dialects.</strong> Romanized Khmer follows pronunciation, and pronunciation varies by region (Phnom Penh, Battambang, Khmer Krom, Northern Khmer). Does the model serve them equally, or does it quietly push everyone toward one standard?</li>
 <li><strong>Who wrote the data.</strong> If the eval rows come from one person and their friends, they describe that group. Datasheets and data statements exist to make this visible.</li>
-<li><strong>Synthetic data.</strong> A romanizer (Chapter 6) writes Sing Khmer the way its rules say people do. Its biases become the model's.</li>
+<li><strong>Synthetic data.</strong> A romanizer (Chapter 6) writes romanized Khmer the way its rules say people do. Its biases become the model's.</li>
 <li><strong>Autocomplete shapes language.</strong> A suggestion bar is read thousands of times a day. If it prefers one spelling, it may spread it. Is that a service (consistent spelling) or a harm (lost variety)?</li>
 </ul>
 <p>Measuring any of these needs labelled rows from the groups in question, enough of them (Chapter 9, section 5), and consent (section 7).</p>

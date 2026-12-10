@@ -3,7 +3,7 @@
  * TSV files of docs/eval/ (formats: ui/collect-tsv.ts). A view of the one page like the Parity check: built the first
  * time it opens and kept; switching views keeps the loaded model and these rows.
  *
- * One row: the Sing Khmer he would really type; the model's #1 and top-5 for it, typed exactly like
+ * One row: the romanized Khmer he would really type; the model's #1 and top-5 for it, typed exactly like
  * tools/model/eval.py (the page's engine worker runs the eval on that one row), so "Use #1" or a tap on the top-5
  * fills the Expected Khmer, which he then corrects with the ខ្មែរ (NiDA) on-screen keyboard or real keys (NiDA on any
  * keyboard; a system Khmer layout types as usual); a category; optionally an ambiguous word (a context.tsv row); and a
@@ -92,7 +92,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 const MARKUP = `
   <section class="run col-intro" aria-label="About this view">
     <p class="pill ok col-privacy" id="col-privacy"><span>Stays on this device. Download to keep it.</span></p>
-    <p class="explainer">Write the Sing Khmer you really type and the Khmer you expect. The rows live in this tab only,
+    <p class="explainer">Write the romanized Khmer you really type and the Khmer you expect. The rows live in this tab only,
       never in the browser's storage: download <span class="mono">real_chat.tsv</span> and
       <span class="mono">context.tsv</span> into <span class="mono">docs/eval/</span> (guide:
       <span class="mono">docs/eval/README.md</span>).</p>
@@ -103,14 +103,14 @@ const MARKUP = `
         <div class="section-head"><h2 class="label" id="col-form-h">New row</h2><span class="meta" id="col-form-meta">Enter in Expected adds it</span></div>
         <form id="col-form" class="col-form" novalidate autocomplete="off">
           <div class="col-field">
-            <div class="toolbar"><label class="label" for="col-sing">Sing Khmer</label><span class="meta">what you would really type</span></div>
+            <div class="toolbar"><label class="label" for="col-sing">Romanized Khmer</label><span class="meta">what you would really type</span></div>
             <div class="field"><input id="col-sing" class="col-input" type="text" placeholder="e.g. nh tv psar"
               autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" /></div>
           </div>
           <div class="col-field col-guess" id="col-guess" data-state="empty">
             <div class="toolbar sugg-bar"><span class="label" id="col-guess-label">Model</span><span class="meta" id="col-guess-meta">#1 and top-5, typed like eval.py</span></div>
             <ol id="col-top5" class="chips" aria-labelledby="col-guess-label"></ol>
-            <p id="col-top5-hint" class="chips-hint">Type the Sing Khmer: the model's top-5 shows here.</p>
+            <p id="col-top5-hint" class="chips-hint">Type the romanized Khmer: the model's top-5 shows here.</p>
           </div>
           <div class="col-field">
             <div class="toolbar"><label class="label" for="col-expected">Expected Khmer</label><span class="meta">what the eval should get</span><span class="spacer"></span><span id="col-use1-slot"></span></div>
@@ -169,7 +169,7 @@ const MARKUP = `
       <div class="table-wrap">
         <table class="data-table col-table" id="col-table" role="table">
           <thead role="rowgroup"><tr role="row">
-            <th scope="col" role="columnheader" class="num">#</th><th scope="col" role="columnheader">Sing Khmer</th>
+            <th scope="col" role="columnheader" class="num">#</th><th scope="col" role="columnheader">Romanized Khmer</th>
             <th scope="col" role="columnheader">Expected Khmer</th><th scope="col" role="columnheader">File · group</th>
             <th scope="col" role="columnheader">Checks</th><th scope="col" role="columnheader"><span class="sr-only">Actions</span></th>
           </tr></thead>
@@ -211,7 +211,7 @@ export function mountCollect(host: HTMLElement, engine: EngineClient): void {
   // ---- state: this tab's memory only ---------------------------------------------------------------------------------
   const rows: Row[] = [];
   let editing: Row | null = null;
-  /** the model's #1 and top-5 per Sing Khmer (cleaned), and the ones it could not give */
+  /** the model's #1 and top-5 per romanized Khmer (cleaned), and the ones it could not give */
   const guesses = new Map<string, Guess>();
   const asking = new Map<string, Promise<Guess | null>>();
   /** bumped when another model (or the same one again) becomes ready: earlier answers are dropped */
@@ -300,7 +300,7 @@ export function mountCollect(host: HTMLElement, engine: EngineClient): void {
 
   // ---- the model's guess (the page's engine, eval.py's procedure) ----------------------------------------------------
   const modelDown = (): boolean => engine.state.kind === 'failed';
-  /** The model's #1 and top-5 for one Sing Khmer text: eval.py's typing of one row, in the page's engine worker. */
+  /** The model's #1 and top-5 for one romanized Khmer text: eval.py's typing of one row, in the page's engine worker. */
   const guess = (raw: string): Promise<Guess | null> => {
     const s = cell(raw);
     const known = guesses.get(s);
@@ -348,7 +348,7 @@ export function mountCollect(host: HTMLElement, engine: EngineClient): void {
         : '#1 and top-5, typed like eval.py';
     top5.classList.toggle('stale', state === 'waiting');
     $('col-top5-hint').textContent = state === 'failed' ? 'No suggestions: type the expected Khmer yourself.'
-      : "Type the Sing Khmer: the model's top-5 shows here.";
+      : "Type the romanized Khmer: the model's top-5 shows here.";
     if (state === 'waiting') return; // the last list stays, faded, until the new one comes
     top5.replaceChildren(...(g?.top5 ?? []).map((text, i) => {
       const b = el('button', `chip${i === 0 ? ' first' : ''}`);
@@ -366,7 +366,7 @@ export function mountCollect(host: HTMLElement, engine: EngineClient): void {
 
   let askSeq = 0;
   let askTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The Sing Khmer changed: the guess for it, after a short pause in typing (one model run per pause). */
+  /** The romanized Khmer changed: the guess for it, after a short pause in typing (one model run per pause). */
   const onSing = (): void => {
     clearTimeout(askTimer);
     const s = cell(sing.value);
@@ -380,7 +380,7 @@ export function mountCollect(host: HTMLElement, engine: EngineClient): void {
         if (seq !== askSeq) return; // typed on meanwhile
         setGuess(g ? 'ready' : 'failed', g, s);
         refreshForm();
-        renderRows(); // a row with the same Sing Khmer gets its check too
+        renderRows(); // a row with the same romanized Khmer gets its check too
       });
     }, 250);
   };
@@ -566,10 +566,10 @@ export function mountCollect(host: HTMLElement, engine: EngineClient): void {
     const out: { tone: Tone; text: string; kind: string }[] = [];
     const g = guesses.get(r.sing);
     const twin = r.sing ? sameSing(r, self) : undefined;
-    if (twin) out.push({ tone: 'bad', kind: 'dup', text: `Same Sing Khmer as row ${position(twin)}` });
+    if (twin) out.push({ tone: 'bad', kind: 'dup', text: `Same romanized Khmer as row ${position(twin)}` });
     if (g && r.expected && g.top1 === r.expected) out.push({ tone: 'warn', kind: 'same', text: "The model's #1 already gives this (still a useful row)" });
     if (r.ambiguous && r.sing && !singWords(r.sing).includes(r.ambiguous.toLowerCase())) {
-      out.push({ tone: 'warn', kind: 'amb', text: `"${r.ambiguous}" is not a word of the Sing Khmer` });
+      out.push({ tone: 'warn', kind: 'amb', text: `"${r.ambiguous}" is not a word of the romanized Khmer` });
     }
     const hidden = [...new Set([...invisibleIn(r.expected), ...invisibleIn(r.sing), ...invisibleIn(r.ambiguous)])];
     if (hidden.length) out.push({ tone: 'warn', kind: 'hidden', text: `Has a character you cannot see: ${hidden.join(', ')}` });
@@ -579,7 +579,7 @@ export function mountCollect(host: HTMLElement, engine: EngineClient): void {
   let tried = false; // after a failed Add: say what is missing as the owner fixes it
   const missing = (r: EvalRow): string[] => {
     const m: string[] = [];
-    if (!r.sing) m.push('Type the Sing Khmer.');
+    if (!r.sing) m.push('Type the romanized Khmer.');
     if (!r.expected) m.push('Type or pick the expected Khmer.');
     if (!r.ambiguous && r.categories.length === 0) m.push('Pick at least one category.');
     return m;

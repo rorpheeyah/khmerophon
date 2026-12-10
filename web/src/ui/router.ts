@@ -13,7 +13,7 @@ export type View = 'playground' | 'parity' | 'collect' | 'licences' | 'ab';
 
 interface ViewText { title: string; name: string; desc: string; skip: string }
 const TEXT: Record<View, ViewText> = {
-  playground: { title: 'Khmerophon playground', name: 'Playground', desc: 'Sing Khmer to Khmer script, in this browser',
+  playground: { title: 'Khmerophon playground', name: 'Playground', desc: 'Romanized Khmer to Khmer script, in this browser',
     skip: 'Skip to the playground' },
   parity: { title: 'Khmerophon parity check', name: 'Parity check',
     desc: 'The eval files typed into the browser engine, like tools/model/eval.py', skip: 'Skip to the results' },

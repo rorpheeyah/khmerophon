@@ -28,7 +28,7 @@
       "versionNote": "Hugging Face commit",
       "licence": "Apache-2.0",
       "by": "Ing Muyleang",
-      "what": "The Sing Khmer to Khmer script model (char-level T5, ONNX int8) with its tokenizer and abbreviation list, served unchanged. The playground loads it when it is picked (Engine panel: Original).",
+      "what": "The romanized Khmer to Khmer script model (char-level T5, ONNX int8) with its tokenizer and abbreviation list, served unchanged. The playground loads it when it is picked (Engine panel: Original).",
       "home": "https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX",
       "texts": [
         { "title": "Model NOTICE", "file": "models/akkhara-mini/NOTICE.txt" },

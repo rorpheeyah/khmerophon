@@ -24,7 +24,7 @@
 </dl>
 
 <h2 id="metrics">1. Three numbers: top-1, top-5, CER</h2>
-<p>For one test row you have the Sing Khmer that was typed, the Khmer the writer expected, and what the system produced. Three questions follow, and each gives one metric:</p>
+<p>For one test row you have the romanized Khmer that was typed, the Khmer the writer expected, and what the system produced. Three questions follow, and each gives one metric:</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Metric</th><th>Question for one row</th><th>Summed over a file</th></tr></thead>
 <tbody>
@@ -133,9 +133,9 @@
 <p>The scoreboard (<code>tools/model/scoreboard.py</code>, output <code>docs/eval/SCOREBOARD.md</code>) adds two larger sets, each with a bias its docstring states openly:</p>
 <ul>
 <li><strong>Dictionary sample</strong>: 800 seeded rows of the app's spelling dictionary (<code>android/app/src/main/assets/dict/spellings.tsv</code>, read at run time, never copied, CC BY-SA 4.0). Eval only, never training: where its spellings came from is an open question (L7 in <code>docs/OWN_MODEL.md</code>). Single words, not chat.</li>
-<li><strong>Held-out test split</strong>: rows of the synthetic data built by <code>tools/model/data/build.py</code>. Its Sing side is made by our own romanizer, so it favours a model trained on that romanizer's output.</li>
+<li><strong>Held-out test split</strong>: rows of the synthetic data built by <code>tools/model/data/build.py</code>. Its romanized side is made by our own romanizer, so it favours a model trained on that romanizer's output.</li>
 </ul>
-<p>Every model on the scoreboard runs with the same engine and settings: "5 beams, top-5, 6-word chunks, the keyboard's Sing-mode rules", "akkhara-mini's for every model, so only the model differs", ORT CPU, 1 thread, KleidiAI off. That sentence is the definition of a fair comparison (section 6).</p>
+<p>Every model on the scoreboard runs with the same engine and settings: "5 beams, top-5, 6-word chunks", the keyboard's rules for romanized Khmer, "akkhara-mini's for every model, so only the model differs", ORT CPU, 1 thread, KleidiAI off. That sentence is the definition of a fair comparison (section 6).</p>
 
 <h2 id="uncertainty">5. Why three rows prove nothing</h2>
 <p>Treat each test row as a coin flip that comes up "right" with some unknown probability <i>p</i>, the model's true accuracy on rows like these. Your score <i>k</i> of <i>n</i> is an estimate of <i>p</i>. With few rows the estimate is very loose. A <strong>confidence interval</strong> says how loose: a 95% interval is built so that, over many repeated test sets, 95% of such intervals would contain the true <i>p</i>.</p>
@@ -207,7 +207,7 @@
 <p>If a test row, or something very close to it, appears in the training data, the model can answer from memory. The score then measures recall, not skill. This is <strong>data leakage</strong>, and it is easy to cause by accident when data is built from many sources.</p>
 <div class="box here">
 <p class="label box-title">Where it lives in Khmerophon</p>
-<p><code>tools/model/data/build.py</code>, class <code>LeakCheck</code>, reads every <code>docs/eval/*.tsv</code> before building training pairs and drops a pair for one of four reasons (its <code>why()</code> returns them): <code>"equal"</code> (same Khmer, spaces ignored), <code>"contains"</code> (the pair contains an expected text of at least <code>LEAK_CONTAINS_MIN = 6</code> letters), <code>"ngram20"</code> (they share <code>LEAK_NGRAM = 20</code> letters in a row), <code>"sing_equal"</code> (same Sing Khmer after <code>norm_sing()</code>: lower case, runs of spaces collapsed to one). The hashes of the eval files go into the data manifest, so you can tell later which eval files a training set was checked against.</p>
+<p><code>tools/model/data/build.py</code>, class <code>LeakCheck</code>, reads every <code>docs/eval/*.tsv</code> before building training pairs and drops a pair for one of four reasons (its <code>why()</code> returns them): <code>"equal"</code> (same Khmer, spaces ignored), <code>"contains"</code> (the pair contains an expected text of at least <code>LEAK_CONTAINS_MIN = 6</code> letters), <code>"ngram20"</code> (they share <code>LEAK_NGRAM = 20</code> letters in a row), <code>"sing_equal"</code> (same romanized Khmer after <code>norm_sing()</code>: lower case, runs of spaces collapsed to one). The hashes of the eval files go into the data manifest, so you can tell later which eval files a training set was checked against.</p>
 <p>The held-out splits are made by document, not by row (<code>split_of()</code>, Chapter 3), and the eval README states the rule for people: "Eval rows never go into training: a model tested on rows it was trained on looks better than it is."</p>
 </div>
 <p>Leakage has quieter forms too. If you look at test results, change the model, and look again many times, the test set slowly becomes part of your design: you have tuned to it. That is why the validation split exists (Chapter 3) and why a test set should be looked at rarely.</p>

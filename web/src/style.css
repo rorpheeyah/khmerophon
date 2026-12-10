@@ -219,7 +219,7 @@ a:hover { text-decoration-thickness: var(--border-width-strong); }
 :focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 
 /* Khmer: never under 15px or line-height 1.7, never uppercase, letter-spaced or italic. :where() keeps this at zero
-   specificity, so a component's own (larger) size wins. km-Latn (Sing Khmer, Latin letters) is not Khmer script. */
+   specificity, so a component's own (larger) size wins. km-Latn (romanized Khmer, Latin letters) is not Khmer script. */
 :where(:lang(km):not(:lang(km-Latn))) {
   font-family: var(--font-khmer);
   font-size: max(var(--text-khmer-sm), 1em);
@@ -249,7 +249,7 @@ a:hover { text-decoration-thickness: var(--border-width-strong); }
 }
 .link-icon { display: inline-block; width: var(--icon-xs); height: var(--icon-xs); margin-inline-start: var(--space-0-5); vertical-align: -1px; }
 
-/* Section labels (Media Lab's signature): TEXT, #1, TOP-5, SING KHMER, SETTINGS, table heads */
+/* Section labels (Media Lab's signature): TEXT, #1, TOP-5, ROMANIZED KHMER, SETTINGS, table heads */
 .label, .panel-sec h2, thead th {
   font-family: var(--font-mono);
   font-size: var(--text-label);
@@ -707,7 +707,7 @@ kbd {
 }
 .chips:empty + .chips-hint { display: flex; }
 
-/* Sing Khmer field: the input. The border, focus ring and the keyboard button are on its .field box (typing.css) */
+/* Romanized Khmer field: the input. The border, focus ring and the keyboard button are on its .field box (typing.css) */
 .sing {
   display: block;
   flex: 1;

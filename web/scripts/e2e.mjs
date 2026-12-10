@@ -21,12 +21,15 @@
  *   keyboard tap    phone: the on-screen keyboard is shown by default (inputmode none); tapping its keys types like
  *                   real keys (#1, a mark, backspace into the text, caret kept, focus stays, Shift once)
  *   keyboard toggle the button hides / shows it, the choice survives a reload
- *   layouts         phone: the globe key switches Sing Khmer -> Khmer (NiDA) -> English (chip, label, nothing stored);
+ *   saved settings from before the rename to Romanized Khmer  keyboard, theme and landing language saved then
+ *                   still load; an old khmerophon.layout = sing-qwerty is dropped; the new name shows, the chip's
+ *                   ក in its own lang="km" span at >= 15px
+ *   layouts         phone: the globe key switches Romanized Khmer -> Khmer (NiDA) -> English (chip, label, nothing stored);
  *                   the Latin still typed goes in as its #1; Khmer rows fit a 375 px phone (measured at 375 px, the
  *                   other steps run at 390: 11 keys >= 24 px wide, 44 px tall, Kantumruy Pro >= 15 px); Khmer and
  *                   English taps type straight into the text, no model; there the suggestion box says Khmer
- *                   suggestions work in Sing Khmer, and its "Switch to Sing Khmer" goes back in one tap (field
- *                   focused); a reload opens in Sing Khmer, also with an English layout kept by an earlier version
+ *                   suggestions work in Romanized Khmer, and its "Switch to Romanized Khmer" goes back in one tap (field
+ *                   focused); a reload opens in Romanized Khmer, also with an English layout kept by an earlier version
  *                   (khmerophon.layout, removed at start), and "nh tv psar" gets its #1 and top-5 there
  *   symbols + long press  symbol pages (Latin digits into the Sing field, Khmer digits into the text, the second page);
  *                   a long press on ោ slides to ឲ, past the row's edge above the keyboard to ឳ; the globe's long
@@ -39,7 +42,7 @@
  *                   were, no lunar page, Latin symbols; keys named by Unicode name (◌ិ = "vowel sign i"),
  *                   combining marks on a dotted circle; shots of every level and page, light and dark; on each,
  *                   every label fits its key with 10 % to spare (a Khmer one held at 15px: inside its border), word
- *                   labels (Alt) in a bundled font; the same on English and Sing Khmer
+ *                   labels (Alt) in a bundled font; the same on English and Romanized Khmer
  *   emoji panel     its data loads only when the panel opens; an emoji after Latin puts the #1 in first; a flag is
  *                   deleted whole; recents for this visit (nothing stored)
  *   desktop keys    desktop (Windows keys): hidden by default, Ctrl+K shows it, a held physical key and Shift light
@@ -58,10 +61,10 @@
  *                   shots of each level, light and dark, each with its labels fitting (as the phone check)
  *   layout keys (Windows)  Ctrl+Shift+Space switches; in Khmer the US keys type NiDA (K ក, Shift+J ញ, AltGr+E ឯ), a
  *                   system Khmer layout's own character goes straight in, held keys light; the help lists the switch;
- *                   back in Sing Khmer, Alt+→ → → ← and a mark insert suggestion 3, the page stays (no Back / Forward);
+ *                   back in Romanized Khmer, Alt+→ → → ← and a mark insert suggestion 3, the page stays (no Back / Forward);
  *                   the choice is used up (same Latin again: Enter = #1), AltGr+→ is not taken, a typo + Backspace +
- *                   Alt+→ + mark puts a word in before the mark; Alt+1 takes nothing in Sing Khmer, AltGr+1 left alone
- *   layout keys (Mac)  Sing Khmer: Option+1…5 (Shift too) type nothing (owner K7); ⌘⇧Space switches; Khmer: Option+O
+ *                   Alt+→ + mark puts a word in before the mark; Alt+1 takes nothing in Romanized Khmer, AltGr+1 left alone
+ *   layout keys (Mac)  Romanized Khmer: Option+1…5 (Shift too) type nothing (owner K7); ⌘⇧Space switches; Khmer: Option+O
  *                   types ឱ, Option+D (no third level) nothing, Option+Y ឥ, Option+A +, Option+1 nothing (was ZWNJ), Option+2
  *                   @; English: Option+3
  *                   left to the system; the suggestion box's way back names ⌘⇧Space ("twice" from Khmer); desktop
@@ -350,7 +353,7 @@ async function main() {
     label: document.querySelector('label[for="sing"]')?.textContent ?? null, stored: localStorage.getItem('khmerophon.layout'),
     space: document.querySelector('#kbd .kb-page:not([hidden]) .kb-key[data-space] .kb-cap')?.textContent ?? null,
   }));
-  /** The suggestion box in Khmer / English: what it says and its way back to Sing Khmer (keys as shown, null = hidden). */
+  /** The suggestion box in Khmer / English: what it says and its way back to Romanized Khmer (keys as shown, null = hidden). */
   const toSingState = (p) => p.evaluate(() => {
     const shown = (el) => (el && getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0 ? el : null);
     const visibleText = (el) => {
@@ -364,7 +367,7 @@ async function main() {
       button: shown(document.getElementById('to-sing'))?.textContent ?? null, keys: keysEl ? visibleText(keysEl) : null,
     };
   });
-  const NO_MODEL = 'Khmer suggestions work in Sing Khmer';
+  const NO_MODEL = 'Khmer suggestions work in Romanized Khmer';
   /** Hold a key until its alternatives open, slide to item `pick` (default: stay), let go. */
   const longPress = async (p, id, pick = null, shotName = null) => {
     const box = await p.locator(`#kbd .kb-key[data-key="${id}"]`).boundingBox();
@@ -388,7 +391,7 @@ async function main() {
   /**
    * The labels of the keyboard page shown: each fits its key with 10 % of the key's inner width to spare, so another
    * platform's text metrics (a pixel or two) can't flip it, while a real overflow still fails; one held at the Khmer
-   * minimum (15px, DESIGN.md §1) may fill its key but never cross its border. Word labels (Alt, Sing Khmer) are drawn
+   * minimum (15px, DESIGN.md §1) may fill its key but never cross its border. Word labels (Alt, Romanized Khmer) are drawn
    * in a bundled face (a web font), never a system one. Returns the problems.
    */
   const capFit = async (p) => {
@@ -640,8 +643,8 @@ async function main() {
     await check('layouts', async () => {
       await clearText(page);
       let l = await layoutState(page);
-      if (l.id !== 'sing-qwerty' || l.chip !== 'Sing' || l.stored !== null || l.space !== 'Sing Khmer') fail(`start: ${JSON.stringify(l)}`);
-      // Sing Khmer typed, then the globe: the Latin goes in as its #1 (like Enter), the field is empty again
+      if (l.id !== 'sing-qwerty' || l.chip !== 'a→ក' || l.stored !== null || l.space !== 'Romanized Khmer') fail(`start: ${JSON.stringify(l)}`);
+      // Romanized Khmer typed, then the globe: the Latin goes in as its #1 (like Enter), the field is empty again
       for (const ch of 'nh tv psar') await tapKey(page, keyId(ch));
       await waitBest('nh tv psar');
       await tapKey(page, 'layout');
@@ -684,7 +687,7 @@ async function main() {
       await tapKey(page, 'm');
       // the suggestion box says where Khmer suggestions are and offers the way back (no shortcut keys on a touch screen)
       let h = await toSingState(page);
-      if (h.best !== NO_MODEL || !h.hint || h.button !== 'Switch to Sing Khmer' || h.keys !== null) fail(`the hint in Khmer: ${JSON.stringify(h)}`);
+      if (h.best !== NO_MODEL || !h.hint || h.button !== 'Switch to Romanized Khmer' || h.keys !== null) fail(`the hint in Khmer: ${JSON.stringify(h)}`);
       await shot('phone-khmer-light', '.input-block');
       await page.emulateMedia({ colorScheme: 'dark' });
       await shot('phone-khmer-dark', '.input-block');
@@ -702,18 +705,18 @@ async function main() {
       for (const id of ['space', 'shift', 'h', 'i', 'period']) await tapKey(page, id);
       if ((await resultText()) !== 'ខ្ញុំ Hi.') fail(`English taps: "${await resultText()}"`);
       h = await toSingState(page);
-      if (h.best !== NO_MODEL || !h.hint || h.button !== 'Switch to Sing Khmer') fail(`the hint in English: ${JSON.stringify(h)}`);
+      if (h.best !== NO_MODEL || !h.hint || h.button !== 'Switch to Romanized Khmer') fail(`the hint in English: ${JSON.stringify(h)}`);
       await shot('phone-english-light', '.input-block');
-      // one tap back to Sing Khmer (the globe and the chip go round the layouts), the field keeps the focus
+      // one tap back to Romanized Khmer (the globe and the chip go round the layouts), the field keeps the focus
       await page.locator('#to-sing').tap();
       l = await layoutState(page);
       const back = { ...l, focus: await page.evaluate(() => document.activeElement?.id ?? null), button: await page.locator('#to-sing').count() };
-      if (l.id !== 'sing-qwerty' || l.label !== 'Sing Khmer' || l.stored !== null || back.focus !== 'sing' || back.button !== 0) {
-        fail(`"Switch to Sing Khmer": ${JSON.stringify(back)}`);
+      if (l.id !== 'sing-qwerty' || l.label !== 'Romanized Khmer' || l.stored !== null || back.focus !== 'sing' || back.button !== 0) {
+        fail(`"Switch to Romanized Khmer": ${JSON.stringify(back)}`);
       }
       if ((await resultText()) !== 'ខ្ញុំ Hi.') fail(`the switch changed the text: "${await resultText()}"`);
-      // a new visit opens in Sing Khmer: also for a visitor whose earlier visit kept English (an earlier version
-      // stored the layout in khmerophon.layout; it is removed at start), and Sing Khmer has its suggestions
+      // a new visit opens in Romanized Khmer: also for a visitor whose earlier visit kept English (an earlier version
+      // stored the layout in khmerophon.layout; it is removed at start), and Romanized Khmer has its suggestions
       await tapKey(page, 'layout');
       await tapKey(page, 'layout');
       if ((await layoutState(page)).id !== 'english-qwerty') fail('the globe twice did not reach English');
@@ -721,7 +724,7 @@ async function main() {
       await page.reload({ waitUntil: 'load' });
       await waitReady();
       l = await layoutState(page);
-      if (l.id !== 'sing-qwerty' || l.chip !== 'Sing' || l.label !== 'Sing Khmer' || l.stored !== null) fail(`a stored English layout after a reload: ${JSON.stringify(l)}`);
+      if (l.id !== 'sing-qwerty' || l.chip !== 'a→ក' || l.label !== 'Romanized Khmer' || l.stored !== null) fail(`a stored English layout after a reload: ${JSON.stringify(l)}`);
       for (const ch of 'nh tv psar') await tapKey(page, keyId(ch));
       const r = await waitTop5('nh tv psar');
       if (r.best !== KHMER || r.items[0] !== KHMER || r.items.length < 2) fail(`after a reload, nh tv psar: ${JSON.stringify(r)}`);
@@ -772,12 +775,12 @@ async function main() {
       }
       // the globe's long press: every layout, the one in use chosen; slide to English
       const g = await longPress(page, 'layout', 2);
-      if (g.items.join('|') !== 'Sing Khmer|Khmer (NiDA)|English' || g.selected !== 'English') fail(`globe long press: ${JSON.stringify(g)}`);
+      if (g.items.join('|') !== 'Romanized Khmer|Khmer (NiDA)|English' || g.selected !== 'English') fail(`globe long press: ${JSON.stringify(g)}`);
       if ((await layoutState(page)).id !== 'english-qwerty') fail('the globe list did not switch');
       // English e: accents on a long press, shift gives the capitals
       const e = await longPress(page, 'e');
       if (e.items[0] !== 'è' || e.selected !== 'è' || !(await resultText()).endsWith('è')) fail(`long press e: ${JSON.stringify(e)}`);
-      await tapKey(page, 'layout'); // English -> Sing Khmer
+      await tapKey(page, 'layout'); // English -> Romanized Khmer
       await clearText(page);
       return { khmer: lp, globe: g.items };
     });
@@ -785,7 +788,7 @@ async function main() {
     const khmerPhone = async () => {
       await clearText(page);
       await page.setViewportSize({ width: 375, height: 812 });
-      await tapKey(page, 'layout'); // Sing Khmer -> ខ្មែរ
+      await tapKey(page, 'layout'); // Romanized Khmer -> ខ្មែរ
       let st = await kbState(page);
       if ((await layoutState(page)).id !== 'khmer-nida' || st.variant !== '' || st.layer !== 'base') fail(`ខ្មែរ phone: ${JSON.stringify(st)}`);
       // a combining mark on a dotted circle; every key named by what it types (Unicode name), not by its picture
@@ -871,7 +874,7 @@ async function main() {
       await tapKey(page, 'layout'); // -> English
       const latinPages = await page.evaluate(() => [...document.querySelectorAll('#kbd .kb-page')].map((p) => p.dataset.page).join(','));
       const latinFit = await capFit(page);
-      await tapKey(page, 'layout'); // -> Sing Khmer
+      await tapKey(page, 'layout'); // -> Romanized Khmer
       latinFit.push(...await capFit(page));
       if (latinPages !== 'letters,symbols' || (await layoutState(page)).id !== 'sing-qwerty' || latinFit.length) {
         fail(`English pages: ${latinPages}; labels: ${latinFit.join('; ')}`);
@@ -929,6 +932,50 @@ async function main() {
       await page.locator('#kbd .kb-media-abc').tap();
       await clearText(page);
       return { panel: p, requests: after, recent };
+    });
+
+    // a returning visitor from before the rename to Romanized Khmer (owner 2026-12-10): the layout id,
+    // the storage keys and their values did not change, so the settings saved then still load (keyboard shown on a
+    // mouse device, where the default is hidden; dark theme; the landing in Khmer), and the layout an even older
+    // version kept (khmerophon.layout = sing-qwerty) is dropped as before; the page shows the new name
+    await check('saved settings from before the rename', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light', serviceWorkers: 'block' });
+      await watchContext(ctx);
+      await ctx.addInitScript(() => {
+        if (sessionStorage.getItem('e2e.seeded')) return;
+        sessionStorage.setItem('e2e.seeded', '1');
+        localStorage.setItem('khmerophon.keyboard', 'shown');
+        localStorage.setItem('khmerophon.layout', 'sing-qwerty');
+        localStorage.setItem('khmerophon.theme', 'dark');
+        localStorage.setItem('khmerophon.lang', 'km');
+      });
+      const p = await ctx.newPage();
+      watch(p, 'playground (settings saved before the rename)');
+      await p.goto(appUrl, { waitUntil: 'load' });
+      await p.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
+      const st = await kbState(p);
+      const l = await layoutState(p);
+      const theme = await p.evaluate(() => document.documentElement.dataset.theme);
+      if (!st.shown || st.hidden || st.stored !== 'shown') fail(`the saved keyboard choice: ${JSON.stringify(st)}`);
+      if (l.id !== 'sing-qwerty' || l.chip !== 'a→ក' || l.label !== 'Romanized Khmer' || l.space !== 'Romanized Khmer' || l.stored !== null) {
+        fail(`the layout with old saved values: ${JSON.stringify(l)}`);
+      }
+      if (theme !== 'dark') fail(`the saved theme: ${theme}`);
+      // the chip's ក is Khmer: its own lang="km", the Khmer font, never under 15px (docs/DESIGN.md §1)
+      const chipKm = await p.evaluate(() => {
+        const s = document.querySelector('#kbd-layout span:lang(km)');
+        return s ? { text: s.textContent, px: parseFloat(getComputedStyle(s).fontSize), font: getComputedStyle(s).fontFamily } : null;
+      });
+      if (!chipKm || chipKm.text !== 'ក' || chipKm.px < 15 || !/Kantumruy/.test(chipKm.font)) fail(`the chip's Khmer letter: ${JSON.stringify(chipKm)}`);
+      await p.goto(siteUrl, { waitUntil: 'load' });
+      const home = await p.evaluate(() => ({
+        lang: document.documentElement.dataset.lang ?? null,
+        card: [...document.querySelectorAll('#keyboards .is-smart .h-h3 span')].filter((e) => e.getClientRects().length > 0).map((e) => e.textContent),
+      }));
+      if (home.lang !== 'km' || home.card.join('|') !== 'ខ្មែរជាអក្សរឡាតាំង') fail(`the landing with the saved language: ${JSON.stringify(home)}`);
+      const kept = await p.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+      await ctx.close();
+      return { keyboard: st.stored, layout: l.id, chip: l.chip, chipKm, theme, lang: home.lang, stored: kept };
     });
 
     // desktop: a mouse, a physical keyboard; Windows keys first, then a Mac
@@ -1049,7 +1096,7 @@ async function main() {
       let l = await layoutState(pc);
       if (l.id !== 'khmer-nida' || l.stored !== null || l.chip !== 'ខ្មែរ') fail(`Ctrl+Shift+Space: ${JSON.stringify(l)}`);
       const pcHint = await toSingState(pc);
-      if (pcHint.best !== NO_MODEL || pcHint.button !== 'Switch to Sing Khmer' || pcHint.keys !== 'or Ctrl+Shift+Space twice') {
+      if (pcHint.best !== NO_MODEL || pcHint.button !== 'Switch to Romanized Khmer' || pcHint.keys !== 'or Ctrl+Shift+Space twice') {
         fail(`the hint in Khmer (Windows): ${JSON.stringify(pcHint)}`);
       }
       await pcSing.press('k'); // US keys, NiDA out: K ក, Shift+J ញ, A ា
@@ -1073,7 +1120,7 @@ async function main() {
       const t = await helpText(pc);
       // innerText has each cap's screen-reader name too ("Ctrl Control + Shift + Space")
       if (!/Ctrl\s*(?:Control\s*)?\+\s*Shift\s*\+\s*Space/.test(t) || !t.includes('AltGr') || !t.includes('Next layout')
-        || !t.includes('Type nothing in Sing Khmer')) {
+        || !t.includes('Type nothing in Romanized Khmer')) {
         fail(`the help does not list the layout keys: ${t.slice(t.indexOf('keyboard'), t.indexOf('Show these'))}`);
       }
       await pc.keyboard.press('Escape');
@@ -1081,7 +1128,7 @@ async function main() {
       await pc.keyboard.press('Control+Shift+Space');
       await pc.keyboard.press('Control+Shift+Space');
       l = await layoutState(pc);
-      if (l.id !== 'sing-qwerty' || l.stored !== null) fail(`back to Sing Khmer: ${JSON.stringify(l)}`);
+      if (l.id !== 'sing-qwerty' || l.stored !== null) fail(`back to Romanized Khmer: ${JSON.stringify(l)}`);
       await pcSing.press('a'); // Latin again, into the field
       if ((await pcSing.inputValue()) !== 'a') fail(`Sing after Khmer: "${await pcSing.inputValue()}"`);
       await pcSing.press('Backspace');
@@ -1125,12 +1172,12 @@ async function main() {
         null, { timeout: 10_000 }).catch(() => {});
       const typo = await pc.locator('#result').evaluate((e) => e.dataset.text);
       if (!/^[ក-៿]+\.$/.test(typo)) fail(`typo, Backspace, Alt+→, ".": "${typo}"`);
-      // owner decision K7: Alt+1…5 type nothing in Sing Khmer; AltGr (Ctrl + Alt) + 1 is a system layout's, left alone
+      // owner decision K7: Alt+1…5 type nothing in Romanized Khmer; AltGr (Ctrl + Alt) + 1 is a system layout's, left alone
       await pcSing.focus();
       const altDigit = (init) => pcSing.evaluate((e, i) => !e.dispatchEvent(new KeyboardEvent('keydown',
         { ...i, code: 'Digit1', key: '1', bubbles: true, cancelable: true })), init);
       const k7 = { alt: await altDigit({ altKey: true }), altGr: await altDigit({ altKey: true, ctrlKey: true }) };
-      if (!k7.alt || k7.altGr) fail(`Alt+1 / AltGr+1 in Sing Khmer: ${JSON.stringify(k7)}`);
+      if (!k7.alt || k7.altGr) fail(`Alt+1 / AltGr+1 in Romanized Khmer: ${JSON.stringify(k7)}`);
       await clearText(pc);
       return { text, tip, picked, typo };
     });
@@ -1207,7 +1254,7 @@ async function main() {
       await pcSing.focus();
       await pc.keyboard.press('Control+Shift+Space');
       await pc.keyboard.press('Control+Shift+Space');
-      if ((await layoutState(pc)).id !== 'sing-qwerty') fail('back to Sing Khmer');
+      if ((await layoutState(pc)).id !== 'sing-qwerty') fail('back to Romanized Khmer');
       await clearText(pc);
       return { text: [...text].map((c) => c.codePointAt(0).toString(16)).join(' '), held, geo };
     });
@@ -1270,7 +1317,7 @@ async function main() {
       await mac.waitForFunction(() => document.body.dataset.model === 'ready', null, { timeout: 60_000 });
       const ms = mac.locator('#sing');
       await ms.focus();
-      // owner decision K7: in Sing Khmer Option+1…5 type nothing (a Mac gives ¡ ™ £ ¢ ∞ there), with Shift too
+      // owner decision K7: in Romanized Khmer Option+1…5 type nothing (a Mac gives ¡ ™ £ ¢ ∞ there), with Shift too
       const optionDigit = (key, code, shiftKey = false) => ms.evaluate((e, init) => !e.dispatchEvent(new KeyboardEvent('keydown',
         { ...init, altKey: true, bubbles: true, cancelable: true })), { key, code, shiftKey });
       await ms.pressSequentially('nh', { delay: 50 });
@@ -1284,7 +1331,7 @@ async function main() {
       await cdp.detach();
       const singAfter = { field: await ms.inputValue(), text: await mac.locator('#result').evaluate((e) => e.dataset.text) };
       if (singTaken.includes(false) || singAfter.field !== 'nh' || singAfter.text !== '') {
-        fail(`Option+digits in Sing Khmer: taken ${singTaken.join(',')}, ${JSON.stringify(singAfter)}`);
+        fail(`Option+digits in Romanized Khmer: taken ${singTaken.join(',')}, ${JSON.stringify(singAfter)}`);
       }
       await ms.press('Backspace');
       await ms.press('Backspace');
@@ -1292,7 +1339,7 @@ async function main() {
       const l = await layoutState(mac);
       if (l.id !== 'khmer-nida') fail(`⌘⇧Space: ${JSON.stringify(l)}`);
       const hints = { khmer: await toSingState(mac) };
-      if (hints.khmer.best !== NO_MODEL || hints.khmer.button !== 'Switch to Sing Khmer' || hints.khmer.keys !== 'or ⌘⇧Space twice') {
+      if (hints.khmer.best !== NO_MODEL || hints.khmer.button !== 'Switch to Romanized Khmer' || hints.khmer.keys !== 'or ⌘⇧Space twice') {
         fail(`the hint in Khmer (Mac): ${JSON.stringify(hints.khmer)}`);
       }
       for (const scheme of ['light', 'dark']) { // the suggestion box and the status bar at desktop size
@@ -1318,7 +1365,7 @@ async function main() {
       // English: Option+3 is the Mac's £, English text: left to the system (not taken)
       if (await optionDigit('£', 'Digit3')) fail('Option+3 taken in English');
       await mac.keyboard.press('Meta+Shift+Space');
-      if ((await layoutState(mac)).id !== 'sing-qwerty') fail('⌘⇧Space twice more did not come back to Sing Khmer');
+      if ((await layoutState(mac)).id !== 'sing-qwerty') fail('⌘⇧Space twice more did not come back to Romanized Khmer');
       await mac.close();
       return { text, singTaken, hints };
     });
@@ -1689,7 +1736,7 @@ async function main() {
       const tapKey = (id) => page.locator(`#col-kbd .kb-page:not([hidden]) .kb-key[data-key="${id}"]`).tap();
       const tapKind = (kind) => page.locator(`#col-kbd .kb-page:not([hidden]) .kb-key[data-kind="${kind}"]`).tap();
       const leaveGuard = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
-      /** One row into the form: the Sing Khmer typed key by key, then the model's guess (top-5) */
+      /** One row into the form: the Romanized Khmer typed key by key, then the model's guess (top-5) */
       const singRow = async (s) => {
         await page.locator('#col-sing').fill('');
         await page.locator('#col-sing').pressSequentially(s, { delay: 15 });
@@ -1710,7 +1757,7 @@ async function main() {
       const onConsole = (m) => logs.push(`${m.type()}: ${m.text()}`);
       page.on('console', onConsole);
       const needles = [];
-      const SENT = 'nh tv psar zqjxw'; // the sentinel row's Sing Khmer ("zqjxw" is in nothing else)
+      const SENT = 'nh tv psar zqjxw'; // the sentinel row's romanized Khmer ("zqjxw" is in nothing else)
       try {
         const before = await page.evaluate(() => { window.__samePage = true; return window.khmerophonApp.loads; });
         // the rail item opens the view on the same page; the privacy line; the playground hidden
@@ -1764,7 +1811,7 @@ async function main() {
         await page.locator('#col-expected').fill('ក');
         await page.locator('#col-add').tap();
         const dup = await page.locator('#col-form-msg').textContent();
-        if ((await C()).rows !== 3 || !dup.includes('Same Sing Khmer as row 1')) fail(`dedupe: ${(await C()).rows} rows, "${dup}"`);
+        if ((await C()).rows !== 3 || !dup.includes('Same romanized Khmer as row 1')) fail(`dedupe: ${(await C()).rows} rows, "${dup}"`);
         await page.locator('#col-clear').tap();
 
         // edit row 2 (a note), delete it and undo

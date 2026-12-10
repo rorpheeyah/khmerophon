@@ -9,7 +9,7 @@
      next / previous links; web/src/docs/books.ts lists the pages. -->
 <article class="prose">
 <p class="label">Chapter 1</p>
-<h1>The task: Sing Khmer to Khmer script</h1>
+<h1>The task: romanized Khmer to Khmer script</h1>
 <p class="lead">Before any model: what exactly is the problem, how Khmer script is built, and why turning <code>nh tv psar</code> into <span lang="km">ខ្ញុំទៅផ្សារ</span> is harder than a lookup table.</p>
 
 <dl class="terms box">
@@ -34,7 +34,7 @@
 <tr><td>Typical model size</td><td>hundreds of millions of parameters and up</td><td>can be small: akkhara-mini has 17.8M</td></tr>
 </tbody>
 </table></div>
-<p><strong>Sing Khmer</strong> is the informal way people write Khmer with Latin letters in chats. It is not a standard. Official romanizations exist (for example the UN's UNGEGN system for place names, or ALA-LC for libraries), but nobody chats in them. So the task is <strong>back-transliteration from an informal, noisy romanization</strong>: you have to guess which Khmer the writer meant.</p>
+<p><strong>Romanized Khmer</strong>, in this guide, is the informal way people write Khmer with Latin letters in chats. It is not a standard. Official romanizations exist (for example the UN's UNGEGN system for place names, or ALA-LC for libraries), but nobody chats in them. So the task is <strong>back-transliteration from an informal, noisy romanization</strong>: you have to guess which Khmer the writer meant.</p>
 
 <h2 id="script">2. Khmer script in one page</h2>
 <div class="table-wrap"><table>
@@ -116,7 +116,7 @@
 <div class="fig">
 <svg viewBox="0 0 440 262" width="440" role="img" aria-labelledby="f12t">
 <title id="f12t">Many spellings map to one word, and one short spelling maps to several words.</title>
-<text x="8" y="18" class="t-sm">Sing Khmer</text>
+<text x="8" y="18" class="t-sm">Romanized Khmer</text>
 <text x="432" y="18" class="t-sm" text-anchor="end">Khmer</text>
 <!-- group 1 -->
 <g>
@@ -195,7 +195,7 @@ def clusters(word: str) -&gt; list[str]:
 <li>The Unicode Consortium. <em>The Unicode Standard</em>, chapter "South and Southeast Asia", section on Khmer. <span class="why">Why the stored order is what it is; coeng; how fonts shape clusters.</span></li>
 <li>Knight, K. and Graehl, J. "Machine Transliteration". <em>Computational Linguistics</em> 24(4), 1998. <span class="why">The classic paper on back-transliteration (Japanese katakana back to English).</span></li>
 <li>Karimi, S., Scholer, F. and Turpin, A. "Machine Transliteration Survey". <em>ACM Computing Surveys</em> 43(3), 2011. <span class="why">An overview of methods before neural networks.</span></li>
-<li>Roark, B. et al. "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset". LREC 2020. <span class="why">The closest research cousin of Sing Khmer: romanized Hindi, Tamil and others, with a public dataset and baselines.</span></li>
+<li>Roark, B. et al. "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset". LREC 2020. <span class="why">The closest research cousin of romanized Khmer: romanized Hindi, Tamil and others, with a public dataset and baselines.</span></li>
 </ul>
 
 <div class="done"><input type="checkbox" id="done" data-ch="01"><label for="done">I finished this chapter (kept in this browser only)</label></div>

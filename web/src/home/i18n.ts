@@ -24,10 +24,10 @@ const TEXT = {
     examples: 'Examples',
     chatLog: 'Messages',
     suggestions: 'Suggestions',
-    placeholder: 'Type Sing Khmer, e.g. nh tv psar',
-    input: 'Message in Sing Khmer',
+    placeholder: 'Type here, e.g. nh tv psar',
+    input: 'Message in romanized Khmer',
     send: 'Send the #1',
-    diagramAlt: 'Diagram, how a key becomes Khmer: you type Sing Khmer; the text is cut into chunks of 6 words and '
+    diagramAlt: 'Diagram, how a key becomes Khmer: you type romanized Khmer; the text is cut into chunks of 6 words and '
       + 'tokenized; the encoder reads it; the decoder writes one Khmer letter per step; the search keeps '
       + 'the #1 and the top 5 for the suggestion bar. In the browser, the page, the engine worker, the model check, the '
       + 'service worker and the model files all run on your device; nothing typed leaves it. The diagram is drawn for the '

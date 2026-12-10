@@ -356,7 +356,7 @@ async function runScenario(mods, sc) {
       clear: () => composer.clear(),
       literal: (text) => composer.literal(text),
       insert: (text) => composer.commitBest(text), // typing.ts insert(): an emoji from the panel, a Khmer / English key
-      leaveSing: () => composer.commitBest(''), // typing.ts layoutChanged(): out of Sing Khmer with Latin typed
+      leaveSing: () => composer.commitBest(''), // typing.ts layoutChanged(): out of Romanized Khmer with Latin typed
       paste: (text) => { // typing.ts fromInput(): the field's value after the paste (at the end)
         const v = composer.buffer + text;
         if (/[,.?"!\n\r]/.test(v) || (composer.buffer.length === 0 && v.startsWith(' '))) log({ returned: composer.typeText(v) });
@@ -478,9 +478,9 @@ const SCENARIOS = [
       [840, 'backspace'], [860, 'backspace'], [880, 'backspace'], [900, 'backspace'], [920, 'backspace'], [940, 'backspace']]],
   ['ty-mark-in-flight', 'a mark while the #1 is on its way to the page: the worker answers with that #1, no new work', ['W-4', 'W-6'],
     [...L, ...keys(100, 'nh tv', 40), [272, 'key', '.']]],
-  ['ty-insert-emoji', 'an emoji in Sing Khmer: the #1, then the emoji; nothing typed: just the emoji', ['R-4', 'V-11'],
+  ['ty-insert-emoji', 'an emoji in Romanized Khmer: the #1, then the emoji; nothing typed: just the emoji', ['R-4', 'V-11'],
     [...L, ...keys(100, 'nh tv', 40), [300, 'insert', '😀'], [320, 'insert', '👍']]],
-  ['ty-leave-sing', 'leaving Sing Khmer with Latin typed: its #1 goes in (like Enter)', ['R-4', 'V-11'],
+  ['ty-leave-sing', 'leaving Romanized Khmer with Latin typed: its #1 goes in (like Enter)', ['R-4', 'V-11'],
     [...L, ...keys(100, 'nh tv', 40), [300, 'leaveSing']]],
   ['ty-chosen-mark', 'a suggestion chosen with Alt + arrows, then a mark: that suggestion, then the mark', ['R-9', 'R-2', 'V-10'],
     [...L, ...keys(100, 'nh tv', 40), [600, 'pick', 2], [600, 'literal', '.']]],
@@ -513,7 +513,7 @@ const SCENARIOS = [
     [...L, ...keys(100, 'a=', 1), [102, 'key', '.']]],
   ['ty-t1-insert-emoji', 'an emoji with a #1 that is "" on screen: the Latin as typed, then the emoji', ['R-18', 'R-4', 'V-11'],
     [...L, ...keys(100, 'a=', 40), [300, 'insert', '😀']]],
-  ['ty-t1-leave-sing', 'leaving Sing Khmer with a #1 that is "": the Latin as typed', ['R-18', 'R-4', 'V-11'],
+  ['ty-t1-leave-sing', 'leaving Romanized Khmer with a #1 that is "": the Latin as typed', ['R-18', 'R-4', 'V-11'],
     [...L, ...keys(100, 'a=', 40), [300, 'leaveSing']]],
   ['ty-t1-finish', 'Copy with a #1 that is "": the Latin as typed is in the copied text', ['R-18', 'R-14'],
     [...L, ...keys(100, 'a=', 40), [300, 'finish']]],

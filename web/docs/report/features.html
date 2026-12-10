@@ -14,7 +14,7 @@
 
 <div class="cards">
   <div class="card"><h3>Website</h3><p>Landing page, playground, offline, auto-update</p></div>
-  <div class="card"><h3>Keyboards</h3><p>Sing Khmer, <span lang="km">ខ្មែរ</span> NiDA, English, symbols, emoji</p></div>
+  <div class="card"><h3>Keyboards</h3><p>Romanized Khmer, <span lang="km">ខ្មែរ</span> NiDA, English, symbols, emoji</p></div>
   <div class="card"><h3>Engine</h3><p>Own code, KV cache, model check</p></div>
   <div class="card"><h3>Tools</h3><p>Eval, benchmarks, export, scoreboard, v2 pipeline</p></div>
 </div>
@@ -33,7 +33,7 @@
 <div class="table-wrap"><table class="min-wide">
   <thead><tr><th>Feature</th><th>What it does</th><th>Arrived</th></tr></thead>
   <tbody>
-    <tr><td><strong>Main view</strong></td><td>Type Sing Khmer, see the #1 update on every key and the top-5 list, tap a suggestion to insert it, copy the result.</td><td class="num"><code>e9b8c63</code><br>2026-11-30</td></tr>
+    <tr><td><strong>Main view</strong></td><td>Type romanized Khmer, see the #1 update on every key and the top-5 list, tap a suggestion to insert it, copy the result.</td><td class="num"><code>e9b8c63</code><br>2026-11-30</td></tr>
     <tr><td><strong>Deploy</strong></td><td>GitHub Pages via Actions. Model files are fetched from Hugging Face in CI at a pinned commit; nothing binary in git.</td><td class="num">W1<br>2026-11-30</td></tr>
     <tr><td><strong>Design system</strong></td><td>"Media Lab": nav rail, top bar, inspector, status bar; bundled Roboto, Geist Mono, Kantumruy Pro; Lucide icons.</td><td class="num"><code>2fe9870</code><br>2026-11-30</td></tr>
     <tr><td><strong>Appearance</strong></td><td>Light / Dark toggle; 7 accent colour presets (lowest contrast 4.76:1); one-colour brand mark in the rail.</td><td class="num">merged <code>8303d87</code><br>2026-12-01</td></tr>
@@ -42,9 +42,9 @@
     <tr><td><strong>One page, model loaded once</strong></td><td>Playground and Parity check are views of one page; switching no longer reloads the model; staged loading card.</td><td class="num">merged <code>80be332</code> + <code>472a4a5</code><br>2026-12-01</td></tr>
     <tr><td><strong>Parity check</strong></td><td>Proves the browser gives the same top-1 as the Python eval: 4/4 eval rows, 41/41 stress rows, also in CI.</td><td class="num">W1<br>2026-11-30</td></tr>
     <tr><td><strong>A/B view</strong> <code>#ab</code></td><td>The same input through two setups, side by side, with outputs and latency. The public site compares the original model (A) with the KV export (B); a build without the KV export runs A only and says so.</td><td class="num">E2, merged <code>537963b</code><br>2026-12-02</td></tr>
-    <tr><td><strong>Eval data</strong> <code>#collect</code></td><td>Write real eval rows: Sing Khmer, expected Khmer (tap "Use #1" and fix it), categories; download / load TSV. Works offline; rows live in memory only and the tab asks before closing with rows not downloaded.</td><td class="num"><code>20ea9a1</code>, merged <code>0dc8f59</code><br>2026-12-03</td></tr>
+    <tr><td><strong>Eval data</strong> <code>#collect</code></td><td>Write real eval rows: romanized Khmer, expected Khmer (tap "Use #1" and fix it), categories; download / load TSV. Works offline; rows live in memory only and the tab asks before closing with rows not downloaded.</td><td class="num"><code>20ea9a1</code>, merged <code>0dc8f59</code><br>2026-12-03</td></tr>
     <tr><td><strong>Licences</strong> <code>#licences</code></td><td>Every licence and notice the site ships, with full texts; the model credit comes first. A CI check fails when a shipped package, font or file has no entry.</td><td class="num"><code>7fe0876</code>, merged <code>19dff70</code><br>2026-12-02</td></tr>
-    <tr><td><strong>Opens in Sing Khmer</strong></td><td>Every visit starts in Sing Khmer, with a one-tap "Switch to Sing Khmer" in the other layouts. The fix for the owner's report "keyboard not working after deployed".</td><td class="num">merged <code>3d512b7</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Opens in Romanized Khmer</strong></td><td>Every visit starts in Romanized Khmer, with a one-tap "Switch to Romanized Khmer" in the other layouts. The fix for the owner's report "keyboard not working after deployed".</td><td class="num">merged <code>3d512b7</code><br>2026-12-02</td></tr>
   </tbody>
 </table></div>
 <p class="src">Sources: <code>docs/PLAN.md</code> W1, W1.1, W2, C1; <code>docs/BOARD.md</code> rounds 2–4 and log 2026-12-02; <code>docs/eval/README.md</code>; <code>docs/ATTRIBUTION.md</code> (Licences rows).</p>
@@ -54,7 +54,7 @@
   <thead><tr><th>Feature</th><th>What it does</th><th>Arrived</th></tr></thead>
   <tbody>
     <tr><td><strong>Headless core</strong></td><td>Layouts are data (JSON), the core has no DOM, skins are CSS only. New themes and layouts plug in; a future Android keyboard can read the same layout files.</td><td class="num">merged <code>535369e</code><br>2026-12-01</td></tr>
-    <tr><td><strong>Sing Khmer</strong> (QWERTY)</td><td>Feeds the model. Bottom row: symbols, globe, comma, space, period, emoji, Enter; <code>? ! "</code> on a long press of the period.</td><td class="num">2026-12-01; bottom row 2026-12-02</td></tr>
+    <tr><td><strong>Romanized Khmer</strong> (QWERTY)</td><td>Feeds the model. Bottom row: symbols, globe, comma, space, period, emoji, Enter; <code>? ! "</code> on a long press of the period.</td><td class="num">2026-12-01; bottom row 2026-12-02</td></tr>
     <tr><td><strong><span lang="km">ខ្មែរ</span> NiDA</strong></td><td>Built from the public NiDA standard (2005), not from <code>android/</code>. Three levels on screen (plain, Shift, Alt; the rarely used lunar-date level left out), phone rows 11 / 11 / 8, the full grid on wide screens (≥ 680 px), its own Khmer pages for digits and punctuation, Unicode key names for screen readers. The 13 independent vowels (<span lang="km">ស្រៈពេញតួ</span>) come first on the phone's Alt level. Coverage test: 108 / 108 characters.</td><td class="num"><code>fc36609</code> 2026-12-02;<br><code>c83b5bc</code>, <code>c8887c3</code> 2026-12-03</td></tr>
     <tr><td><strong>English</strong> (QWERTY)</td><td>Types straight into the text; accented letters on a long press.</td><td class="num"><code>fc36609</code><br>2026-12-02</td></tr>
     <tr><td><strong>Layout switch</strong></td><td>Globe key, the layout chip in the field, or ⌘⇧Space / Ctrl+Shift+Space.</td><td class="num"><code>fc36609</code><br>2026-12-02</td></tr>
@@ -72,7 +72,7 @@
   <tbody>
     <tr><td><strong>#1 and top-5</strong></td><td>The #1 comes from a greedy search on every key; the top-5 from a 5-beam search.</td><td class="num">W1<br>2026-11-30</td></tr>
     <tr><td><strong>Choose with keys</strong></td><td>Alt / Option + ← → choose a suggestion, Enter inserts it; <code>, . ? " !</code> and Enter insert the chosen one, else the #1.</td><td class="num"><code>bfc14ea</code>, merged <code>98bd2fc</code><br>2026-12-02</td></tr>
-    <tr><td><strong>Alt / Option + 1…5</strong></td><td>Type nothing in Sing Khmer, so odd Mac characters never reach the model (the owner's K7: <em>"Type nothing"</em>).</td><td class="num"><code>0574f59</code>, merged <code>49712cb</code><br>2026-12-02</td></tr>
+    <tr><td><strong>Alt / Option + 1…5</strong></td><td>Type nothing in Romanized Khmer, so odd Mac characters never reach the model (the owner's K7: <em>"Type nothing"</em>).</td><td class="num"><code>0574f59</code>, merged <code>49712cb</code><br>2026-12-02</td></tr>
     <tr><td><strong>Top-5 as you type</strong></td><td>With the KV model there is no 200 ms wait: the top-5 is on screen 79.0 ms (p50) after the last key. The KV model is the public site's default since <code>1f1096f</code> (2026-12-09); the original model, when picked, keeps the pause.</td><td class="num"><code>76f2871</code><br>2026-12-02</td></tr>
     <tr><td><strong>Abbreviations</strong></td><td>The model's own list of 46 entries (a plain table, not learned).</td><td class="num">W1</td></tr>
   </tbody>
@@ -128,7 +128,7 @@
     <tr><td><strong>KV export</strong></td><td><code>export.py</code> re-exports akkhara-mini from <code>model.safetensors</code> with a KV cache and int8; same bytes every run on the Mac; hashes in <code>kv.SHA256SUMS</code>; top-1 identical on 44 / 44 gated rows.</td><td class="num"><code>e2926a3</code>, merged <code>978735f</code><br>2026-12-02</td></tr>
     <tr><td><strong>Scoreboard</strong></td><td>One command compares any model with akkhara-mini, Mini KV and ByT5 on the same sets and machine (<code>docs/eval/SCOREBOARD.md</code>).</td><td class="num"><code>7ae6f79</code><br>2026-12-03</td></tr>
     <tr><td><strong>ByT5 comparison</strong></td><td>Ing Muyleang's bigger model measured next to Mini KV on desktop. Eval only, never shipped (<code>docs/eval/BYT5.md</code>).</td><td class="num">merged <code>d6be435</code><br>2026-12-02</td></tr>
-    <tr><td><strong>v2 data</strong></td><td>Pinned licensed sources, Khmerophon's romanizer (Khmer → Sing spellings), pairs, leak check against the eval files, split by source document, manifest with SHA-256.</td><td class="num"><code>777dc39</code><br>2026-12-03</td></tr>
+    <tr><td><strong>v2 data</strong></td><td>Pinned licensed sources, Khmerophon's romanizer (Khmer → romanized spellings), pairs, leak check against the eval files, split by source document, manifest with SHA-256.</td><td class="num"><code>777dc39</code><br>2026-12-03</td></tr>
     <tr><td><strong>v2 training</strong></td><td>From-scratch T5 at akkhara-mini's size, safetensors only, export with KV cache.</td><td class="num"><code>195e062</code><br>2026-12-03</td></tr>
     <tr><td><strong>Model card draft</strong></td><td>Hugging Face card for the KV export, plus the README's own diagram and two charts drawn from <code>docs/BENCHMARKS.md</code>. Not published (HF1 open).</td><td class="num"><code>4ded4e7</code>, merged <code>ec8f920</code><br>2026-12-02</td></tr>
   </tbody>

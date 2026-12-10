@@ -97,7 +97,7 @@ export interface LayoutSpec {
   /** a short name for the layout indicator ("ខ្មែរ", "EN"); default: `name` */
   short?: string;
   description?: string;
-  /** BCP 47 tag of what it types (km-Latn: Sing Khmer, km: Khmer script, en) */
+  /** BCP 47 tag of what it types (km-Latn: romanized Khmer, km: Khmer script, en) */
   lang: string;
   /** the letters page: layers[0] is the base; a layer named "shift" is what Shift shows */
   layers: readonly string[];
