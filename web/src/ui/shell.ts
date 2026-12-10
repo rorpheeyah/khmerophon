@@ -58,7 +58,7 @@ export function initShell(): void {
   toggle?.addEventListener('click', flip);
   document.addEventListener('keydown', (e) => {
     if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || narrow.matches) return;
-    if (typingTarget(e.target)) return; // "[" typed into the Sing Khmer field stays a character
+    if (typingTarget(e.target)) return; // "[" typed into the Romanized Khmer field stays a character
     if (overlayOpen()) return; // the shortcut help or the accent picker is open: the key is not for the page behind
     e.preventDefault();
     flip();

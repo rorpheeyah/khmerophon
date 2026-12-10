@@ -69,12 +69,12 @@ export function cell(s: string): string {
   return pyStrip(wellFormed.replace(/[\t\n\r\v\f\x85\u2028\u2029]+/g, ' '));
 }
 
-/** Two rows are the same sentence when their Sing Khmer matches, ignoring case and runs of spaces. */
+/** Two rows are the same sentence when their romanized Khmer matches, ignoring case and runs of spaces. */
 export function dedupeKey(sing: string): string {
   return cell(sing).replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** The words of a Sing Khmer text (for "is the ambiguous word in the sentence"). */
+/** The words of a romanized Khmer text (for "is the ambiguous word in the sentence"). */
 export function singWords(sing: string): string[] {
   return cell(sing).toLowerCase().split(/[\s,.?"!]+/).filter(Boolean);
 }

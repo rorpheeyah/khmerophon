@@ -202,7 +202,7 @@ export function mountAb(host: HTMLElement): void {
   const head = el('section', undefined, 'run');
   head.setAttribute('aria-label', 'Input');
   const form = el('form', undefined, 'ab-form');
-  const label = el('label', 'Sing Khmer', 'label');
+  const label = el('label', 'Romanized Khmer', 'label');
   label.htmlFor = 'ab-input';
   const input = el('input', undefined, 'ab-input');
   input.id = 'ab-input';
@@ -297,7 +297,7 @@ export function mountAb(host: HTMLElement): void {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = input.value.replace(/[\t\r\n]+/g, ' ').trim();
-    if (!text) { setStatus('idle', 'Type some Sing Khmer first.'); input.focus(); return; }
+    if (!text) { setStatus('idle', 'Type some romanized Khmer first.'); input.focus(); return; }
     const gen = ++generation;
     const stopped = new Promise<never>((_, reject) => { stopRun = reject; });
     stopped.catch(() => { /* the view was left */ });

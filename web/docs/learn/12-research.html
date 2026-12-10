@@ -77,7 +77,7 @@
 <p>Three research areas meet in this project:</p>
 <ul>
 <li><strong>Low-resource NLP.</strong> Most NLP data and tools are for a handful of languages. Joshi et al. (2020) sort the world's languages into classes by available data, and show how far most are from the top. Khmer has a growing but small set of public resources; much of Chapter 6 is about finding data with a clear licence.</li>
-<li><strong>Transliteration.</strong> Knight and Graehl (1998) treated "back-transliteration" (from katakana back to English) as a chain of probabilistic models, the classic statement of the task. Roark et al. (2020) built the <strong>Dakshina</strong> dataset: native speakers of twelve South Asian languages romanizing words and sentences, the closest public analogue to Sing Khmer.</li>
+<li><strong>Transliteration.</strong> Knight and Graehl (1998) treated "back-transliteration" (from katakana back to English) as a chain of probabilistic models, the classic statement of the task. Roark et al. (2020) built the <strong>Dakshina</strong> dataset: native speakers of twelve South Asian languages romanizing words and sentences, the closest public analogue to romanized Khmer.</li>
 <li><strong>Text entry (HCI).</strong> Chapter 10's measures: speed, keystrokes, errors, latency, judged by people typing.</li>
 </ul>
 <p>Related work you must cite: Ing Muyleang's Akkhara Keyboard and the akkhara-mini model, which this project runs (hard rule 3); and anything you compare against.</p>
@@ -87,7 +87,7 @@
 <thead><tr><th>Possible contribution</th><th>Evidence in the repo today</th><th>Still needed</th></tr></thead>
 <tbody>
 <tr><td>A KV-cache engine that makes in-browser top-5 fast enough for every key</td><td><code>docs/BENCHMARKS.md</code>, the rows of commit <code>7104144</code> (akkhara-mini, one machine): top-5 p50 / p95 86.1 / 167.3 ms before, 16.7 / 29.4 ms after</td><td>more devices (phones), repeated runs with spread</td></tr>
-<tr><td>A public Sing Khmer test set from real chat</td><td>the format, the collector, the leak check; 3 + 1 rows today</td><td>hundreds of rows, several writers, consent, a data statement (Chapter 11)</td></tr>
+<tr><td>A public romanized Khmer test set from real chat</td><td>the format, the collector, the leak check; 3 + 1 rows today</td><td>hundreds of rows, several writers, consent, a data statement (Chapter 11)</td></tr>
 <tr><td>A licensed-only training pipeline for a small transliteration model</td><td>the method: pinned sources, manifest, romanizer, leak check (Chapters 5, 6)</td><td>results on a real test set. v2 is still being trained; this guide reports no v2 numbers</td></tr>
 <tr><td>A keyboard design where privacy is checked by tests</td><td>hard rules 1 and 2, CSP, e2e checks, the draft threat model</td><td>a security review by someone outside the project</td></tr>
 </tbody>
@@ -114,17 +114,17 @@
 <ol>
 <li><strong>Left context.</strong> The engine cuts text into fixed 6-word chunks, so "a word at the start of a chunk loses its left context" (<code>CLAUDE.md</code>, known problems). Does an overlapping window improve top-1 on ambiguous words, and what does it cost per key?</li>
 <li><strong>Synthetic vs real.</strong> A model trained only on romanizer-generated pairs: how far is it from real chat spelling, and which errors does the gap consist of?</li>
-<li><strong>How small?</strong> At what size or precision (int8, int4, fewer layers) does top-5 start to drop for Sing Khmer, and does the drop hit short chat forms first?</li>
+<li><strong>How small?</strong> At what size or precision (int8, int4, fewer layers) does top-5 start to drop for romanized Khmer, and does the drop hit short chat forms first?</li>
 <li><strong>Personalisation under a constraint.</strong> Hard rule 1 says "Never train on what users type". Is there any useful adaptation that neither trains on nor stores typed text, for example choosing between a few pre-built spelling-style profiles? The rule is fixed for this question: changing it is the owner's decision, never a research result.</li>
-<li><strong>Typing speed.</strong> For chat, is Sing Khmer with suggestions faster or more accurate than NiDA, for whom, and after how much practice? (A user study, Chapter 10.)</li>
-<li><strong>Whose Khmer.</strong> How do you build a consented, dialect-aware Sing Khmer test set, and does the model serve all varieties equally? (Chapter 11.)</li>
+<li><strong>Typing speed.</strong> For chat, is romanized Khmer with suggestions faster or more accurate than NiDA, for whom, and after how much practice? (A user study, Chapter 10.)</li>
+<li><strong>Whose Khmer.</strong> How do you build a consented, dialect-aware romanized Khmer test set, and does the model serve all varieties equally? (Chapter 11.)</li>
 </ol>
 
 <h2 id="venues">6. Where such work is published</h2>
 <p>Typical homes, in general terms (calls change every year: check the current call for papers, dates, page limits and topics before planning anything):</p>
 <ul>
 <li>The ACL family of conferences (ACL, EMNLP, NAACL, EACL, AACL) and COLING, through their main tracks, their findings, and their workshops on low-resource languages; most have a student research workshop.</li>
-<li>LREC (language resources and evaluation) for datasets and tools, such as a Sing Khmer test set.</li>
+<li>LREC (language resources and evaluation) for datasets and tools, such as a romanized Khmer test set.</li>
 <li>HCI venues (for example CHI and MobileHCI) for text-entry studies.</li>
 </ul>
 <p>A workshop paper or a student research workshop is a realistic first target: shorter, with feedback aimed at students.</p>
@@ -154,13 +154,13 @@
 <li><p>A reviewer asks: "Why not log what users type and train on it? You would have far more data." Write the answer for the paper.</p>
 <details class="ans"><summary>Answer</summary><p>A keyboard sees passwords, private messages and health or financial details; collecting them puts users at risk whatever the safeguards. The design goal is that no typed text leaves the device and no model is trained on it, enforced by the platform (no network permission, a same-origin CSP) and by tests. Training data is limited to public sources with known licences and to volunteer rows with written consent. This costs data; the paper measures what the model achieves within that constraint.</p></details></li>
 <li><p>Write a 100-word abstract for a report on the KV-cache engine, using only the rows of commit <code>7104144</code> in <code>docs/BENCHMARKS.md</code> (akkhara-mini). Include one honest limitation.</p>
-<details class="ans"><summary>Answer</summary><p>For example: "Live transliteration keyboards must update suggestions on every key. We re-export akkhara-mini, an 18M-parameter Sing Khmer to Khmer model by Ing Muyleang, with a key-value cache and write a new in-browser decoding engine. On one Apple M4 laptop in headless Chromium (ONNX Runtime Web, one thread), the time per key for the #1 falls from 19.1 / 38.9 ms to 11.0 / 17.0 ms (p50 / p95) and for an exact top-5 from 86.1 / 167.3 ms to 16.7 / 29.4 ms. Limitations: one machine, desktop only; accuracy was checked on a handful of rows and golden cases, not a large test set."</p></details></li>
+<details class="ans"><summary>Answer</summary><p>For example: "Live transliteration keyboards must update suggestions on every key. We re-export akkhara-mini, an 18M-parameter romanized Khmer to Khmer script model by Ing Muyleang, with a key-value cache and write a new in-browser decoding engine. On one Apple M4 laptop in headless Chromium (ONNX Runtime Web, one thread), the time per key for the #1 falls from 19.1 / 38.9 ms to 11.0 / 17.0 ms (p50 / p95) and for an exact top-5 from 86.1 / 167.3 ms to 16.7 / 29.4 ms. Limitations: one machine, desktop only; accuracy was checked on a handful of rows and golden cases, not a large test set."</p></details></li>
 </ol>
 
 <h2 id="reading">Further reading</h2>
 <ul class="refs">
 <li>Keshav, S. "How to Read a Paper". ACM SIGCOMM Computer Communication Review 37(3), 2007. <span class="why">Two pages; the three-pass method.</span></li>
-<li>Roark, B., Wolf-Sonkin, L., Kirov, C., Mielke, S. J., Johny, C., Demirşahin, I. and Hall, K. "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset". LREC 2020. <span class="why">The closest dataset to Sing Khmer; a model for a Khmer one.</span></li>
+<li>Roark, B., Wolf-Sonkin, L., Kirov, C., Mielke, S. J., Johny, C., Demirşahin, I. and Hall, K. "Processing South Asian Languages Written in the Latin Script: the Dakshina Dataset". LREC 2020. <span class="why">The closest dataset to romanized Khmer; a model for a Khmer one.</span></li>
 <li>Knight, K. and Graehl, J. "Machine Transliteration". Computational Linguistics 24(4), 1998. <span class="why">The classic formulation of the task.</span></li>
 <li>Joshi, P., Santy, S., Budhiraja, A., Bali, K. and Choudhury, M. "The State and Fate of Linguistic Diversity and Inclusion in the NLP World". ACL 2020. <span class="why">Why low-resource work matters, with numbers.</span></li>
 <li>Dodge, J., Gururangan, S., Card, D., Schwartz, R. and Smith, N. A. "Show Your Work: Improved Reporting of Experimental Results". EMNLP 2019. <span class="why">Report the budget, not only the best run.</span></li>

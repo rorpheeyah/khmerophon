@@ -1,12 +1,12 @@
 /**
- * Main view: the Khmer output, the live #1 and the top-5 list, the Sing Khmer input and its on-screen keyboard
+ * Main view: the Khmer output, the live #1 and the top-5 list, the romanized Khmer input and its on-screen keyboard
  * (a keyboard's text box, candidate bar and keys). The rules live in sing-composer.ts (docs/TYPING.md); this file
  * maps browser events onto them and draws. A key of the on-screen keyboard (keyText / keyBackspace / keyEnter) takes the same path as
  * the same key on the real keyboard.
  *
- * Layouts (docs/KEYBOARD.md §3.4): in Sing Khmer the keys feed the model (this view is the KeyTarget); in Khmer and
+ * Layouts (docs/KEYBOARD.md §3.4): in Romanized Khmer the keys feed the model (this view is the KeyTarget); in Khmer and
  * English they type straight into the text, no model (DirectTarget), and so do the real keys and a phone's own
- * keyboard: the field stays empty and every character goes into the text. Switching away from Sing Khmer puts the
+ * keyboard: the field stays empty and every character goes into the text. Switching away from Romanized Khmer puts the
  * Latin still typed in first, as its #1. A word-suggestion hook (keyboard/suggest.ts) is asked after each direct key.
  * There the suggestion box says where Khmer suggestions are and offers the way back: one tap, or the layout shortcut.
  *
@@ -90,10 +90,10 @@ export class TypingView implements KeyTarget, KeyRouting {
   private refocus = false;
   keyboard!: OnScreenKeyboard;
   help!: ShortcutHelp;
-  /** null: Sing Khmer (keys feed the model); else the language of a layout typing straight into the text */
+  /** null: Romanized Khmer (keys feed the model); else the language of a layout typing straight into the text */
   private direct: string | null = null;
   private layoutId: LayoutId = START_LAYOUT;
-  /** the way back to Sing Khmer, in the empty suggestion row of Khmer / English (made the first time it shows) */
+  /** the way back to Romanized Khmer, in the empty suggestion row of Khmer / English (made the first time it shows) */
   private toSing: { root: HTMLElement; times: HTMLElement } | null = null;
   private readonly directTarget = new DirectTarget(this);
   private words: WordList | null = null;
@@ -176,7 +176,7 @@ export class TypingView implements KeyTarget, KeyRouting {
   layoutChanged(layout: Layout): void {
     const direct = layout.lang === 'km-Latn' ? null : layout.lang;
     const { sing } = this.el;
-    // out of Sing Khmer: the Latin still typed goes in as its #1 (like Enter), the field is the direct one's now
+    // out of Romanized Khmer: the Latin still typed goes in as its #1 (like Enter), the field is the direct one's now
     if (direct !== null && this.direct === null && this.composer.buffer.length > 0) {
       this.composer.commitBest('');
       if (this.composing) this.dropComposition = true;
@@ -184,17 +184,17 @@ export class TypingView implements KeyTarget, KeyRouting {
     this.direct = direct;
     if (isLayoutId(layout.id)) this.layoutId = layout.id;
     this.words = null;
-    sing.placeholder = direct === null ? 'Type Sing Khmer, e.g. nh tv psar' : 'Straight into the text';
+    sing.placeholder = direct === null ? 'Type here, e.g. nh tv psar' : 'Straight into the text';
     if (direct === null) sing.removeAttribute('lang');
     else sing.lang = direct;
     if (this.fieldLabel) this.fieldLabel.textContent = layout.name;
     if (this.fieldMeta) this.fieldMeta.textContent = direct === null ? 'type here, in Latin letters' : 'straight into the text';
-    this.el.hint.hidden = direct !== null; // its rules (marks insert the #1) are Sing Khmer's
+    this.el.hint.hidden = direct !== null; // its rules (marks insert the #1) are Romanized Khmer's
     document.body.dataset['typing'] = direct === null ? 'sing' : 'direct';
     this.render();
   }
 
-  /** Text straight into the text (a Khmer or English key, an emoji). In Sing Khmer the Latin's #1 goes in first. */
+  /** Text straight into the text (a Khmer or English key, an emoji). In Romanized Khmer the Latin's #1 goes in first. */
   insert(text: string): void {
     this.focusField();
     if (this.composing || text.length === 0) return;
@@ -407,7 +407,7 @@ export class TypingView implements KeyTarget, KeyRouting {
     if (e.isComposing || this.composing || e.keyCode === 229) return;
     if (e.key === 'Enter') { e.preventDefault(); this.keyEnter(); return; }
     if (e.key === 'Backspace' && this.el.sing.value.length === 0) { e.preventDefault(); this.deleteBack(); return; }
-    // owner decision K7: in Sing Khmer, Alt / Option + 1…5 type nothing (on a Mac they would give ¡ ™ £ ¢ ∞, which
+    // owner decision K7: in Romanized Khmer, Alt / Option + 1…5 type nothing (on a Mac they would give ¡ ™ £ ¢ ∞, which
     // would reach the text and the model). By the physical key (e.code), with or without Shift; not with Ctrl, ⌘ or
     // AltGr (off a Mac: a system layout's third level). Khmer types NiDA's third level there, English the system's.
     if (this.direct === null && e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-5]$/.test(e.code)
@@ -481,7 +481,7 @@ export class TypingView implements KeyTarget, KeyRouting {
     if (c.buffer) {
       const s = document.createElement('span');
       s.className = 'composing';
-      s.lang = 'km-Latn'; // Sing Khmer: Khmer in Latin letters
+      s.lang = 'km-Latn'; // romanized Khmer: Khmer in Latin letters
       s.textContent = c.buffer;
       nodes.push(s);
     }
@@ -506,9 +506,9 @@ export class TypingView implements KeyTarget, KeyRouting {
     const fresh = c.live !== null && c.live.forText === c.buffer && !c.busy;
     let text = '';
     let placeholder = '';
-    if (this.direct !== null) { placeholder = 'Khmer suggestions work in Sing Khmer'; this.lastBest = ''; }
+    if (this.direct !== null) { placeholder = 'Khmer suggestions work in Romanized Khmer'; this.lastBest = ''; }
     else if (c.failed) placeholder = 'Basic mode: the model did not load, Latin goes in as typed';
-    else if (c.buffer.trim().length === 0) { placeholder = c.ready ? 'Type Sing Khmer below' : 'Loading model…'; this.lastBest = ''; }
+    else if (c.buffer.trim().length === 0) { placeholder = c.ready ? 'Type romanized Khmer below' : 'Loading model…'; this.lastBest = ''; }
     else if (fresh) text = this.lastBest = c.live!.items[0] ?? '';
     else if (!c.ready) placeholder = 'Loading model…';
     else text = this.lastBest; // the previous #1, dimmed until the new one arrives
@@ -554,7 +554,7 @@ export class TypingView implements KeyTarget, KeyRouting {
   }
 
   /**
-   * The empty suggestion row in Khmer / English: a button back to Sing Khmer (one tap, from either), and the layout
+   * The empty suggestion row in Khmer / English: a button back to Romanized Khmer (one tap, from either), and the layout
    * shortcut, which goes round the layouts (from Khmer: English first, so "twice"). Not on a touch-only screen.
    */
   private showToSing(): void {
@@ -563,7 +563,7 @@ export class TypingView implements KeyTarget, KeyRouting {
       b.type = 'button';
       b.id = 'to-sing';
       b.className = 'btn secondary compact';
-      b.textContent = 'Switch to Sing Khmer';
+      b.textContent = 'Switch to Romanized Khmer';
       // like a suggestion: the field keeps the focus (and a phone its keyboard); back to it after a key press
       b.addEventListener('pointerdown', () => { this.refocus = document.activeElement === this.el.sing; });
       b.addEventListener('mousedown', (e) => e.preventDefault());

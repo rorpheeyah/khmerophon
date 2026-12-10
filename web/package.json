@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Khmerophon browser playground: Sing Khmer to Khmer script with akkhara-mini in ONNX Runtime Web. Nothing typed leaves the page.",
+  "description": "Khmerophon browser playground: romanized Khmer to Khmer script with akkhara-mini in ONNX Runtime Web. Nothing typed leaves the page.",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=24"

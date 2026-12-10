@@ -24,7 +24,7 @@
 </dl>
 
 <h2 id="why">1. The problem attention solves</h2>
-<p>To write the fifth Khmer letter of <span lang="km">ខ្ញុំទៅផ្សារ</span>, the model needs two things: which Sing letters it is turning into Khmer right now (<code>nh</code>, not <code>psar</code>), and what it has already written. Older sequence-to-sequence models (recurrent networks) squeezed the whole input into one running summary, read left to right; long inputs got blurred. <strong>Attention</strong> (Bahdanau et al., 2015) lets each output position look back at every input position directly and choose how much of each to use. The <strong>Transformer</strong> (Vaswani et al., 2017) keeps only attention and simple per-position layers, which also makes it fast to train: every position is computed at the same time.</p>
+<p>To write the fifth Khmer letter of <span lang="km">ខ្ញុំទៅផ្សារ</span>, the model needs two things: which Latin letters it is turning into Khmer right now (<code>nh</code>, not <code>psar</code>), and what it has already written. Older sequence-to-sequence models (recurrent networks) squeezed the whole input into one running summary, read left to right; long inputs got blurred. <strong>Attention</strong> (Bahdanau et al., 2015) lets each output position look back at every input position directly and choose how much of each to use. The <strong>Transformer</strong> (Vaswani et al., 2017) keeps only attention and simple per-position layers, which also makes it fast to train: every position is computed at the same time.</p>
 
 <h2 id="attention">2. Attention from scratch</h2>
 <p>Every position holds a vector of 384 numbers (<code>d_model</code>). Attention multiplies it by three learned matrices to get three new vectors:</p>
@@ -170,14 +170,14 @@
 <h2 id="encdec">5. Encoder, decoder, cross-attention</h2>
 <p>A <strong>block</strong> is attention followed by a <strong>feed-forward</strong> network applied to each position separately (chapter 3's "multiply, add, bend", twice). Each part is wrapped the same way: normalise the input, run the part, add the result back to its input (a <strong>residual</strong> connection, which lets gradients flow through many blocks).</p>
 <ul>
-<li>The <strong>encoder</strong> reads the Sing input: 6 blocks of self-attention (every input position may look at every other, both directions) and feed-forward. Its output, [1, S, 384], is computed once per input.</li>
+<li>The <strong>encoder</strong> reads the romanized input: 6 blocks of self-attention (every input position may look at every other, both directions) and feed-forward. Its output, [1, S, 384], is computed once per input.</li>
 <li>The <strong>decoder</strong> writes Khmer: 3 blocks of causal self-attention (the letters written so far), <strong>cross-attention</strong> (queries from the decoder, keys and values from the encoder output: this is where the input is read), and feed-forward. Its last vector goes through the output projection to 243 scores, one per token, and the best becomes the next letter (chapter 7).</li>
 <li>The decoder starts from <code>&lt;pad&gt;</code> = 0 and stops at <code>&lt;/s&gt;</code> = 1.</li>
 </ul>
 <figure>
 <div class="fig">
 <svg viewBox="0 0 460 360" width="460" role="img" aria-labelledby="f43t">
-<title id="f43t">akkhara-mini's shape: an encoder of 6 blocks reads the Sing input; a decoder of 3 blocks writes Khmer one letter at a time and reads the encoder output through cross-attention.</title>
+<title id="f43t">akkhara-mini's shape: an encoder of 6 blocks reads the romanized input; a decoder of 3 blocks writes Khmer one letter at a time and reads the encoder output through cross-attention.</title>
 <defs><marker id="ar43" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker></defs>
 <rect x="10" y="86" width="196" height="196" rx="2" class="b-soft"/>
 <text x="24" y="108" class="t-b">Encoder × 6 blocks</text>
@@ -190,7 +190,7 @@
 <text x="108" y="268" class="t-sm" text-anchor="middle">RMS norm + residual around each</text>
 <line x1="108" y1="174" x2="108" y2="188" class="ln" marker-end="url(#ar43)"/>
 <text x="108" y="342" class="t-mono-sm" text-anchor="middle">n h ␣ t v ␣ p s a r &lt;/s&gt;</text>
-<text x="108" y="324" class="t-sm" text-anchor="middle">Sing ids → shared embedding</text>
+<text x="108" y="324" class="t-sm" text-anchor="middle">Latin ids → shared embedding</text>
 <line x1="108" y1="310" x2="108" y2="285" class="ln" marker-end="url(#ar43)"/>
 <text x="108" y="42" class="t-sm" text-anchor="middle">encoder output [1, S, 384]</text>
 <text x="108" y="60" class="t-sm t-muted" text-anchor="middle">computed once per input</text>

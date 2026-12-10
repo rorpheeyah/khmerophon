@@ -10,7 +10,7 @@
 <article class="prose">
 <p class="label">Chapter 6</p>
 <h1>Data and licences <span class="km" lang="km">· ទិន្នន័យ និងអាជ្ញាប័ណ្ណ</span></h1>
-<p class="lead">A model can only be as good as its examples, and only as free to share as the licences of those examples allow. This chapter follows the training pairs of the v2 pipeline from download to train, validation and test: where each line comes from, what may and may not be used, how a Khmer sentence becomes several Sing spellings, and how the test set is kept honest.</p>
+<p class="lead">A model can only be as good as its examples, and only as free to share as the licences of those examples allow. This chapter follows the training pairs of the v2 pipeline from download to train, validation and test: where each line comes from, what may and may not be used, how a Khmer sentence becomes several romanized spellings, and how the test set is kept honest.</p>
 
 <dl class="terms box">
 <div><dt>Data</dt><dd lang="km">ទិន្នន័យ</dd></div>
@@ -24,10 +24,10 @@
 </dl>
 
 <h2 id="idea">1. Why the data is built, not collected</h2>
-<p>The model learns from <strong>pairs</strong>: a Sing Khmer input and the Khmer it should become, for example <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span>. The best pairs would be real chat messages with their Khmer. But real chat is private, and hard rule 1 of this repository forbids the one source that would be easiest to get: <strong>never train on what users type</strong>. So the pipeline <em>builds</em> pairs instead:</p>
+<p>The model learns from <strong>pairs</strong>: a romanized Khmer input and the Khmer it should become, for example <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span>. The best pairs would be real chat messages with their Khmer. But real chat is private, and hard rule 1 of this repository forbids the one source that would be easiest to get: <strong>never train on what users type</strong>. So the pipeline <em>builds</em> pairs instead:</p>
 <ol class="steps">
 <li>take Khmer text whose licence is known (word lists, place names, sentences);</li>
-<li>write Sing spellings for it with a program, <strong>our romanizer</strong>, the way people type in chat;</li>
+<li>write romanized spellings for it with a program, <strong>our romanizer</strong>, the way people type in chat;</li>
 <li>keep anything close to the test files out, and split the rest so that the test set really is new.</li>
 </ol>
 <p>Pairs made by a program are <strong>synthetic data</strong>. They are cheap, unlimited and perfectly labelled (we know the right Khmer, because we started from it), but they only contain the spelling habits the program knows. Section 6 comes back to that limit.</p>
@@ -120,7 +120,7 @@
 <line x1="220" y1="171" x2="220" y2="181" class="ln" marker-end="url(#ar6a)"/>
 <rect x="8" y="182" width="424" height="46" rx="2" class="b-acc"/>
 <text x="20" y="201" class="t-b">4. Spell</text><text x="128" y="201" class="t-sm">romanize.py (section 6)</text>
-<text x="20" y="219" class="t-sm">2-4 Sing spellings per piece; the first clean, others chat (p 0.6)</text>
+<text x="20" y="219" class="t-sm">2-4 Latin spellings per piece; the first clean, others chat (p 0.6)</text>
 <line x1="220" y1="229" x2="220" y2="239" class="ln" marker-end="url(#ar6a)"/>
 <rect x="8" y="240" width="424" height="46" rx="2" class="b-acc"/>
 <text x="20" y="259" class="t-b">5. Noise</text><text x="128" y="259" class="t-sm">like real typing</text>
@@ -144,7 +144,7 @@
 <text x="20" y="522" class="t-sm">digits, space and apostrophe; &lt;pad&gt; 0, &lt;/s&gt; 1, &lt;unk&gt; 2</text>
 </svg>
 </div>
-<figcaption>Figure 6.1. The steps of <code>tools/model/data/build.py</code> (its docstring lists them in this order), with the constants from the file. Blue: where the Sing side is invented. Yellow: where rows are removed to protect the test.</figcaption>
+<figcaption>Figure 6.1. The steps of <code>tools/model/data/build.py</code> (its docstring lists them in this order), with the constants from the file. Blue: where the romanized side is invented. Yellow: where rows are removed to protect the test.</figcaption>
 </figure>
 
 <div class="box">
@@ -160,7 +160,7 @@ CAPITAL_P = 0.03         # first letter capitalised (phone keyboards)</code></pr
 <ul>
 <li><strong>Seeded per document.</strong> <code>doc_rng(seed, doc)</code> makes one random generator per document from a hash of the seed and the document id, "so a row does not depend on the order of the others, and a dropped source changes nothing else".</li>
 <li><strong>Every row carries its origin:</strong> <code>source</code>, <code>licence</code>, <code>doc</code>, <code>kind</code> (sentence, word, name, owner) and <code>spell</code> (which spelling resources made it). A source can be dropped and the set rebuilt without it.</li>
-<li><strong>Khmer digits are typed as ASCII digits</strong> on the Sing side; Latin words and ASCII digits stay as they are.</li>
+<li><strong>Khmer digits are typed as ASCII digits</strong> on the romanized side; Latin words and ASCII digits stay as they are.</li>
 </ul>
 </div>
 
@@ -211,7 +211,7 @@ CAPITAL_P = 0.03         # first letter capitalised (phone keyboards)</code></pr
 
 <div class="box warn">
 <p class="label box-title">The limit of synthetic data</p>
-<p>A model trained on these pairs learns <em>our romanizer's</em> idea of Sing Khmer. Real people do things it never does: new abbreviations, English words mixed in, typos from a small phone keyboard, spellings from other regions. Two consequences: the honest test is on <strong>real</strong> typed rows (<code>docs/eval/</code>, chapter 9), not on the synthetic test split; and the real pairs the owner and volunteers write, with written consent and a licence (decision 6), are worth far more per row than synthetic ones.</p>
+<p>A model trained on these pairs learns <em>our romanizer's</em> idea of romanized Khmer. Real people do things it never does: new abbreviations, English words mixed in, typos from a small phone keyboard, spellings from other regions. Two consequences: the honest test is on <strong>real</strong> typed rows (<code>docs/eval/</code>, chapter 9), not on the synthetic test split; and the real pairs the owner and volunteers write, with written consent and a licence (decision 6), are worth far more per row than synthetic ones.</p>
 </div>
 
 <h2 id="leakage">7. Leakage, and splitting by document</h2>
@@ -221,7 +221,7 @@ CAPITAL_P = 0.03         # first letter capitalised (phone keyboards)</code></pr
 <li>equals a <code>docs/eval/</code> row's expected Khmer, or</li>
 <li>contains one that is 6 or more letters long (<code>LEAK_CONTAINS_MIN = 6</code>), or</li>
 <li>shares 20 or more letters in a row with one (<code>LEAK_NGRAM = 20</code>),</li>
-<li>or its Sing equals an eval input.</li>
+<li>or its romanized side equals an eval input.</li>
 </ul>
 <p><strong>The split by document</strong> (step 8) protects the generated test split. One source document (an ALT sentence, a Tatoeba sentence, a lexicon word, a place name) becomes many rows: several spellings, overlapping pieces. If rows were split one by one, near-copies would sit on both sides.</p>
 
@@ -278,7 +278,7 @@ def split_of(doc: str) -&gt; str:
 <li><code>docs/ATTRIBUTION.md</code>: the human-readable licence and credit duties per source.</li>
 <li>The data itself is <strong>never committed</strong> (<code>models/data/</code> is git-ignored); anyone can rebuild it byte for byte from the pins.</li>
 </ul>
-<p>What a datasheet would add is prose: who the Khmer in ALT and Tatoeba represents (news style, everyday sentences), whose Sing spelling habits the romanizer encodes, what is missing (dialects, chat abbreviations it does not know), and the consent terms for the owner's pairs. That is a good first research exercise (chapter 12).</p>
+<p>What a datasheet would add is prose: who the Khmer in ALT and Tatoeba represents (news style, everyday sentences), whose spelling habits the romanizer encodes, what is missing (dialects, chat abbreviations it does not know), and the consent terms for the owner's pairs. That is a good first research exercise (chapter 12).</p>
 
 <div class="box here">
 <p class="label box-title">Run it</p>
@@ -290,14 +290,14 @@ def split_of(doc: str) -&gt; str:
 <ol class="ex">
 <li><p>A Khmer news site shows its articles to everyone and says "© all rights reserved". May the pipeline use them? What would have to change first?</p>
 <details class="ans"><summary>Answer</summary><p>No. Readable is not the same as licensed: without a licence there is no permission (hard rule 6: no data without a known licence). It could be used only with the publisher's written permission under stated terms, recorded as a row in <code>docs/ATTRIBUTION.md</code> and an entry in <code>sources.json</code> before any use.</p></details></li>
-<li><p>Suppose the only eval row is <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span> (12 letters). Which of these training rows does the leak check drop, and by which rule? (a) Khmer <span lang="km">ខ្ញុំទៅផ្សារទិញត្រី</span>; (b) Khmer <span lang="km">ផ្សារ</span>, Sing <code>psar</code>; (c) Khmer <span lang="km">គាត់ទៅផ្សារ</span>, Sing <code>nh tv psar</code>.</p>
-<details class="ans"><summary>Answer</summary><p>(a) dropped, "contains": it contains the eval Khmer, which has 6 or more letters. (b) kept: it does not contain the eval row (the rule is about training text containing eval text, not the other way), it is far shorter than 20 letters, and <code>psar</code> is not an eval input. (c) dropped, "sing_equal": its Sing equals the eval row's input, even though the Khmer differs.</p></details></li>
+<li><p>Suppose the only eval row is <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span> (12 letters). Which of these training rows does the leak check drop, and by which rule? (a) Khmer <span lang="km">ខ្ញុំទៅផ្សារទិញត្រី</span>; (b) Khmer <span lang="km">ផ្សារ</span>, romanized <code>psar</code>; (c) Khmer <span lang="km">គាត់ទៅផ្សារ</span>, romanized <code>nh tv psar</code>.</p>
+<details class="ans"><summary>Answer</summary><p>(a) dropped, "contains": it contains the eval Khmer, which has 6 or more letters. (b) kept: it does not contain the eval row (the rule is about training text containing eval text, not the other way), it is far shorter than 20 letters, and <code>psar</code> is not an eval input. (c) dropped, "sing_equal": its romanized side equals the eval row's input, even though the Khmer differs.</p></details></li>
 <li><p>Why does <code>build.py</code> make one random generator per document (<code>doc_rng</code>) instead of one for the whole build?</p>
 <details class="ans"><summary>Answer</summary><p>With one shared generator, every draw depends on how many draws came before. Adding or dropping one source, or reading files in another order, would change the spellings of every later row. Per-document seeding makes each document's rows depend only on the seed and that document, so a change stays local and the build is reproducible.</p></details></li>
 <li><p>Why is the Chhunneng spelling file on hold while its word list is used?</p>
-<details class="ans"><summary>Answer</summary><p>The word list only helps cut Khmer text into words; no Sing spelling comes from it. The spelling file would put spellings into training pairs, and nobody knows how they were made. If a model made them, they would be model outputs as training data, which the owner ruled out (decision B4). Its MIT licence is fine; its origin is the problem.</p></details></li>
+<details class="ans"><summary>Answer</summary><p>The word list only helps cut Khmer text into words; no romanized spelling comes from it. The spelling file would put spellings into training pairs, and nobody knows how they were made. If a model made them, they would be model outputs as training data, which the owner ruled out (decision B4). Its MIT licence is fine; its origin is the problem.</p></details></li>
 <li><p>Write the first three answers of a datasheet for notebook 03's toy data: motivation, composition, licence.</p>
-<details class="ans"><summary>Answer</summary><p>Example. Motivation: to let a learner train a tiny transliteration model in minutes on a laptop. Composition: about 4,000 Khmer words of 2-10 code points from the Google Khmer lexicon (seeded sample), each with 1-3 Sing spellings from our romanizer; held out by word, about 10% test, one canonical spelling per test word; no sentences, no real typed text. Licence: the Khmer words and phonemes are CC BY 4.0 (Copyright 2018 Google Inc.); the spellings come from our Apache-2.0 code; the pairs are never saved or shared.</p></details></li>
+<details class="ans"><summary>Answer</summary><p>Example. Motivation: to let a learner train a tiny transliteration model in minutes on a laptop. Composition: about 4,000 Khmer words of 2-10 code points from the Google Khmer lexicon (seeded sample), each with 1-3 romanized spellings from our romanizer; held out by word, about 10% test, one canonical spelling per test word; no sentences, no real typed text. Licence: the Khmer words and phonemes are CC BY 4.0 (Copyright 2018 Google Inc.); the spellings come from our Apache-2.0 code; the pairs are never saved or shared.</p></details></li>
 </ol>
 
 <h2 id="reading">Further reading</h2>

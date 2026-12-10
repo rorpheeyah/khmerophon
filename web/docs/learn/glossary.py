@@ -107,7 +107,7 @@ t("Romanization", "ការសរសេរជាអក្សរឡាតាំ�
 t("Seq2seq (sequence-to-sequence)", "", False, "A model that reads one sequence and writes another.", "0, 4")
 t("Softmax", "", False, "Turns scores into probabilities that sum to 1.", "3")
 t("Subword", "", False, "A token between a character and a word, learned from data (BPE, SentencePiece).", "2")
-t("Synthetic data", "ទិន្នន័យសំយោគ", True, "Data made by rules or programs, like our romanizer's Sing spellings.", "6")
+t("Synthetic data", "ទិន្នន័យសំយោគ", True, "Data made by rules or programs, like the Latin spellings our romanizer writes.", "6")
 t("T5", "", False, "Text-to-Text Transfer Transformer (Raffel et al., 2020); akkhara-mini is a small T5.", "4")
 t("Teacher forcing", "", False, "During training the decoder sees the correct previous letters, not its own guesses.", "5")
 t("Tensor", "", False, "A box of numbers with a shape, like [1, 11, 384].", "3")

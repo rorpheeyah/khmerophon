@@ -29,11 +29,11 @@
 <thead><tr><th>Kind</th><th>How it works</th><th>Khmer example</th></tr></thead>
 <tbody>
 <tr><td><strong>Direct layout</strong></td><td>every key, with Shift or AltGr, types one character; the user knows the layout</td><td>NiDA: <kbd>X</kbd> types <span lang="km">ខ</span>, <kbd>J</kbd> types the coeng sign</td></tr>
-<tr><td><strong>Phonetic / transliteration</strong></td><td>the user types the sound in another script; software proposes the native script</td><td>Khmerophon's Sing Khmer: <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span></td></tr>
+<tr><td><strong>Phonetic / transliteration</strong></td><td>the user types the sound in another script; software proposes the native script</td><td>Khmerophon's Romanized Khmer: <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span></td></tr>
 <tr><td><strong>Prediction / completion</strong></td><td>software guesses the rest of a word or the next word</td><td>a word list on top of any layout</td></tr>
 </tbody>
 </table></div>
-<p>Pinyin input for Chinese is the best-known transliteration IME: the same idea as Sing Khmer, with a candidate list for ambiguous syllables. Khmerophon's playground offers two layouts side by side: <strong>Sing Khmer</strong> (Latin QWERTY, the model converts) and <strong>ខ្មែរ</strong> (NiDA, direct), plus English.</p>
+<p>Pinyin input for Chinese is the best-known transliteration IME: the same idea as romanized Khmer, with a candidate list for ambiguous syllables. Khmerophon's playground offers two layouts side by side: <strong>Romanized Khmer</strong> (Latin QWERTY, the model converts) and <strong>ខ្មែរ</strong> (NiDA, direct), plus English.</p>
 
 <h2 id="nida">2. NiDA: the standard Khmer layout</h2>
 <p>The NiDA layout is the Khmer Unicode keyboard standard of Cambodia's National ICT Development Authority (2005). Each key has up to four levels: plain, Shift, AltGr, Shift + AltGr. Characters are typed in Unicode's stored order (Chapter 1): for <span lang="km">ខ្ញុំ</span> you type <span lang="km">ខ</span>, coeng, <span lang="km">ញ</span>, vowel u, nikahit, exactly the five code points of Figure 1.1.</p>
@@ -50,13 +50,13 @@
 <figure>
 <div class="fig">
 <svg viewBox="0 0 468 356" width="468" role="img" aria-labelledby="f101t">
-<title id="f101t">The typing loop: a key goes into the Sing buffer; the greedy number 1 is shown after every key; after a pause the top-5 beam search runs; a mark, Enter or a tap commits; committing empties the engine's caches.</title>
+<title id="f101t">The typing loop: a key goes into the Latin buffer; the greedy number 1 is shown after every key; after a pause the top-5 beam search runs; a mark, Enter or a tap commits; committing empties the engine's caches.</title>
 <defs><marker id="ar10" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow"/></marker>
 <marker id="ar10a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="arrow-acc"/></marker></defs>
 <rect x="68" y="10" width="200" height="42" rx="2" class="b"/>
 <text x="80" y="30" class="t-b">1. Key</text><text x="80" y="45" class="t-sm">a letter, space, mark or Enter</text>
 <rect x="68" y="70" width="200" height="42" rx="2" class="b-soft"/>
-<text x="80" y="90" class="t-b">2. Sing buffer</text><text x="80" y="105" class="t-mono-sm">"nh tv ps"</text>
+<text x="80" y="90" class="t-b">2. Latin buffer</text><text x="80" y="105" class="t-mono-sm">"nh tv ps"</text>
 <rect x="68" y="130" width="200" height="42" rx="2" class="b-acc"/>
 <text x="80" y="150" class="t-b">3. #1 (greedy)</text><text x="80" y="165" class="t-sm">after every key: quick()</text>
 <rect x="68" y="190" width="200" height="42" rx="2" class="b-acc"/>
@@ -125,8 +125,8 @@
 <p>Target text: <span lang="km">ខ្ញុំទៅផ្សារ</span>, 12 code points. How many presses does it cost?</p>
 <ul>
 <li><strong>NiDA</strong>, read from the <code>physical</code> table of <code>khmer-nida.json</code>: <span lang="km">ខ</span> X, coeng J, <span lang="km">ញ</span> Shift+J, vowel u U, nikahit Shift+M, <span lang="km">ទ</span> Shift+T, vowel au Shift+O, <span lang="km">ផ</span> P, coeng J, <span lang="km">ស</span> S, vowel aa A, <span lang="km">រ</span> R. That is 12 character keys, 4 of them with Shift. Counting Shift as a press: 16. No space key: Khmer needs none between these words.</li>
-<li><strong>Sing Khmer, short</strong>: <code>nh tv psar</code> is 10 presses (2 spaces included), plus 1 to commit (a mark, Enter or a tap) = 11, if the #1 is right.</li>
-<li><strong>Sing Khmer, full</strong>: <code>knhom tov psar</code> is 14 presses, plus 1 = 15.</li>
+<li><strong>Romanized Khmer, short</strong>: <code>nh tv psar</code> is 10 presses (2 spaces included), plus 1 to commit (a mark, Enter or a tap) = 11, if the #1 is right.</li>
+<li><strong>Romanized Khmer, full</strong>: <code>knhom tov psar</code> is 14 presses, plus 1 = 15.</li>
 </ul>
 
 <figure>
@@ -154,7 +154,7 @@
 <ul>
 <li>On a real keyboard Shift is held together with the key (a chord), which costs less time than a separate press. On the phone rows a Shift tap is separate; whether it releases after one letter depends on the keyboard, and I have not checked the playground's phone behaviour for this count.</li>
 <li>A wrong #1 costs at least one more tap (a chip), or several Backspaces. KSPC alone hides the main cost of a transliteration IME: <em>reading and checking</em> the suggestion.</li>
-<li>Fewer presses is not the same as faster. Only a timed study with real typists, copying given sentences, measures speed. That is a classic HCI experiment, and an open one for Sing Khmer.</li>
+<li>Fewer presses is not the same as faster. Only a timed study with real typists, copying given sentences, measures speed. That is a classic HCI experiment, and an open one for romanized Khmer.</li>
 </ul>
 </div>
 
@@ -172,20 +172,20 @@
 <p>Open questions for an accessible Khmer IME: how does a screen reader announce a suggestion in Khmer when the voice is English? How should a blind user check that <span lang="km">ខ្ញុំ</span> and <span lang="km">ញ៉ាំ</span> differ before committing? These are research questions, not solved problems.</p>
 
 <h2 id="password">7. Password fields: no suggestions at all</h2>
-<p>Hard rule 2 in <code>CLAUDE.md</code>: "Password fields: no suggestions, no storage, no learning." A system keyboard sees every field on the phone, including passwords and one-time codes. The draft security policy extends the list (<code>docs/SECURITY.md</code> R2, a draft until the owner approves it): "password, PIN, OTP, card number, and any field the app marks 'no personalised learning'" skip the model and any history. Android tells a keyboard what kind of field it is typing into (the field's input type); the future app will have to honour it. The web playground has only its own Sing field, so <code>docs/TYPING.md</code> notes that password fields "do not occur here".</p>
+<p>Hard rule 2 in <code>CLAUDE.md</code>: "Password fields: no suggestions, no storage, no learning." A system keyboard sees every field on the phone, including passwords and one-time codes. The draft security policy extends the list (<code>docs/SECURITY.md</code> R2, a draft until the owner approves it): "password, PIN, OTP, card number, and any field the app marks 'no personalised learning'" skip the model and any history. Android tells a keyboard what kind of field it is typing into (the field's input type); the future app will have to honour it. The web playground has only its own Romanized Khmer field, so <code>docs/TYPING.md</code> notes that password fields "do not occur here".</p>
 
 <div class="box">
 <p class="label box-title">Run it</p>
-<p>No notebook for this chapter; the playground is the experiment. Type the same sentence with Sing Khmer and with ខ្មែរ (NiDA), count your presses and errors, and time yourself (Exercise 1). Notebook 04, section 3, shows what one more beam costs in milliseconds, which is the engine side of section 5.</p>
+<p>No notebook for this chapter; the playground is the experiment. Type the same sentence with Romanized Khmer and with ខ្មែរ (NiDA), count your presses and errors, and time yourself (Exercise 1). Notebook 04, section 3, shows what one more beam costs in milliseconds, which is the engine side of section 5.</p>
 <pre><code>tools/model/.venv/bin/python docs/book/learn/notebooks/04_greedy_vs_beam.py</code></pre>
 </div>
 
 <h2 id="exercises">Exercises</h2>
 <ol class="ex">
-<li><p>Pick three sentences you really type. Type each twice in the playground, once in Sing Khmer and once in ខ្មែរ (NiDA). Record time, presses and errors. Which is faster for you, and what would you need to make the comparison fair for other people?</p>
+<li><p>Pick three sentences you really type. Type each twice in the playground, once in Romanized Khmer and once in ខ្មែរ (NiDA). Record time, presses and errors. Which is faster for you, and what would you need to make the comparison fair for other people?</p>
 <details class="ans"><summary>Answer</summary><p>Your numbers are your own. A fair study needs: several participants, given sentences to copy (so the intended text is known), practice before measuring, the order of the two methods swapped between participants (to cancel learning effects), and WPM and error rate reported with their spread, not one average.</p></details></li>
-<li><p>Count the NiDA presses for <span lang="km">សុខសប្បាយទេ</span> using <code>khmer-nida.json</code> (find each character's key and level in <code>physical.keys</code>), then the Sing presses for <code>sok sabay te</code> + 1 commit. Compute both KSPC values.</p>
-<details class="ans"><summary>Answer</summary><p>The text has 11 code points (ស ុ ខ ស ប ្ ប ា យ ទ េ). Sing: 12 presses + 1 = 13, KSPC 13/11 ≈ 1.18. For NiDA, look each up; count Shift where the level is <code>shift</code>. Check your result by typing it on the playground's ខ្មែរ keyboard with the real keys.</p></details></li>
+<li><p>Count the NiDA presses for <span lang="km">សុខសប្បាយទេ</span> using <code>khmer-nida.json</code> (find each character's key and level in <code>physical.keys</code>), then the Romanized Khmer presses for <code>sok sabay te</code> + 1 commit. Compute both KSPC values.</p>
+<details class="ans"><summary>Answer</summary><p>The text has 11 code points (ស ុ ខ ស ប ្ ប ា យ ទ េ). Romanized Khmer: 12 presses + 1 = 13, KSPC 13/11 ≈ 1.18. For NiDA, look each up; count Shift where the level is <code>shift</code>. Check your result by typing it on the playground's ខ្មែរ keyboard with the real keys.</p></details></li>
 <li><p>Why does the commit rule put the mark in "as typed, ASCII" instead of letting the model convert <code>.</code> into <span lang="km">។</span>?</p>
 <details class="ans"><summary>Answer</summary><p>Predictability: the user sees exactly the mark they typed, and a mark always means "commit now", whatever the model would have done. The eval files follow the same rule (<code>docs/eval/README.md</code>: "<code>?</code> stays <code>?</code>, <code>.</code> stays <code>.</code>, never <span lang="km">។</span>"). A user who wants <span lang="km">។</span> types it; it then goes to the model like a letter (I-1).</p></details></li>
 <li><p>The top-5 pause was 200 ms and is now 0 with the KV model. Argue for and against a pause, using section 5.</p>

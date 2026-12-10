@@ -110,7 +110,7 @@
 .kb-key { --kb-cap-size: var(--kb-font-size); }
 .kb-key[data-space] { --kb-cap-size: var(--kb-label-size); }
 .kb-key[data-kind="layer"], .kb-key[data-kind="level"] { --kb-cap-size: var(--kb-mod-font-size); }
-/* a word or an abbreviation on a key (Alt, Sing Khmer) is a label, not a letter: the UI font (bundled Roboto, never a
+/* a word or an abbreviation on a key (Alt, Romanized Khmer) is a label, not a letter: the UI font (bundled Roboto, never a
    system face); on a letter-sized key the word size */
 .kb-key[data-word] { --kb-cap-min: 0px; } /* Latin: the Khmer minimum is not its rule */
 .kb-key[data-word] .kb-cap { font-family: var(--font-ui); }

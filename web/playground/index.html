@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="description" content="Type Sing Khmer, get Khmer script. Runs in your browser; nothing you type leaves this page." />
+    <meta name="description" content="Type romanized Khmer, get Khmer script. Runs in your browser; nothing you type leaves this page." />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)" />
@@ -40,7 +40,7 @@
       <header class="topbar">
         <div class="topbar-heading">
           <h1 class="topbar-name">Playground</h1>
-          <p class="topbar-desc">Sing Khmer to Khmer script, in this browser</p>
+          <p class="topbar-desc">Romanized Khmer to Khmer script, in this browser</p>
         </div>
         <div class="topbar-actions">
           <button class="btn primary compact" id="update" type="button" hidden><i data-icon="refresh-cw"></i><span class="btn-label">Update</span></button>
@@ -50,7 +50,7 @@
 
       <main id="main" class="shell-main" tabindex="-1">
         <div class="work-col">
-          <section class="workspace" aria-label="Type Sing Khmer">
+          <section class="workspace" aria-label="Type romanized Khmer">
             <p class="loading-line" aria-hidden="true"><span class="status" data-state="loading">Loading model… you can type already</span></p>
 
             <div class="block output-block">
@@ -70,7 +70,7 @@
                 <span id="best-meta" class="meta"></span>
                 <span id="top5-meta" class="meta"></span>
               </div>
-              <button id="best" class="best placeholder" type="button" disabled aria-describedby="best-hint">Type Sing Khmer below</button>
+              <button id="best" class="best placeholder" type="button" disabled aria-describedby="best-hint">Type romanized Khmer below</button>
               <span id="best-hint" class="sr-only">Insert the first suggestion</span>
               <ol id="top5" class="chips" aria-label="Top-5 suggestions"></ol>
               <p id="top5-hint" class="chips-hint">The top-5 appears here once the model is ready.</p>
@@ -78,11 +78,11 @@
 
             <div class="block input-block">
               <div class="toolbar">
-                <label class="label" for="sing">Sing Khmer</label>
+                <label class="label" for="sing">Romanized Khmer</label>
                 <span class="meta">type here, in Latin letters</span>
               </div>
               <div class="field">
-                <textarea id="sing" class="sing" rows="1" placeholder="Type Sing Khmer, e.g. nh tv psar"
+                <textarea id="sing" class="sing" rows="1" placeholder="Type here, e.g. nh tv psar"
                   autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
                   enterkeyhint="done" inputmode="text" aria-describedby="sing-hint"></textarea>
                 <button id="kbd-toggle" class="field-btn" type="button" aria-pressed="false" aria-controls="kbd" aria-label="On-screen keyboard" aria-keyshortcuts="Control+K"><i data-icon="keyboard"></i></button>

@@ -8,12 +8,12 @@
  * behaves, a key at a time, no autocorrect); hidden with a mouse or trackpad, where the real keyboard is faster and
  * the space goes to the suggestions.
  *
- * Layouts (docs/KEYBOARD.md §3.4): Sing Khmer, Khmer (NiDA), English, switched by the globe key (a long press: the
+ * Layouts (docs/KEYBOARD.md §3.4): Romanized Khmer, Khmer (NiDA), English, switched by the globe key (a long press: the
  * list), the layout chip in the field, or ⌘⇧Space / Ctrl+Shift+Space. The host carries the layout too (data-layout),
- * the keyboard shown or not. Every visit opens in Sing Khmer: the choice
+ * the keyboard shown or not. Every visit opens in Romanized Khmer: the choice
  * lasts for this page only, in memory (a stored Khmer or English made the next visit look like a keyboard without
  * suggestions; the old khmerophon.layout key is removed at start). The layout applies to the real keys too, shown or
- * hidden: in Khmer they type NiDA on any system keyboard. Where keys go is the page's choice (KeyRouting): Sing Khmer
+ * hidden: in Khmer they type NiDA on any system keyboard. Where keys go is the page's choice (KeyRouting): Romanized Khmer
  * feeds the model, Khmer and English type straight into the text.
  *
  * A layout with a wide variant (Khmer NiDA: the full grid with the number row) shows it while the keyboard's container
@@ -42,13 +42,13 @@ export interface KeyTarget {
   keyText(text: string): void;
   keyBackspace(): void;
   keyEnter(): void;
-  /** text from a panel (an emoji): into the text; in Sing Khmer the Latin's #1 goes in first, like a mark */
+  /** text from a panel (an emoji): into the text; in Romanized Khmer the Latin's #1 goes in first, like a mark */
   insert(text: string): void;
 }
 
 /** Where a layout's keys go, decided by the page. */
 export interface KeyRouting {
-  /** Sing Khmer (km-Latn): the model's input; Khmer, English: straight into the text */
+  /** Romanized Khmer (km-Latn): the model's input; Khmer, English: straight into the text */
   targetFor(layout: Layout): KeyTarget;
   /** the layout in use changed (also called once at start) */
   layoutChanged(layout: Layout): void;
@@ -67,6 +67,26 @@ function stored(): boolean | null {
   } catch {
     return null;
   }
+}
+
+const KHMER_RUN = /([ក-៿᧠-᧿]+)/;
+
+/**
+ * The chip's short name. In a chip that is not Khmer (Romanized Khmer's `a→ក`), a Khmer letter gets its own
+ * lang="km" span, so it is drawn in the Khmer font at the Khmer minimum (docs/DESIGN.md §1, typing.css). The runs go
+ * in one line box: the chip is a grid, which would stack its children.
+ */
+function chipParts(short: string, lang: string): (string | HTMLElement)[] {
+  if (lang === 'km' || !KHMER_RUN.test(short)) return [short];
+  const line = document.createElement('span');
+  line.append(...short.split(KHMER_RUN).filter((part) => part !== '').map((part) => {
+    if (!KHMER_RUN.test(part)) return part;
+    const span = document.createElement('span');
+    span.lang = 'km';
+    span.textContent = part;
+    return span;
+  }));
+  return [line];
 }
 
 /** Drop the layout an earlier version kept across visits (a returning visitor would open in it otherwise). */
@@ -170,7 +190,7 @@ export class OnScreenKeyboard {
     this.media?.release(); // the panel's held backspace
   }
 
-  /** Use layout `id`, for the rest of this page (not stored: the next visit opens in Sing Khmer again). */
+  /** Use layout `id`, for the rest of this page (not stored: the next visit opens in Romanized Khmer again). */
   setLayout(id: LayoutId): void {
     if (id === this.layoutId) return;
     this.layoutId = id;
@@ -203,8 +223,8 @@ export class OnScreenKeyboard {
   private applyLayout(announce: boolean): void {
     const l = this.core.layout;
     const next = getLayoutName(nextLayout(this.layoutId));
-    this.chip.textContent = l.short;
     this.chip.lang = l.lang === 'km-Latn' ? 'en' : l.lang;
+    this.chip.replaceChildren(...chipParts(l.short, this.chip.lang));
     this.chip.dataset['layout'] = l.id;
     this.chip.setAttribute('aria-label', `Keyboard layout: ${l.name}. Switch to ${next}`);
     refreshTooltip(this.chip, this.chipTip());

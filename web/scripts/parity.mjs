@@ -249,7 +249,7 @@ async function main() {
       report.push(`## Parity: ${relative(repo, ref.path)}`, '',
         `${what} · ${s.beams} beams, top-${s.k}, ${s.chunk_words}-word chunks · ` +
         `model files ${fileProblems.length ? '**differ**' : 'identical (SHA-256)'}`, '',
-        '| Row | Sing | Python top-1 | Browser top-1 | Top-1 | Greedy #1 | Top-5 list | Segments |',
+        '| Row | Romanized | Python top-1 | Browser top-1 | Top-1 | Greedy #1 | Top-5 list | Segments |',
         '|---|---|---|---|---|---|---|---|',
         ...rc.table, ...cx.table, '',
         `Totals: ${tot('rows')} rows · top-1 ${tot('top1')}/${tot('rows')} · greedy #1 ${tot('quick')}/${tot('rows')} · ` +

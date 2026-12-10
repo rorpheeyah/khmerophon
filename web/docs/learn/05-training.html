@@ -24,7 +24,7 @@
 </dl>
 
 <h2 id="idea">1. What the model learns</h2>
-<p>A training pair is a Sing input and its Khmer target: <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span>. The model learns one thing: given the input and the Khmer letters so far, the probability of each possible next letter. Training shows it millions of pairs and nudges the parameters so the correct next letter gets more probability, at every position of every target.</p>
+<p>A training pair is a romanized input and its Khmer target: <code>nh tv psar</code> → <span lang="km">ខ្ញុំទៅផ្សារ</span>. The model learns one thing: given the input and the Khmer letters so far, the probability of each possible next letter. Training shows it millions of pairs and nudges the parameters so the correct next letter gets more probability, at every position of every target.</p>
 
 <h2 id="teacher">2. Teacher forcing</h2>
 <p>When the app runs, the decoder feeds on its own previous letters (chapter 7). In training that would be slow and unstable: one early mistake and the rest of the target makes no sense. Instead the decoder is fed the <em>correct</em> previous letters, the labels shifted one place to the right, with <code>&lt;pad&gt;</code> = 0 in front. This is <strong>teacher forcing</strong>. transformers builds the decoder input from the labels itself:</p>

@@ -1,9 +1,9 @@
 {
   "format": "khmerophon-layout/1",
   "id": "sing-qwerty",
-  "name": "Sing Khmer",
-  "short": "Sing",
-  "description": "Latin QWERTY for Sing Khmer; the marks , . ? \" ! insert the #1 (? ! \" on a long press of the full stop)",
+  "name": "Romanized Khmer",
+  "short": "a→ក",
+  "description": "Latin QWERTY for romanized Khmer; the marks , . ? \" ! insert the #1 (? ! \" on a long press of the full stop)",
   "lang": "km-Latn",
   "layers": ["base", "shift"],
   "rows": [
@@ -47,7 +47,7 @@
       { "id": "symbols", "kind": "layer", "to": "sym", "label": "?123", "name": "Symbols", "width": 1.5 },
       { "id": "layout", "kind": "layout-switch" },
       { "id": "comma", "out": ",", "name": "Comma" },
-      { "id": "space", "out": " ", "label": "Sing Khmer", "name": "Space", "width": 3, "code": "Space" },
+      { "id": "space", "out": " ", "label": "Romanized Khmer", "name": "Space", "width": 3, "code": "Space" },
       { "id": "period", "out": ".", "name": "Full stop", "alts": ["?", "!", "\""] },
       { "id": "emoji", "kind": "panel", "to": "emoji", "name": "Emoji" },
       { "id": "enter", "kind": "enter", "width": 1.5, "code": ["Enter", "NumpadEnter"] }
@@ -97,7 +97,7 @@
           { "id": "sym-symbols", "kind": "layer", "to": "base", "label": "ABC", "name": "Letters", "width": 1.5 },
           { "id": "sym-layout", "kind": "layout-switch" },
           { "id": "sym-comma", "out": { "sym": ",", "sym2": "<" } },
-          { "id": "sym-space", "out": " ", "label": "Sing Khmer", "name": "Space", "width": 3, "code": "Space" },
+          { "id": "sym-space", "out": " ", "label": "Romanized Khmer", "name": "Space", "width": 3, "code": "Space" },
           { "id": "sym-period", "out": { "sym": ".", "sym2": ">" } },
           { "id": "sym-emoji", "kind": "panel", "to": "emoji", "name": "Emoji" },
           { "id": "sym-enter", "kind": "enter", "width": 1.5 }

@@ -1,4 +1,4 @@
-/* Typing area: the Sing Khmer field box with the keyboard button, the on-screen keyboard's place, the hint row,
+/* Typing area: the Romanized Khmer field box with the keyboard button, the on-screen keyboard's place, the hint row,
    key combinations, the shortcut help dialog and the tooltip (docs/DESIGN.md §6; Kalofon Field, Kbd, Dialog,
    Tooltip). Loaded after style.css. */
 
@@ -67,6 +67,8 @@
   white-space: nowrap;
 }
 .field-btn.kbd-layout:lang(km) { font-family: var(--font-khmer); font-size: 15px; font-weight: 500; }
+/* a Khmer letter in a Latin chip (Romanized Khmer's a→ក, onscreen.ts chipParts): the same Khmer font and minimum */
+.field-btn.kbd-layout span:lang(km) { font-family: var(--font-khmer); font-size: 15px; font-weight: 500; }
 
 /* the suggestion chosen with Alt / Option + ← → (Enter or a mark inserts it): an accent ring, not colour alone */
 .chips .chip[data-chosen] { outline: var(--focus-width) solid var(--color-accent); outline-offset: 1px; }
@@ -88,7 +90,7 @@
   color: var(--color-text-secondary);
 }
 .hint-row .btn kbd { min-width: var(--kbd-height); }
-.hint-row .hint[hidden] + .btn { margin-inline-start: auto; } /* Khmer / English: no Sing Khmer hints, the button stays at the end */
+.hint-row .hint[hidden] + .btn { margin-inline-start: auto; } /* Khmer / English: no Romanized Khmer hints, the button stays at the end */
 @media (pointer: coarse) {
   .hint > .fine-only { display: none; }
 }
@@ -190,5 +192,5 @@ kbd.kbd-sym { font-family: system-ui, -apple-system, var(--font-mono); font-size
   pointer-events: none;
 }
 
-/* Khmer / English: the empty suggestion row offers the way back to Sing Khmer (a button, then the layout shortcut) */
+/* Khmer / English: the empty suggestion row offers the way back to Romanized Khmer (a button, then the layout shortcut) */
 .chips-hint .to-sing { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }

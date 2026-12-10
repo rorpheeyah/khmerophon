@@ -1,6 +1,6 @@
 # Khmerophon web playground
 
-Type Sing Khmer, get Khmer script, with akkhara-mini running in the browser (ONNX Runtime Web, WebAssembly,
+Type romanized Khmer, get Khmer script, with akkhara-mini running in the browser (ONNX Runtime Web, WebAssembly,
 1 thread): by default our KV-cache int8 export of it (same weights, no retraining), the original int8 files
 when picked in the Engine panel. Nothing you type leaves the page: the site only loads its own
 files, and the built pages carry a Content-Security-Policy that blocks every other origin.
