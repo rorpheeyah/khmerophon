@@ -5,29 +5,36 @@
     (bash tools/model/run_data.sh = fetch + build twice + compare; the normal way)
 
 Input: models/data/raw/<source>/ (fetch.py, pinned SHA-256), tools/model/data/chat_forms.tsv (ours),
-docs/eval/*.tsv (only to keep their rows OUT of the data), optional --owner-pairs (rows the owner marked for
-training). Output (git-ignored): <out>/{train,val,test}.jsonl, tokenizer.json, MANIFEST.json; the manifest is
-also written to tools/model/data/MANIFEST.json (committed).
+the owner's download of Akkhara-Sing-Khmer (akkhara.py: CC BY-SA 4.0, owner 2026-12-08; its spelling tables and
+the author's own pairs that pass its filters; --no-akkhara leaves it out), docs/eval/*.tsv, the owner's rows in
+tools/model/out/owner/real_chat_owner.tsv and the Akkhara eval sets (only to keep their rows OUT of the data),
+optional --owner-pairs (rows the owner marked for training). Output (git-ignored): <out>/{train,val,test}.jsonl,
+tokenizer.json, MANIFEST.json; the manifest is also written to tools/model/data/MANIFEST.json (committed).
 
 Steps:
   1. scan: every source line goes through scan.py (secrets, personal data); a line with a hit is dropped
   2. text: ALT and Tatoeba sentences are cut at punctuation into runs, Khmer runs are split into words
      (khmer.Segmenter, fewest dictionary words), runs are cut into pieces of 2-12 words (seeded)
-     words: every Khmer word of the Google lexicon, every Chhunneng spelling pair, GeoNames Khmer names
+     words: every Khmer word of the Google lexicon, every Chhunneng spelling pair, every word of Akkhara's
+     rule-based spelling table, GeoNames Khmer names
   3. spellings: 2-4 per piece (words: 2) from romanize.Romanizer, the first one "clean", the others "chat"
      with probability CHAT_P; piece noise: glued words, a word split at a syllable, a capital first letter;
-     Khmer digits are typed as ASCII digits, Latin words and ASCII digits stay as they are
+     Khmer digits are typed as ASCII digits, Latin words and ASCII digits stay as they are. Clean spellings
+     come from the Google phonemes or Akkhara's rule-based table (equal weight when a word has both), else the
+     letter rules; chat forms from chat_forms.tsv and Akkhara's abbreviations and confirmed spellings
+     pairs: the Akkhara author's own pairs (akkhara.py filters), as typed
   4. target: the Khmer words joined like the engine joins pieces (live_engine.join: no space between Khmer,
      one space next to a Latin word)
-  5. eval leak check: a pair is dropped when its Khmer equals a docs/eval row's expected, contains one
-     (6+ letters), shares 20+ letters in a row with one, or its Sing equals a docs/eval input
+  5. eval leak check: a pair is dropped when its Khmer equals an eval row's expected, contains one
+     (6+ letters), shares 20+ letters in a row with one, or its Sing equals an eval input (eval rows: docs/eval,
+     the owner's rows, the Akkhara eval sets)
   6. dedupe on (sing, khmer); split by source document: sha256("split:" + doc) -> train 96% / val 2% /
      test 2%, so one sentence, word or name never lands in two splits
   7. tokenizer.json: our own character vocabulary from the train split (count >= 2, plus ASCII letters,
-     digits and space), <pad> 0, </s> 1, <unk> 2 like the engine expects
-Every row: sing, khmer, source, licence, doc, kind (sentence / word / name / owner), spell (the spelling
-resources used: google-lexicon-km phonemes, chhunneng spellings or variants, ours = chat_forms.tsv and the
-letter rules). Randomness: one random.Random per document, seeded from (--seed, doc), so a row does not
+     digits, space, Khmer khan and signs, ASCII punctuation), <pad> 0, </s> 1, <unk> 2 like the engine expects
+Every row: sing, khmer, source, licence, doc, kind (sentence / word / name / owner / pair), spell (the spelling
+resources used: google-lexicon-km phonemes, chhunneng spellings or variants, akkhara tables or pairs, ours =
+chat_forms.tsv and the letter rules). Randomness: one random.Random per document, seeded from (--seed, doc), so a row does not
 depend on the order of the others, and a dropped source changes nothing else.
 """
 import argparse
@@ -42,6 +49,7 @@ import unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import akkhara  # noqa: E402
 import khmer  # noqa: E402
 import scan  # noqa: E402
 from romanize import Romanizer, load_chat_forms  # noqa: E402
@@ -52,7 +60,9 @@ SOURCES = os.path.join(HERE, "sources.json")
 CHAT_FORMS = os.path.join(HERE, "chat_forms.tsv")
 EVAL_DIR = os.path.join(REPO, "docs", "eval")
 COMMITTED_MANIFEST = os.path.join(HERE, "MANIFEST.json")
-CODE_FILES = ("build.py", "romanize.py", "khmer.py", "scan.py", "chat_forms.tsv", "sources.json", "fetch.py")
+OWNER_EVAL = os.path.join(REPO, "tools", "model", "out", "owner", "real_chat_owner.tsv")  # owner's 193 rows (eval)
+CODE_FILES = ("build.py", "romanize.py", "khmer.py", "scan.py", "chat_forms.tsv", "sources.json", "fetch.py",
+              "akkhara.py", "akkhara-sing-khmer.json")
 
 MAX_CHARS = 150          # engine: at most 159 ids + </s> in, 160 out
 PIECE_MIN, PIECE_MAX = 2, 12
@@ -259,30 +269,28 @@ def read_owner(path: str | None, stats: Stats) -> list[tuple[str, str, str]]:
 
 # ---- pieces and spellings ------------------------------------------------------------------------------
 class Speller:
-    def __init__(self, rom: Romanizer, chat_ours: dict, chat_chh: dict):
+    RESOURCE = {"ph": "google-lexicon-km", "formal": "chhunneng", "careful": "akkhara", "letters": "ours"}
+
+    def __init__(self, rom: Romanizer, chat_ours: dict, chat_chh: dict, chat_akk: dict = None):
         self.rom = rom
         self.chat_src = {}
         for k, forms in chat_chh.items():
             for x in forms:
                 self.chat_src.setdefault((k, x), "chhunneng")
+        for k, forms in (chat_akk or {}).items():
+            for x in forms:
+                self.chat_src.setdefault((k, x), "akkhara")
         for k, forms in chat_ours.items():
             for x in forms:
                 self.chat_src[(k, x)] = "ours"
 
     def word(self, w: str, rng: random.Random, style: str, used: set) -> str:
-        """One spelling of one Khmer word; records the resources it used."""
+        """One spelling of one Khmer word; records the resource that made it (romanize.Romanizer.last): a chat
+        form (ours first, then Chhunneng, then Akkhara), phonemes, a formal pair, Akkhara's table or letter rules."""
         core = w.rstrip(khmer.LEK_TOO)
         s = self.rom.spell(w, rng, style, split_p=SPLIT_WORD_P if style == "clean" else 0.0)
-        # which resource made it (re-derived, cheap): chat form, phonemes, formal pair, or letter rules
-        first = s.split(" ")[0].lower()
-        if (core, first) in self.chat_src:
-            used.add(self.chat_src[(core, first)])
-        elif core in self.rom.formal and first in self.rom.formal[core]:
-            used.add("chhunneng")
-        elif core in self.rom.lexicon:
-            used.add("google-lexicon-km")
-        else:
-            used.add("ours")
+        kind, form = self.rom.last
+        used.add(self.chat_src.get((core, form), "ours") if kind == "chat" else self.RESOURCE[kind])
         return s
 
 
@@ -374,37 +382,66 @@ def make_rows(doc: str, words: list, n_spell: int, sp: Speller, rng: random.Rand
 
 # ---- eval leak check -------------------------------------------------------------------------------------
 class LeakCheck:
-    def __init__(self):
+    """Rows of every eval set we score on: docs/eval/*.tsv, the owner's rows (OWNER_EVAL, when on this machine)
+    and `extra` (the Akkhara eval sets: akkhara.Akkhara.eval_rows). An extra set with contains=False (Akkhara's
+    synthetic test split: 2-12-word web-text chunks, some only one common word such as លទ្ធផល) is checked for
+    equal, 20 letters in a row and equal input only, so a common word inside a sentence does not drop it."""
+
+    def __init__(self, extra: list[tuple[str, str, list[tuple[str, str]], bool]] = ()):
         self.expected: set[str] = set()
         self.long_expected: list[str] = []
         self.ngrams: set[str] = set()
         self.sings: set[str] = set()
         self.files: dict[str, str] = {}
-        for f in sorted(os.listdir(EVAL_DIR)):
-            if not f.endswith(".tsv"):
-                continue
-            path = os.path.join(EVAL_DIR, f)
-            self.files[f"docs/eval/{f}"] = sha256_file(path)
+        self._prefix: dict[str, list[str]] | None = None
+        tsvs = [os.path.join(EVAL_DIR, f) for f in sorted(os.listdir(EVAL_DIR)) if f.endswith(".tsv")]
+        if os.path.exists(OWNER_EVAL):
+            tsvs.append(OWNER_EVAL)
+        else:
+            print(f"[build] NOTE: {os.path.relpath(OWNER_EVAL, REPO)} not on this machine: the owner's eval rows are "
+                  "not in the leak check", file=sys.stderr)
+        for path in tsvs:
+            self.files[os.path.relpath(path, REPO)] = sha256_file(path)
             with open(path, encoding="utf-8") as fh:
                 header = fh.readline().rstrip("\n").lstrip("﻿").split("\t")
                 for line in fh:
                     r = dict(zip(header, line.rstrip("\n").split("\t")))
-                    e = re.sub(r"\s+", "", khmer.nfc(r.get("expected", "")))
-                    if e:
-                        self.expected.add(e)
-                        if len(e) >= LEAK_CONTAINS_MIN:
-                            self.long_expected.append(e)
-                        for i in range(len(e) - LEAK_NGRAM + 1):
-                            self.ngrams.add(e[i:i + LEAK_NGRAM])
-                    s = norm_sing(r.get("sing", ""))
-                    if s:
-                        self.sings.add(s)
+                    self.add(r.get("sing", ""), r.get("expected", ""))
+        for label, sha, rows, contains in extra:
+            self.files[label] = sha
+            for sing, expected in rows:
+                self.add(sing, expected, contains)
+
+    def add(self, sing: str, expected: str, contains: bool = True) -> None:
+        self._prefix = None  # rebuilt on the next contains()
+        e = re.sub(r"\s+", "", khmer.nfc(expected))
+        if e:
+            self.expected.add(e)
+            if contains and len(e) >= LEAK_CONTAINS_MIN:
+                self.long_expected.append(e)
+            for i in range(len(e) - LEAK_NGRAM + 1):
+                self.ngrams.add(e[i:i + LEAK_NGRAM])
+        s = norm_sing(sing)
+        if s:
+            self.sings.add(s)
+
+    def contains(self, t: str) -> bool:
+        """Some long expected inside t (same as any(e in t), via the first LEAK_CONTAINS_MIN letters of each)."""
+        if self._prefix is None:
+            self._prefix = {}
+            for e in sorted(set(self.long_expected)):
+                self._prefix.setdefault(e[:LEAK_CONTAINS_MIN], []).append(e)
+        for i in range(len(t) - LEAK_CONTAINS_MIN + 1):
+            for e in self._prefix.get(t[i:i + LEAK_CONTAINS_MIN], ()):
+                if t.startswith(e, i):
+                    return True
+        return False
 
     def why(self, row: dict) -> str | None:
         t = re.sub(r"\s+", "", row["khmer"])
         if t in self.expected:
             return "equal"
-        if any(e in t for e in self.long_expected):
+        if self.contains(t):
             return "contains"
         if any(t[i:i + LEAK_NGRAM] in self.ngrams for i in range(len(t) - LEAK_NGRAM + 1)):
             return f"ngram{LEAK_NGRAM}"
@@ -438,14 +475,18 @@ def build(args) -> dict:
     formal, variants, chh_words = (read_chhunneng(stats, {n for k, n in held if k == "chhunneng"})
                                    if "chhunneng" in use else ({}, {}, set()))
     chat_ours = load_chat_forms(CHAT_FORMS)
+    akk = None if args.no_akkhara else akkhara.Akkhara(args.akkhara_dir)  # SHA-256 of every file it reads
+    careful, chat_akk = akk.spellings(stats) if akk else ({}, {})
     chat = {k: list(v) for k, v in variants.items()}
-    for k, v in chat_ours.items():
-        chat.setdefault(k, [])
-        chat[k] += [x for x in v if x not in chat[k]]
-    rom = Romanizer(lex, formal, chat)
-    sp = Speller(rom, chat_ours, variants)
-    seg = khmer.Segmenter(lex_words | chh_words | set(formal) | set(chat))
+    for forms in (chat_akk, chat_ours):
+        for k, v in forms.items():
+            chat.setdefault(k, [])
+            chat[k] += [x for x in v if x not in chat[k]]
+    rom = Romanizer(lex, formal, chat, careful)
+    sp = Speller(rom, chat_ours, variants, chat_akk)
+    seg = khmer.Segmenter(lex_words | chh_words | set(formal) | set(chat) | set(careful))
     lic = {k: s["licence"] for k, s in sources.items()}
+    lic["akkhara"] = akkhara.LICENCE
 
     rows: list[dict] = []
     # sentences
@@ -477,12 +518,14 @@ def build(args) -> dict:
                                                              "kind": "sentence"})
     stats.add("segmentation", "khmer_words_known", known)
     stats.add("segmentation", "khmer_words_unknown", unknown)
-    # words: lexicon, Chhunneng pairs (their own spelling is one of the rows)
+    # words: lexicon, Chhunneng pairs (their own spelling is one of the rows), Akkhara's spelled words
     word_src: dict[str, str] = {}
     for w in sorted(lex):
         word_src.setdefault(w, "google-lexicon-km")
     for w in sorted(formal):
         word_src.setdefault(w, "chhunneng")
+    for w in sorted(careful):  # Akkhara words with rule-based spellings that no other source has
+        word_src.setdefault(w, "akkhara")
     for w in sorted(word_src):
         d = f"word:{w}"
         rng = doc_rng(args.seed, d)
@@ -513,9 +556,18 @@ def build(args) -> dict:
     for sing, exp, licence in read_owner(args.owner_pairs, stats):
         rows.append({"source": "owner", "licence": licence, "kind": "owner", "doc": f"owner:{exp}",
                      "sing": sing, "khmer": exp, "spell": ["owner"]})
+    # pairs: the Akkhara author's own pairs that pass akkhara.py's filters (one document per Khmer target)
+    if akk:
+        allowed = {(k, s) for k, forms in chat.items() for s in forms} | \
+                  {(k, s) for k, forms in careful.items() for s, _ in forms}
+        for p in akk.pairs(stats, allowed):
+            # one Khmer word that also has word rows: the same document, so it never lands in two splits
+            doc = f"word:{p['khmer']}" if p["khmer"] in word_src else f"akk:{p['khmer']}"
+            rows.append({"source": "akkhara", "licence": akkhara.LICENCE, "kind": "pair", "doc": doc,
+                         "sing": p["sing"], "khmer": p["khmer"], "spell": ["akkhara"], "akk_part": p["part"]})
 
     # length, leak, dedupe, split
-    leak = LeakCheck()
+    leak = LeakCheck(akk.eval_rows() if akk else ())
     out = {name: [] for name, _ in SPLITS}
     seen = set()
     for r in rows:
@@ -559,7 +611,8 @@ def build(args) -> dict:
         "settings": {"piece_words": [PIECE_MIN, PIECE_MAX], "spellings_per_piece": [2, 4], "chat_p": CHAT_P,
                      "glue_all_p": GLUE_ALL_P, "glue_pair_p": GLUE_PAIR_P, "split_word_p": SPLIT_WORD_P,
                      "capital_p": CAPITAL_P, "max_chars": MAX_CHARS, "split_per_mille": dict(SPLITS),
-                     "leak": {"contains_min": LEAK_CONTAINS_MIN, "ngram": LEAK_NGRAM}},
+                     "leak": {"contains_min": LEAK_CONTAINS_MIN, "ngram": LEAK_NGRAM,
+                              "no_contains": sorted(k for k, v in akkhara.CONTAINS_CHECK.items() if not v)}},
         "sources": [{"id": k, "name": s["name"], "home": s["home"], "version": s["version"],
                      "licence": s["licence"], "credit": s["credit"], "used": k in use,
                      "files": [{"name": fi["name"], "url": fi["url"], "sha256": fi["sha256"],
@@ -568,6 +621,7 @@ def build(args) -> dict:
                     for k, s in sources.items()],
         "ours": {"chat_forms.tsv": {"sha256": sha256_file(CHAT_FORMS), "words": len(chat_ours),
                                     "licence": "Apache-2.0 (written for this repo)"}},
+        "akkhara": {"used": True, **akk.manifest()} if akk else {"used": False},
         "owner_pairs": {"file": os.path.relpath(args.owner_pairs, REPO) if args.owner_pairs else None,
                         "rows": stats.d.get("owner", {}).get("marked_for_training", 0)},
         "eval_files": leak.files,
@@ -596,7 +650,9 @@ def build_vocab(train: list[dict]) -> list[str]:
     for r in train:
         for c in r["sing"] + r["khmer"]:
             counts[c] = counts.get(c, 0) + 1
-    must = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '")
+    # letters, digits, space, and the punctuation people type (Khmer khan and signs U+17D4-U+17DA; ASCII marks)
+    must = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '") | \
+        {chr(c) for c in range(0x17D4, 0x17DB)} | set(".,!?\"-:;()/%")
     chars = sorted({c for c, n in counts.items() if n >= 2} | must)
     return ["<pad>", "</s>", "<unk>", *chars]
 
@@ -633,6 +689,10 @@ def main(argv=None) -> int:
     p.add_argument("--drop", nargs="*", default=[], help="leave these source ids out (to see their effect)")
     p.add_argument("--owner-pairs", default=None, help="TSV of owner rows; only rows with train=yes are used")
     p.add_argument("--no-commit-manifest", action="store_true", help="do not write tools/model/data/MANIFEST.json")
+    p.add_argument("--no-akkhara", action="store_true",
+                   help="leave Akkhara-Sing-Khmer out (CC BY-SA 4.0; gated download on the owner's Mac)")
+    p.add_argument("--akkhara-dir", default=None,
+                   help="the dataset's main@<commit> folder (default: tools/model/data/akkhara-sing-khmer.json)")
     args = p.parse_args(argv)
     m = build(args)
     o = m["outputs"]

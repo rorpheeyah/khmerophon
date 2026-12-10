@@ -198,10 +198,12 @@ def align(cons: list[str], lets: list[dict]) -> list[int | None]:
 
 class Romanizer:
     def __init__(self, lexicon: dict[str, list[str]], formal: dict[str, list[str]] | None = None,
-                 chat: dict[str, list[str]] | None = None):
+                 chat: dict[str, list[str]] | None = None, careful: dict[str, list[tuple[str, float]]] | None = None):
         self.lexicon = lexicon            # Khmer word -> phoneme strings (Google lexicon)
         self.formal = formal or {}        # Khmer word -> romanizations (Chhunneng, MIT)
-        self.chat = chat or {}            # Khmer word -> chat forms (ours + Chhunneng variants)
+        self.chat = chat or {}            # Khmer word -> chat forms (ours + Chhunneng variants + Akkhara)
+        self.careful = careful or {}      # Khmer word -> [(spelling, weight)] (Akkhara rule-based, CC BY-SA)
+        self.last: tuple[str, str] = ("", "")  # what made the last spelling: (chat, form) / ph / formal / careful / letters
         self._plan_cache: dict[str, list] = {}
 
     # -- phoneme path --------------------------------------------------------------------------------
@@ -328,18 +330,26 @@ class Romanizer:
 
     def _spell_core(self, word: str, rng: random.Random, style: str, split_p: float) -> str:
         if style == "chat" and word in self.chat and rng.random() < 0.7:
-            return rng.choice(self.chat[word])
+            form = rng.choice(self.chat[word])
+            self.last = ("chat", form)
+            return form
         sources = []
         if word in self.lexicon:
             sources.append(("ph", 6))
         if word in self.formal:
             sources.append(("formal", 3))
+        if word in self.careful:
+            sources.append(("careful", 6))
         if not sources:
             s = self.graphemes(word, rng)
+            self.last = ("letters", "")
         else:
             src = pick(rng, sources)
+            self.last = (src, "")
             if src == "ph":
                 s = self.from_phonemes(word, rng.choice(self.lexicon[word]), rng, split_p)
+            elif src == "careful":
+                s = pick(rng, self.careful[word])
             else:
                 s = rng.choice(self.formal[word])
         if style == "chat" and len(s) >= 4 and rng.random() < 0.08:

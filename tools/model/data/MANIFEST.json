@@ -1,16 +1,41 @@
 {
+ "akkhara": {
+  "commit": "67bd1b94e3014b903962f7ec5e128eab9daf24bd",
+  "credit": "Akkhara: Sing Khmer to Khmer script transliteration dataset, (c) 2026 Ing Muyleang, CC BY-SA 4.0, https://huggingface.co/datasets/muyleanging/Akkhara-Sing-Khmer",
+  "dataset": "muyleanging/Akkhara-Sing-Khmer",
+  "decision": "owner 2026-12-08: \"Yes, accept CC BY-SA\"",
+  "files_read": {
+   "challenges/context.jsonl": "4cd70b889ecbfc3c3ecfff6b438705e4c4d4d1fca13fadb3fc314d3ec5302885",
+   "challenges/glued.jsonl": "1a5f71caf60db12d95466679779ba80b0310e80a2a68b0d1a068f5411c47d261",
+   "data/test.jsonl": "be29a33e9fabf10bda292be52cf1707dadd087a1c95b67a8a605abd43f02c62c",
+   "data/train.jsonl": "e52da36f3241d2a9b220452cb44ae0fd1a64ed8f79d92228facd7b8b3fa5be6a",
+   "data/validation.jsonl": "b522b1252416f454f28aa84d002aa35fdec993af9b664a892bca27bef8cebd26",
+   "lexicon/generated.jsonl": "592f3b66aa8daa741d9747ae56b42ef2627fd967a6bcc2691be2e0f5566a80c0",
+   "lexicon/manual.jsonl": "1f804c1a792b8243df6ed11cb5f174b386eb17c9895710d878c22bd05f32c76f",
+   "real_chat/test.jsonl": "4f1f7661cf6a550b88cc4a13ed13d1cba5d56160ef8606f2f4457603f7aa2dae"
+  },
+  "licence": "CC BY-SA 4.0",
+  "used": "lexicon spellings (generated careful + abbrev; manual native_speaker, curated, rule_based) and the author's own pairs (contrast, manual_phrases, manual_unused_words) after the filters in tools/model/data/akkhara.py; eval sets only for the leak check"
+ },
  "code_sha256": {
-  "build.py": "49993d7e25188efe6141661594791d49e6a9ad8aff1fab122cefe6657e1db4d7",
+  "akkhara-sing-khmer.json": "458a7d85152e16e1afade96e9e14f1346865684e9d66ce710a0071cf73711f56",
+  "akkhara.py": "78044d84d255c4643bd510d262f229782103ce824fb3507062617ac7183e63b3",
+  "build.py": "59d7ec0c8829c614e83d625e5ad7d13249ddaa30aa3eaed13c996102cec07997",
   "chat_forms.tsv": "cafec60145e1324323772e979f635693d1dc356d23a8a45c6e0836dfb3b7ba89",
   "fetch.py": "8db0fa7ff2f216e969426a9513f0901eea13d96da949e20007f095cca0a389b3",
   "khmer.py": "5ab55ce953387dc92dd887bcab5c210fd307d44d6b9bc6c8bf4d65630988eab6",
-  "romanize.py": "1204efa23d8d72bdf3a11347eddea4bb32c2e7bd1d4ea9a6b3aea55bd39689ca",
+  "romanize.py": "99cf858b7b9631eacf83a521f29e0f5cd09f5ca54f511b8de61a183a08732a6f",
   "scan.py": "af844fb36cb90a543a88dfbf14dc20529c8b215d6c276c739e8bbee393c47db6",
   "sources.json": "202f06a9f422b68f0677f0212698174e55b871319ee00cef982fe272055a8f5a"
  },
  "eval_files": {
+  "akkhara:challenges/context.jsonl (akk-context)": "4cd70b889ecbfc3c3ecfff6b438705e4c4d4d1fca13fadb3fc314d3ec5302885",
+  "akkhara:challenges/glued.jsonl (akk-glued)": "1a5f71caf60db12d95466679779ba80b0310e80a2a68b0d1a068f5411c47d261",
+  "akkhara:data/test.jsonl (akk-test)": "be29a33e9fabf10bda292be52cf1707dadd087a1c95b67a8a605abd43f02c62c",
+  "akkhara:real_chat/test.jsonl (akk-real-chat)": "4f1f7661cf6a550b88cc4a13ed13d1cba5d56160ef8606f2f4457603f7aa2dae",
   "docs/eval/context.tsv": "f6dc08c51e0aa326c40773a056c9f6858f2e7d18640fe1b81fbaa6217b4e587a",
-  "docs/eval/real_chat.tsv": "54bbbce5a73adba6155412bd57c8e76a70f3a7d622a707f2df40c29b08a3eaf1"
+  "docs/eval/real_chat.tsv": "54bbbce5a73adba6155412bd57c8e76a70f3a7d622a707f2df40c29b08a3eaf1",
+  "tools/model/out/owner/real_chat_owner.tsv": "ac2759b0b9d4ed68416ac974fef3d4cf07e2e34650e686b1ff023fb2b336538d"
  },
  "format": 1,
  "ours": {
@@ -23,52 +48,58 @@
  "outputs": {
   "test.jsonl": {
    "by_kind": {
-    "name": 319,
-    "sentence": 6040,
-    "word": 2267
+    "name": 329,
+    "pair": 129,
+    "sentence": 5619,
+    "word": 2530
    },
    "by_source": {
-    "alt-km": 5787,
-    "geonames-kh": 319,
-    "google-lexicon-km": 2267,
-    "tatoeba-khm": 253
+    "akkhara": 394,
+    "alt-km": 5398,
+    "geonames-kh": 329,
+    "google-lexicon-km": 2265,
+    "tatoeba-khm": 221
    },
-   "rows": 8626,
-   "sha256": "1a465ff62cb5b21478efe88fb16b8e32ea91979ee8444b2a57256a30cbdadabc"
+   "rows": 8607,
+   "sha256": "c6d693a9bbb164ef2ba3d5ca05c1dd1a5a29af0ba94c217de06adbf518e2925c"
   },
   "tokenizer.json": {
-   "sha256": "3b76e3edcf7be217706fdaaa35c1500608b465946edf77dcc4038549087a280f",
-   "vocab": 156
+   "sha256": "19863622f9069ae49ffb9fb2d01ed74efefae6fadf1d5d1cd0b30dcb8d799bd7",
+   "vocab": 177
   },
   "train.jsonl": {
    "by_kind": {
-    "name": 16624,
-    "sentence": 293351,
-    "word": 110884
+    "name": 16958,
+    "pair": 6244,
+    "sentence": 266520,
+    "word": 124319
    },
    "by_source": {
-    "alt-km": 285238,
-    "geonames-kh": 16624,
-    "google-lexicon-km": 110884,
-    "tatoeba-khm": 8113
+    "akkhara": 19322,
+    "alt-km": 259017,
+    "geonames-kh": 16958,
+    "google-lexicon-km": 111241,
+    "tatoeba-khm": 7503
    },
-   "rows": 420859,
-   "sha256": "833c7e2e60f8e983ebb4568e0379ea614e89c8be7afd33d12d5318e1b33b83bf"
+   "rows": 414041,
+   "sha256": "5a9eea2663ad52d5b7bff22a57d2d36960395855a0e34fa42b6de614ea3e2070"
   },
   "val.jsonl": {
    "by_kind": {
-    "name": 351,
-    "sentence": 5940,
-    "word": 2307
+    "name": 362,
+    "pair": 150,
+    "sentence": 5305,
+    "word": 2557
    },
    "by_source": {
-    "alt-km": 5747,
-    "geonames-kh": 351,
-    "google-lexicon-km": 2307,
-    "tatoeba-khm": 193
+    "akkhara": 392,
+    "alt-km": 5128,
+    "geonames-kh": 362,
+    "google-lexicon-km": 2315,
+    "tatoeba-khm": 177
    },
-   "rows": 8598,
-   "sha256": "af558b657e735b662fa8d1fba1e490f62298292d14448aa98eccc0b00f0a559c"
+   "rows": 8374,
+   "sha256": "c8213fc57773a7479b26be494a1433ad2d1c47594372615e0044a4caaf0c7803"
   }
  },
  "owner_pairs": {
@@ -83,7 +114,10 @@
   "glue_pair_p": 0.04,
   "leak": {
    "contains_min": 6,
-   "ngram": 20
+   "ngram": 20,
+   "no_contains": [
+    "akk-test"
+   ]
   },
   "max_chars": 150,
   "piece_words": [
@@ -223,8 +257,32 @@
   }
  ],
  "stats": {
+  "akkhara": {
+   "careful_spellings": 164752,
+   "careful_words": 16274,
+   "chat_forms_abbrev": 1226,
+   "chat_forms_curated": 176,
+   "chat_forms_native_speaker": 226,
+   "chat_forms_rule_based": 7991,
+   "chat_words": 2039,
+   "dropped_duplicate": 119,
+   "dropped_eval_leak": 955,
+   "generated_manual_not_used": 4356,
+   "generated_skipped_spelling_chars": 963,
+   "manual_ai_generated_filtered_not_used": 3459,
+   "manual_external_list_not_used": 237,
+   "manual_skipped_spelling_chars": 5,
+   "pairs_dropped_ai_chat_text": 2793,
+   "pairs_dropped_carrier_sentence": 2480,
+   "pairs_dropped_held_spelling": 12128,
+   "pairs_dropped_web_or_wikipedia_text": 19570,
+   "pairs_kept_contrast": 4144,
+   "pairs_kept_manual_phrases": 43,
+   "pairs_kept_manual_unused_words": 3378
+  },
   "alt-km": {
-   "dropped_duplicate": 3777,
+   "dropped_duplicate": 2182,
+   "dropped_eval_leak": 5226,
    "scan_dropped_handle": 3,
    "scan_dropped_ip": 1,
    "scan_dropped_lines": 54,
@@ -237,27 +295,31 @@
    "variant_words": 0
   },
   "eval_leak": {
-   "dropped_contains": 8,
-   "dropped_equal": 6
+   "dropped_contains": 3414,
+   "dropped_equal": 303,
+   "dropped_ngram20": 3055,
+   "dropped_sing_equal": 40
   },
   "geonames-kh": {
-   "dropped_duplicate": 692,
+   "dropped_duplicate": 657,
+   "dropped_eval_leak": 10,
    "khmer_names": 9395,
    "places": 19547
   },
   "google-lexicon-km": {
-   "dropped_duplicate": 3,
+   "dropped_duplicate": 2,
+   "dropped_eval_leak": 74,
    "no_phonemes": 61,
    "skipped_not_khmer": 7246,
    "words": 62165
   },
   "segmentation": {
-   "khmer_words_known": 600695,
-   "khmer_words_unknown": 22872
+   "khmer_words_known": 554419,
+   "khmer_words_unknown": 7866
   },
   "tatoeba-khm": {
-   "dropped_duplicate": 117,
-   "dropped_eval_leak": 14,
+   "dropped_duplicate": 70,
+   "dropped_eval_leak": 547,
    "sentences": 2464
   }
  },

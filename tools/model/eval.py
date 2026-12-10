@@ -19,7 +19,9 @@ with an empty buffer goes in as a literal space, everything else goes into the b
 Metrics:
   top-1 = output == expected      top-5 = expected in the top-5 list      greedy = quick output
   CER = edit distance / expected length (code points), summed over the file (top-1 and greedy)
-Strings are compared exactly (no Unicode normalisation); TSV cells are trimmed at the ends.
+Strings are compared exactly (no Unicode normalisation; TSV cells are trimmed at the ends), with one exception
+(owner, 2026-12-05): subscript ta ្ត (U+17D2 U+178F) and subscript da ្ដ (U+17D2 U+178A) look the same and both
+are typed for the same words (ស្តាប់ / ស្ដាប់), so they count as equal (same_looking). Outputs are kept as typed.
 --by-note (V2-0): one more table, real_chat.tsv per category named in its `note` column (CATEGORIES below;
 a note may name several, split on commas, semicolons, slashes or spaces; other words are ignored; rows that
 name none count as "untagged"); the JSON gets real_chat.by_note. Without the flag the output is unchanged.
@@ -47,6 +49,9 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # --by-note: the categories of docs/OWN_MODEL.md section 4 (E2-E7), in this order, then "untagged"
 CATEGORIES = ("names", "numbers", "mixed", "abbrev", "long", "glued", "chat")
 UNTAGGED = "untagged"
+# The scoring rules' version: part of the scoreboard's cache key, so a rule change re-runs every model.
+SCORING = "2026-12-05 subscript ta = subscript da"
+COENG_TA, COENG_DA = "\u17d2\u178f", "\u17d2\u178a"
 
 
 class EvalError(Exception):
@@ -89,6 +94,11 @@ def edit_distance(a: str, b: str) -> int:
     return prev[-1]
 
 
+def same_looking(s: str) -> str:
+    """The form strings are compared in: subscript da written as subscript ta (they look the same)."""
+    return s.replace(COENG_DA, COENG_TA)
+
+
 def sha256(path: str) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -103,18 +113,18 @@ def run_rows(model: MiniModel, rows: list[dict], args) -> list[dict]:
         engine = LiveEngine(model, chunk_words=args.chunk, k=args.k, beams=args.beams)
         typed = type_row(engine, row["sing"])
         quick, cands, top1 = typed["quick"], typed["candidates"], typed["top1"]
-        exp = row["expected"]
+        exp = same_looking(row["expected"])
         r = {k: v for k, v in row.items()}
         r.update({
             "quick": quick,
             "candidates": cands,
             "segments": typed["segments"],
             "top1": top1,
-            "top1_ok": top1 == exp,
-            "top5_ok": exp in cands,
-            "quick_ok": quick == exp,
-            "top1_edits": edit_distance(exp, top1),
-            "quick_edits": edit_distance(exp, quick),
+            "top1_ok": same_looking(top1) == exp,
+            "top5_ok": exp in [same_looking(c) for c in cands],
+            "quick_ok": same_looking(quick) == exp,
+            "top1_edits": edit_distance(exp, same_looking(top1)),
+            "quick_edits": edit_distance(exp, same_looking(quick)),
             "expected_len": len(exp),
         })
         out.append(r)

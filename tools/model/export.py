@@ -406,18 +406,57 @@ def export_checkpoint(args) -> int:
     if "run.json" in names:
         with open(os.path.join(src, "run.json"), encoding="utf-8") as f:
             run = json.load(f)
+    init = run.get("init")
+    if "init.json" in names:  # a fine-tune of akkhara-mini (train.py "init"): written into every checkpoint
+        with open(os.path.join(src, "init.json"), encoding="utf-8") as f:
+            init = json.load(f)
+        run.setdefault("run", init.get("run", "?"))
+        run["init"] = init
     run["checkpoint"] = os.path.relpath(src, REPO)
     run["checkpoint_sha256"] = sha256(os.path.join(src, "model.safetensors"))
     with open(os.path.join(out, "v2.json"), "w", encoding="utf-8") as f:
         json.dump(run, f, indent=1, sort_keys=True)
         f.write("\n")
+    if "data.json" in names:  # every checkpoint since 2026-12-08 (train.py save_checkpoint): its data sources
+        with open(os.path.join(src, "data.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        run.setdefault("run", data.get("run", "?"))
+        run["data_sources"] = data["data_sources"]
+    elif "data_sources" not in run and run.get("data_manifest_sha256") is None:
+        print("NOTE: no data.json or run.json data sources in this checkpoint (made before 2026-12-08): the NOTICE "
+              "lists the sources of the builds of that time (no Akkhara-Sing-Khmer data)", file=sys.stderr)
+    akk = next((s for s in run.get("data_sources", []) if s["id"] == "akkhara"), None)
+    if init:  # (a fine-tune's data_sources: the further training data; akkhara-mini's own data is on its card)
+        origin = [
+            f"Khmerophon fine-tune of akkhara-mini, run {run.get('run', '?')}: starts from akkhara-mini by Ing Muyleang "
+            "(Apache-2.0, https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX at the commit pinned in "
+            f"scripts/get_model.sh; model.safetensors sha256 {init['sha256']['model.safetensors']}; its tokenizer, "
+            "unchanged), further trained by Khmerophon (tools/model/train/train.py). akkhara-mini's own training data "
+            "is described on its card (muyleanging/Akkhara-Sing-Khmer, CC BY-SA 4.0)"
+            + ("; parts of it were used here too (below)." if akk else "; none of it was used here."),
+            "Khmerophon's further training data:"]
+    else:
+        origin = [
+            f"Khmerophon v2 model, run {run.get('run', '?')}: trained from scratch by Khmerophon "
+            "(tools/model/train/train.py), no weights from akkhara-mini or ByT5"
+            + ("; part of its training data is from the dataset akkhara-mini was trained on (below)." if akk
+               else ", no training data from akkhara-mini or ByT5."),
+            "Training data:"]
+    akk_text = [
+        f"This model was trained with data from {akk['credit']} (dataset commit {akk['commit'][:12]}; only its "
+        "spelling tables and the author's own pairs, filtered: tools/model/data/akkhara.py). Credit Ing Muyleang "
+        "and cite: Ing, Muyleang (2026). Akkhara: Sing Khmer to Khmer script transliteration dataset. Hugging Face. "
+        "Licence: any copy of these weights is shared under CC BY-SA 4.0, "
+        "https://creativecommons.org/licenses/by-sa/4.0/ (owner decision 2026-12-08).",
+    ] if akk else []
     text = "\n".join([
-        f"Khmerophon v2 model, run {run.get('run', '?')}: trained from scratch by Khmerophon "
-        "(tools/model/train/train.py), no weights or training data from akkhara-mini or ByT5.",
-        "Training data: see tools/model/data/MANIFEST.json and docs/ATTRIBUTION.md (v2 training data) in the "
+        origin[0],
+        origin[1] + " see tools/model/data/MANIFEST.json and docs/ATTRIBUTION.md (v2 training data) in the "
         "Khmerophon repository: Google language-resources Khmer lexicon (CC BY 4.0, Google Inc.), GeoNames "
         "(CC BY 4.0), ALT Parallel Corpus (CC BY 4.0, NICT; from English Wikinews, CC BY 2.5), Tatoeba "
-        "(CC BY 2.0 FR), Chhunneng/khmer-text-transliteration (MIT, (c) 2025 Chrea Chanchhunneng).",
+        "(CC BY 2.0 FR), Chhunneng/khmer-text-transliteration (MIT, (c) 2025 Chrea Chanchhunneng)"
+        + (", Akkhara-Sing-Khmer (CC BY-SA 4.0, (c) 2026 Ing Muyleang)." if akk else "."),
+        *akk_text,
         "LOCAL EVALUATION BUILD, not for release (docs/OWN_MODEL.md V2-5 decides the model's licence and card).",
         "abbreviations.tsv here is akkhara-mini's table by Ing Muyleang (Apache-2.0, "
         "https://huggingface.co/muyleanging/Akkhara-Mini-Khmer-ONNX), copied unchanged so every model is "
