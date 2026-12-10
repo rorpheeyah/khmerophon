@@ -77,7 +77,7 @@ be skipped: the RTX 4090 run of 2026-12-05 measured 105k tokens/s, 1.7 h for 30 
 | 13 | Claude | `bash tools/model/train/export_v2.sh models/v2/akk-gpu`: the export's `NOTICE` credits Ing Muyleang and states CC BY-SA 4.0; scoreboard and the owner's 193 rows; a `docs/BENCHMARKS.md` row |
 
 Done 2026-12-10 on a RunPod RTX 4090 (cap check refused again; the owner chose `accept-unproven-cap` for that run,
-cap 4 h, never fired): 1.225 h of training at 141.8k tokens/s, pod up about 1.5 h, fetch VERIFIED. Results: the
+cap 4 h, never fired): 1.225 h of training at 141.8k tokens/s, fetch VERIFIED, pod terminated by the owner after about 1.6-1.9 h. Results: the
 2026-12-10 row in `docs/BENCHMARKS.md`.
 
 ## Cost
