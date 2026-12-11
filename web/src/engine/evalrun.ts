@@ -217,6 +217,7 @@ export async function runEval(model: EvalModel, files: { realChat: EvalFile; con
     runtime: opts.runtime,
     settings: {
       beams: s.beams, k: s.k, chunk_words: s.chunkWords, greedy_only: s.greedyOnly, threads: 1,
+      english_words: s.englishWords, preferred: s.preferred, // the owner's word lists (ENGINE.md §2.16); eval.py has none
       graph_optimization: 'ALL', provider: 'wasm', max_in: MAX_IN, max_out: MAX_OUT,
       punct: [...PUNCT].sort(codePointCompare).join(''),
     },

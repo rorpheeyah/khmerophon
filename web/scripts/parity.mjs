@@ -25,7 +25,9 @@
  *   (parity/make_refs.sh writes them all)
  *
  * For each reference, its TSV files (repo-relative) are typed in the browser with its settings (beams,
- * k, chunk_words), exactly like eval.py, on the same model files (SHA-256 checked).
+ * k, chunk_words), exactly like eval.py, on the same model files (SHA-256 checked), with the owner's word lists off
+ * (docs/ENGINE.md §2.16: eval.py has none, so an entry the owner adds never fails this check). The per-key timing
+ * runs apart, with the app's settings (word lists on).
  * Gates:
  *   fake model  every field must be identical (top-1, greedy #1, top-5 list, segments, summary): the
  *               engine's logic, independent of ONNX Runtime kernels
@@ -50,6 +52,8 @@ import { build, preview } from 'vite';
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = resolve(web, '..');
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'tokenizer.json', 'abbreviations.tsv'];
+/** The Python references know no word lists (docs/ENGINE.md §2.16): compared with them off. */
+const NO_LISTS = { englishWords: 'off', preferred: false };
 
 const { values: args } = parseArgs({
   options: {
@@ -220,11 +224,17 @@ async function main() {
       const opts = {
         realChat: file(ref.doc.real_chat.file),
         context: file(ref.doc.context.file),
-        settings: { beams: s.beams, k: s.k, chunkWords: s.chunk_words },
+        settings: { beams: s.beams, k: s.k, chunkWords: s.chunk_words, ...NO_LISTS },
         bench: null,
         ...(ref.doc.model.fake ? { fake: ref.doc.model.fake } : {}),
       };
-      if (!ref.doc.model.fake && benchRepeat > 0 && !benched) { opts.bench = { repeat: benchRepeat }; benched = true; }
+      if (!ref.doc.model.fake && benchRepeat > 0 && !benched) { // per-key timing: the app's settings, word lists on
+        benched = true;
+        console.error(`[parity] per-key timing (${benchRepeat} passes, app settings with the word lists)`);
+        const app = { beams: s.beams, k: s.k, chunkWords: s.chunk_words };
+        const timed = await page.evaluate((o) => window.khmerophonParity.run(o), { ...opts, settings: app, bench: { repeat: benchRepeat } });
+        results.push({ ref: 'per-key timing (word lists on)', ...timed });
+      }
       console.error(`[parity] ${relative(repo, ref.path)}: typing ${ref.doc.real_chat.rows.length + ref.doc.context.rows.length} rows in the browser`);
       const res = await page.evaluate((o) => window.khmerophonParity.run(o), opts);
       results.push({ ref: relative(repo, ref.path), ...res });

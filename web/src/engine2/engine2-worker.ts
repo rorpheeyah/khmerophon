@@ -4,7 +4,8 @@
  * messages. The typing loop (#1 now, top-5 after the pause) is src/engine/typing-session.ts (docs/TYPING.md).
  *
  * What is new here: the model folder is checked against this build's pins before any session (load.ts); the
- * engine's caches of typed text are emptied on every commit and, when the page asks ('forget'), when it is hidden.
+ * engine's caches of typed text are emptied on every commit and, when the page asks ('forget'), when it is hidden;
+ * every engine gets the owner's word lists, bundled with this script (docs/ENGINE.md §2.16).
  *
  * Our own code. The model is akkhara-mini by Ing Muyleang (Apache-2.0).
  */
@@ -16,10 +17,16 @@ import { macrotask, SerialQueue, TypingSession } from '../engine/typing-session'
 import { WARMUP_TEXT, type EngineSettings } from '../engine/settings';
 import { Engine } from './engine';
 import { typeRow } from './keys';
+import { parseLists } from './lists';
 import { loadModel, type Loaded } from './load';
 import { Net } from './net';
 import { Translator, type LoadTimes } from './translator';
 import { parseAbbreviations, Vocab } from './vocab';
+import englishWordsText from '../lists/english-words.tsv?raw';
+import preferredReadingsText from '../lists/preferred-readings.tsv?raw';
+
+/** The owner's word lists (docs/ENGINE.md §2.16), bundled with this worker: fixed data, never changed by typing. */
+const LISTS = parseLists(englishWordsText, preferredReadingsText);
 
 const scope = self as unknown as {
   postMessage(m: FromWorker): void;
@@ -44,7 +51,7 @@ const exec: Exec = async (work) => {
 
 function newSession(settings: Partial<EngineSettings>): TypingSession {
   engine?.clear();
-  engine = new Engine(loadedModel!.model, settings); // new settings = new engine = empty caches (ST-2)
+  engine = new Engine(loadedModel!.model, settings, LISTS); // new settings = new engine = empty caches (ST-2)
   return new TypingSession(engine, {
     onQuick: (e) => post({ type: 'quick', ...e }),
     onTop5: (e) => post({ type: 'top5', ...e }),
@@ -78,6 +85,7 @@ function load(url: string, settings: Partial<EngineSettings>, runtime: boolean):
     post({ type: 'loaded', info: {
       loadTimes: l.model.loadTimes! as never, warmupMs: performance.now() - t,
       abbreviations: l.model.abbreviations.size, ortVersion: l.model.ortVersion,
+      lists: { english: LISTS.english.size, preferred: LISTS.preferred.size },
       settings: { ...engine!.settings },
     } });
     return l;
@@ -98,7 +106,7 @@ async function model(): Promise<Loaded> {
 }
 
 const typerOf = (m: Translator): RowTyper => (settings) => {
-  const e = new Engine(m, settings);
+  const e = new Engine(m, settings, LISTS);
   return (sing) => typeRow(e, sing);
 };
 
@@ -153,7 +161,7 @@ async function evalCall(req: number, o: EvalCall): Promise<EvalCallResult> {
   if (o.bench) {
     say('Timing per key…');
     bench = await benchTyping({
-      newEngine: (s) => new Engine(m, s), decoderStats: m.decoderStats, counters: m.counters, kind: m.kind,
+      newEngine: (s) => new Engine(m, s, LISTS), decoderStats: m.decoderStats, counters: m.counters, kind: m.kind,
     }, doc.real_chat.rows.map((r) => r.sing), o.bench.repeat, o.settings, exec);
   }
   return { doc, bench, load: load as never };
@@ -165,7 +173,7 @@ async function call(req: number, c: CallRequest): Promise<unknown> {
     case 'direct': {
       const m = (await model()).model;
       const a = c.args;
-      return exec(() => new Engine(m, a.settings).candidates(a.text));
+      return exec(() => new Engine(m, a.settings, LISTS).candidates(a.text));
     }
     case 'topK': {
       const m = (await model()).model;

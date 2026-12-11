@@ -180,6 +180,7 @@ Owner: `web-ui`, `model-export`.
 - [ ] Context across chunks: overlap (1-3 words) whose Khmer is forced as the decoder prefix, vs hard 6-word cuts.
 - [ ] Sweep beam size (1, 3, 5) and chunk size (4, 6, 8) on both models.
 - [ ] Every run logged as a row in `docs/BENCHMARKS.md` (platform `web`).
+- [ ] PA Path A, owner word lists (owner 2026-12-10, "A now, B next", "Yes, send A"; `docs/FINETUNE.md` §2, §6, §7 on `claude/v2-model-bacf8e`): fix akkhara-mini's misses on the owner's chat rows with fixed, owner-written lists, no training (`docs/ENGINE.md` §2.16). English chat word -> Khmer, default "Khmer #1" (owner's pick 2026-12-10, "(a) Khmer #1"), and preferred readings that move an offered reading to #1. Lists hold only the 7 example entries; the owner writes the rest (licence: decision 4, `docs/FINETUNE.md` §6.4). Never learns from what is typed or picked (rule 1). Built on `claude/youthful-torvalds-69d893`; numbers in `docs/BENCHMARKS.md`.
 
 **Accept:** a comparison table the owner can decide from: best setting for speed, best for accuracy, recommended default.
 

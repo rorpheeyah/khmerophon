@@ -11,9 +11,13 @@
  * stores nothing; after forget() nothing is stored until the next typed text (resume()), also not a top-5 that a
  * timer starts while the page is hidden.
  *
+ * The owner's word lists (§2.16) rewrite or reorder a chunk's list before it is cached (ranked()), and the #1 of a
+ * chunk that is not cached (fastBest()); with them off (or empty) the engine answers exactly as without them.
+ *
  * Our own code, written from the spec. The model is akkhara-mini by Ing Muyleang (Apache-2.0).
  */
 import { DEFAULT_SETTINGS, type EngineSettings } from '../engine/settings';
+import { applyEnglish, applyPreferred, englishFirst, ENGLISH_MODES, NO_LISTS, type WordLists } from './lists';
 import type { Cancelled, Scored } from './search';
 import { join, lower, words } from './text';
 import { SourceCache, type SourceStore, type Translator } from './translator';
@@ -38,6 +42,8 @@ export function fullSettings(s: Partial<EngineSettings> = {}): EngineSettings {
     chunkWords: s.chunkWords ?? d.chunkWords,
     greedyOnly: s.greedyOnly ?? d.greedyOnly,
     top5DelayMs: s.top5DelayMs ?? d.top5DelayMs,
+    englishWords: s.englishWords ?? d.englishWords,
+    preferred: s.preferred ?? d.preferred,
   };
 }
 
@@ -50,10 +56,11 @@ export class Engine {
   /** forget() was called and no new text was typed since: nothing is stored */
   private hidden = false;
 
-  constructor(readonly model: Translator, settings: Partial<EngineSettings> = {}) {
+  constructor(readonly model: Translator, settings: Partial<EngineSettings> = {}, readonly lists: WordLists = NO_LISTS) {
     this.settings = fullSettings(settings);
-    const { beams, k, chunkWords } = this.settings;
+    const { beams, k, chunkWords, englishWords } = this.settings;
     if (!(beams >= 1) || !(k >= 1) || !(chunkWords >= 1)) throw new Error('engine settings: beams, k and chunkWords must be at least 1'); // ST-1
+    if (!ENGLISH_MODES.includes(englishWords)) throw new Error('engine settings: englishWords must be first, extra or off'); // WL-5
   }
 
   /** Chunks held in the cache (0 after a commit). */
@@ -126,7 +133,10 @@ export class Engine {
     return hit;
   }
 
-  /** C-3 to C-5: a chunk's top-k (from the cache, else the model; stored unless empty or `store` says no). */
+  /**
+   * C-3 to C-5: a chunk's top-k (from the cache, else the model; stored unless empty or `store` says no). The word
+   * lists act on the model's list before it is stored (WL-9): preferred readings first, then English words.
+   */
   private async ranked(chunk: string, store: SourceStore, cancelled?: Cancelled): Promise<Scored[]> {
     const hit = this.cached(chunk);
     if (hit) return hit;
@@ -138,6 +148,8 @@ export class Engine {
     } else {
       list = await this.model.topK(chunk, k, beams, cancelled, store);
     }
+    if (this.settings.preferred) list = applyPreferred(chunk, list, this.lists);
+    list = applyEnglish(chunk, list, this.lists, this.settings.englishWords, greedyOnly ? 1 : k); // §1.4: greedy = one result
     if (list.length > 0 && store.keep()) {
       this.chunks.set(chunk, list);
       if (this.chunks.size > CHUNK_CACHE_SIZE) this.chunks.delete(this.chunks.keys().next().value!);
@@ -167,7 +179,8 @@ export class Engine {
     const l = this.layout(text);
     if (!l) return '';
     const known = this.cached(l.typing);
-    const head = known ? known[0]![0] : await this.model.greedy(l.typing, cancelled, store);
+    const head = known ? known[0]![0]
+      : englishFirst(l.typing, await this.model.greedy(l.typing, cancelled, store), this.lists, this.settings.englishWords);
     return join(await this.finishedPrefix(l.finished, store), head);
   }
 

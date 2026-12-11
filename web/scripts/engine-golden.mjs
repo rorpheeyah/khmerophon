@@ -30,6 +30,8 @@
  * --only ime_fake,tokenize   check only these sections (G-same-logic: --only ime_fake)
  * --check types the fixture's OWN inputs (text, k, beams, prefix, sing, settings), never today's eval files, so it
  * still works after those files change or the old engine is deleted (engine_sources then hash to null).
+ * The owner's word lists (docs/ENGINE.md §2.16) are off in every call: the port had none, so this stays the check of
+ * its contract whatever words the lists hold (the lists have their own e2e check and the eval in eval-sets.mjs).
  *
  * Exit: 0 = written / pass; 1 = gated difference, a foreign request or a page error; 2 = error.
  */
@@ -52,6 +54,8 @@ const ENGINE_SOURCES = ['engine2/text.ts', 'engine2/vocab.ts', 'engine2/numerics
   'engine2/translator.ts', 'engine2/engine.ts', 'engine2/keys.ts', 'engine2/load.ts', 'engine2/engine2-worker.ts',
   'engine/typing-session.ts', 'engine/settings.ts'];
 const FAKE = 'fnv1a-v1';
+/** The port had no word lists: every call runs with them off (a row's own settings are added on top). */
+const NO_LISTS = { englishWords: 'off', preferred: false };
 
 const { values: args } = parseArgs({
   options: {
@@ -329,7 +333,7 @@ async function installClient({ workerUrl, modelUrl }) {
     }, ms);
   });
   const loaded = next((m) => m.type === 'loaded');
-  w.postMessage({ type: 'load', modelUrl, settings: {}, runtime: true });
+  w.postMessage({ type: 'load', modelUrl, settings: { englishWords: 'off', preferred: false }, runtime: true }); // NO_LISTS
   const { info } = await loaded;
   window.engineGolden = {
     info,
@@ -342,7 +346,7 @@ async function installClient({ workerUrl, modelUrl }) {
     /** A fresh session (empty cache), one update, the #1, the top-5 after the pause, then commitBest. */
     async session(text) {
       const s = next((m) => m.type === 'settings');
-      w.postMessage({ type: 'settings', settings: {} });
+      w.postMessage({ type: 'settings', settings: { englishWords: 'off', preferred: false } }); // NO_LISTS
       await s;
       const first = next((m) => (m.type === 'quick' && m.text === text) || m.type === 'idle');
       w.postMessage({ type: 'update', text });
@@ -415,7 +419,7 @@ async function collect(page, log, want, only) {
     log(`live: ${cases.length} cases (direct candidates + typing session)`);
     doc.live = [];
     for (const [id, text] of cases) {
-      const candidates = await call('direct', { text });
+      const candidates = await call('direct', { text, settings: NO_LISTS });
       const s = await page.evaluate((x) => window.engineGolden.session(x), text);
       doc.live.push({ id, text, candidates, ...s });
     }
@@ -427,7 +431,7 @@ async function collect(page, log, want, only) {
     if (want) { // the fixture's rows, one TSV, the case id in the note column (every row gets a fresh engine anyway)
       log(`${key}: ${want[key].length} fixture rows`);
       const res = await call('eval', { realChat: { file: `web/test/engine-golden.json#${key}`, text: tsv(want[key].map((r) => [r.id, r.sing])) },
-        context: STUB_CONTEXT, bench: null, ...(fake ? { fake } : {}) });
+        context: STUB_CONTEXT, settings: NO_LISTS, bench: null, ...(fake ? { fake } : {}) });
       const byId = new Map(res.doc.real_chat.rows.map((r) => [r.note, r]));
       for (const w of want[key]) {
         const r = byId.get(w.id);
@@ -444,7 +448,7 @@ async function collect(page, log, want, only) {
     const context = file('docs/eval/context.tsv');
     for (const [group, src] of sources) {
       log(`${key}: ${src.file}`);
-      const res = await call('eval', { realChat: src, context, bench: null, ...(fake ? { fake } : {}) });
+      const res = await call('eval', { realChat: src, context, settings: NO_LISTS, bench: null, ...(fake ? { fake } : {}) });
       doc[key].push(...res.doc.real_chat.rows.map((r) => imeRow(group === 'extra' ? r.note : `${src.file}:${r.line}`, group, r)));
       if (group === 'eval') doc[key].push(...res.doc.context.rows.map((r) => imeRow(`${context.file}:${r.line}`, 'eval', r)));
     }
@@ -469,7 +473,7 @@ async function collect(page, log, want, only) {
     doc.ime_settings = [];
     for (const [settings, rows] of groups) {
       const res = await call('eval', { realChat: { file: 'web/scripts/engine-golden.mjs#SETTINGS', text: tsv(rows) },
-        context: STUB_CONTEXT, settings, bench: null });
+        context: STUB_CONTEXT, settings: { ...NO_LISTS, ...settings }, bench: null });
       for (const r of res.doc.real_chat.rows) doc.ime_settings.push({ ...imeRow(r.note, 'extra', r), settings });
     }
   }

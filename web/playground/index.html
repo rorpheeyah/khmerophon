@@ -153,6 +153,19 @@
                   <label for="greedy">Greedy only <span class="sub">no beam, no top-5</span></label>
                   <input id="greedy" class="toggle" type="checkbox" role="switch" />
                 </div>
+                <fieldset class="setting engine-row stacked" id="english-words">
+                  <legend class="sr-only">English words: your list</legend>
+                  <span aria-hidden="true">English words <span class="sub">your list</span></span>
+                  <span class="segmented engine-pick">
+                    <input type="radio" name="english-words" value="first" id="english-words-first" /><label for="english-words-first">Khmer #1</label>
+                    <input type="radio" name="english-words" value="extra" id="english-words-extra" /><label for="english-words-extra">Extra</label>
+                    <input type="radio" name="english-words" value="off" id="english-words-off" /><label for="english-words-off">Off</label>
+                  </span>
+                </fieldset>
+                <div class="setting">
+                  <label for="preferred">Preferred readings <span class="sub">your list</span></label>
+                  <input id="preferred" class="toggle" type="checkbox" role="switch" />
+                </div>
                 <div class="sec-foot">
                   <button id="defaults" class="btn secondary compact" type="button"><i data-icon="rotate-ccw"></i><span class="btn-label">App defaults</span></button>
                   <span id="applied" class="meta"></span>
