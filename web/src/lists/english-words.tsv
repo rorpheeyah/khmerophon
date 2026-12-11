@@ -1,0 +1,21 @@
+# English chat words -> Khmer. Written by the owner (Rorpheeyah); licence pending (docs/ATTRIBUTION.md, decision 4).
+#
+# What it does: when you type one of these English words in Sing Khmer, the engine writes its Khmer
+# (docs/ENGINE.md §2.16). Example: "nh nv home" -> ខ្ញុំនៅផ្ទះ instead of ខ្ញុំនៅ home.
+# The model is not changed, and nothing here is learned from what anyone types: only this file decides.
+#
+# Format: one word per line, the English word, one TAB, then its Khmer.
+#   - the English word: ASCII letters only (a-z); upper or lower case typed both match
+#   - the Khmer: a loan spelling (call -> ខល) or a translation (home -> ផ្ទះ), as you would write it in a chat
+#   - lines starting with # are notes; blank lines are skipped; a word listed twice: the later line wins
+#   - an English word inside a longer Latin word (home-made, home's) is left as it is
+#   - a word that is also in the model's abbreviations.tsv (aba, mptc, ...) stays an abbreviation
+#
+# Add everyday chat words here. These five are only the examples from the plan
+# (docs/FINETUNE.md section 2, on branch claude/v2-model-bacf8e).
+english	khmer
+call	ខល
+chat	ឆាត
+home	ផ្ទះ
+phone	ទូរស័ព្ទ
+wifi	វ៉ាយហ្វាយ

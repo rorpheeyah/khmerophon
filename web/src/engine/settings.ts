@@ -1,4 +1,9 @@
-/** Engine settings (docs/ENGINE.md §1.4). The defaults are the upstream defaults (also tools/model/eval.py's). */
+import type { EnglishMode } from '../engine2/lists';
+
+/**
+ * Engine settings (docs/ENGINE.md §1.4). The model's defaults are the upstream defaults (also tools/model/eval.py's);
+ * the word lists (§2.16) are ours and have no upstream counterpart.
+ */
 export interface EngineSettings {
   /** beam size of the top-k search (upstream default 5) */
   beams: number;
@@ -13,6 +18,14 @@ export interface EngineSettings {
   greedyOnly: boolean;
   /** typing pause before the top-k search runs (upstream default 200 ms; docs/TYPING.md W-2) */
   top5DelayMs: number;
+  /**
+   * The owner's English chat words (src/lists/english-words.tsv, ENGINE.md WL-5): 'first' = the Khmer in #1 and the
+   * word as typed right after it; 'extra' = #1 as the model gave it, the Khmer right after it; 'off' = not used.
+   * Default 'first': the owner's pick, 2026-12-10.
+   */
+  englishWords: EnglishMode;
+  /** The owner's preferred readings (src/lists/preferred-readings.tsv, ENGINE.md WL-7): put first when offered. */
+  preferred: boolean;
 }
 
 export const DEFAULT_SETTINGS: Readonly<EngineSettings> = Object.freeze({
@@ -21,6 +34,8 @@ export const DEFAULT_SETTINGS: Readonly<EngineSettings> = Object.freeze({
   chunkWords: 6,
   greedyOnly: false,
   top5DelayMs: 200,
+  englishWords: 'first',
+  preferred: true,
 });
 
 /**

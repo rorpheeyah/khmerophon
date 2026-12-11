@@ -81,6 +81,8 @@ Messages from the worker (`protocol.ts:61-73`):
 | `greedyOnly` | false | switch | No beam search anywhere: #1 greedy, candidate list = that one result, finished chunks greedy too | `settings.ts:9-13,22`, `playground/index.html:151`, `live.ts:133-136`, `session.ts:106` |
 | `top5DelayMs` | 200 (the engine's; the page uses 0 with the KV model, the site's default: `KV_TOP5_DELAY_MS`) | 0-1000, step 50 | Typing pause before the top-k runs (session glue) | `settings.ts:14-15,23`, `playground/index.html:145`, `session.ts:107` |
 | `WARMUP_TEXT` | `nh jg tv sala rean` | — | One `quick()` after load, not timed per key | `settings.ts:27`, `worker.ts:72-74` |
+| `englishWords` | `first` | `first` / `extra` / `off` | The owner's English chat words (§2.16, WL-5): the Khmer in #1, or right after #1, or not used. Ours: no upstream counterpart | path A; default `first` = owner's pick, 2026-12-10, "(a) Khmer #1" (he accepted the Akkhara test-set drop, `docs/BENCHMARKS.md`) |
+| `preferred` | true | switch | The owner's preferred readings (§2.16, WL-7) put first when offered. Ours: no upstream counterpart | path A, 2026-12-10 |
 
 | Rule | Learned from | Parity |
 |---|---|---|
@@ -272,7 +274,7 @@ What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies t
 
 | Rule | Example | Learned from | Parity |
 |---|---|---|---|
-| P-1. There is **no** pass-through: digits, Latin words, symbols and emoji go to the model like letters (only abbreviations bypass it, A-5). What comes out is the model's choice. | `123` -> `១២៣`; `tlai 25000 riel` -> `ថ្លៃ២៥០០០រៀល`; `nh chhob work` -> `ខ្ញុំឈប់ work`; `i love you` -> `i love យូរ`; `nh 😀 tv` -> `ខ្ញុំ ទៅ` (fixture `i-number-*`, `i-latin-*`, `i-unknown-*`) | `live.ts:161-167`, `tokenizer.ts:50-58` | Keep; may improve: a pass-through for digits / Latin, measured on the `i-number-*` and `i-latin-*` rows plus new eval rows with expected Khmer from the owner |
+| P-1. There is **no** pass-through: digits, Latin words, symbols and emoji go to the model like letters (only abbreviations bypass it, A-5). What comes out is the model's choice (an English word of the owner's list is then rewritten in its output, WL-4). | `123` -> `១២៣`; `tlai 25000 riel` -> `ថ្លៃ២៥០០០រៀល`; `nh chhob work` -> `ខ្ញុំឈប់ work`; `i love you` -> `i love យូរ`; `nh 😀 tv` -> `ខ្ញុំ ទៅ` (fixture `i-number-*`, `i-latin-*`, `i-unknown-*`) | `live.ts:161-167`, `tokenizer.ts:50-58` | Keep; may improve: a pass-through for digits / Latin, measured on the `i-number-*` and `i-latin-*` rows plus new eval rows with expected Khmer from the owner |
 | P-2. Upper case goes to the model unchanged (the vocabulary has A-Z); results can differ from lower case. | `SOK SABAY TE` -> `SOK SABAY TE`, `sok sabay te` -> `សុខសប្បាយទេ`; `nH tV pSaR` -> `ខ្ញុំ tV pSaR` (fixture `i-case-*`, `m-upper`) | `tokenizer.ts:54`, `tokenizer.json` | Keep; may improve: lower-case before the model, measured on `i-case-*` and `web/parity/stress.tsv:5-6` |
 | P-3. Characters outside the vocabulary become `<unk>` and usually vanish from the output (T-2, T-6). | `nh tv ✓` -> `ខ្ញុំទៅ` (fixture `i-unknown-symbol`) | `tokenizer.ts:54`, `:63` | Keep |
 
@@ -316,6 +318,26 @@ What the engine owns (`ime.ts`) is the procedure the eval uses; the UI applies t
 | NBSP as a word break; lower case before the model; digit / Latin pass-through | later, owner's call | yes | the rows named in X-4, P-1, P-2 |
 
 ---
+
+### 2.16 Word lists (owner-written, path A, 2026-12-10)
+
+Ours, with no upstream counterpart (owner, 2026-12-10: "A now, B next", path A in `docs/FINETUNE.md` §2, on branch `claude/v2-model-bacf8e`): two small
+lists the owner writes fix akkhara-mini's misses on his real chat rows **without changing the model**. Both are
+bundled into the engine worker at build time (`web/src/lists/*.tsv`, `?raw` imports: no request, part of the code),
+and both only rewrite or reorder what the model gave.
+
+| Rule | Example | Parity |
+|---|---|---|
+| WL-1. Files: `web/src/lists/english-words.tsv` (header `english`) and `web/src/lists/preferred-readings.tsv` (header `typed`). Parse: lines (X-6); skip blank lines and lines starting with `#`, and the header line (the first other line, when its field 1 is the header word; a later line with that key is an entry); split on TAB; need 2+ fields; key = lower case (X-5) of trimmed field 1, ASCII letters `a-z` only (else the line is skipped); value = trimmed field 2, not empty; a later duplicate wins; a Map (A-9). | `Home<TAB>ផ្ទះ` -> key `home` | New |
+| WL-2. A word (X-4) of a chunk (C-1) matches an entry when its lower case, trailing `. , ! ? ។ ៕` removed (A-3), is a key. Only the chunk's own words count. An abbreviation never reaches a chunk (A-5), so it stays an abbreviation. | `HOME` matches `home`; `homework` does not | New |
+| WL-3. Settings `englishWords` (`first`, `extra`, `off`) and `preferred` (§1.4); a missing field takes the default (ST-3); any other `englishWords` -> the engine refuses to start (like ST-1). Off, or an empty list -> every answer is exactly the engine's without lists. | | New |
+| WL-4. Khmer of a text: every longest run of ASCII letters and digits that is not part of a longer Latin word (no `-`, `'`, `’`, `_`, `@` or `/` right before or after it, and no `.` with a letter or digit on its other side) and whose lower case is the key of a matched English entry (WL-2) becomes that entry's Khmer; one U+0020 right before and one right after the run are dropped; the parts are put back together with J-1. | `ខ្ញុំនៅ home` -> `ខ្ញុំនៅផ្ទះ`; `ខ្ញុំ call tv` -> `ខ្ញុំខល tv`; `ដល់home ហើយនៅ` -> `ដល់ផ្ទះហើយនៅ`; `home-made` stays | New |
+| WL-5. A chunk's list: j = the first candidate WL-4 changes; none -> the list as it is. `first`: every candidate with WL-4, and candidate j as typed right after its Khmer; `extra`: the list as it is, and candidate j's Khmer right after it; `off`: unchanged. Then WL-6, with `k` = 1 when `greedyOnly` (C-5: one result). The #1 of a chunk without a list (greedy, L-1): `first` -> WL-4 of it; `extra`, `off` -> as it is. | `nh nv home`, `first`: `ខ្ញុំនៅផ្ទះ`, `ខ្ញុំនៅ home`, `ញ៉ាំនៅផ្ទះ`, …; `extra`: `ខ្ញុំនៅ home`, `ខ្ញុំនៅផ្ទះ`, `ញ៉ាំនៅ home`, … | New |
+| WL-6. The same text twice keeps its first place; at most `k` (the last one goes). New entries keep their source's score. | | New |
+| WL-7. Preferred readings: for each word of the chunk in the preferred list, in typed order: the first candidate after #1 that is #1 with that word read as its preferred Khmer (WL-8) moves to #1. A reading that is not among the candidates is never added; a greedy #1 alone is unchanged. | `mk dol hz`: `ម៉ាក់ដល់ហើយ`, `មកដល់ហើយ`, … -> `មកដល់ហើយ`, `ម៉ាក់ដល់ហើយ`, … | New |
+| WL-8. "`b` is `a` with one word read as `p`": cut the longest common start and the longest common end of `a` and `b` (not overlapping); what is left of `b` lies inside one occurrence of `p` in `b`; the part of `a` in that occurrence's place (its length changed by `len(a) - len(b)`) is not empty, so `b` does not only add `p`; and what is left of `a` does not lie inside an occurrence of `p` in `a`. So the move replaces one reading of #1 with `p`; it cannot tell which typed word that reading belongs to (Khmer has no spaces), which matters only when the model offers such a candidate. | `ដែរ` / `ដើរ` with `ដើរ`: yes; `ដែរ` / `ឌ័រ`: no; `ម៉ាក់ទៅ` / `ម៉ាក់ទៅមក` with `មក`: no (only adds) | New |
+| WL-9. Where: on the model's list of a chunk, before it is cached (C-4): WL-7 (when `preferred`), then WL-5. Finished chunks show the changed #1 (L-3); A-6, L-1, L-2 and I-7 see the changed lists. | | New |
+| WL-10. Fixed: a list changes only when the owner edits its file (a new build). Nothing typed or picked changes them (hard rule 1; learning from picks is open, `docs/FINETUNE.md` §6.5). The parity check and the engine golden (§6) run with the lists **off**: `eval.py` and the port have none, so an entry the owner adds never fails them; `web/scripts/eval-sets.mjs` measures the lists on (and off) on any TSV, and e2e checks them in the page. | | New |
 
 ## 3. KV-cache decoding (contract)
 
@@ -380,7 +402,7 @@ From `docs/SECURITY.md` (on main; a draft until the owner approves its section 5
 
 ## 6. Golden tests
 
-**Fixture:** `web/test/engine-golden.json` (data; our own, derived from today's engine on the eval files; credit row in `docs/ATTRIBUTION.md`). **Generator / runner:** `web/scripts/engine-golden.mjs`.
+**Fixture:** `web/test/engine-golden.json` (data; our own, derived from today's engine on the eval files; credit row in `docs/ATTRIBUTION.md`). **Generator / runner:** `web/scripts/engine-golden.mjs`. Every call runs with the owner's word lists off (§2.16, WL-10).
 
 | Fixture section | Cases | Covers rules |
 |---|---|---|

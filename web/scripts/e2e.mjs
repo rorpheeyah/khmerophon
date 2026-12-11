@@ -549,6 +549,43 @@ async function main() {
       return { text: await resultText() };
     });
 
+    await check('word lists (owner, docs/ENGINE.md §2.16)', async () => {
+      const panel = page.locator('#panel');
+      if (!(await panel.evaluate((d) => d.open))) await page.locator('#panel > summary').click();
+      const s0 = await page.evaluate(() => window.khmerophonApp.settings());
+      if (s0.englishWords !== 'first' || s0.preferred !== true) fail(`list defaults: ${s0.englishWords}, ${s0.preferred}`);
+      const at = async (phrase) => {
+        await page.locator('#clear').click();
+        await sing.focus();
+        await typeKeys(phrase);
+        return waitTop5(phrase);
+      };
+      // preferred readings: the model's #1 is ម៉ាក់ដល់ហើយ, the list moves មកដល់ហើយ (2nd) to #1
+      const p = await at('mk dol hz');
+      if (p.best !== 'មកដល់ហើយ' || p.items[0] !== 'មកដល់ហើយ') fail(`preferred reading: #1 "${p.best}", list ${p.items.join(' / ')}`);
+      if (!p.items.includes('ម៉ាក់ដល់ហើយ')) fail(`the model's #1 left the list: ${p.items.join(' / ')}`);
+      // English words, Khmer #1 (default): the Khmer first, the word as typed right after it
+      const a = await at('nh nv home');
+      if (a.best !== 'ខ្ញុំនៅផ្ទះ' || a.items[1] !== 'ខ្ញុំនៅ home') fail(`English word, Khmer #1: ${a.items.join(' / ')}`);
+      // Extra: the model's #1 stays, the Khmer right after it
+      await page.locator('label[for="english-words-extra"]').click();
+      await waitApplied('English words as an extra');
+      const b = await at('nh nv home');
+      if (b.best !== 'ខ្ញុំនៅ home' || b.items[1] !== 'ខ្ញុំនៅផ្ទះ') fail(`English word, extra: ${b.items.join(' / ')}`);
+      // both lists off: the model's own list
+      await page.locator('label[for="english-words-off"]').click();
+      await page.locator('#preferred').uncheck();
+      await waitApplied('no preferred readings');
+      const c = await at('nh nv home');
+      if (c.items.some((x) => x.includes('ផ្ទះ'))) fail(`English words off, still Khmer: ${c.items.join(' / ')}`);
+      const d = await at('mk dol hz');
+      if (d.best !== 'ម៉ាក់ដល់ហើយ') fail(`preferred readings off: #1 "${d.best}"`);
+      await page.locator('#defaults').click();
+      await waitApplied('(app defaults)');
+      // leaves 'mk dol hz' typed: the next check starts with Clear, which an empty page disables
+      return { preferred: p.items, first: a.items, extra: b.items, off: c.items };
+    });
+
     await check('settings: beam 3, chunk 4', async () => {
       const panel = page.locator('#panel');
       if (!(await panel.evaluate((d) => d.open))) await page.locator('#panel > summary').click();

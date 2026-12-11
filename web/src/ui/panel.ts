@@ -1,5 +1,6 @@
 /**
- * Experiment panel (collapsible, secondary): beam size, chunk size, top-5 delay, greedy only (applied
+ * Experiment panel (collapsible, secondary): beam size, chunk size, top-5 delay, greedy only, the owner's word lists
+ * (English words: Khmer #1 / extra / off; preferred readings on / off; docs/ENGINE.md §2.16) (applied
  * live: a new engine session, empty chunk cache), per-key latency of this session (#1 and top-5,
  * p50/p95, samples, recent times as bars) and the model load time.
  *
@@ -14,6 +15,7 @@
  */
 import { defaultsFor, type EngineChoice } from '../engine/client';
 import type { LoadedInfo } from '../engine/protocol';
+import type { EnglishMode } from '../engine2/lists';
 import { KV_MODEL, MODEL_PINS } from '../engine2/pins';
 import { DEFAULT_SETTINGS, type EngineSettings } from '../engine/settings';
 import type { LatencyLog } from '../engine/stats';
@@ -27,9 +29,15 @@ const PANEL_KEY = 'khmerophon.panel';
 const GROUPS_KEY = 'khmerophon.inspector.closed';
 const fmt = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : '–');
 
+const ENGLISH_LABEL: Record<EnglishMode, string> = { first: 'English words as Khmer #1', extra: 'English words as an extra', off: 'English words off' };
+
+/** The settings in a few words; the word lists (docs/ENGINE.md §2.16) only when they differ from the defaults. */
 export function describe(s: EngineSettings): string {
   return [`${s.beams} beam${s.beams === 1 ? '' : 's'}`, `${s.chunkWords}-word chunks`,
-    s.greedyOnly ? 'greedy only' : s.top5DelayMs === 0 ? `top-${s.k} as you type` : `top-${s.k} after ${s.top5DelayMs} ms`].join(' · ');
+    s.greedyOnly ? 'greedy only' : s.top5DelayMs === 0 ? `top-${s.k} as you type` : `top-${s.k} after ${s.top5DelayMs} ms`,
+    ...(s.englishWords !== DEFAULT_SETTINGS.englishWords ? [ENGLISH_LABEL[s.englishWords]] : []),
+    ...(s.preferred !== DEFAULT_SETTINGS.preferred ? [s.preferred ? 'preferred readings' : 'no preferred readings'] : []),
+  ].join(' · ');
 }
 
 export class Panel {
@@ -104,6 +112,13 @@ export class Panel {
     delay.addEventListener('change', () => this.change({ top5DelayMs: Number(delay.value) }, 0));
     const greedy = $<HTMLInputElement>('greedy');
     greedy.addEventListener('change', () => this.change({ greedyOnly: greedy.checked }, 0));
+    // the owner's word lists (docs/ENGINE.md §2.16): where English words go, and the preferred readings
+    $('english-words').addEventListener('change', (e) => {
+      const v = (e.target as HTMLInputElement).value as EnglishMode;
+      if (v !== this.settings.englishWords) this.change({ englishWords: v }, 0);
+    });
+    const preferred = $<HTMLInputElement>('preferred');
+    preferred.addEventListener('change', () => this.change({ preferred: preferred.checked }, 0));
     $('defaults').addEventListener('click', () => this.change({ ...this.defaults }, 0));
     $('lat-reset').addEventListener('click', () => {
       this.latency.clear();
@@ -233,6 +248,8 @@ export class Panel {
     delay.disabled = s.greedyOnly;
     $('delay-out').textContent = `${s.top5DelayMs} ms`;
     $<HTMLInputElement>('greedy').checked = s.greedyOnly;
+    for (const r of $('english-words').querySelectorAll<HTMLInputElement>('input')) r.checked = r.value === s.englishWords;
+    $<HTMLInputElement>('preferred').checked = s.preferred;
     this.glance();
   }
 
@@ -327,7 +344,7 @@ export class Panel {
     }));
     $('load-note').textContent = `ONNX Runtime Web ${info.ortVersion}, WebAssembly, 1 thread · ` +
       `${megabytes(t.bytes)} model files from ${fromCache ? 'the offline copy' : 'the network'} · ` +
-      `${info.abbreviations} abbreviations`;
+      `${info.abbreviations} abbreviations · your word lists: ${info.lists.english} English, ${info.lists.preferred} preferred`;
   }
 
   offline(s: OfflineState): void {

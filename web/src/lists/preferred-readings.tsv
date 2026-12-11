@@ -1,0 +1,18 @@
+# Preferred readings: which Khmer goes first for a typed word. Written by the owner (Rorpheeyah); licence pending
+# (docs/ATTRIBUTION.md, decision 4).
+#
+# What it does: when the engine already offers your preferred reading among its suggestions, it moves that
+# suggestion to #1 (docs/ENGINE.md §2.16). Example: "mk dol hz" -> មកដល់ហើយ first, ម៉ាក់ដល់ហើយ second.
+# It never adds a reading the engine did not offer, the model is not changed, and nothing here is learned from
+# what anyone types or picks: only this file decides.
+#
+# Format: one word per line, the word as typed in Sing Khmer, one TAB, then the Khmer to put first.
+#   - the typed word: ASCII letters only (a-z); upper or lower case typed both match
+#   - the Khmer: exactly how that one word should be written (only the word, not a whole sentence)
+#   - lines starting with # are notes; blank lines are skipped; a word listed twice: the later line wins
+#
+# Add words whose first suggestion is often wrong for you. These two are only the examples from the plan
+# (docs/FINETUNE.md section 2, on branch claude/v2-model-bacf8e).
+typed	khmer
+der	ដើរ
+mk	មក

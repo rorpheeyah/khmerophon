@@ -55,6 +55,8 @@ export interface LoadedInfo {
   loadTimes: LoadTimes;
   warmupMs: number;
   abbreviations: number;
+  /** entries in the owner's word lists bundled with the worker (docs/ENGINE.md §2.16) */
+  lists: { english: number; preferred: number };
   ortVersion: string;
   settings: EngineSettings;
 }

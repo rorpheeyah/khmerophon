@@ -786,6 +786,9 @@ kbd {
 }
 .setting + .setting { border-top: var(--border-width) solid var(--color-border); }
 .setting > :first-child { min-width: 0; }
+/* a row whose control needs the width (the word lists' three-way pick): the label above it, the control on one line */
+.setting.stacked { flex-direction: column; align-items: flex-start; gap: var(--space-2); padding-block: var(--space-2); }
+.setting.stacked .engine-pick { flex-wrap: nowrap; }
 
 /* stepper: one bordered group, -/+ buttons, the value in mono; changed = accent */
 .stepper {

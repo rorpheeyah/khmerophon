@@ -19,6 +19,8 @@ npm run e2e                 # build, then the playground end to end (typing, pan
 npm run loading             # build, then the model's load stages, view switches and main-thread long tasks
 npm run contrast            # every accent preset on the page colours, light and dark (>= 4.5:1); exit 1 on a miss
 node scripts/bench-typing.mjs   # build, then the typing UI's main-thread cost per key (docs/BENCHMARKS.md)
+node scripts/eval-sets.mjs --tsv name=rows.tsv --variant 'off={"englishWords":"off","preferred":false}' --variant 'on={}'
+                                # top-1 / top-5 of the web engine on any TSV (sing, expected), word lists off and on
 ```
 
 `npm run parity -- --no-build` and `npm run e2e -- --no-build` reuse `dist/` (CI runs both after one build).
@@ -131,6 +133,7 @@ src/engine2/                the engine (our own code from docs/ENGINE.md), indep
   numerics.ts, search.ts    log-softmax and score order, greedy + beam search
   net.ts                    the two graphs, full-prefix and KV-cache decoder paths
   translator.ts, engine.ts  one input (encode, greedy, top-k); chunks, caches, abbreviations (#1 and top-5)
+  lists.ts                  the owner's word lists: English words -> Khmer, preferred readings (ENGINE.md §2.16)
   keys.ts                   keyboard commit rules for , . ? " ! and space (the eval's typing procedure)
   load.ts, pins.ts          fetch + size/SHA-256 check against the pins baked into the build, sessions
   engine2-worker.ts         the model in a Web Worker, one per page (protocol.ts)
@@ -138,7 +141,10 @@ src/engine/                 glue around the engine
   typing-session.ts         TypingSession: #1 per key, top-5 after the pause, cancel (docs/TYPING.md §2.1-2.2)
   client.ts                 EngineClient, the UI's handle on the worker (load state with progress, Retry, model
                             choice, parity calls)
-  settings.ts               beams 5, k 5, chunkWords 6, greedyOnly false, top5DelayMs 200
+  settings.ts               beams 5, k 5, chunkWords 6, greedyOnly false, top5DelayMs 200, englishWords first,
+                            preferred true
+src/lists/                  the owner's word lists (english-words.tsv, preferred-readings.tsv), bundled with the
+                            engine worker: edit them, then build
   evalrun.ts, bench.ts      eval.py rows/metrics/JSON and bench.py per-key timing, in the browser
   fake.ts                   fake deterministic model for logic parity (same as parity/fake_reference.py)
   ort.ts, paths.ts          ONNX Runtime Web setup (same-origin .wasm, 1 thread); file URLs
@@ -151,6 +157,7 @@ scripts/e2e.mjs             npm run e2e (e2e-panel.mjs: its inspector-resize che
 scripts/loading.mjs         npm run loading: load stages, tab switches, main-thread long tasks
 scripts/contrast.mjs        npm run contrast: accent presets on the page colours (docs/DESIGN.md §2)
 scripts/bench-typing.mjs    the typing UI's main-thread cost per key, keyboard hidden and shown
+scripts/eval-sets.mjs       accuracy of the web engine on any TSV files, under several settings (word lists off / on)
 ```
 
 UI use: `new EngineClient({ onQuick, onTop5, onIdle, onError })`, `subscribe(state => ...)` (loading with
